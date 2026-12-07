@@ -2174,7 +2174,6 @@ h1, .display { font-family: var(--font-display); letter-spacing: 0.005em; }
   font-style: italic;
   color: var(--ink-2);
 }
-.recap .next::before { content: "Next time… "; content: "" / ""; }
 .recap .next strong { color: var(--accent); font-style: normal; font-family: var(--font-sans); font-size: var(--fs-xs); letter-spacing: 0.06em; text-transform: uppercase; margin-inline-end: 0.35em; }
 
 /* .page-turn: add to the route container on navigation (≤200ms). Add .back for back-navigation.
