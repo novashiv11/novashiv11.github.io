@@ -103,6 +103,7 @@ export default async function today() {
         cv().replaceWith(coverSvg(bookCover())); stage.dataset.new = "false"; fillInside();
         play(cv(), [{ transform: "rotate(-1.5deg) scale(1)" }, { transform: "rotate(-1.5deg) scale(1.04)", offset: .4 }, { transform: "rotate(-1.5deg) scale(1)" }], 250);
         if (gain > 0) inkRise(t("ink.gain", { n: gain }), cv());
+        if (wasEmpty) subEl.textContent = t("today.pages", { n: store.entries.length });
         if (tickable) { const n = store.entries.length; tick(n - 1, n, (v) => { subEl.textContent = t("today.pages", { n: v }); }); }
       });
     } catch (err) { toast(M.storageErrorMessage(err)); }
