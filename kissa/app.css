@@ -75,6 +75,16 @@
   --xp-glow: rgb(230 168 35 / 0.55);
   --locked: #a3957f;        /* locked badge silhouette */
 
+  /* v4 book layer */
+  --inkc: #22396b;          /* ink in the well (progress fills) */
+  --inkc-hi: #4467b0;       /* ink sheen */
+  --blot: #1f2b4a;          /* ink-blot toast */
+  --blot-ink: #fdf6e6;      /* text on blot */
+  --fiber: rgb(120 85 40 / 0.045);   /* paper grain */
+  --fiber-2: rgb(120 85 40 / 0.03);
+  --vignette: rgb(140 100 50 / 0.10); /* aged paper edges */
+  --lamp: rgb(255 252 240 / 0.6);     /* light falling on the page */
+
   /* Spacing (4px base) */
   --s-1: 0.25rem;
   --s-2: 0.5rem;
@@ -98,8 +108,9 @@
   /* Type */
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
-  --font-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif,
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", ui-serif, Georgia, "Times New Roman", serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --font-display: var(--font-serif); /* book display face: titles, chapter cards, drop caps */
   --fs-xs: 0.8125rem;   /* 13px meta, badges */
   --fs-sm: 0.9375rem;   /* 15px hints, secondary */
   --fs-md: 1.0625rem;   /* 17px body */
@@ -128,16 +139,16 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #14161d;
-    --surface: #1c1f28;
-    --surface-2: #272b37;
-    --line: #333847;
-    --line-strong: #7c8396;
-    --ink: #ede5d6;
-    --ink-2: #b4aa99;
+    --bg: #17120d;
+    --surface: #221b14;
+    --surface-2: #2e251c;
+    --line: #41362a;
+    --line-strong: #8c7b63;
+    --ink: #f1e6d0;
+    --ink-2: #c2b298;
     --accent: #eea582;
     --accent-ink: #1c1206;
-    --accent-soft: #3d2b25;
+    --accent-soft: #43291c;
     --danger: #f08a7e;
     --danger-ink: #1c0a07;
     --focus: #8cc0f5;
@@ -154,13 +165,13 @@
     --k-pattern: #bcd17a;
     --k-meta: #bdb8e0;
     --k-decision: #c6a8f0;
-    --k-note: #b4aa99;
+    --k-note: #c2b298;
     --g-happened: #eea582;
     --g-mind: #a7affa;
     --g-choices: #c6a8f0;
     --f-n2: #f08a7e;
     --f-n1: #eda672;
-    --f-0: #b4aa99;
+    --f-0: #c2b298;
     --f-p1: #a9d27f;
     --f-p2: #72d49a;
     --r-better: #72d49a;
@@ -179,7 +190,23 @@
     --xp-ink: #241600;
     --xp-soft: #3a2f17;
     --xp-glow: rgb(245 196 81 / 0.5);
-    --locked: #5d6375;
+    --locked: #6a5c4a;
+  --inkc: #e9b850;
+  --inkc-hi: #fbe3a0;
+  --blot: #f2c35b;
+  --blot-ink: #241600;
+  --fiber: rgb(255 220 160 / 0.035);
+  --fiber-2: rgb(255 220 160 / 0.02);
+  --vignette: rgb(0 0 0 / 0.45);
+  --lamp: rgb(255 176 80 / 0.13);
+    --inkc: #e9b850;
+    --inkc-hi: #fbe3a0;
+    --blot: #f2c35b;
+    --blot-ink: #241600;
+    --fiber: rgb(255 220 160 / 0.035);
+    --fiber-2: rgb(255 220 160 / 0.02);
+    --vignette: rgb(0 0 0 / 0.45);
+    --lamp: rgb(255 176 80 / 0.13);
     --sh-1: 0 1px 2px rgb(0 0 0 / 0.4);
     --sh-2: 0 4px 14px rgb(0 0 0 / 0.45);
     --sh-3: 0 12px 32px rgb(0 0 0 / 0.6);
@@ -188,16 +215,16 @@
 /* Same dark values, forced by the user (kept in sync with the block above) */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #14161d;
-  --surface: #1c1f28;
-  --surface-2: #272b37;
-  --line: #333847;
-  --line-strong: #7c8396;
-  --ink: #ede5d6;
-  --ink-2: #b4aa99;
+  --bg: #17120d;
+  --surface: #221b14;
+  --surface-2: #2e251c;
+  --line: #41362a;
+  --line-strong: #8c7b63;
+  --ink: #f1e6d0;
+  --ink-2: #c2b298;
   --accent: #eea582;
   --accent-ink: #1c1206;
-  --accent-soft: #3d2b25;
+  --accent-soft: #43291c;
   --danger: #f08a7e;
   --danger-ink: #1c0a07;
   --focus: #8cc0f5;
@@ -214,13 +241,13 @@
   --k-pattern: #bcd17a;
   --k-meta: #bdb8e0;
   --k-decision: #c6a8f0;
-  --k-note: #b4aa99;
+  --k-note: #c2b298;
   --g-happened: #eea582;
   --g-mind: #a7affa;
   --g-choices: #c6a8f0;
   --f-n2: #f08a7e;
   --f-n1: #eda672;
-  --f-0: #b4aa99;
+  --f-0: #c2b298;
   --f-p1: #a9d27f;
   --f-p2: #72d49a;
   --r-better: #72d49a;
@@ -239,7 +266,7 @@
   --xp-ink: #241600;
   --xp-soft: #3a2f17;
   --xp-glow: rgb(245 196 81 / 0.5);
-  --locked: #5d6375;
+  --locked: #6a5c4a;
   --sh-1: 0 1px 2px rgb(0 0 0 / 0.4);
   --sh-2: 0 4px 14px rgb(0 0 0 / 0.45);
   --sh-3: 0 12px 32px rgb(0 0 0 / 0.6);

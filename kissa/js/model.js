@@ -2,30 +2,32 @@
 // Every row that reaches the database goes through normalizeEntry / normalizeCast / normalizeSetting.
 // Functions that depend on the date take `today` ("YYYY-MM-DD") or `now` (Date | ISO string | ms) so tests are deterministic.
 
-export const LIMITS = { title: 140, name: 80, text: 4000, reframe: 1000, short: 80, tag: 40, tags: 20, item: 200, items: 20, castIds: 50, id: 100 };
+export const LIMITS = { title: 140, name: 80, text: 4000, answer: 10000, reframe: 1000, short: 80, tag: 40, tags: 20, item: 200, items: 20, castIds: 50, id: 100 };
+
+// Story wording (BRIEF v4): `label` is the story label shown in the UI; `plain` keeps the everyday word. Ids never change.
 
 /** Groups of kinds, in picker order. */
 export const KIND_GROUPS = [
-  { id: "happened", label: "Happened" },
-  { id: "mind", label: "Mind" },
-  { id: "choices", label: "Choices" },
+  { id: "happened", label: "What happened", plain: "Happened" },
+  { id: "mind", label: "In your head", plain: "Mind" },
+  { id: "choices", label: "Forks", plain: "Choices" },
 ];
 
 /** Kinds of entry, in picker order, each with its group. */
 export const KINDS = [
-  { id: "event", group: "happened", label: "Event", emoji: "📍", hint: "Something that happened." },
-  { id: "win", group: "happened", label: "Win", emoji: "🏆", hint: "Something went right." },
-  { id: "setback", group: "happened", label: "Bad day", emoji: "🌧️", hint: "Something went wrong, or got worse." },
-  { id: "oops", group: "happened", label: "Oops", emoji: "🤦", hint: "A dumb moment. Laugh, learn, move on." },
-  { id: "fight", group: "happened", label: "Fight", emoji: "⚡", hint: "A clash with someone." },
-  { id: "change", group: "happened", label: "Change", emoji: "🔁", hint: "Moved, new job, started or ended something." },
-  { id: "thought", group: "mind", label: "Thought", emoji: "💭", hint: "Something on your mind." },
-  { id: "question", group: "mind", label: "Weird question", emoji: "❓", hint: "Ask it now. Answer it whenever." },
-  { id: "curiosity", group: "mind", label: "Curious find", emoji: "🔍", hint: "A rabbit hole, a fact, something you learned." },
-  { id: "pattern", group: "mind", label: "Pattern", emoji: "🔄", hint: "Something you keep noticing in your life." },
-  { id: "meta", group: "mind", label: "Meta", emoji: "🪞", hint: "Thinking about your thinking." },
-  { id: "decision", group: "choices", label: "Decision", emoji: "🔀", hint: "A choice. Weigh it, then see how it went." },
-  { id: "note", group: "choices", label: "Note", emoji: "📝", hint: "Anything else." },
+  { id: "event", group: "happened", label: "Scene", plain: "Event", emoji: "📍", hint: "Something that happened." },
+  { id: "win", group: "happened", label: "Triumph", plain: "Win", emoji: "🏆", hint: "Something went right." },
+  { id: "setback", group: "happened", label: "Dark chapter", plain: "Bad day", emoji: "🌧️", hint: "Something went wrong, or got worse." },
+  { id: "oops", group: "happened", label: "Comic relief", plain: "Oops", emoji: "🤦", hint: "A dumb moment. Laugh, learn, move on." },
+  { id: "fight", group: "happened", label: "Conflict", plain: "Fight", emoji: "⚡", hint: "A clash with someone." },
+  { id: "change", group: "happened", label: "Turning point", plain: "Change", emoji: "🔁", hint: "Moved, new job, started or ended something." },
+  { id: "thought", group: "mind", label: "Inner monologue", plain: "Thought", emoji: "💭", hint: "Something on your mind." },
+  { id: "question", group: "mind", label: "Mystery", plain: "Weird question", emoji: "❓", hint: "Ask it now. Answer it whenever." },
+  { id: "curiosity", group: "mind", label: "Discovery", plain: "Curious find", emoji: "🔍", hint: "A rabbit hole, a fact, something you learned." },
+  { id: "pattern", group: "mind", label: "Recurring theme", plain: "Pattern", emoji: "🔄", hint: "Something you keep noticing in your life." },
+  { id: "meta", group: "mind", label: "Fourth wall", plain: "Meta", emoji: "🪞", hint: "Thinking about your thinking." },
+  { id: "decision", group: "choices", label: "Fork in the road", plain: "Decision", emoji: "🔀", hint: "A choice. Weigh it, then see how it went." },
+  { id: "note", group: "choices", label: "Footnote", plain: "Note", emoji: "📝", hint: "Anything else." },
 ];
 
 /** Life areas an entry can belong to. */
@@ -43,16 +45,19 @@ export const AREAS = [
   { id: "admin", label: "Admin", emoji: "🗂️" },
 ];
 
-/** Types of cast member (people and things), with a plural group heading and relation suggestions. */
+/**
+ * Types of cast member, in list order. `label`/`group` are the story words (singular/plural heading);
+ * `plain`/`plainGroup` the everyday ones; `relations` are suggestions for the free-text relation field.
+ */
 export const CAST_TYPES = [
-  { id: "person", label: "Person", group: "People", emoji: "🧑",
+  { id: "person", label: "Character", group: "Characters", plain: "Person", plainGroup: "People", emoji: "🧑",
     relations: ["friend", "family", "partner", "ex", "neighbour", "colleague", "boss", "landlord"] },
-  { id: "pet", label: "Pet", group: "Pets", emoji: "🐾", relations: ["our cat", "our dog", "family pet"] },
-  { id: "job", label: "Job", group: "Jobs", emoji: "💼", relations: ["full-time", "part-time", "freelance", "side project"] },
-  { id: "place", label: "Place", group: "Places", emoji: "📍", relations: ["home", "old home", "office", "city"] },
-  { id: "group", label: "Group", group: "Groups", emoji: "👥", relations: ["friends", "team", "club", "family group"] },
-  { id: "interest", label: "Interest", group: "Interests", emoji: "🎯", relations: ["hobby", "topic", "obsession", "skill"] },
-  { id: "other", label: "Other", group: "Other", emoji: "✨", relations: [] },
+  { id: "pet", label: "Character", group: "Characters", plain: "Pet", plainGroup: "Pets", emoji: "🐾", relations: ["our cat", "our dog", "family pet"] },
+  { id: "interest", label: "Subplot", group: "Subplots", plain: "Interest", plainGroup: "Interests", emoji: "🎯", relations: ["hobby", "topic", "obsession", "side quest", "skill"] },
+  { id: "job", label: "Plot", group: "Plots", plain: "Job", plainGroup: "Jobs", emoji: "💼", relations: ["full-time", "part-time", "freelance", "side project"] },
+  { id: "place", label: "Setting", group: "Settings", plain: "Place", plainGroup: "Places", emoji: "📍", relations: ["home", "old home", "office", "city"] },
+  { id: "group", label: "Ensemble", group: "Ensembles", plain: "Group", plainGroup: "Groups", emoji: "👥", relations: ["friends", "team", "club"] },
+  { id: "other", label: "Other", group: "Other", plain: "Other", plainGroup: "Other", emoji: "✨", relations: [] },
 ];
 
 /** Review results: how a thing went. */
@@ -71,6 +76,9 @@ export const FEELS = [
   { value: 1, emoji: "🙂", label: "Good" },
   { value: 2, emoji: "😄", label: "Great" },
 ];
+
+/** Kinds that may hold a `reframe` ("Another way to see it"). */
+export const REFRAME_KINDS = ["setback", "oops", "thought", "fight"];
 
 /** Lesson-deck intervals in days, by recall box 0..5. */
 export const RECALL_DAYS = [1, 3, 7, 21, 60, 180];
@@ -170,6 +178,23 @@ export function monthLabel(month) {
   return MONTHS[m - 1] ? `${MONTHS[m - 1]} ${y}` : String(month);
 }
 
+/** A 32-bit hash of a string (FNV-1a). */
+function hash(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+}
+/** A seeded random generator returning numbers in [0, 1) (mulberry32): the same seed string gives the same sequence. */
+export function seededRandom(seed) {
+  let a = hash(String(seed));
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /** The kind object for an id (falls back to "event"). */
 export function kindOf(id) {
   return KINDS.find((k) => k.id === id) || KINDS[0];
@@ -206,19 +231,19 @@ export function normalizeReview(raw, now) {
   };
 }
 
-/** A clean answer {text, at}, or null if the text is empty. */
+/** A clean answer {text (≤10000), at}, or null if the text is empty. */
 export function normalizeAnswer(raw, now) {
   if (!isObj(raw)) return null;
-  const t = text(raw.text);
+  const t = text(raw.text, LIMITS.answer);
   return t ? { text: t, at: validIso(raw.at) || toDate(now).toISOString() } : null;
 }
 
-/** A clean lesson-deck state {box 0..5, due, n (recalls done), at (last recall ISO|null)}, or null. */
+/** A clean lesson-deck state {box 0..5, due "YYYY-MM-DD", n (recalls done)}, or null. */
 export function normalizeRecall(raw, now) {
   if (!isObj(raw)) return null;
   const box = Number.isInteger(raw.box) ? Math.min(5, Math.max(0, raw.box)) : 0;
   const n = Number.isInteger(raw.n) && raw.n >= 0 ? Math.min(raw.n, 100000) : 0;
-  return { box, due: validDate(raw.due) || today(now), n, at: validIso(raw.at) };
+  return { box, due: validDate(raw.due) || today(now), n };
 }
 
 /** A clean entry with defaults filled; throws Error("title") if the title is empty; titles over 140 are cut. */
@@ -241,7 +266,7 @@ export function normalizeEntry(raw, now) {
     tags: list(r.tags, LIMITS.tags, LIMITS.tag, ",", true),
     pros: list(r.pros, LIMITS.items, LIMITS.item, "\n"),
     cons: list(r.cons, LIMITS.items, LIMITS.item, "\n"),
-    reframe: text(r.reframe, LIMITS.reframe),
+    reframe: REFRAME_KINDS.includes(kind) ? text(r.reframe, LIMITS.reframe) : "",
   };
   if (kind === "decision") {
     const d = isObj(r.decision) ? r.decision : {};
@@ -261,7 +286,7 @@ export function normalizeEntry(raw, now) {
   return e;
 }
 
-/** A clean cast member; throws Error("name") if the name is empty. Unknown type becomes "other". */
+/** A clean cast member; throws Error("name") if the name is empty. Unknown type becomes "person" (the form default). */
 export function normalizeCast(raw, now) {
   const r = isObj(raw) ? raw : {};
   const name = text(r.name, LIMITS.name);
@@ -270,7 +295,7 @@ export function normalizeCast(raw, now) {
   return {
     id: validId(r.id) || newId(),
     name,
-    type: oneOf(r.type, TYPE_IDS, "other"),
+    type: oneOf(r.type, TYPE_IDS, "person"),
     relation: text(r.relation, LIMITS.short),
     since: validDate(r.since),
     until: validDate(r.until),
@@ -332,13 +357,13 @@ export function dueLessons(entries, today) {
     .sort((a, b) => lessonDue(a).localeCompare(lessonDue(b)) || byDateAsc(a, b));
 }
 
-/** The next lesson-deck state: ok ("Still true") moves up a box, not ok ("Changed my mind") goes back to box 0. */
-export function nextRecall(recall, ok, today, now) {
+/** The next lesson-deck state: ok ("Still true") moves up a box, not ok ("Changed my mind") goes back to box 0; n counts both. */
+export function nextRecall(recall, ok, today) {
   const r = isObj(recall) ? recall : {};
   const box = Number.isInteger(r.box) ? Math.min(5, Math.max(0, r.box)) : 0;
   const next = ok ? Math.min(5, box + 1) : 0;
   const n = (Number.isInteger(r.n) && r.n >= 0 ? r.n : 0) + 1;
-  return { box: next, due: addDays(today, RECALL_DAYS[next]), n, at: toDate(now).toISOString() };
+  return { box: next, due: addDays(today, RECALL_DAYS[next]), n };
 }
 
 /** All searchable text of an entry, lower-cased. */
