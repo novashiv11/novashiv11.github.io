@@ -217,6 +217,7 @@ const BADGES = [
     for (const e of c.entries) for (let i = 0; i < Math.min(recalls(e), 10); i++) times.push(e.updatedAt || e.createdAt);
     return nth(times, 10);
   } },
+  { id: "unfinished-masterpiece", emoji: "🖋️", name: "Unfinished Masterpiece", hint: "Write 365 pages. The ending is never written.", check: (c) => nth(c.entries.map((e) => e.createdAt), 365) },
 ];
 
 /** The badge definitions (id, emoji, name, hint), in sticker-book order. */
@@ -340,4 +341,47 @@ export function promptOfDay(today, list = PROMPTS) {
   const src = Array.isArray(list) && list.length ? list : PROMPTS;
   const p = src[Math.floor(seededRandom(`${today}:prompt`)() * src.length)];
   return { text: p.text, kind: p.kind };
+}
+
+// ---------- the living cover ----------
+
+const hex = (h, s, l) => {
+  // HSL (deg, %, %) → "#rrggbb"
+  s /= 100; l /= 100;
+  const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, "0");
+  return `#${f(0)}${f(8)}${f(4)}`;
+};
+
+/**
+ * The book's cover, made only from the user's data: {seed (uint32, stable for the same pages), palette [paper, accent, ink]
+ * (calm blue at avg feel -2 → warm gold at +2; neutral when no feelings), motifs [{kind, weight}] (share of pages, desc),
+ * density 0..1 (from page count), title (the character arc), subtitle ("Volume {year} · {n} pages", this year's pages),
+ * year, pages}. Deterministic: same entries and today give the same cover.
+ */
+export function cover(entries, cast, today) {
+  const all = entries || [];
+  const ids = all.map((e) => e.id).sort();
+  const r = seededRandom(`cover:${ids.join("|")}`);
+  const seed = Math.floor(r() * 4294967296);
+  const feels = all.map((e) => e.feel).filter((f) => typeof f === "number");
+  const t = feels.length ? (feels.reduce((s, f) => s + f, 0) / feels.length + 2) / 4 : 0.5; // 0 calm … 1 warm
+  const hue = Math.round(210 - 168 * t + (r() - 0.5) * 16); // 210 blue → 42 gold, ±8 jitter
+  const sat = feels.length ? 55 : 20;
+  const palette = [hex((hue + 360) % 360, sat - 15, 90), hex((hue + 360) % 360, sat, 52), hex((hue + 345) % 360, sat - 10, 22)];
+  const counts = new Map();
+  for (const e of all) counts.set(e.kind, (counts.get(e.kind) || 0) + 1);
+  const order = KINDS.map((k) => k.id);
+  const motifs = [...counts.entries()].filter(([k]) => order.includes(k))
+    .map(([kind, n]) => ({ kind, weight: Math.round((n / all.length) * 1000) / 1000 }))
+    .sort((a, b) => b.weight - a.weight || order.indexOf(a.kind) - order.indexOf(b.kind));
+  const density = Math.round((1 - Math.exp(-all.length / 120)) * 1000) / 1000;
+  const year = today.slice(0, 4);
+  const pages = all.filter((e) => typeof e.date === "string" && e.date.startsWith(`${year}-`)).length;
+  return {
+    seed, palette, motifs, density,
+    title: archetype(stats(all, cast)),
+    subtitle: `Volume ${year} · ${pages} ${pages === 1 ? "page" : "pages"}`,
+    year: Number(year), pages,
+  };
 }
