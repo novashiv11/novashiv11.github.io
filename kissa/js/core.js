@@ -61,7 +61,8 @@ function pump() {
     h("span", { class: "grow" }, msg),
     opts.action ? h("button", { type: "button", class: "btn sm", onclick: () => { opts.action.fn(); dismiss(); } }, opts.action.label) : null);
   document.body.append(el);
-  const timer = setTimeout(dismiss, opts.sticky ? 600000 : 4000);
+  const timer = setTimeout(dismiss, opts.sticky ? 600000 : (queue.length ? 1800 : 3500));
+  if (!opts.action) el.addEventListener("click", () => dismiss());
   showing = { el, timer };
   function dismiss() { if (!showing || showing.el !== el) return; clearTimeout(timer); el.remove(); showing = null; pump(); }
 }
