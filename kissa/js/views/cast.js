@@ -2,13 +2,14 @@ import * as M from "../model.js";
 import * as db from "../db.js";
 import { h, field } from "../ui.js";
 import { t } from "../i18n.js";
+import { term } from "../term.js";
 import { store, load, castById, saveCast, toast, confirmSheet, entryRow, fmtDate, feelEl } from "../core.js";
 
 const typeOf = (id) => M.CAST_TYPES.find((x) => x.id === id) || M.CAST_TYPES[0];
 const avatar = (c, cls = "") => h("span", { class: `avatar ${cls}`.trim(), "data-type": c.type, "aria-hidden": "true" }, typeOf(c.type).emoji);
 
 export async function list() {
-  const root = h("div", { class: "stack" }, h("header", { class: "page-head" }, h("h1", {}, t("cast.title")), h("p", { class: "narrator" }, t("cast.sub"))),
+  const root = h("div", { class: "stack" }, h("header", { class: "page-head" }, h("h1", {}, term("character", t("cast.title"))), h("p", { class: "narrator" }, t("cast.sub"))),
     h("a", { class: "btn primary", href: "#/cast/new" }, t("cast.add")));
   if (!store.cast.length) { root.append(h("div", { class: "empty card" }, h("h2", {}, t("cast.empty.title")), h("p", {}, t("cast.empty.text")))); return root; }
   const groups = [];

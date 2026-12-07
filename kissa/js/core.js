@@ -5,6 +5,7 @@ import * as G from "./game.js";
 import { narrate } from "./narrator.js";
 import { t } from "./i18n.js";
 import { h, sheet } from "./ui.js";
+import { haptic, reduced } from "./motion.js";
 
 export const store = { entries: [], cast: [] };
 
@@ -88,7 +89,8 @@ export function reward(before, { newPage = false, honesty = false, recall = fals
     else if (honesty) msg = `${msg} · ${t("ink.honesty")}`;
     toast(msg);
   } else if (newPage) toast(t("ink.cap"));
-  if (after.level > before.level) levelCard(G.level(after.xp));
+  if (after.level > before.level) { haptic([18, 60, 18, 60, 18]); levelCard(G.level(after.xp)); }
+  else if (gain > 0 || newPage) haptic(8);
   const fresh = G.badges(store.entries, store.cast, d).filter((b) => b.earned && !before.tropes.has(b.id));
   fresh.slice(0, 3).forEach((b) => toast(t("trope.new", { emoji: b.emoji, name: b.name }), { sticker: b.emoji }));
   if (fresh.length > 3) toast(t("trope.more", { n: fresh.length - 3 }));
@@ -158,8 +160,10 @@ function uidName() { return `kind${++nameN}`; }
 
 export function setLight(now = new Date()) {
   const hr = now.getHours();
-  document.documentElement.dataset.light = hr >= 5 && hr < 8 ? "dawn" : hr < 17 ? "day" : hr < 20 ? "dusk" : "night";
-  if (hr < 5) document.documentElement.dataset.light = "night";
+  // Circadian: night after 21:00 and before 06:00 (warmer, dimmer, less blue); dawn a touch brighter.
+  const root = document.documentElement, was = root.dataset.light;
+  root.dataset.light = hr >= 21 || hr < 6 ? "night" : hr < 9 ? "dawn" : hr < 17 ? "day" : "dusk";
+  if (was && was !== root.dataset.light && !reduced()) { root.classList.add("shifting"); setTimeout(() => root.classList.remove("shifting"), 700); }
   const first = store.entries.map((e) => e.date).sort()[0];
   let age = 0;
   if (first) { const days = M.daysBetween(first, M.today()); age = days >= 730 ? 3 : days >= 365 ? 2 : days >= 90 ? 1 : 0; }

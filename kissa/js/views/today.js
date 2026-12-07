@@ -1,10 +1,12 @@
 import * as M from "../model.js";
 import * as G from "../game.js";
 import * as db from "../db.js";
-import { previouslyOn, nextTime } from "../narrator.js";
+import { previouslyOn, nextTime, narrate } from "../narrator.js";
 import { PROMPTS } from "../prompts.js";
 import { h, svg, sheet } from "../ui.js";
 import { t } from "../i18n.js";
+import { term } from "../term.js";
+import { flyToCover, inkRise, tick, play, reduced } from "../motion.js";
 import { store, saveEntry, snapshot, reward, toast, kindPicker, fmtDate, fmtShort, addMonths, monthsAgo, entryRow, entryById } from "../core.js";
 
 export function coverSvg(c) {
@@ -49,9 +51,27 @@ export default async function today() {
     const months = monthsAgo(earliest, d);
     sub = months >= 1 ? t("today.writing", { n: months }) : t("today.pages", { n: entries.length });
   }
+  const tickable = first || sub === t("today.pages", { n: entries.length }); // subtitle shows a page count
+  const subEl = h("p", { class: "narrator" }, first ? t("today.page0") : sub);
   root.append(h("header", { class: "page-head" }, h("span", { class: "ribbon", "aria-hidden": "true" }),
-    h("p", { class: "eyebrow" }, fmtDate(d)), h("h1", {}, t("today.title")), h("p", { class: "narrator" }, first ? t("brand.tagline") : sub)));
-  const coverWrap = h("div", { class: "cover-wrap" }, coverSvg(G.cover(entries, cast, d)));
+    h("p", { class: "eyebrow" }, fmtDate(d)), h("h1", {}, t("today.title")), subEl));
+  // Cover: a new book wears the theme's indigo cloth; once pages exist it uses your own data palette.
+  const bookCover = () => { const c = G.cover(store.entries, store.cast, d); return store.entries.length ? c : { ...c, palette: ["#efe6d2", "#b9b4ff", "#34317c"] }; };
+  const inside = h("div", { class: "cover-inside", "aria-hidden": "true" });
+  const stage = h("div", { class: "cover-stage", role: "button", tabindex: "0", "aria-expanded": "false", "aria-label": t("cover.open"), "data-new": first ? "true" : "false" }, inside, coverSvg(bookCover()));
+  const coverWrap = h("div", { class: "cover-wrap" }, stage);
+  const cv = () => stage.querySelector("svg.cover");
+  const fillInside = () => {
+    const latest = store.entries.length ? [...store.entries].sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? -1 : 1)).at(-1) : null;
+    inside.replaceChildren(...(latest ? [h("p", { class: "eyebrow" }, t("cover.latest")), h("p", { class: "ptitle" }, latest.title), h("p", { class: "narrator" }, narrate(latest, store.cast))] : [h("p", { class: "narrator" }, t("cover.new"))]));
+  };
+  fillInside();
+  const toggleCover = () => {
+    const o = stage.classList.toggle("open");
+    stage.setAttribute("aria-expanded", String(o)); stage.setAttribute("aria-label", t(o ? "cover.close" : "cover.open")); inside.setAttribute("aria-hidden", String(!o));
+  };
+  stage.addEventListener("click", toggleCover);
+  stage.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCover(); } });
   root.append(coverWrap);
 
   // quick capture
@@ -69,14 +89,22 @@ export default async function today() {
     try {
       const kind = M.guessKind(title);
       const before = snapshot();
+      const wasEmpty = store.entries.length === 0;
       const raw = { title, kind, date: d, size: "minor" };
       if (kind === "decision") raw.decision = { reviewBy: addMonths(d, 1) };
       const row = await saveEntry(raw);
+      const flying = flyToCover(title, input, cv());
       input.value = "";
-      coverWrap.replaceChildren(coverSvg(G.cover(store.entries, store.cast, d)));
       showFiled(row);
       reward(before, { newPage: true });
-      refreshBelow();
+      refreshBelow(before);
+      const gain = snapshot().xp - before.xp;
+      flying.then(() => {
+        cv().replaceWith(coverSvg(bookCover())); stage.dataset.new = "false"; fillInside();
+        play(cv(), [{ transform: "rotate(-1.5deg) scale(1)" }, { transform: "rotate(-1.5deg) scale(1.04)", offset: .4 }, { transform: "rotate(-1.5deg) scale(1)" }], 250);
+        if (gain > 0) inkRise(t("ink.gain", { n: gain }), cv());
+        if (tickable) { const n = store.entries.length; if (wasEmpty) subEl.textContent = t("today.pages", { n }); else tick(n - 1, n, (v) => { subEl.textContent = t("today.pages", { n: v }); }); }
+      });
     } catch (err) { toast(M.storageErrorMessage(err)); }
     busy = false;
     input.focus();
@@ -101,7 +129,13 @@ export default async function today() {
   const below = h("div", { class: "stack" });
   root.append(below);
   const promptDone = await db.getSetting("promptDone", null);
-  function refreshBelow() { below.replaceChildren(...buildBelow(promptDone)); }
+  let shown = null; // ink well values on screen, so a save can count up
+  function refreshBelow(before) {
+    justDone = before && !reduced() ? before.hooks : null;
+    below.replaceChildren(...buildBelow(promptDone));
+    justDone = null;
+  }
+  let justDone = null;
   refreshBelow();
   return root;
 
@@ -110,9 +144,7 @@ export default async function today() {
     const { entries, cast } = store;
     const xp = G.totalXp(entries, cast), lv = G.level(xp);
     if (!entries.length) {
-      out.push(h("section", { class: "card empty" }, h("h2", {}, t("welcome.0")),
-        h("p", { class: "muted" }, t("welcome.1")), h("p", { class: "muted" }, t("welcome.2")),
-        h("a", { class: "btn primary", href: "#/new" }, t("welcome.cta"))));
+      out.push(h("p", { class: "first-line" }, t("welcome.hint")));
     } else {
       const recap = previouslyOn(entries, cast, d), next = nextTime(M.openLoops(entries, d), d);
       out.push(h("section", { class: "card recap" }, h("p", { class: "eyebrow" }, recap[0]),
@@ -120,22 +152,30 @@ export default async function today() {
     }
     // ink well
     const label = lv.level >= 10 ? t("ink.chapterLegend", { n: lv.level }) : t("ink.chapter", { n: lv.level, title: lv.title });
-    out.push(h("a", { class: "card xp", href: "#/you", "data-near": lv.progress >= 0.8 ? "true" : null, vars: { "--v": lv.progress.toFixed(3) } },
+    const prevShown = shown; shown = { toNext: lv.toNext, progress: lv.progress, level: lv.level };
+    const animate = prevShown && !reduced() && prevShown.level === lv.level && (prevShown.toNext !== lv.toNext);
+    const xpCard = h("a", { class: "card xp", href: "#/you", "data-near": lv.progress >= 0.8 ? "true" : null, vars: { "--v": (animate ? prevShown.progress : lv.progress).toFixed(3) } },
       h("span", { class: "lvl" }, h("span", { class: "n" }, lv.level), h("span", { class: "lv", "aria-hidden": "true" }, "✒")),
       h("div", { class: "grow" }, h("div", { class: "title" }, label),
         h("div", { class: "xp-track", role: "progressbar", "aria-label": t("ink.well"), "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(lv.progress * 100) }, h("span", { class: "fill" })),
-        h("p", { class: "to-go" }, entries.length ? h("span", {}, t("ink.toGo", { n: lv.toNext, next: lv.nextTitle })) : t("ink.first")))));
+        h("p", { class: "to-go" }, entries.length ? h("span", {}, t("ink.toGo", { n: animate ? prevShown.toNext : lv.toNext, next: lv.nextTitle })) : t("ink.first"))));
+    out.push(xpCard);
+    if (animate) {
+      requestAnimationFrame(() => xpCard.style.setProperty("--v", lv.progress.toFixed(3)));
+      tick(prevShown.toNext, lv.toNext, (v) => { const s = xpCard.querySelector(".to-go span"); if (s) s.textContent = t("ink.toGo", { n: v, next: lv.nextTitle }); });
+    }
     if (!entries.length) return out;
     // morals
     const lessons = M.dueLessons(entries, d);
     if (lessons.length) out.push(moralsCard(lessons));
     // hooks
     const hooks = G.quests(entries, d, cast);
-    out.push(h("section", { class: "card" }, h("h2", { class: "section-title" }, t("hooks.title")),
+    out.push(h("section", { class: "card" }, h("h2", { class: "section-title" }, term("hook", t("hooks.title"))),
       h("ul", { class: "quests" }, hooks.map((q) => {
         const href = q.done ? null : q.kind ? `#/new?kind=${q.kind}&quest=${q.id}` : ["close-loop", "answer"].includes(q.id) ? "#/" : `#/new?quest=${q.id}&open=1`;
         const toLoops = ["close-loop", "answer"].includes(q.id) && !q.done;
-        return h("li", {}, h(href ? "a" : "div", { class: "quest", href, onclick: toLoops ? (ev) => { ev.preventDefault(); const c = document.getElementById("cliffhangers"); c.scrollIntoView(); c.focus(); } : null, "data-done": q.done ? "true" : "false" },
+        const fresh = q.done && justDone && !justDone.has(q.id);
+        return h("li", {}, h(href ? "a" : "div", { class: `quest${fresh ? " just" : ""}`, href, onclick: toLoops ? (ev) => { ev.preventDefault(); const c = document.getElementById("cliffhangers"); c.scrollIntoView(); c.focus(); } : null, "data-done": q.done ? "true" : "false" },
           h("span", { class: "check", "aria-hidden": "true" }, q.done ? "✓" : ""), h("span", { class: "q-text" }, q.text),
           h("span", { class: "reward" }, q.done ? h("span", { class: "sr-only" }, t("hooks.done")) : null, t("ink.gain", { n: q.xp }))));
       })),
@@ -146,7 +186,7 @@ export default async function today() {
     const card = h("section", { class: "card loops", id: "cliffhangers", tabindex: "-1" });
     if (!items.length) card.append(h("p", { class: "muted" }, t("loops.none")));
     else {
-      card.append(h("div", { class: "head" }, h("h2", {}, t("loops.title", { n: loops.total }))));
+      card.append(h("div", { class: "head" }, h("h2", {}, term("cliffhanger", t("loops.title", { n: loops.total })))));
       card.append(h("ul", {}, items.slice(0, 5).map(([type, e]) => {
         const href = type === "review" ? `#/e/${e.id}/review` : type === "answer" ? `#/e/${e.id}/answer` : `#/e/${e.id}/edit?open=1`;
         return h("li", {}, h("a", { href, "data-kind": e.kind }, h("span", { class: "emoji", "aria-hidden": "true" }, M.kindOf(e.kind).emoji),
@@ -196,7 +236,7 @@ export default async function today() {
     const draw = () => {
       if (i >= lessons.length) { box.replaceChildren(h("p", { class: "muted" }, t("morals.done"))); return; }
       const e = lessons[i];
-      box.replaceChildren(h("h2", {}, t("morals.title", { n: lessons.length })), h("p", { class: "lead quote" }, e.review.lesson),
+      box.replaceChildren(h("h2", {}, term("moral", t("morals.title", { n: lessons.length }))), h("p", { class: "lead quote" }, e.review.lesson),
         h("p", { class: "muted small" }, t("morals.from", { title: e.title, date: fmtDate(e.date) })),
         h("div", { class: "row" },
           h("button", { type: "button", class: "btn primary", onclick: async () => {
