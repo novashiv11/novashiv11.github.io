@@ -16,7 +16,7 @@ export function coverSvg(c) {
   for (let i = 0; i < count; i++) {
     let pick = r() * motifs.reduce((s, m) => s + m.weight, 0), m = motifs[0];
     for (const x of motifs) { pick -= x.weight; if (pick <= 0) { m = x; break; } }
-    const x = 30 + r() * 240, y = 40 + r() * 190, s = 8 + r() * 22, op = 0.25 + r() * 0.4;
+    const x = 70 + r() * 190, y = 50 + r() * 190, s = 8 + r() * 22, op = 0.25 + r() * 0.4;
     const common = { fill: "none", stroke: accent, "stroke-width": 2, "stroke-linecap": "round", opacity: op.toFixed(2) };
     const group = (M.kindOf(m.kind) || {}).group;
     if (m.kind === "question" || m.kind === "curiosity") g.append(svg("circle", { ...common, cx: x, cy: y, r: s / 2 }));
@@ -24,13 +24,17 @@ export function coverSvg(c) {
     else if (group === "mind") g.append(svg("path", { ...common, d: `M${x} ${y} q${s / 2} ${-s} ${s} 0 t${s} 0` }));
     else g.append(svg("path", { ...common, d: `M${x} ${y} l${s} ${s / 3}` }));
   }
+  // Cloth-bound book: deep cloth from the user's ink hue, motifs + foil in their accent and gold.
+  const foil = "#e9c77b";
   return svg("svg", { class: "cover", viewBox: "0 0 300 400", role: "img", "aria-label": `${c.title}. ${c.subtitle}` },
-    svg("rect", { x: 0, y: 0, width: 300, height: 400, rx: 10, fill: paper }),
-    svg("rect", { x: 12, y: 12, width: 276, height: 376, rx: 6, fill: "none", stroke: ink, "stroke-width": 1.5, opacity: 0.6 }),
+    svg("rect", { x: 0, y: 0, width: 300, height: 400, rx: 12, fill: ink }),
+    svg("rect", { x: 0, y: 0, width: 26, height: 400, rx: 12, fill: "#000", opacity: 0.28 }),
+    svg("rect", { x: 26, y: 0, width: 2, height: 400, fill: "#fff", opacity: 0.08 }),
+    svg("rect", { x: 44, y: 18, width: 238, height: 364, rx: 6, fill: "none", stroke: foil, "stroke-width": 1.2, opacity: 0.7 }),
     g,
-    svg("text", { x: 150, y: 285, "text-anchor": "middle", "font-size": 13, "letter-spacing": 4, fill: ink, opacity: 0.8 }, "KISSA"),
-    svg("text", { x: 150, y: 320, "text-anchor": "middle", "font-size": 22, "font-family": "Georgia, serif", fill: ink }, c.title),
-    svg("text", { x: 150, y: 348, "text-anchor": "middle", "font-size": 12, fill: ink, opacity: 0.8 }, c.subtitle));
+    svg("text", { x: 163, y: 292, "text-anchor": "middle", "font-size": 12, "letter-spacing": 5, fill: foil, opacity: 0.85 }, "KISSA"),
+    svg("text", { x: 163, y: 326, "text-anchor": "middle", "font-size": 21, "font-family": "Georgia, serif", fill: foil }, c.title),
+    svg("text", { x: 163, y: 352, "text-anchor": "middle", "font-size": 11.5, fill: paper, opacity: 0.75 }, c.subtitle));
 }
 
 export default async function today() {
@@ -47,14 +51,15 @@ export default async function today() {
   }
   root.append(h("header", { class: "page-head" }, h("span", { class: "ribbon", "aria-hidden": "true" }),
     h("p", { class: "eyebrow" }, fmtDate(d)), h("h1", {}, t("today.title")), h("p", { class: "narrator" }, first ? t("brand.tagline") : sub)));
-  if (!first) root.append(h("div", { class: "cover-wrap" }, coverSvg(G.cover(entries, cast, d))));
+  const coverWrap = h("div", { class: "cover-wrap" }, coverSvg(G.cover(entries, cast, d)));
+  root.append(coverWrap);
 
   // quick capture
   const input = h("input", { type: "text", id: "qc", maxlength: 140, placeholder: t("qc.placeholder"), autocomplete: "off", enterkeyhint: "done" });
   const filed = h("div", { class: "filed", "aria-live": "polite" });
   const form = h("form", { class: "card capture", novalidate: true },
     h("label", { class: "sr-only", for: "qc" }, t("qc.label")),
-    h("div", { class: "row" }, h("div", { class: "grow" }, input), h("button", { class: "btn primary", type: "submit" }, t("common.save"))), filed);
+    h("div", { class: "row" }, h("div", { class: "grow" }, input), h("button", { class: "send", type: "submit", "aria-label": t("common.save") }, "→")), filed);
   let busy = false;
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -68,6 +73,7 @@ export default async function today() {
       if (kind === "decision") raw.decision = { reviewBy: addMonths(d, 1) };
       const row = await saveEntry(raw);
       input.value = "";
+      coverWrap.replaceChildren(coverSvg(G.cover(store.entries, store.cast, d)));
       showFiled(row);
       reward(before, { newPage: true });
       refreshBelow();
@@ -104,7 +110,7 @@ export default async function today() {
     const { entries, cast } = store;
     const xp = G.totalXp(entries, cast), lv = G.level(xp);
     if (!entries.length) {
-      out.push(h("section", { class: "card empty" }, h("h2", {}, t("welcome.0")), h("p", {}, t("brand.tagline")),
+      out.push(h("section", { class: "card empty" }, h("h2", {}, t("welcome.0")),
         h("p", { class: "muted" }, t("welcome.1")), h("p", { class: "muted" }, t("welcome.2")),
         h("a", { class: "btn primary", href: "#/new" }, t("welcome.cta"))));
     } else {

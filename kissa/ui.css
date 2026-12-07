@@ -11,3 +11,55 @@ html[data-age="3"] .paper, html[data-age="3"] .card { filter: sepia(.12); }
 .footnote::before { content: "* "; }
 .sr-only[type="file"] { position: absolute; }
 main:focus { outline: none; }
+
+/* ===== v1.1 polish (founder: "ugly") — calmer, cleaner book ===== */
+/* 1. No grid/fibre texture: a soft lamp glow and vignette only */
+body::before {
+  background:
+    radial-gradient(ellipse 120% 60% at 50% -10%, var(--lamp), transparent 70%),
+    radial-gradient(ellipse 140% 120% at 50% 40%, transparent 60%, var(--vignette)),
+    var(--bg) !important;
+}
+.paper, .card, .list, .stat, .recap, .sheet, .levelup .panel { background-image: none !important; }
+.card, .list, .stat, .recap { border: 1px solid var(--line); box-shadow: 0 1px 0 rgb(0 0 0 / .03), 0 8px 24px -12px rgb(0 0 0 / .18); }
+
+/* 2. Deeper, richer night palette (lamplight gold instead of flat peach) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #110e0b; --surface: #1b1612; --surface-2: #251f19; --line: #312820;
+    --accent: #e8b45a; --accent-ink: #1a1206; --accent-soft: #3a2c16;
+  }
+}
+:root[data-theme="dark"] { --bg: #110e0b; --surface: #1b1612; --surface-2: #251f19; --line: #312820;
+  --accent: #e8b45a; --accent-ink: #1a1206; --accent-soft: #3a2c16; }
+
+/* 3. Top bar: just the name, no cut-off tagline */
+.topbar .title { display: none; }
+h1, h2, .display, .serif { font-weight: 600; letter-spacing: -0.01em; }
+
+/* 4. Quick capture: one rounded field with a round send button inside the row */
+.capture { padding: 10px; }
+.capture .row { display: flex; align-items: center; gap: 8px; }
+.capture .grow { flex: 1; min-inline-size: 0; }
+.capture input {
+  inline-size: 100%; block-size: 52px; padding-inline: 18px; border-radius: 999px;
+  background: var(--surface-2); color: var(--ink); border: 1px solid transparent;
+  font: inherit; font-size: 1.05rem; outline: none; transition: border-color .15s, background .15s;
+}
+.capture input::placeholder { color: var(--ink-2); opacity: .8; }
+.capture input:focus-visible { border-color: var(--accent); background: var(--surface); }
+.capture .send {
+  flex: none; inline-size: 52px; block-size: 52px; border-radius: 50%; border: 0; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink); font-size: 1.4rem; line-height: 1;
+  display: grid; place-items: center;
+}
+[dir="rtl"] .capture .send { transform: scaleX(-1); }
+
+/* 5. First run: calm, left-aligned, the blank cover above; no floating + fighting the button */
+.card.empty { text-align: start; padding: 22px; }
+.card.empty h2 { font-size: 1.45rem; line-height: 1.25; margin-block: 0 10px; }
+.card.empty p { margin-block: 4px; }
+.card.empty .btn { display: flex; justify-content: center; inline-size: 100%; margin-block-start: 16px; }
+body:has(.card.empty) .fab { display: none; }
+.cover-wrap { margin-block: 4px 14px; }
+svg.cover { inline-size: min(52%, 190px); border-radius: 12px; box-shadow: 0 18px 40px -16px rgb(0 0 0 / .55), 0 2px 0 rgb(0 0 0 / .2); transform: rotate(-1.5deg); }

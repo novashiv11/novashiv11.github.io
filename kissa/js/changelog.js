@@ -1,7 +1,17 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "1.0.0";
+export const VERSION = "1.0.1";
 
 export const CHANGELOG = [
+  {
+    v: "1.0.1",
+    date: "2026-12-07",
+    title: "A new binding",
+    lines: [
+      "The protagonist looked at the book and said: ugly.",
+      "So the book shook off its dusty grid, lit a warmer lamp at night,",
+      "and learned to listen in one round line. Even blank, it now shows its cover.",
+    ],
+  },
   {
     v: "1.0.0",
     date: "2026-12-07",
