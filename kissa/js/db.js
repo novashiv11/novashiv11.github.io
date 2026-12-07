@@ -3,7 +3,7 @@
 // Errors thrown to the UI are plain Errors with a friendly message (model.MESSAGES); the original is in `cause`.
 // Validation errors from normalize* (Error("title"), Error("name")) pass through unchanged.
 
-import { normalizeEntry, normalizeCast, normalizeSetting, parseBackup, newerRows, storageErrorMessage, MESSAGES } from "./model.js";
+import { normalizeEntry, normalizeCast, normalizeSetting, parseBackup, storageErrorMessage, MESSAGES } from "./model.js";
 
 export const DB_NAME = "kissa";
 export const SCHEMA = 1;
@@ -141,31 +141,19 @@ export async function exportBackup() {
 }
 
 /**
- * Load a backup object. Every row is validated by model.parseBackup (non-Kissa files are refused).
- * "replace": clear, then write everything, in one transaction. "merge" (default): add new rows and replace
- * rows only where the file's copy is newer (by updatedAt). Returns how many rows were written.
+ * Load a backup object. Every row is validated by model.parseBackup (non-Kissa files are refused, bad rows are
+ * skipped and counted). "merge" (default): same id → the file's copy wins. "replace": clear every store, then write,
+ * all in ONE transaction, so a failure (e.g. storage full) leaves the database as it was.
+ * Returns {entries, cast, skipped}: rows written and rows skipped.
  */
 export async function importBackup(obj, { mode = "merge" } = {}) {
   let data;
   try { data = parseBackup(obj); } catch (err) { throw friendly(err, MESSAGES.notKissa); }
-  const counts = { entries: 0, cast: 0, skipped: data.skipped };
   await run(STORES, "readwrite", (tx) => {
-    const write = (store, rows) => {
-      const os = tx.objectStore(store);
-      rows.forEach((r) => os.put(r));
-      if (store in counts) counts[store] = rows.length;
-    };
-    if (mode === "replace") {
-      STORES.forEach((s) => tx.objectStore(s).clear());
-      write("entries", data.entries); write("cast", data.cast); write("settings", data.settings);
-      return;
-    }
-    for (const s of ["entries", "cast"]) {
-      tx.objectStore(s).getAll().onsuccess = (e) => write(s, newerRows(e.target.result, data[s]));
-    }
-    write("settings", data.settings);
+    if (mode === "replace") STORES.forEach((s) => tx.objectStore(s).clear());
+    STORES.forEach((s) => { const os = tx.objectStore(s); data[s].forEach((r) => os.put(r)); });
   });
-  return counts;
+  return { entries: data.entries.length, cast: data.cast.length, skipped: data.skipped };
 }
 
 // ---------- storage health ----------
