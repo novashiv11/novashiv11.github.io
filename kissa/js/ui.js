@@ -17,14 +17,20 @@ export function h(tag, attrs, ...kids) {
   return el;
 }
 
+const nativeAppend = Element.prototype.append;
 export function add(el, kids) {
   for (const k of kids) {
     if (k === null || k === undefined || k === false) continue;
     if (Array.isArray(k)) add(el, k);
-    else el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+    else nativeAppend.call(el, k instanceof Node ? k : document.createTextNode(String(k)));
   }
   return el;
 }
+// Native append/replaceChildren print "null" and "[object HTMLDivElement]" for null/array children.
+// Route every call through add() so null/false are skipped and arrays are flattened, app-wide.
+Element.prototype.append = function (...kids) { add(this, kids); };
+const nativeReplace = Element.prototype.replaceChildren;
+Element.prototype.replaceChildren = function (...kids) { nativeReplace.call(this); add(this, kids); };
 
 export function svg(tag, attrs, ...kids) {
   const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
