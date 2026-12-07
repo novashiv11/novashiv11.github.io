@@ -288,7 +288,8 @@
   --to-end: to left;
   --flip: -1;
 }
-[dir="rtl"] .dir-icon, [dir="rtl"] .go, [dir="rtl"] .search::before { display: inline-block; transform: scaleX(-1); }
+[dir="rtl"] .dir-icon { display: inline-block; transform: scaleX(-1); } /* wrap arrows/chevrons in <span class="dir-icon"> */
+[dir="rtl"] .search::before { transform: translateY(-52%) scaleX(-1); }
 [dir="rtl"] .field select { background-position: 1.1rem 55%, 0.75rem 55%; }
 
 /* Variant hooks: data-kind / data-group / data-stat set --c; data-feel sets --fc; data-result sets --rc */
