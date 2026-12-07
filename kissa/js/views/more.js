@@ -1,0 +1,88 @@
+import * as M from "../model.js";
+import * as db from "../db.js";
+import { CHANGELOG, VERSION } from "../changelog.js";
+import { h, sheet, field } from "../ui.js";
+import { t } from "../i18n.js";
+import { store, load, toast, confirmSheet, fmtDate, setLight } from "../core.js";
+
+export const applyTheme = (v) => {
+  if (v === "light" || v === "dark") document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem("kissa-theme", v); } catch { /* ignore */ }
+};
+const mb = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
+
+export default async function more() {
+  const d = M.today();
+  const root = h("div", { class: "stack" }, h("header", { class: "page-head" }, h("h1", {}, t("more.title"))));
+  // bind / restore
+  const last = await db.getSetting("lastBackup", null);
+  const lastLine = h("p", { class: "muted small" }, lastText(last));
+  function lastText(v) { return v ? `${t("more.last", { date: fmtDate(M.today(v)) })}${M.today(v) === d ? ` · ${t("more.today")}` : ""}` : t("more.notBound"); }
+  const file = h("input", { type: "file", accept: "application/json,.json", class: "sr-only", id: "restore-file", tabindex: "-1", "aria-label": t("more.restore"), onchange: async (ev) => {
+    const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+    let obj; try { obj = JSON.parse(await f.text()); } catch { toast(t("more.wrongFile")); return; }
+    if (!obj || obj.app !== "kissa") { toast(t("more.wrongFile")); return; }
+    const run = async (mode) => {
+      try { const r = await db.importBackup(obj, { mode }); await load(); toast(t("more.restored", { e: r.entries, c: r.cast }) + (r.skipped ? ` ${t("more.skipped", { n: r.skipped })}` : "")); setLight(); } catch (err) { toast(M.storageErrorMessage(err, t("more.wrongFile"))); }
+    };
+    sheet((close) => h("div", { class: "stack" }, h("h2", { class: "serif" }, t("more.how")),
+      h("button", { type: "button", class: "btn primary block", onclick: () => { close(); run("merge"); } }, t("more.merge")),
+      h("button", { type: "button", class: "btn danger block", onclick: async () => { close(); if (await confirmSheet({ title: t("more.replaceQ"), text: t("more.replaceText"), ok: t("more.replaceOk"), danger: true })) run("replace"); } }, t("more.replace")),
+      h("button", { type: "button", class: "btn ghost block", onclick: close }, t("common.cancel"))), { label: t("more.how") });
+  } });
+  root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.book")), h("p", { class: "muted" }, t("more.bookHelp")),
+    h("button", { type: "button", class: "btn primary", onclick: async () => {
+      try {
+        const data = await db.exportBackup();
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+        const a = h("a", { href: url, download: `kissa-backup-${d}.json` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+        const iso = new Date().toISOString(); await db.setSetting("lastBackup", iso); lastLine.textContent = lastText(iso); toast(t("more.bound"));
+      } catch (err) { toast(M.storageErrorMessage(err)); }
+    } }, t("more.bind")),
+    h("button", { type: "button", class: "btn", onclick: () => file.click() }, t("more.restore")), file, lastLine));
+  // theme
+  const theme = await db.getSetting("theme", "system");
+  root.append(h("fieldset", { class: "seg card" }, h("legend", {}, t("more.theme")), h("div", { class: "opts" }, M.THEMES.map((v) =>
+    h("label", {}, h("input", { type: "radio", name: "theme", value: v, checked: theme === v, onchange: async () => { applyTheme(v); try { await db.setSetting("theme", v); } catch (err) { toast(M.storageErrorMessage(err)); } } }), h("span", {}, t(`more.theme.${v}`))))),
+    h("p", { class: "hint" }, t("more.themeHelp"))));
+  // storage
+  const stor = h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.storage")));
+  const drawStor = async () => {
+    const persisted = await db.isPersisted(), est = await db.estimate(), note = h("p", { class: "muted small", role: "status" });
+    stor.replaceChildren(h("h2", { class: "section-title" }, t("more.storage")), h("p", {}, persisted ? t("more.kept") : t("more.maybeCleared")),
+      persisted ? null : h("button", { type: "button", class: "btn", onclick: async () => { const ok = await db.persist(); if (ok) drawStor(); else note.textContent = t("more.persistNo"); } }, t("more.keep")),
+      est && est.quota ? h("p", { class: "muted small" }, t("more.usage", { used: mb(est.usage), quota: mb(est.quota) })) : null, note);
+  };
+  await drawStor();
+  root.append(stor);
+  // revisions
+  const rev = h("section", { class: "card stack" });
+  let all = false;
+  const drawRev = () => rev.replaceChildren(h("h2", { class: "section-title" }, t("more.revisions")),
+    (all ? CHANGELOG : CHANGELOG.slice(0, 3)).map((c) => h("div", {}, h("h3", {}, t("more.revision", { v: c.v, date: fmtDate(c.date) }), " · ", c.title), c.lines.map((l) => h("p", { class: "narrator" }, l)))),
+    !all && CHANGELOG.length > 3 ? h("button", { type: "button", class: "btn ghost sm", onclick: () => { all = true; drawRev(); } }, t("more.showAll")) : null);
+  drawRev();
+  root.append(rev);
+  root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.privacy")), h("p", {}, t("more.privacy1")), h("p", {}, t("more.privacy2"))));
+  root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.about")), Array.from({ length: 12 }, (_, i) => h("p", { class: i === 11 ? "narrator" : "" }, t(`about.${i + 1}`))), h("p", { class: "muted small" }, t("more.version", { v: VERSION }))));
+  // close the book
+  root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.close")), h("p", { class: "muted" }, t("more.closeHelp")),
+    h("button", { type: "button", class: "btn danger ghost", onclick: () => {
+      const inp = h("input", { type: "text", autocomplete: "off", autocapitalize: "off" });
+      const ok = h("button", { type: "button", class: "btn danger", disabled: true }, t("more.closeOk"));
+      inp.addEventListener("input", () => { ok.disabled = inp.value !== "CLOSE"; });
+      sheet((close) => {
+        ok.addEventListener("click", async () => {
+          try {
+            await db.clearAll();
+            if (self.caches) for (const k of await caches.keys()) await caches.delete(k);
+            try { localStorage.clear(); } catch { /* ignore */ }
+            await load(); applyTheme("system"); setLight(); close(); toast(t("more.closed")); location.hash = "#/";
+          } catch (err) { toast(M.storageErrorMessage(err)); }
+        });
+        return h("div", { class: "stack" }, h("h2", { class: "serif" }, t("more.closeQ")), h("p", { class: "muted" }, t("more.closeText")), field(t("more.closeType"), inp).el,
+          h("div", { class: "actions" }, h("button", { type: "button", class: "btn ghost", onclick: close }, t("common.cancel")), ok));
+      }, { label: t("more.closeQ") });
+    } }, t("more.close"))));
+  return root;
+}

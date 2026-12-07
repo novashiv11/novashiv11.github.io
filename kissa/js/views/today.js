@@ -1,0 +1,209 @@
+import * as M from "../model.js";
+import * as G from "../game.js";
+import * as db from "../db.js";
+import { previouslyOn, nextTime } from "../narrator.js";
+import { PROMPTS } from "../prompts.js";
+import { h, svg, sheet } from "../ui.js";
+import { t } from "../i18n.js";
+import { store, saveEntry, snapshot, reward, toast, kindPicker, fmtDate, fmtShort, addMonths, monthsAgo, entryRow, entryById } from "../core.js";
+
+export function coverSvg(c) {
+  const r = M.seededRandom(`cover-draw:${c.seed}`);
+  const [paper, accent, ink] = c.palette;
+  const g = svg("g", {});
+  const count = 6 + Math.round(c.density * 30);
+  const motifs = c.motifs.length ? c.motifs : [{ kind: "note", weight: 1 }];
+  for (let i = 0; i < count; i++) {
+    let pick = r() * motifs.reduce((s, m) => s + m.weight, 0), m = motifs[0];
+    for (const x of motifs) { pick -= x.weight; if (pick <= 0) { m = x; break; } }
+    const x = 30 + r() * 240, y = 40 + r() * 190, s = 8 + r() * 22, op = 0.25 + r() * 0.4;
+    const common = { fill: "none", stroke: accent, "stroke-width": 2, "stroke-linecap": "round", opacity: op.toFixed(2) };
+    const group = (M.kindOf(m.kind) || {}).group;
+    if (m.kind === "question" || m.kind === "curiosity") g.append(svg("circle", { ...common, cx: x, cy: y, r: s / 2 }));
+    else if (m.kind === "decision") g.append(svg("path", { ...common, d: `M${x} ${y + s} V${y} M${x} ${y} l${-s / 2} ${-s / 2} M${x} ${y} l${s / 2} ${-s / 2}` }));
+    else if (group === "mind") g.append(svg("path", { ...common, d: `M${x} ${y} q${s / 2} ${-s} ${s} 0 t${s} 0` }));
+    else g.append(svg("path", { ...common, d: `M${x} ${y} l${s} ${s / 3}` }));
+  }
+  return svg("svg", { class: "cover", viewBox: "0 0 300 400", role: "img", "aria-label": `${c.title}. ${c.subtitle}` },
+    svg("rect", { x: 0, y: 0, width: 300, height: 400, rx: 10, fill: paper }),
+    svg("rect", { x: 12, y: 12, width: 276, height: 376, rx: 6, fill: "none", stroke: ink, "stroke-width": 1.5, opacity: 0.6 }),
+    g,
+    svg("text", { x: 150, y: 285, "text-anchor": "middle", "font-size": 13, "letter-spacing": 4, fill: ink, opacity: 0.8 }, "KISSA"),
+    svg("text", { x: 150, y: 320, "text-anchor": "middle", "font-size": 22, "font-family": "Georgia, serif", fill: ink }, c.title),
+    svg("text", { x: 150, y: 348, "text-anchor": "middle", "font-size": 12, fill: ink, opacity: 0.8 }, c.subtitle));
+}
+
+export default async function today() {
+  const d = M.today(), { entries, cast } = store;
+  const root = h("div", { class: "stack" });
+  const first = entries.length === 0;
+
+  // head
+  let sub = t("today.page0");
+  if (!first) {
+    const earliest = [...entries].map((e) => e.date).sort()[0];
+    const months = monthsAgo(earliest, d);
+    sub = months >= 1 ? t("today.writing", { n: months }) : t("today.pages", { n: entries.length });
+  }
+  root.append(h("header", { class: "page-head" }, h("span", { class: "ribbon", "aria-hidden": "true" }),
+    h("p", { class: "eyebrow" }, fmtDate(d)), h("h1", {}, t("today.title")), h("p", { class: "narrator" }, first ? t("brand.tagline") : sub)));
+  if (!first) root.append(h("div", { class: "cover-wrap" }, coverSvg(G.cover(entries, cast, d))));
+
+  // quick capture
+  const input = h("input", { type: "text", id: "qc", maxlength: 140, placeholder: t("qc.placeholder"), autocomplete: "off", enterkeyhint: "done" });
+  const filed = h("div", { class: "filed", "aria-live": "polite" });
+  const form = h("form", { class: "card capture", novalidate: true },
+    h("label", { class: "sr-only", for: "qc" }, t("qc.label")),
+    h("div", { class: "row" }, h("div", { class: "grow" }, input), h("button", { class: "btn primary", type: "submit" }, t("common.save"))), filed);
+  let busy = false;
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const title = input.value.trim();
+    if (!title || busy) { input.focus(); return; }
+    busy = true;
+    try {
+      const kind = M.guessKind(title);
+      const before = snapshot();
+      const raw = { title, kind, date: d, size: "minor" };
+      if (kind === "decision") raw.decision = { reviewBy: addMonths(d, 1) };
+      const row = await saveEntry(raw);
+      input.value = "";
+      showFiled(row);
+      reward(before, { newPage: true });
+      refreshBelow();
+    } catch (err) { toast(M.storageErrorMessage(err)); }
+    busy = false;
+    input.focus();
+  });
+  function showFiled(row) {
+    const k = M.kindOf(row.kind);
+    filed.replaceChildren(h("p", { class: "small" }, t("qc.filed", { emoji: k.emoji, kind: k.label }), " ",
+      h("button", { type: "button", class: "chip", onclick: () => change(row.id) }, t("qc.change")), " ",
+      h("a", { href: `#/e/${row.id}/edit?open=1` }, t("qc.details"))));
+  }
+  function change(id) {
+    sheet((close) => h("div", { class: "stack" }, h("h2", { class: "serif" }, t("qc.pickerTitle")),
+      kindPicker({ value: entryById(id).kind, onChange: async (k) => {
+        const e = entryById(id), raw = { ...e, kind: k };
+        if (k === "decision" && !(e.decision && e.decision.reviewBy)) raw.decision = { ...(e.decision || {}), reviewBy: addMonths(e.date, 1) };
+        const row = await saveEntry(raw); showFiled(row); close(); input.focus();
+      } }),
+      h("button", { type: "button", class: "btn ghost", onclick: close }, t("common.cancel"))), { label: t("qc.pickerTitle") });
+  }
+  root.append(form);
+
+  const below = h("div", { class: "stack" });
+  root.append(below);
+  const promptDone = await db.getSetting("promptDone", null);
+  function refreshBelow() { below.replaceChildren(...buildBelow(promptDone)); }
+  refreshBelow();
+  return root;
+
+  function buildBelow(promptDoneOn) {
+    const out = [];
+    const { entries, cast } = store;
+    const xp = G.totalXp(entries, cast), lv = G.level(xp);
+    if (!entries.length) {
+      out.push(h("section", { class: "card empty" }, h("h2", {}, t("welcome.0")), h("p", {}, t("brand.tagline")),
+        h("p", { class: "muted" }, t("welcome.1")), h("p", { class: "muted" }, t("welcome.2")),
+        h("a", { class: "btn primary", href: "#/new" }, t("welcome.cta"))));
+    } else {
+      const recap = previouslyOn(entries, cast, d), next = nextTime(M.openLoops(entries, d), d);
+      out.push(h("section", { class: "card recap" }, h("p", { class: "eyebrow" }, recap[0]),
+        h("ul", {}, recap.slice(1).map((l) => h("li", {}, l))), h("p", { class: "next" }, next)));
+    }
+    // ink well
+    const label = lv.level >= 10 ? t("ink.chapterLegend", { n: lv.level }) : t("ink.chapter", { n: lv.level, title: lv.title });
+    out.push(h("a", { class: "card xp", href: "#/you", "data-near": lv.progress >= 0.8 ? "true" : null, vars: { "--v": lv.progress.toFixed(3) } },
+      h("span", { class: "lvl" }, h("span", { class: "n" }, lv.level), h("span", { class: "lv", "aria-hidden": "true" }, "✒")),
+      h("div", { class: "grow" }, h("div", { class: "title" }, label),
+        h("div", { class: "xp-track", role: "progressbar", "aria-label": t("ink.well"), "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(lv.progress * 100) }, h("span", { class: "fill" })),
+        h("p", { class: "to-go" }, entries.length ? h("span", {}, t("ink.toGo", { n: lv.toNext, next: lv.nextTitle })) : t("ink.first")))));
+    if (!entries.length) return out;
+    // morals
+    const lessons = M.dueLessons(entries, d);
+    if (lessons.length) out.push(moralsCard(lessons));
+    // hooks
+    const hooks = G.quests(entries, d, cast);
+    out.push(h("section", { class: "card" }, h("h2", { class: "section-title" }, t("hooks.title")),
+      h("ul", { class: "quests" }, hooks.map((q) => {
+        const href = q.done ? null : q.kind ? `#/new?kind=${q.kind}&quest=${q.id}` : ["close-loop", "answer"].includes(q.id) ? "#/" : `#/new?quest=${q.id}&open=1`;
+        const toLoops = ["close-loop", "answer"].includes(q.id) && !q.done;
+        return h("li", {}, h(href ? "a" : "div", { class: "quest", href, onclick: toLoops ? (ev) => { ev.preventDefault(); const c = document.getElementById("cliffhangers"); c.scrollIntoView(); c.focus(); } : null, "data-done": q.done ? "true" : "false" },
+          h("span", { class: "check", "aria-hidden": "true" }, q.done ? "✓" : ""), h("span", { class: "q-text" }, q.text),
+          h("span", { class: "reward" }, q.done ? h("span", { class: "sr-only" }, t("hooks.done")) : null, t("ink.gain", { n: q.xp }))));
+      })),
+      hooks.every((q) => q.done) ? h("p", { class: "muted small" }, t("hooks.allDone")) : null));
+    // cliffhangers
+    const loops = M.openLoops(entries, d);
+    const items = [...loops.dueReviews.map((e) => ["review", e]), ...loops.openQuestions.map((e) => ["answer", e]), ...loops.unresolvedFights.map((e) => ["fight", e])];
+    const card = h("section", { class: "card loops", id: "cliffhangers", tabindex: "-1" });
+    if (!items.length) card.append(h("p", { class: "muted" }, t("loops.none")));
+    else {
+      card.append(h("div", { class: "head" }, h("h2", {}, t("loops.title", { n: loops.total }))));
+      card.append(h("ul", {}, items.slice(0, 5).map(([type, e]) => {
+        const href = type === "review" ? `#/e/${e.id}/review` : type === "answer" ? `#/e/${e.id}/answer` : `#/e/${e.id}/edit?open=1`;
+        return h("li", {}, h("a", { href, "data-kind": e.kind }, h("span", { class: "emoji", "aria-hidden": "true" }, M.kindOf(e.kind).emoji),
+          h("span", { class: "grow" }, h("span", { class: "t" }, e.title), h("span", { class: "why" }, t(`loops.${type}`))), h("span", { class: "go dir-icon" }, "›")),
+          type === "review" ? h("button", { type: "button", class: "btn ghost sm", onclick: async () => {
+            await saveEntry({ ...e, decision: { ...e.decision, reviewBy: addMonths(d, 1) } }); toast(t("loops.later")); refreshBelow();
+          } }, t("loops.askLater")) : null);
+      })));
+      if (items.length > 5) card.append(h("a", { class: "more", href: "#/story?chip=loops" }, t("loops.more", { n: items.length - 5 })));
+    }
+    out.push(card);
+    // opening line
+    const p = G.promptOfDay(d, PROMPTS);
+    out.push(h("section", { class: "card prompt" }, h("p", { class: "eyebrow" }, t("prompt.title")),
+      promptDoneOn === d ? h("p", { class: "muted" }, t("prompt.done")) : [h("p", { class: "text" }, p.text),
+        h("a", { class: "btn", href: `#/new?kind=${p.kind}&prompt=today` }, t("prompt.cta"))]));
+    // memory
+    const flash = M.onThisDay ? G.onThisDay(entries, d) : [];
+    if (flash.length) {
+      out.push(h("section", { class: "card memory", "data-source": "on-this-day" }, h("p", { class: "eyebrow" }, t("memory.flashback")),
+        h("ul", { class: "list" }, flash.slice(0, 3).map((e) => h("li", {}, h("a", { href: `#/e/${e.id}`, "data-kind": e.kind },
+          h("span", { class: "dot", "aria-hidden": "true" }, M.kindOf(e.kind).emoji), h("span", { class: "grow" }, h("span", { class: "title" }, e.title)),
+          h("span", { class: "nudge" }, t("memory.yearsAgo", { n: Number(d.slice(0, 4)) - Number(e.date.slice(0, 4)) }))))))));
+    } else {
+      const e = G.resurface(entries, d);
+      if (e) {
+        const mo = monthsAgo(e.date, d), when = mo >= 12 ? t("memory.yearsAgo", { n: Math.floor(mo / 12) }) : t("memory.monthsAgo", { n: Math.max(1, mo) });
+        out.push(h("section", { class: "card memory", "data-source": "vault" }, h("p", { class: "eyebrow" }, t("memory.callback")),
+          h("a", { href: `#/e/${e.id}`, "data-kind": e.kind }, h("span", { class: "dot", "aria-hidden": "true" }, M.kindOf(e.kind).emoji),
+            h("span", { class: "grow" }, h("span", { class: "title" }, e.title), h("span", { class: "date" }, fmtDate(e.date))), h("span", { class: "nudge" }, when)),
+          h("div", { class: "row" }, h("a", { class: "btn sm", href: `#/e/${e.id}` }, t("memory.open")),
+            !e.review && !(e.answer && e.answer.text) ? h("a", { class: "btn sm ghost", href: e.kind === "question" ? `#/e/${e.id}/answer` : `#/e/${e.id}/review` }, e.kind === "question" ? t("memory.solve") : t("loops.review")) : null)));
+      }
+    }
+    // weeks
+    const wk = G.weeks(entries, d);
+    out.push(h("section", { class: "card" }, h("h2", { class: "section-title" }, t("weeks.title")),
+      h("ol", { class: "weeks" }, wk.map((w, i) => h("li", { "data-n": w.count === 0 ? 0 : w.count < 3 ? 1 : w.count < 6 ? 2 : 3, "data-now": i === wk.length - 1 ? "true" : null },
+        h("span", { class: "sr-only" }, t("weeks.dot", { date: fmtShort(w.weekStart), n: w.count }))))),
+      h("p", { class: "weeks-legend muted small" }, t("weeks.help"))));
+    return out;
+  }
+
+  function moralsCard(lessons) {
+    let i = 0;
+    const box = h("section", { class: "card review-card" });
+    const draw = () => {
+      if (i >= lessons.length) { box.replaceChildren(h("p", { class: "muted" }, t("morals.done"))); return; }
+      const e = lessons[i];
+      box.replaceChildren(h("h2", {}, t("morals.title", { n: lessons.length })), h("p", { class: "lead quote" }, e.review.lesson),
+        h("p", { class: "muted small" }, t("morals.from", { title: e.title, date: fmtDate(e.date) })),
+        h("div", { class: "row" },
+          h("button", { type: "button", class: "btn primary", onclick: async () => {
+            const before = snapshot();
+            await saveEntry({ ...e, recall: M.nextRecall(e.recall, true, d) });
+            reward(before, { recall: true }); i++; draw();
+          } }, t("morals.true")),
+          h("button", { type: "button", class: "btn", onclick: async () => {
+            await saveEntry({ ...e, recall: M.nextRecall(e.recall, false, d) }); location.hash = `#/e/${e.id}/review`;
+          } }, t("morals.changed")),
+          h("button", { type: "button", class: "btn ghost", onclick: () => { i++; draw(); } }, t("morals.skip"))));
+    };
+    draw();
+    return box;
+  }
+}
