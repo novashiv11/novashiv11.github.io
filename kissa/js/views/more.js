@@ -42,7 +42,7 @@ export default async function more() {
     h("button", { type: "button", class: "btn", onclick: () => file.click() }, t("more.restore")), file, lastLine));
   // theme
   const theme = await db.getSetting("theme", "system");
-  root.append(h("fieldset", { class: "seg card" }, h("legend", {}, t("more.theme")), h("div", { class: "opts" }, M.THEMES.map((v) =>
+  root.append(h("fieldset", { class: "seg" }, h("legend", {}, t("more.theme")), h("div", { class: "opts" }, M.THEMES.map((v) =>
     h("label", {}, h("input", { type: "radio", name: "theme", value: v, checked: theme === v, onchange: async () => { applyTheme(v); try { await db.setSetting("theme", v); } catch (err) { toast(M.storageErrorMessage(err)); } } }), h("span", {}, t(`more.theme.${v}`))))),
     h("p", { class: "hint" }, t("more.themeHelp"))));
   // storage

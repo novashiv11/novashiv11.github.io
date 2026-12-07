@@ -61,9 +61,10 @@ async function boot() {
   if ("serviceWorker" in navigator) registerSw();
 }
 
+let wanted = false;
 function registerSw() {
   navigator.serviceWorker.register("sw.js").then((reg) => {
-    const ready = (w) => toast(t("update.ready"), { sticky: true, action: { label: t("update.reload"), fn: () => w.postMessage("SKIP_WAITING") } });
+    const ready = (w) => toast(t("update.ready"), { sticky: true, action: { label: t("update.reload"), fn: () => { wanted = true; w.postMessage("SKIP_WAITING"); } } });
     if (reg.waiting && navigator.serviceWorker.controller) ready(reg.waiting);
     reg.addEventListener("updatefound", () => {
       const w = reg.installing;
@@ -71,7 +72,7 @@ function registerSw() {
     });
   }).catch(() => {});
   let reloaded = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloaded) return; reloaded = true; location.reload(); });
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloaded || !wanted) return; reloaded = true; location.reload(); });
 }
 
 boot();

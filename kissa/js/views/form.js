@@ -103,6 +103,7 @@ export default async function form({ params, query }) {
   function kindChanged() {
     const k = M.kindOf(s.kind);
     hintEl.textContent = t(`kindHint.${s.kind}`);
+    if (s.kind === "decision" || s.kind === "fight") details.open = true;
     titleLabel.textContent = ["question"].includes(s.kind) ? t("form.titleQuestion") : ["thought", "pattern", "meta"].includes(s.kind) ? t("form.titleMind") : t("form.title");
     titleIn.placeholder = t(`ph.${s.kind}`);
     sectionHost.replaceChildren();

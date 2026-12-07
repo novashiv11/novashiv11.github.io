@@ -100,8 +100,9 @@ function levelCard(lv) {
     h("div", { class: "burst", "aria-hidden": "true" }), h("div", { class: "confetti", "aria-hidden": "true" }),
     h("div", { class: "panel" }, h("p", { class: "eyebrow" }, t("level.new")), h("div", { class: "medal" }, lv.level),
       h("h2", {}, lv.title), h("p", { class: "narrator" }, t("level.line")), btn));
-  const close = () => { el.remove(); document.removeEventListener("keydown", onKey); if (prev && prev.focus) prev.focus(); };
+  const close = () => { el.remove(); document.removeEventListener("keydown", onKey); window.removeEventListener("hashchange", close); if (prev && prev.focus && prev.isConnected) prev.focus(); };
   const onKey = (e) => { if (e.key === "Escape") close(); };
+  window.addEventListener("hashchange", close);
   btn.addEventListener("click", close);
   el.addEventListener("click", (e) => { if (e.target === el) close(); });
   document.addEventListener("keydown", onKey);
@@ -133,10 +134,9 @@ export function entryRow(e, cast = store.cast) {
   const k = M.kindOf(e.kind);
   return h("li", {}, h("a", { class: "entry", href: `#/e/${e.id}`, "data-kind": e.kind, "data-size": e.size },
     h("span", { class: "dot", "aria-hidden": "true" }, k.emoji),
-    h("span", { class: "grow" },
-      h("span", { class: "title" }, e.title),
-      h("span", { class: "meta" }, h("span", { class: "kind" }, k.label), ` · ${fmtShort(e.date)}`),
-      h("span", { class: "narrator" }, narrate(e, cast))),
+    h("span", { class: "title" }, e.title),
+    h("span", { class: "meta" }, h("span", { class: "kind" }, k.label), ` · ${fmtShort(e.date)}`),
+    h("span", { class: "narrator" }, narrate(e, cast)),
     h("span", { class: "side" }, e.size === "major" ? h("span", { class: "badge major" }, t("common.major")) : null, feelEl(e.feel))));
 }
 export function kindPicker({ value, onChange, name = uidName() }) {
