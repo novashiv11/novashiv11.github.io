@@ -51,7 +51,7 @@ export default async function today() {
     const months = monthsAgo(earliest, d);
     sub = months >= 1 ? t("today.writing", { n: months }) : t("today.pages", { n: entries.length });
   }
-  const tickable = !first && sub === t("today.pages", { n: entries.length });
+  const tickable = first || sub === t("today.pages", { n: entries.length }); // subtitle shows a page count
   const subEl = h("p", { class: "narrator" }, first ? t("today.page0") : sub);
   root.append(h("header", { class: "page-head" }, h("span", { class: "ribbon", "aria-hidden": "true" }),
     h("p", { class: "eyebrow" }, fmtDate(d)), h("h1", {}, t("today.title")), subEl));
@@ -103,8 +103,7 @@ export default async function today() {
         cv().replaceWith(coverSvg(bookCover())); stage.dataset.new = "false"; fillInside();
         play(cv(), [{ transform: "rotate(-1.5deg) scale(1)" }, { transform: "rotate(-1.5deg) scale(1.04)", offset: .4 }, { transform: "rotate(-1.5deg) scale(1)" }], 250);
         if (gain > 0) inkRise(t("ink.gain", { n: gain }), cv());
-        if (wasEmpty) subEl.textContent = t("today.pages", { n: store.entries.length });
-        if (tickable) { const n = store.entries.length; tick(n - 1, n, (v) => { subEl.textContent = t("today.pages", { n: v }); }); }
+        if (tickable) { const n = store.entries.length; if (wasEmpty) subEl.textContent = t("today.pages", { n }); else tick(n - 1, n, (v) => { subEl.textContent = t("today.pages", { n: v }); }); }
       });
     } catch (err) { toast(M.storageErrorMessage(err)); }
     busy = false;
