@@ -45,9 +45,9 @@ async function a11yNames(page) {
 }
 
 /** Runs one group of checks in a fresh context. `fn(ctx)` where ctx has page, check(name, fn), guards(). */
-async function group(name, { viewport = { width: 390, height: 844 }, colorScheme = "light", offlineOk = false } = {}, fn) {
+async function group(name, { viewport = { width: 390, height: 844 }, colorScheme = "light", offlineOk = false, reducedMotion = "no-preference" } = {}, fn) {
   console.log(`\n# ${name}`);
-  const context = await browser.newContext({ viewport, colorScheme, acceptDownloads: true, serviceWorkers: "allow" });
+  const context = await browser.newContext({ viewport, colorScheme, reducedMotion, acceptDownloads: true, serviceWorkers: "allow" });
   context.setDefaultTimeout(5000);
   const page = await context.newPage();
   const issues = [];
@@ -76,7 +76,7 @@ async function group(name, { viewport = { width: 390, height: 844 }, colorScheme
     },
     async go(hash) { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForTimeout(150); },
     async quick(text) { await page.locator("#qc").fill(text); await page.locator("#qc").press("Enter"); await page.waitForFunction(() => document.querySelector("#qc").value === ""); await page.getByText(/^Filed as/).waitFor(); await page.waitForTimeout(250); await settle(page); },
-    async fresh() { await page.goto(APP); await page.locator("#main").waitFor(); await page.waitForTimeout(200); },
+    async fresh() { await page.goto(APP); await page.locator("#main").waitFor(); await page.waitForTimeout(200); const sk = page.locator(".tour .skip"); if (await sk.count()) { await sk.click(); await page.waitForTimeout(100); } },
     async dismissToasts() { await page.waitForTimeout(50); },
   };
   try { await fn(ctx); } catch (e) { bad(`${name} · setup`, e.stack || e.message); }
@@ -432,7 +432,89 @@ async function darkCheck(c) {
   });
 }
 
+// ---------------------------------------------------------------- 12. 1.2 Alive: explain-on-tap, tour, reduced motion
+async function aliveGroup(c) {
+  const { page } = c;
+  await page.goto(APP); await page.locator("#main").waitFor(); await page.waitForTimeout(250);
+  await c.check("first run shows the tour; Skip dismisses it and it stays gone", async () => {
+    const tour = page.getByRole("dialog", { name: "Welcome to Kissa" });
+    await tour.waitFor();
+    assert(await tour.getByRole("button", { name: "Skip" }).isVisible(), "no Skip");
+    assert((await tour.locator(".tcard").count()) === 3, "not 3 cards");
+    await tour.getByRole("button", { name: "Next" }).click();
+    await tour.getByRole("button", { name: "Skip" }).click();
+    assert((await page.locator(".tour").count()) === 0, "tour still open");
+    await page.reload(); await page.locator("#main").waitFor(); await page.waitForTimeout(300);
+    assert((await page.locator(".tour").count()) === 0, "tour came back after skip");
+  });
+  await c.check("tour can be replayed from Backstage and finished", async () => {
+    await c.go("#/more");
+    await page.getByRole("button", { name: "Replay the tour" }).click();
+    const tour = page.getByRole("dialog", { name: "Welcome to Kissa" });
+    await tour.waitFor();
+    await tour.getByRole("button", { name: "Next" }).click(); await page.waitForTimeout(500);
+    await tour.getByRole("button", { name: "Next" }).click(); await page.waitForTimeout(500);
+    await tour.getByRole("button", { name: "Open the book" }).click();
+    assert((await page.locator(".tour").count()) === 0, "tour still open");
+  });
+  await c.check("a story word opens a popover; Esc and outside tap close it", async () => {
+    await c.go("#/more");
+    const w = page.locator(".glossary .term", { hasText: "cliffhanger" });
+    await w.click();
+    assert((await w.getAttribute("aria-expanded")) === "true", "not expanded");
+    assert(await page.locator(".term-pop").isVisible(), "no popover");
+    assert(/waiting for an ending/.test(await page.locator(".term-pop").innerText()), "no definition");
+    await page.keyboard.press("Escape");
+    assert((await page.locator(".term-pop").count()) === 0, "Esc did not close");
+    assert((await w.getAttribute("aria-expanded")) === "false", "still expanded");
+    await w.click();
+    await page.locator("main h1").click();
+    assert((await page.locator(".term-pop").count()) === 0, "outside tap did not close");
+  });
+  await c.check("every story word has a definition and an example", async () => {
+    const n = await page.locator(".glossary .term").count();
+    assert(n >= 26, `only ${n} terms`);
+    for (let i = 0; i < n; i++) {
+      await page.locator(".glossary .term").nth(i).click();
+      const txt = await page.locator(".term-pop").innerText();
+      assert(!/^term\./m.test(txt) && txt.length > 20, `bad popover ${i}: ${txt}`);
+      await page.keyboard.press("Escape");
+    }
+  });
+  await c.check("story words are tappable on Today", async () => {
+    await c.go("#/"); await c.quick("Walked by the river");
+    await page.locator("main .term").first().click();
+    assert(await page.locator(".term-pop").isVisible(), "no popover");
+    await page.keyboard.press("Escape");
+  });
+  await c.check("saving flies the page into the cover (motion on)", async () => {
+    await page.locator("#qc").fill("Cooked something new");
+    await page.locator("#qc").press("Enter");
+    await page.waitForSelector(".fly", { timeout: 1000 });
+    await page.waitForFunction(() => !document.querySelector(".fly"));
+  });
+}
+async function reducedGroup(c) {
+  const { page } = c;
+  await page.goto(APP); await page.locator("#main").waitFor(); await page.waitForTimeout(250);
+  await c.check("reduced motion: tour shows and skips without animation", async () => {
+    await page.locator(".tour .skip").click();
+    assert((await page.locator(".tour").count()) === 0, "tour open");
+  });
+  await c.check("reduced motion: saving, navigating and popovers start no animations", async () => {
+    await c.quick("Quiet morning");
+    assert((await page.locator(".fly, .ink-rise, .st").count()) === 0, "motion elements present");
+    await c.go("#/story"); await c.go("#/you"); await c.go("#/");
+    await page.locator("#qc").focus();
+    await page.locator("main .term").first().click();
+    const live = await page.evaluate(() => document.getAnimations().filter((a) => { const t = a.effect && a.effect.getComputedTiming(); return t && (t.duration > 1 || t.iterations > 1); }).map((a) => a.animationName || "waapi"));
+    assert(live.length === 0, `animations running: ${live.join(",")}`);
+  });
+}
+
 await group("core", {}, coreGroup);
+await group("alive", {}, aliveGroup);
+await group("alive-reduced", { reducedMotion: "reduce" }, reducedGroup);
 await group("fork-loop", {}, forkGroup);
 await group("cast", {}, castGroup);
 await group("mystery", {}, mysteryGroup);

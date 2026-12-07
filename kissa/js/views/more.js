@@ -3,6 +3,8 @@ import * as db from "../db.js";
 import { CHANGELOG, VERSION } from "../changelog.js";
 import { h, sheet, field } from "../ui.js";
 import { t } from "../i18n.js";
+import { term, TERMS } from "../term.js";
+import { showTour } from "../tour.js";
 import { store, load, toast, confirmSheet, fmtDate, setLight } from "../core.js";
 
 export const applyTheme = (v) => {
@@ -59,10 +61,13 @@ export default async function more() {
   const rev = h("section", { class: "card stack" });
   let all = false;
   const drawRev = () => rev.replaceChildren(h("h2", { class: "section-title" }, t("more.revisions")),
-    (all ? CHANGELOG : CHANGELOG.slice(0, 3)).map((c) => h("div", {}, h("h3", {}, t("more.revision", { v: c.v, date: fmtDate(c.date) }), " · ", c.title), c.lines.map((l) => h("p", { class: "narrator" }, l)))),
+    ...(all ? CHANGELOG : CHANGELOG.slice(0, 3)).map((c) => h("div", {}, h("h3", {}, t("more.revision", { v: c.v, date: fmtDate(c.date) }), " · ", c.title), c.lines.map((l) => h("p", { class: "narrator" }, l)))),
     !all && CHANGELOG.length > 3 ? h("button", { type: "button", class: "btn ghost sm", onclick: () => { all = true; drawRev(); } }, t("more.showAll")) : null);
   drawRev();
   root.append(rev);
+  root.append(h("section", { class: "card stack glossary" }, h("h2", { class: "section-title" }, t("term.glossary")), h("p", { class: "muted small" }, t("term.glossaryHelp")),
+    h("ul", { class: "terms" }, TERMS.map((id) => h("li", {}, term(id)))),
+    h("p", { class: "muted small" }, t("tour.replayHelp")), h("button", { type: "button", class: "btn", onclick: showTour }, t("tour.replay"))));
   root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.privacy")), h("p", {}, t("more.privacy1")), h("p", {}, t("more.privacy2"))));
   root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.about")), Array.from({ length: 12 }, (_, i) => h("p", { class: i === 11 ? "narrator" : "" }, t(`about.${i + 1}`))), h("p", { class: "muted small" }, t("more.version", { v: VERSION }))));
   // close the book

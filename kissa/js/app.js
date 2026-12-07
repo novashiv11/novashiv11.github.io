@@ -11,6 +11,8 @@ import * as page from "./views/page.js";
 import * as cast from "./views/cast.js";
 import you from "./views/you.js";
 import more, { applyTheme } from "./views/more.js";
+import { stagger, installPress } from "./motion.js";
+import { showTour } from "./tour.js";
 
 const ROUTES = [
   [/^$/, today, "today"], [/^story$/, story, "story"], [/^new$/, form, "new"], [/^e\/([^/]+)$/, page.view, "story"],
@@ -43,6 +45,7 @@ async function render() {
   fab.hidden = FORMS.test(path);
   document.title = `${t("brand.name")}`;
   window.scrollTo(0, 0);
+  stagger(main);
 }
 function notFound(isCast) {
   return h("div", { class: "empty card" }, h("h2", {}, isCast ? t("nf.cast") : t("nf.page")), h("a", { class: "btn primary", href: isCast ? "#/cast" : "#/" }, isCast ? t("nf.castBtn") : t("nf.pageBtn")));
@@ -57,7 +60,10 @@ async function boot() {
   try { await db.open(); await load(); applyTheme(await db.getSetting("theme", "system")); } catch (err) { main.replaceChildren(h("div", { class: "empty card" }, h("h2", {}, M.storageErrorMessage(err, t("err.generic"))))); return; }
   setLight();
   window.addEventListener("hashchange", render);
+  installPress();
+  setInterval(() => setLight(), 300000); // the book follows the real day
   await render();
+  try { if (!store.entries.length && !(await db.getSetting("seenIntro", false))) showTour(); } catch { /* ignore */ }
   if ("serviceWorker" in navigator) registerSw();
 }
 
