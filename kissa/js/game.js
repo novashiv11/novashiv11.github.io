@@ -29,11 +29,11 @@ const typesOf = (cast) => new Map((cast || []).map((c) => [c.id, c.type]));
 /** Local day an ISO timestamp falls on, or null. */
 const day = (iso) => (typeof iso === "string" && iso ? dayOf(iso) : null);
 
-/** The Monday ("YYYY-MM-DD") of the ISO week holding `date`. */
-export function weekStart(date) {
+/** First day ("YYYY-MM-DD") of the week holding `date`; firstDay as in Intl weekInfo (1 = Monday, the default … 7 = Sunday). */
+export function weekStart(date, firstDay = 1) {
   const [y, m, d] = date.split("-").map(Number);
-  const dow = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // Mon 0 … Sun 6
-  return addDays(date, -dow);
+  const back = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() - (firstDay % 7) + 7) % 7;
+  return addDays(date, -back);
 }
 
 // ---------- XP ----------
@@ -238,15 +238,15 @@ export function badges(entries, cast, today) { // eslint-disable-line no-unused-
 
 // ---------- weeks, quests, memories ----------
 
-/** Entries written (createdAt) in each of the last 12 ISO weeks (Monday start), oldest first. Empty weeks have count 0. */
-export function weeks(entries, today) {
-  const last = weekStart(today);
+/** Entries written (createdAt) in each of the last 12 weeks (Monday start unless firstDay says otherwise), oldest first. Empty weeks count 0. */
+export function weeks(entries, today, firstDay = 1) {
+  const last = weekStart(today, firstDay);
   const out = [];
   for (let i = 11; i >= 0; i--) out.push({ weekStart: addDays(last, -7 * i), count: 0 });
   const at = new Map(out.map((w, i) => [w.weekStart, i]));
   for (const e of entries || []) {
     const d = day(e.createdAt) || e.date;
-    const i = at.get(weekStart(d));
+    const i = at.get(weekStart(d, firstDay));
     if (i !== undefined) out[i].count++;
   }
   return out;
@@ -335,8 +335,9 @@ export function resurface(entries, today) {
   return pool[Math.floor(seededRandom(`${today}:resurface`)() * pool.length)];
 }
 
-/** The prompt of the day {text, kind}, the same all day. */
-export function promptOfDay(today) {
-  const p = PROMPTS[Math.floor(seededRandom(`${today}:prompt`)() * PROMPTS.length)];
+/** The prompt of the day {text, kind}, the same all day; `list` is a locale's prompt list (English fallback). */
+export function promptOfDay(today, list = PROMPTS) {
+  const src = Array.isArray(list) && list.length ? list : PROMPTS;
+  const p = src[Math.floor(seededRandom(`${today}:prompt`)() * src.length)];
   return { text: p.text, kind: p.kind };
 }

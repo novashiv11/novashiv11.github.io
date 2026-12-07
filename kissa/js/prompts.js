@@ -1,7 +1,8 @@
-// Kissa: writing prompts. Neutral, general, no personal data. Each is tagged with the kind it suggests.
-// game.promptOfDay(today) picks one per day.
+// Kissa: English writing prompts ("Today's opening line"). Neutral, general, no personal data; one line, ≤12 words.
+// Each is tagged with the kind it suggests. game.promptOfDay(today, list) picks one per day; locale files pass their own list,
+// and this list is the fallback.
 
-/** ~60 prompts, each {text, kind}. */
+/** 60 English prompts, each {text, kind}. */
 export const PROMPTS = [
   // event
   { kind: "event", text: "What happened today that you'd like to remember?" },
@@ -60,7 +61,7 @@ export const PROMPTS = [
   { kind: "pattern", text: "What do you always put off?" },
   { kind: "pattern", text: "What tends to come right before a bad day?" },
   // meta
-  { kind: "meta", text: "How did you make your last big choice? Was that your usual way?" },
+  { kind: "meta", text: "How did you make your last big choice?" },
   { kind: "meta", text: "What story do you tell yourself when things go wrong?" },
   { kind: "meta", text: "What do you notice about how you've been thinking lately?" },
   { kind: "meta", text: "Which of your thoughts today was not quite fair to you?" },
@@ -69,7 +70,7 @@ export const PROMPTS = [
   { kind: "decision", text: "What choice are you weighing right now?" },
   { kind: "decision", text: "What's a small decision you made today? Why that one?" },
   { kind: "decision", text: "What would you do if you weren't afraid of getting it wrong?" },
-  { kind: "decision", text: "What's something you said yes to that you might say no to next time?" },
+  { kind: "decision", text: "What did you say yes to that deserved a no?" },
   { kind: "decision", text: "What are you hoping will happen after a choice you made?" },
   // note
   { kind: "note", text: "Write down anything. One line is enough." },

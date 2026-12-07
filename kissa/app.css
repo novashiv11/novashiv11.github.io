@@ -1912,3 +1912,379 @@ dialog.levelup::backdrop { background: transparent; }
   .topbar, .nav, .fab, .toast { display: none !important; }
   .app > main, .app .main { padding: 0; }
 }
+
+/* ==========================================================================
+   15. v4 Book layer: the whole app is a kissa (a story book)
+   Paper + ink, chapters + volumes, drop caps, ribbon, page turns, ink blots,
+   narrator captions, recaps. Progress = an ink well filling. Dark = lamplight.
+   ========================================================================== */
+
+/* Paper texture: CSS only. Fixed layer behind everything (no background-attachment: fixed, iOS-safe) */
+body { background-color: var(--bg); isolation: isolate; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 110% 55% at 50% -5%, var(--lamp), transparent 70%),
+    radial-gradient(ellipse 130% 110% at 50% 45%, transparent 58%, var(--vignette)),
+    repeating-linear-gradient(0deg, var(--fiber) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, var(--fiber-2) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(33deg, transparent 0 11px, var(--fiber-2) 11px 12px, transparent 12px 23px),
+    var(--bg);
+}
+/* paper grain on cards (sheets of the same paper) */
+.paper, .card, .list, .stat, .recap, .sheet, .levelup .panel {
+  background-image:
+    repeating-linear-gradient(0deg, var(--fiber-2) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, var(--fiber-2) 0 1px, transparent 1px 6px);
+}
+
+/* Display face */
+h1, .display { font-family: var(--font-display); letter-spacing: 0.005em; }
+.topbar .brand { font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; }
+
+/* .dropcap: first letter of a page's story (put on the <p> or .prose) */
+.dropcap::first-letter {
+  float: left;
+  margin: 0.08em 0.12em 0 0;
+  padding: 0 0.04em;
+  font-family: var(--font-display);
+  font-size: 3.5em;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 0.82;
+  color: var(--accent);
+}
+
+/* .ornament: a centered fleuron between sections. <div class="ornament" aria-hidden="true">❦</div> (or ⁂) */
+.ornament {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin: var(--s-5) 0;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.ornament::before,
+.ornament::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 55%, var(--line)));
+}
+.ornament::after { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, var(--line)), transparent); }
+
+/* Chapter = a month in the story. Sticky, compact:
+   <header class="month chapter"><span class="no">December 2026</span><span class="name">The Month of Mysteries</span><span class="count">12 pages</span></header> */
+.month.chapter,
+.chapter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: var(--s-2);
+  row-gap: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+}
+.chapter .no {
+  grid-column: 1;
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.chapter .name {
+  grid-column: 1;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+}
+.chapter .name::before { content: "❦ "; content: "❦ " / ""; color: var(--accent); font-style: normal; }
+.chapter .count { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+
+/* Volume = a year. <h2 class="volume"><span class="no">Volume 2026</span><span class="name">The Year Everything Moved</span></h2> */
+.volume {
+  display: block;
+  margin: var(--s-7) 0 var(--s-4);
+  text-align: center;
+}
+.volume .no {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.volume .name {
+  display: block;
+  margin-top: var(--s-1);
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.volume::after {
+  content: "⁂";
+  content: "⁂" / "";
+  display: block;
+  margin-top: var(--s-2);
+  color: var(--accent);
+  font-size: 1.25rem;
+  letter-spacing: 0.3em;
+}
+
+/* Today's page header + .ribbon bookmark hanging from the top edge.
+   <header class="page-head"><span class="ribbon" aria-hidden="true"></span><p class="eyebrow">Monday, 7 December</p><h1>Today's page</h1><p class="narrator">…</p></header> */
+.page-head { position: relative; padding-inline-end: 3rem; margin: 0 0 var(--s-4); }
+.page-head h1 { margin-bottom: var(--s-1); font-size: var(--fs-xl); }
+.ribbon {
+  position: absolute;
+  top: calc(-1 * var(--s-4) - 1px);
+  right: var(--s-1);
+  width: 1.75rem;
+  height: 5rem;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.25));
+}
+.ribbon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.18), transparent 25%, transparent 75%, rgb(0 0 0 / 0.18)),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 3px),
+    var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  transform-origin: top center;
+  animation: ribbon-sway 3.5s ease-in-out 1;
+}
+@keyframes ribbon-sway { 0% { transform: rotate(4deg); } 30% { transform: rotate(-2deg); } 60% { transform: rotate(1deg); } 100% { transform: rotate(0); } }
+
+/* .narrator: Kissa's third-person caption ("In which our hero…"). Under page titles, cards, screens */
+.narrator {
+  margin: var(--s-1) 0 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.entry .narrator { grid-column: 2; margin-top: 2px; font-size: var(--fs-xs); }
+.narrator.lg { font-size: var(--fs-md); }
+
+/* .recap: "Previously, on your kissa…" + a cliffhanger teaser */
+.recap {
+  position: relative;
+  margin: 0 0 var(--s-4);
+  padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5);
+  border-radius: var(--r-md);
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--sh-1), inset 4px 0 0 color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.recap::before { /* big opening quote, decorative */
+  content: "“";
+  content: "“" / "";
+  position: absolute;
+  top: -0.15em;
+  right: var(--s-3);
+  font-family: var(--font-display);
+  font-size: 4.5rem;
+  line-height: 1;
+  color: color-mix(in srgb, var(--accent) 22%, transparent);
+  pointer-events: none;
+}
+.recap .eyebrow { color: var(--accent); font-family: var(--font-display); font-style: italic; text-transform: none; letter-spacing: 0; font-size: var(--fs-md); font-weight: 600; }
+.recap ul { list-style: none; margin: var(--s-2) 0 0; padding: 0; }
+.recap li {
+  position: relative;
+  padding-inline-start: 1.1rem;
+  font-family: var(--font-serif);
+  overflow-wrap: anywhere;
+}
+.recap li + li { margin-top: var(--s-1); }
+.recap li::before { content: "◆"; content: "◆" / ""; position: absolute; left: 0; top: 0.1em; font-size: 0.6rem; line-height: 2; color: var(--accent); }
+.recap em, .narrator em { font-style: italic; font-weight: 600; color: var(--ink); }
+.recap .next {
+  margin: var(--s-3) 0 0;
+  padding-top: var(--s-2);
+  border-top: 1px dashed var(--line-strong);
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--ink-2);
+}
+.recap .next::before { content: "Next time… "; content: "" / ""; }
+.recap .next strong { color: var(--accent); font-style: normal; font-family: var(--font-sans); font-size: var(--fs-xs); letter-spacing: 0.06em; text-transform: uppercase; margin-inline-end: 0.35em; }
+
+/* .page-turn: add to the route container on navigation (≤200ms). Add .back for back-navigation.
+   Fixed UI (.nav, .fab, .toast, .ink-pop) must live OUTSIDE this element. */
+.page-turn { animation: page-turn 190ms var(--ease) backwards; transform-origin: left center; }
+.page-turn.back { animation-name: page-turn-back; transform-origin: right center; }
+@keyframes page-turn { from { opacity: 0; transform: perspective(1400px) rotateY(-10deg) translateX(18px); } }
+@keyframes page-turn-back { from { opacity: 0; transform: perspective(1400px) rotateY(10deg) translateX(-18px); } }
+
+/* Ink well progress: .xp keeps its markup; the .lvl medallion becomes a glass ink well that fills with --v,
+   with the chapter number on a paper label. The bar fills with ink. */
+.lvl {
+  width: 3.5rem;
+  height: 3.9rem;
+  margin-top: 0.4rem;
+  border-radius: 28% 28% 44% 44% / 20% 20% 46% 46%;
+  background:
+    linear-gradient(to top, var(--inkc) 0 calc(clamp(0.06, var(--v), 1) * 92%), transparent 0),
+    color-mix(in srgb, var(--surface-2) 70%, var(--surface));
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--line-strong), inset 0 -6px 10px rgb(0 0 0 / 0.12), var(--sh-1);
+  transition: background 700ms var(--ease);
+}
+.lvl::before { /* neck of the well */
+  content: "";
+  position: absolute;
+  top: -0.5rem;
+  left: 50%;
+  width: 1.6rem;
+  height: 0.6rem;
+  transform: translateX(-50%);
+  border-radius: 4px 4px 0 0;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 2px var(--line-strong);
+}
+.lvl::after { /* glass shine */
+  content: "";
+  position: absolute;
+  top: 18%;
+  left: 16%;
+  width: 0.3rem;
+  height: 45%;
+  border-radius: var(--r-pill);
+  background: rgb(255 255 255 / 0.35);
+}
+.lvl .n {
+  position: relative;
+  z-index: 1;
+  min-width: 1.7rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  font-size: 1.15rem;
+  text-align: center;
+}
+.lvl .lv { bottom: -0.6rem; background: var(--inkc); color: var(--surface); z-index: 1; }
+.xp { background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--inkc) 10%, transparent), transparent 60%), var(--surface); border-color: color-mix(in srgb, var(--inkc) 35%, var(--line)); }
+.xp .total { color: var(--inkc); }
+.xp .to-go strong { color: var(--inkc); }
+.xp-track::after {
+  background:
+    radial-gradient(circle at 100% 50%, var(--inkc-hi) 0 3px, transparent 4px),
+    linear-gradient(180deg, color-mix(in srgb, var(--inkc-hi) 45%, var(--inkc)), var(--inkc) 60%);
+}
+.xp[data-near="true"] { border-color: var(--xp-hi); }
+.quest .reward { background: color-mix(in srgb, var(--inkc) 12%, var(--surface)); color: var(--inkc); }
+.weeks > li[data-n="1"] { border-color: color-mix(in srgb, var(--inkc) 55%, var(--line)); background: color-mix(in srgb, var(--inkc) 28%, transparent); }
+.weeks > li[data-n="2"] { border-color: var(--inkc); background: color-mix(in srgb, var(--inkc) 62%, transparent); }
+.weeks > li[data-n="3"] { border-color: var(--inkc); background: radial-gradient(circle at 35% 30%, var(--inkc-hi), var(--inkc) 65%); }
+
+/* .ink-pop: "+15 ink" as an ink blot with splatter (also styles the older .xp-pop) */
+.ink-pop,
+.xp-pop {
+  position: fixed;
+  z-index: 55;
+  right: max(calc(var(--s-4) + var(--safe-r)), calc((100vw - var(--content-max)) / 2 + var(--s-4)));
+  bottom: calc(var(--nav-h) + var(--safe-b) + var(--fab-h) + var(--s-5));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.55em 1.1em;
+  border-radius: 58% 42% 55% 45% / 52% 58% 42% 48%;
+  background: var(--blot);
+  color: var(--blot-ink);
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+  animation: ink-blot 1.9s var(--ease) forwards;
+}
+.ink-pop::before,
+.xp-pop::before { /* splatter */
+  content: "";
+  position: absolute;
+  inset: -12px -14px;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 6% 32%, var(--blot) 0 4px, transparent 5px),
+    radial-gradient(circle at 2% 70%, var(--blot) 0 2px, transparent 3px),
+    radial-gradient(circle at 94% 74%, var(--blot) 0 5px, transparent 6px),
+    radial-gradient(circle at 99% 30%, var(--blot) 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 4%, var(--blot) 0 3px, transparent 4px),
+    radial-gradient(circle at 24% 97%, var(--blot) 0 3px, transparent 4px);
+}
+.ink-pop .quill { font-style: normal; font-size: 1.05em; }
+@keyframes ink-blot {
+  0% { opacity: 0; transform: scale(0.25) rotate(-10deg); }
+  10% { opacity: 1; transform: scale(1.15) rotate(3deg); }
+  20% { transform: scale(1) rotate(0); }
+  75% { opacity: 1; transform: translateY(-26px); }
+  100% { opacity: 0; transform: translateY(-40px); }
+}
+
+/* Level up = a new chapter title card. Same markup as before:
+   .levelup > .burst + .confetti + .panel > .eyebrow ("A new chapter") + .medal (number) + h2 (title) + .narrator + .btn */
+.levelup .panel {
+  background-color: var(--surface);
+  padding: var(--s-6) var(--s-5) var(--s-5);
+  border-radius: var(--r-sm);
+  outline: 1px solid color-mix(in srgb, var(--xp-hi) 70%, var(--line));
+  outline-offset: -10px;
+  box-shadow: var(--sh-3), 0 0 0 1px var(--line), 0 0 48px var(--xp-glow);
+}
+.levelup .eyebrow { font-family: var(--font-display); font-style: italic; text-transform: none; letter-spacing: 0.02em; font-size: var(--fs-md); }
+.levelup .medal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+  width: auto;
+  height: auto;
+  margin: var(--s-1) 0 var(--s-2);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--xp);
+  font-family: var(--font-display);
+  font-size: 4.5rem;
+  line-height: 1;
+  text-shadow: 0 0 24px var(--xp-glow);
+}
+.levelup .medal::before,
+.levelup .medal::after {
+  content: "";
+  width: 3.5rem;
+  height: 0.75rem;
+  background:
+    radial-gradient(circle, var(--xp-hi) 0 3px, transparent 4px) right center / 0.75rem 0.75rem no-repeat,
+    linear-gradient(90deg, transparent, var(--xp-hi)) left center / calc(100% - 0.9rem) 1px no-repeat;
+}
+.levelup .medal::after { transform: scaleX(-1); }
+.levelup h2 { font-family: var(--font-display); font-style: italic; font-size: var(--fs-xl); }
+.levelup h2::after { content: "❦"; content: "❦" / ""; display: block; margin-top: var(--s-2); font-style: normal; font-size: 1.1rem; color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-turn, .page-turn.back, .ribbon::before, .ink-pop { animation: none !important; }
+}

@@ -86,7 +86,6 @@ export const RECALL_DAYS = [1, 3, 7, 21, 60, 180];
 export const THEMES = ["system", "light", "dark"];
 const SIZES = ["major", "minor"];
 const AGAIN = ["yes", "no", "maybe"];
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const ids = (list) => list.map((x) => x.id);
 const KIND_IDS = ids(KINDS), AREA_IDS = ids(AREAS), TYPE_IDS = ids(CAST_TYPES), RESULT_IDS = ids(RESULTS);
 
@@ -172,10 +171,23 @@ export function newId() {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-/** "December 2026" for "2026-12" (fixed English names, so output never depends on the device locale). */
-export function monthLabel(month) {
+/** A month label for "YYYY-MM" via Intl ("December 2026" in "en"); the default month formatter. Bad input is returned as is. */
+export function monthLabel(month, locale = "en") {
   const [y, m] = String(month).split("-").map(Number);
-  return MONTHS[m - 1] ? `${MONTHS[m - 1]} ${y}` : String(month);
+  if (!(y >= 1 && m >= 1 && m <= 12)) return String(month);
+  try {
+    return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 1)));
+  } catch { return String(month); }
+}
+
+/**
+ * Search folding: lower-case, NFD, and strip accent marks (Latin/Greek/Cyrillic combining marks, Arabic harakat and
+ * tatweel), so "Café" = "cafe" and "مَدْرَسَة" = "مدرسة". Indic vowel signs (matras) are letters, not accents, so they stay.
+ */
+export function fold(s) {
+  return String(s).toLocaleLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f\u064b-\u065f\u0670\u0640]/g, "")
+    .normalize("NFC");
 }
 
 /** A 32-bit hash of a string (FNV-1a). */
@@ -373,17 +385,17 @@ function haystack(e) {
   if (e.fight) parts.push(e.fight.about, e.fight.myPart, e.fight.howResolved);
   if (e.review) parts.push(e.review.what, e.review.lesson);
   if (e.answer) parts.push(e.answer.text);
-  return parts.filter((p) => typeof p === "string").join("\n").toLocaleLowerCase();
+  return fold(parts.filter((p) => typeof p === "string").join("\n"));
 }
 
 /**
  * Entries matching every given filter (empty or "all" means no filter). `kind` may also be a group id
- * ("happened" | "mind" | "choices"). q is case-insensitive and every word must match.
+ * ("happened" | "mind" | "choices"). q is case- and accent-insensitive (see fold) and every word must match.
  */
 export function filterEntries(entries, { q, kind, area, castId, size } = {}) {
   const on = (v) => v !== undefined && v !== null && v !== "" && v !== "all";
   const groupKinds = on(kind) && KIND_GROUPS.some((g) => g.id === kind) ? KINDS.filter((k) => k.group === kind).map((k) => k.id) : null;
-  const words = typeof q === "string" ? q.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean) : [];
+  const words = typeof q === "string" ? fold(q.trim()).split(/\s+/).filter(Boolean) : [];
   return (entries || []).filter((e) => {
     if (groupKinds ? !groupKinds.includes(e.kind) : on(kind) && e.kind !== kind) return false;
     if (on(area) && e.area !== area) return false;
@@ -394,14 +406,14 @@ export function filterEntries(entries, { q, kind, area, castId, size } = {}) {
   });
 }
 
-/** Entries sorted newest first and grouped by month: [{month: "YYYY-MM", label: "December 2026", entries}]. */
-export function groupByMonth(entries) {
+/** Entries sorted newest first and grouped by month: [{month: "YYYY-MM", label, entries}]; `fmt(month)` makes the label (default Intl en). */
+export function groupByMonth(entries, fmt = monthLabel) {
   const groups = [];
   for (const e of sortEntries(entries)) {
     const month = e.date.slice(0, 7);
     const last = groups[groups.length - 1];
     if (last && last.month === month) last.entries.push(e);
-    else groups.push({ month, label: monthLabel(month), entries: [e] });
+    else groups.push({ month, label: fmt(month), entries: [e] });
   }
   return groups;
 }
@@ -423,8 +435,11 @@ export function castStats(castId, entries) {
   };
 }
 
-/** Everything the You/Patterns screen shows, from all entries and cast. Entries dated after `today` are left out of feelByMonth. */
-export function insights(entries, cast, today) {
+/**
+ * Everything the You/Patterns screen shows, from all entries and cast. Entries dated after `today` are left out of
+ * feelByMonth; `fmt(month)` makes its labels (default Intl en).
+ */
+export function insights(entries, cast, today, fmt = monthLabel) {
   const all = entries || [];
   const decisions = all.filter((e) => e.kind === "decision");
   const reviewed = decisions.filter((e) => e.review);
@@ -438,7 +453,7 @@ export function insights(entries, cast, today) {
     feels.get(m).push(e.feel);
   }
   const feelByMonth = [...feels.keys()].sort().slice(-12)
-    .map((month) => ({ month, label: monthLabel(month), avg: avg1(feels.get(month)), n: feels.get(month).length }));
+    .map((month) => ({ month, label: fmt(month), avg: avg1(feels.get(month)), n: feels.get(month).length }));
 
   const castById = new Map((cast || []).map((c) => [c.id, c]));
   const fights = new Map();
