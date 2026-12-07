@@ -1,0 +1,451 @@
+// Kissa end-to-end suite. Plain node + Playwright. Starts its own static server (127.0.0.1:8765). Exits 1 on any failure.
+// Run: node kissa/tests/e2e.mjs
+import http from "node:http";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const PORT = 8765, ORIGIN = `http://127.0.0.1:${PORT}`, APP = `${ORIGIN}/kissa/`;
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png" };
+
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(new URL(req.url, ORIGIN).pathname);
+  if (p.endsWith("/")) p += "index.html";
+  const f = path.join(ROOT, p);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end("nf"); return; }
+  res.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise((r, j) => { server.once("error", j); server.listen(PORT, "127.0.0.1", r); });
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "kissa-e2e-"));
+const browser = await chromium.launch();
+let pass = 0, fail = 0;
+const failures = [];
+const ok = (n) => { pass++; console.log(`✓ ${n}`); };
+const bad = (n, why) => { fail++; failures.push(n); console.log(`✗ ${n}: ${String(why).split("\n")[0]}`); };
+const assert = (c, msg) => { if (!c) throw new Error(msg || "assertion failed"); };
+
+async function a11yNames(page) {
+  return page.evaluate(() => {
+    const out = [];
+    for (const el of document.querySelectorAll("input, select, textarea")) {
+      if (el.type === "hidden") continue;
+      const lab = el.labels && [...el.labels].some((l) => l.textContent.trim());
+      const aria = (el.getAttribute("aria-label") || "").trim() || (el.getAttribute("aria-labelledby") || "").trim() || (el.getAttribute("title") || "").trim();
+      if (!lab && !aria) out.push(`${el.tagName.toLowerCase()}[type=${el.type}] ph="${el.placeholder || ""}"`);
+    }
+    return out;
+  });
+}
+
+/** Runs one group of checks in a fresh context. `fn(ctx)` where ctx has page, check(name, fn), guards(). */
+async function group(name, { viewport = { width: 390, height: 844 }, colorScheme = "light", offlineOk = false } = {}, fn) {
+  console.log(`\n# ${name}`);
+  const context = await browser.newContext({ viewport, colorScheme, acceptDownloads: true, serviceWorkers: "allow" });
+  context.setDefaultTimeout(5000);
+  const page = await context.newPage();
+  const issues = [];
+  page.on("console", (m) => { if (m.type() === "error") issues.push(`console error: ${m.text()}`); });
+  page.on("pageerror", (e) => issues.push(`page error: ${e.message}`));
+  page.on("request", (r) => { const u = r.url(); if (!/^(data|blob|about):/.test(u) && new URL(u).origin !== ORIGIN) issues.push(`external request: ${u}`); });
+  const ctx = {
+    page, context,
+    async check(n, f) {
+      const before = issues.length;
+      try {
+        await f();
+        const extra = issues.slice(before);
+        if (extra.length) throw new Error(extra[0]);
+        await settle(page);
+        await page.waitForTimeout(350); // let the 190ms page-turn animation finish before measuring
+        const side = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        if (side > 1) {
+          const who = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(e).position !== "fixed").slice(0, 3).map((e) => `${e.tagName.toLowerCase()}.${e.className}`).join(", "));
+          throw new Error(`sideways scroll (${side}px): ${who}`);
+        }
+        const nameless = await a11yNames(page);
+        if (nameless.length) throw new Error(`unnamed field: ${nameless[0]}`);
+        ok(`${name} · ${n}`);
+      } catch (e) { bad(`${name} · ${n}`, e.message); try { await page.screenshot({ path: path.join(tmp, `fail-${fail}.png`) }); } catch {} }
+    },
+    async go(hash) { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForTimeout(150); },
+    async quick(text) { await page.locator("#qc").fill(text); await page.locator("#qc").press("Enter"); await page.waitForFunction(() => document.querySelector("#qc").value === ""); await page.getByText(/^Filed as/).waitFor(); await page.waitForTimeout(250); await settle(page); },
+    async fresh() { await page.goto(APP); await page.locator("#main").waitFor(); await page.waitForTimeout(200); },
+    async dismissToasts() { await page.waitForTimeout(50); },
+  };
+  try { await fn(ctx); } catch (e) { bad(`${name} · setup`, e.stack || e.message); }
+  await context.close();
+}
+
+// Level-up cards are modal: turn the page if one is showing.
+const settle = async (page) => { const b = page.getByRole("dialog", { name: "New chapter" }).getByRole("button", { name: "Turn the page" }); if (await b.count()) await b.click(); };
+// Toasts float over the bottom of the page for ~4s each and swallow pointer events; click through them with a DOM click.
+const press = async (loc, page) => { await settle(page); await loc.dispatchEvent("click"); };
+const tab = async (page, label) => { await settle(page); await page.locator(`nav a[aria-label="${label}"]`).click(); };
+const isoMinusMonths = (n) => { const d = new Date(); d.setMonth(d.getMonth() - n); return d.toISOString().slice(0, 10); };
+
+// ---------------------------------------------------------------- 1. first run + quick capture + cover
+async function coreGroup(c) {
+  const { page } = c;
+  await c.fresh();
+  await c.check("first run shows Page 0 and no + button", async () => {
+    await page.getByRole("heading", { name: "Today's page" }).waitFor();
+    assert(await page.getByText(/Page 0\./).first().isVisible(), "no Page 0 text");
+    assert(await page.getByRole("link", { name: "Write your first page" }).isVisible(), "no first-page CTA");
+    assert(!(await page.locator("a.fab").isVisible()), "fab visible on a blank book");
+  });
+  await c.check("blank-book fab appears once a page exists (and not on forms)", async () => {
+    await c.quick("Dinner with a friend");
+    assert(await page.locator("a.fab").isVisible(), "fab hidden after first page");
+    await page.locator("a.fab").click();
+    await page.getByRole("heading", { name: "Write a page" }).waitFor();
+    assert(!(await page.locator("a.fab").isVisible()), "fab shown on form");
+    await c.go("#/");
+  });
+  const cases = [["Why do cats knock things over?", "Mystery"], ["Should i quit chess vs. work", "Fork in the road"], ["Oops spilled tea", "Comic relief"], ["Argued about the bins", "Conflict"], ["Finally nailed the recipe", "Triumph"]];
+  for (const [text, kind] of cases) {
+    await c.check(`quick capture "${text}" is filed as ${kind}`, async () => {
+      await c.quick(text);
+      const filed = await page.locator(".filed").innerText();
+      assert(filed.includes(kind), `got "${filed}"`);
+    });
+  }
+  await c.check("quick capture can change the kind", async () => {
+    await c.quick("Just a plain thing");
+    await page.getByRole("button", { name: "Change" }).click();
+    await page.getByRole("dialog").getByRole("radio", { name: /Footnote/ }).check({ force: true });
+    await page.waitForFunction(() => /Footnote/.test(document.querySelector(".filed")?.textContent || ""));
+  });
+  await c.check("cover and page counter update after captures", async () => {
+    assert(await page.locator("svg.cover").isVisible(), "no cover");
+    await c.go("#/story"); await c.go("#/");
+    const sub = await page.locator(".page-head .narrator").innerText();
+    assert(/\d+ pages? so far|writing for/.test(sub), `sub "${sub}"`);
+    assert(/^(\d+) pages/.test(sub) && Number(RegExp.$1) >= 7, `count "${sub}"`);
+  });
+  await c.check("empty quick capture does not add a page", async () => {
+    const before = await page.locator(".page-head .narrator").innerText();
+    await page.locator("#qc").fill("   "); await page.locator("#qc").press("Enter");
+    assert((await page.locator(".page-head .narrator").innerText()) === before, "count changed");
+  });
+  await c.check("HTML in user text renders as text", async () => {
+    await c.quick("<b>x</b> bold attempt");
+    assert((await page.locator("main b").count()) === 0, "a <b> element was created");
+    await c.go("#/story");
+    assert(await page.getByText("<b>x</b> bold attempt").first().isVisible(), "literal text not shown");
+    await page.getByText("<b>x</b> bold attempt").first().click();
+    await page.getByRole("heading", { name: "<b>x</b> bold attempt" }).waitFor();
+    assert((await page.locator("main h1 b").count()) === 0, "bold in heading");
+  });
+}
+
+// ---------------------------------------------------------------- 2. fork -> cliffhanger -> epilogue -> scorecard
+async function forkGroup(c) {
+  const { page } = c;
+  await c.fresh();
+  await c.quick("Warm up page");
+  await c.check("write a fork via the form with a past review date", async () => {
+    await c.go("#/new");
+    await page.getByRole("radio", { name: /Fork in the road/ }).check({ force: true });
+    await page.getByLabel("What happened?").fill("Take the offer or stay");
+    await page.getByLabel("When").fill(isoMinusMonths(3));
+    await page.getByLabel("Which one did you take?").fill("Took the offer");
+    await page.getByLabel("Why?").fill("More time at home");
+    await page.getByRole("button", { name: "In 1 month" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("heading", { name: "Today's page" }).waitFor();
+  });
+  await c.check("fork shows in cliffhangers with 'What happened next?'", async () => {
+    const loops = page.locator("#cliffhangers");
+    await loops.getByText("Take the offer or stay").waitFor();
+    assert(await loops.getByText("What happened next?").first().isVisible(), "no prompt");
+    assert(/cliffhangers? waiting/.test(await loops.innerText()), "no cliffhanger heading");
+  });
+  await c.check("epilogue with a moral saves and shows on the page", async () => {
+    await page.locator("#cliffhangers a", { hasText: "Take the offer or stay" }).click();
+    await page.getByRole("heading", { name: "What happened next?" }).waitFor();
+    await page.getByRole("radio", { name: /Better than expected/ }).check({ force: true });
+    await page.getByLabel("What happened?").fill("It was the right call");
+    await page.getByLabel("Moral of the story").fill("Trust the gut");
+    await page.getByRole("radio", { name: "Yes" }).check({ force: true });
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByText("Epilogue: what happened next").waitFor();
+    assert(await page.getByText("Trust the gut").isVisible(), "moral missing");
+    assert(await page.getByText("Better than expected").first().isVisible(), "result missing");
+  });
+  await c.check("cliffhanger clears after the epilogue", async () => {
+    await c.go("#/");
+    assert(!(await page.locator("#cliffhangers").getByText("Take the offer or stay").count()), "still listed");
+    assert(await page.getByText("No cliffhangers").isVisible(), "no 'none' message");
+  });
+  await c.check("protagonist scorecard counts the fork and shows the moral", async () => {
+    await tab(page, "The protagonist");
+    await page.getByRole("heading", { name: "Forks in the road" }).waitFor();
+    const txt = await page.locator("main").innerText();
+    assert(/Seen through\s*\n?\s*1/.test(txt) || /1\s*\n?\s*Seen through/.test(txt), "seen-through not 1: " + txt.replace(/\n+/g, " | ").slice(0, 300));
+    assert(txt.includes("Trust the gut"), "moral not in Morals of the story");
+  });
+}
+
+// ---------------------------------------------------------------- 3. cast + conflict + character page
+async function castGroup(c) {
+  const { page } = c;
+  await c.fresh();
+  await c.quick("Warm up page");
+  await c.check("add a character", async () => {
+    await tab(page, "Characters");
+    await page.getByRole("link", { name: "Add a character" }).first().click();
+    await page.getByLabel("Name").fill("Robin");
+    await page.getByLabel("Relation").fill("Friend");
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("heading", { name: "Robin" }).waitFor();
+    assert(await page.getByText("Friend").first().isVisible(), "relation missing");
+  });
+  await c.check("link a conflict to the character; stats update", async () => {
+    await page.getByRole("link", { name: "Write a page with them" }).click();
+    await page.getByRole("radio", { name: /Conflict/ }).check({ force: true });
+    await page.getByLabel("What happened?").fill("Argued about plans");
+    assert(await page.getByRole("checkbox", { name: "Robin" }).isChecked(), "Robin not pre-featured");
+    await page.getByLabel("What was it about?").fill("Weekend plans");
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("heading", { name: "Today's page" }).waitFor();
+    await tab(page, "Characters");
+    await page.getByRole("link", { name: /Robin/ }).click();
+    const stats = await page.locator(".stats").innerText();
+    const n = stats.split(/\s+/);
+    assert(/Pages/.test(stats) && /Conflicts/.test(stats) && /Unresolved/.test(stats), "stats labels");
+    assert(/1\s*Pages/i.test(stats.replace(/\n/g, " ")), "pages stat != 1: " + stats.replace(/\n/g, " "));
+    assert(/1\s*Conflicts/i.test(stats.replace(/\n/g, " ")), "conflicts stat != 1");
+    assert(/1\s*Unresolved/i.test(stats.replace(/\n/g, " ")), "unresolved stat != 1");
+    assert(await page.getByText("Argued about plans").isVisible(), "page not listed on character");
+  });
+  await c.check("character page can be edited and written out", async () => {
+    await page.getByRole("link", { name: "Edit" }).click();
+    await page.getByLabel("Note").fill("Met at chess club");
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByText("Met at chess club").waitFor();
+    await press(page.getByRole("button", { name: "Write out of the story" }), page);
+    await page.getByRole("dialog").getByRole("button", { name: "Write out" }).click();
+    await page.getByRole("heading", { name: "Characters", level: 1 }).waitFor();
+    assert(!(await page.getByRole("link", { name: /Robin/ }).count()), "Robin still listed");
+  });
+}
+
+// ---------------------------------------------------------------- 4. mystery -> answer
+async function mysteryGroup(c) {
+  const { page } = c;
+  await c.fresh();
+  await c.check("mystery shows as cliffhanger and can be solved", async () => {
+    await c.quick("Why is the sky blue?");
+    await page.locator("#cliffhangers").getByText("Why is the sky blue?").waitFor();
+    await page.locator("#cliffhangers a", { hasText: "Why is the sky blue?" }).click();
+    await page.getByRole("heading", { name: "Solve the mystery" }).waitFor();
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByText("Write an answer first.").waitFor();
+    await page.getByLabel("Your answer").fill("Rayleigh scattering");
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByText("Rayleigh scattering").waitFor();
+    await c.go("#/");
+    assert(!(await page.locator("#cliffhangers").getByText("Why is the sky blue?").count()), "mystery still open");
+  });
+  await c.check("protagonist counts the solved mystery", async () => {
+    await tab(page, "The protagonist");
+    await page.getByText("1 asked, 1 solved.").waitFor();
+  });
+}
+
+// ---------------------------------------------------------------- 5. search + filter + edit + tear out
+async function storyGroup(c) {
+  const { page } = c;
+  await c.fresh();
+  for (const t of ["Dinner with Sam", "Why do cats purr?", "Finally nailed the recipe"]) await c.quick(t);
+  await tab(page, "The story so far");
+  await c.check("story lists all pages", async () => {
+    await page.getByText("3 pages, and counting.").waitFor();
+    assert((await page.locator("main ul.entries li, main .entries > *").count()) >= 3, "rows missing");
+  });
+  await c.check("search narrows the list", async () => {
+    await page.getByLabel("Search your story").fill("cats");
+    await page.getByText("Why do cats purr?").waitFor();
+    assert(!(await page.getByText("Dinner with Sam").count()), "non-match shown");
+    await page.getByLabel("Search your story").fill("zzzz");
+    await page.getByText("No pages match.").waitFor();
+    await page.getByLabel("Search your story").fill("");
+  });
+  await c.check("filter chips filter by group and toggle state", async () => {
+    const chip = page.getByRole("button", { name: "Cliffhangers" });
+    await chip.click();
+    assert((await chip.getAttribute("aria-pressed")) === "true", "chip not pressed");
+    await page.getByText("Why do cats purr?").waitFor();
+    assert(!(await page.getByText("Dinner with Sam").count()), "non-loop shown under Cliffhangers");
+    await page.getByRole("button", { name: "All", exact: true }).click();
+    await page.getByText("Dinner with Sam").waitFor();
+  });
+  await c.check("edit a page", async () => {
+    await page.getByText("Dinner with Sam").click();
+    await page.getByRole("link", { name: "Revise this page" }).click();
+    const t = page.getByLabel("What happened?");
+    await t.fill("Dinner with Sam, revised");
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("heading", { name: "Dinner with Sam, revised" }).waitFor();
+  });
+  await c.check("tear out a page (confirm sheet)", async () => {
+    await press(page.getByRole("button", { name: "Tear out this page" }), page);
+    await page.getByRole("dialog").getByRole("button", { name: "Tear it out" }).click();
+    await page.getByText("2 pages, and counting.").waitFor();
+    assert(!(await page.getByText("Dinner with Sam, revised").count()), "still listed");
+  });
+}
+
+// ---------------------------------------------------------------- 6. bind, close, restore
+async function backupGroup(c) {
+  const { page } = c;
+  await c.fresh();
+  await c.quick("Alpha page"); await c.quick("Beta page");
+  await tab(page, "Backstage");
+  let file;
+  await c.check("bind a copy downloads valid JSON", async () => {
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Bind a copy of your book" }).click()]);
+    assert(/^kissa-backup-\d{4}-\d{2}-\d{2}\.json$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+    file = path.join(tmp, "backup.json");
+    await dl.saveAs(file);
+    const j = JSON.parse(fs.readFileSync(file, "utf8"));
+    assert(j.app === "kissa" && j.entries.length === 2, "bad backup content");
+    await page.getByText(/Last bound:/).waitFor();
+  });
+  await c.check("close the book needs CLOSE typed", async () => {
+    await press(page.getByRole("button", { name: "Close the book for good" }), page);
+    const dlg = page.getByRole("dialog");
+    const ok = dlg.getByRole("button", { name: "Close the book" });
+    assert(await ok.isDisabled(), "enabled before typing");
+    await dlg.getByLabel("Type CLOSE").fill("close");
+    assert(await ok.isDisabled(), "enabled for lowercase");
+    await dlg.getByLabel("Type CLOSE").fill("CLOSE");
+    await ok.click();
+    await page.getByText("The book is closed.").waitFor({ timeout: 20000 }); // toasts queue ~4s each
+    await c.go("#/story");
+    await page.getByText("Nothing written yet.").waitFor();
+  });
+  await c.check("restore a bound copy brings the pages back", async () => {
+    await tab(page, "Backstage");
+    await page.locator("#restore-file").setInputFiles(file);
+    await page.getByRole("dialog").getByRole("button", { name: "Add to this book" }).click();
+    await page.getByText(/Restored 2 pages/).waitFor({ timeout: 20000 });
+    await tab(page, "The story so far");
+    await page.getByText("Alpha page").waitFor();
+    await page.getByText("Beta page").waitFor();
+  });
+  await c.check("restoring a wrong file changes nothing", async () => {
+    await tab(page, "Backstage");
+    const bad = path.join(tmp, "bad.json"); fs.writeFileSync(bad, JSON.stringify({ hello: 1 }));
+    await page.locator("#restore-file").setInputFiles(bad);
+    await page.getByText("That file isn't a bound copy of Kissa.").waitFor({ timeout: 20000 });
+  });
+}
+
+// ---------------------------------------------------------------- 7. offline + every tab
+async function offlineGroup(c) {
+  const { page, context } = c;
+  await c.fresh();
+  await c.quick("Offline survivor");
+  await c.check("service worker takes control", async () => {
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload(); await page.locator("#main").waitFor();
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 });
+  });
+  await c.check("reload offline still shows pages", async () => {
+    await context.setOffline(true);
+    await page.reload(); await page.locator("#main").waitFor();
+    await tab(page, "The story so far");
+    await page.getByText("Offline survivor").waitFor();
+    await context.setOffline(false);
+  });
+}
+async function tabsGroup(c) {
+  const { page } = c;
+  await c.fresh();
+  await c.quick("Tab walker");
+  for (const [label, heading] of [["Today's page", "Today's page"], ["The story so far", "The story so far"], ["Characters", "Characters"], ["The protagonist", "The protagonist"], ["Backstage", "Backstage"]]) {
+    await c.check(`tab "${label}" opens`, async () => {
+      await tab(page, label);
+      await page.getByRole("heading", { name: heading, level: 1 }).waitFor();
+      assert((await page.locator(`nav a[aria-label="${label}"]`).getAttribute("aria-current")) === "page", "not marked current");
+    });
+  }
+  await c.check("unknown page and character show a way back", async () => {
+    await c.go("#/e/nope"); await page.getByText("This page isn't in the book.").waitFor();
+    await c.go("#/cast/nope"); await page.getByText("This one was written out.").waitFor();
+  });
+  await c.check("backstage states privacy and offers backup + delete", async () => {
+    await tab(page, "Backstage");
+    await page.getByRole("heading", { name: "Backstage", level: 1 }).waitFor();
+    const t = await page.locator("main").innerText();
+    assert(/Nothing leaves this phone/.test(t) && /No account, no server/.test(t), "privacy text");
+    assert(/Bind a copy/i.test(t) && /Close the book for good/i.test(t), "backup/delete");
+  });
+}
+
+// ---------------------------------------------------------------- 8. small phone + dark mode smoke (all tabs, with data)
+async function smoke(c) {
+  const { page } = c;
+  await c.fresh();
+  await c.quick("Should i go vs stay"); await c.quick("Why do cats purr?"); await c.quick("Argued about nothing");
+  for (const [label, hash] of [["today", "#/"], ["story", "#/story"], ["cast", "#/cast"], ["cast new", "#/cast/new"], ["you", "#/you"], ["more", "#/more"], ["new page", "#/new?open=1"]]) {
+    await c.check(`${label} renders`, async () => { await c.go(hash); await page.waitForTimeout(200); assert((await page.locator("main h1").count()) > 0, "no h1"); });
+  }
+  await c.check("decision form (fork + for/against) fits", async () => {
+    await c.go("#/new?kind=decision");
+    await page.getByLabel("Against", { exact: false }).first().waitFor();
+  });
+  await c.check("conflict form fits", async () => { await c.go("#/new?kind=fight"); await page.getByLabel("What was it about?").waitFor(); });
+  await c.check("sheet fits (close the book)", async () => {
+    await c.go("#/more");
+    await press(page.getByRole("button", { name: "Close the book for good" }), page);
+    await page.getByRole("dialog").getByLabel("Type CLOSE").waitFor();
+    const box = await page.getByRole("dialog").boundingBox();
+    assert(box && box.x >= -1 && box.x + box.width <= page.viewportSize().width + 1, "sheet overflows");
+    await page.keyboard.press("Escape");
+  });
+}
+async function darkCheck(c) {
+  const { page } = c;
+  await c.fresh();
+  await c.check("dark mode follows system and text stays readable", async () => {
+    await c.quick("Dark mode page");
+    const [bg, fg] = await page.evaluate(() => { const s = getComputedStyle(document.body); return [s.backgroundColor, s.color]; });
+    const lum = (rgb) => { const m = rgb.match(/\d+(\.\d+)?/g).map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; };
+    assert(lum(bg) < 0.35, `background not dark: ${bg}`);
+    assert(lum(fg) > 0.55, `text not light: ${fg}`);
+  });
+  await c.check("explicit Light theme overrides dark system", async () => {
+    await c.go("#/more");
+    await page.getByRole("radio", { name: "Light" }).check({ force: true });
+    const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const m = bg.match(/\d+/g).map(Number);
+    assert((m[0] + m[1] + m[2]) / 3 > 180, `still dark: ${bg}`);
+  });
+}
+
+await group("core", {}, coreGroup);
+await group("fork-loop", {}, forkGroup);
+await group("cast", {}, castGroup);
+await group("mystery", {}, mysteryGroup);
+await group("story", {}, storyGroup);
+await group("backup", {}, backupGroup);
+await group("offline", {}, offlineGroup);
+await group("tabs", {}, tabsGroup);
+await group("small-320", { viewport: { width: 320, height: 640 } }, smoke);
+await group("dark", { colorScheme: "dark" }, darkCheck);
+await group("dark-smoke", { colorScheme: "dark" }, smoke);
+
+await browser.close();
+server.close();
+console.log(`\n${pass} passed, ${fail} failed${fail ? `\nFailed: ${failures.join("; ")}\nScreenshots of failures: ${tmp}` : ""}`);
+if (!fail) fs.rmSync(tmp, { recursive: true, force: true });
+process.exit(fail ? 1 : 0);
