@@ -69,6 +69,8 @@ async function group(name, { viewport = { width: 390, height: 844 }, colorScheme
           const who = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(e).position !== "fixed").slice(0, 3).map((e) => `${e.tagName.toLowerCase()}.${e.className}`).join(", "));
           throw new Error(`sideways scroll (${side}px): ${who}`);
         }
+        const leak = await page.evaluate(() => { const m = document.body.innerText.split("\n").find((l) => /\bnull\b|\bundefined\b|\bNaN\b|\[object [A-Za-z]+\]|\{[a-z]+\}/.test(l)); return m ? m.trim().slice(0, 80) : ""; });
+        if (leak) throw new Error(`leaked code text: ${leak}`);
         const nameless = await a11yNames(page);
         if (nameless.length) throw new Error(`unnamed field: ${nameless[0]}`);
         ok(`${name} · ${n}`);
@@ -365,7 +367,7 @@ async function offlineGroup(c) {
     await context.setOffline(true);
     await page.reload(); await page.locator("#main").waitFor();
     await tab(page, "The story so far");
-    await page.getByText("Offline survivor").waitFor();
+    await page.getByText("Offline survivor").first().waitFor();
     await context.setOffline(false);
   });
 }
@@ -445,7 +447,7 @@ async function aliveGroup(c) {
     assert((await tour.locator(".tcard").count()) === 3, "not 3 cards");
     await tour.getByRole("button", { name: "Next" }).click();
     await tour.getByRole("button", { name: "Skip" }).click();
-    assert((await page.locator(".tour").count()) === 0, "tour still open");
+    await page.locator(".tour").waitFor({ state: "detached" });
     await page.reload(); await page.locator("#main").waitFor(); await page.waitForTimeout(300);
     assert((await page.locator(".tour").count()) === 0, "tour came back after skip");
   });
@@ -457,7 +459,7 @@ async function aliveGroup(c) {
     await tour.getByRole("button", { name: "Next" }).click(); await page.waitForTimeout(500);
     await tour.getByRole("button", { name: "Next" }).click(); await page.waitForTimeout(500);
     await tour.getByRole("button", { name: "Open the book" }).click();
-    assert((await page.locator(".tour").count()) === 0, "tour still open");
+    await page.locator(".tour").waitFor({ state: "detached" });
   });
   await c.check("a story word opens a popover; Esc and outside tap close it", async () => {
     await c.go("#/more");
@@ -529,7 +531,7 @@ async function reducedGroup(c) {
   await page.goto(APP); await page.locator("#main").waitFor(); await page.waitForTimeout(250);
   await c.check("reduced motion: tour shows and skips without animation", async () => {
     await page.locator(".tour .skip").click();
-    assert((await page.locator(".tour").count()) === 0, "tour open");
+    await page.locator(".tour").waitFor({ state: "detached" });
   });
   await c.check("reduced motion: saving, navigating and popovers start no animations", async () => {
     await c.quick("Quiet morning");

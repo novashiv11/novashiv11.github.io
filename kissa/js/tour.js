@@ -26,8 +26,9 @@ export function showTour() {
     next.textContent = idx >= CARDS.length - 1 ? t("tour.begin") : t("tour.next");
   };
   const finish = async () => {
-    el.remove(); document.removeEventListener("keydown", onKey); active = false;
+    document.removeEventListener("keydown", onKey);
     try { await db.setSetting("seenIntro", true); } catch { /* ignore */ }
+    el.remove(); active = false;
     if (prev && prev.focus && prev.isConnected) prev.focus(); else { const m = document.getElementById("main"); m && m.focus(); }
   };
   const onKey = (e) => {
