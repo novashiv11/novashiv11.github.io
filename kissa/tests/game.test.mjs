@@ -1,11 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+
+/** Local noon of a date, as ISO (keeps fixtures on the same local day in every time zone). */
+const noon = (d) => new Date(`${d}T12:00:00`).toISOString();
 import * as G from "../js/game.js";
 import { PROMPTS } from "../js/prompts.js";
 import { KINDS, normalizeEntry } from "../js/model.js";
 
 let n = 0;
-const P = (date, extra = {}, created = `${date}T12:00:00.000Z`) =>
+const P = (date, extra = {}, created = noon(date)) =>
   ({ id: `e${++n}`, title: "t", date, kind: "event", size: "minor", feel: null, castIds: [], body: "", tags: [], pros: [], cons: [], reframe: "", createdAt: created, updatedAt: created, ...extra });
 
 test("xpFor: every rule", () => {
@@ -31,14 +34,14 @@ test("totalXp: 0 entries is 0; first entry = 10 + welcome 10 (+ any quest)", () 
 });
 
 test("totalXp: daily cap 150 on entry XP, loop XP uncapped", () => {
-  const day = (k, extra) => Array.from({ length: k }, () => P("2020-01-01", extra, "2020-01-01T12:00:00.000Z"));
+  const day = (k, extra) => Array.from({ length: k }, () => P("2020-01-01", extra, noon("2020-01-01")));
   const questXp = (list) => G.quests(list, "2020-01-01").filter((q) => q.done).length * G.QUEST_XP;
   const many = day(30, { size: "major" }); // 30 × 20 = 600 → capped at 150
   assert.equal(G.totalXp(many), G.WELCOME_XP + 150 + questXp(many));
   const reviewed = day(30, { size: "major", review: { at: "2020-01-01T13:00:00.000Z", result: "mixed", lesson: "" } });
   assert.equal(G.totalXp(reviewed), G.WELCOME_XP + 150 + 30 * 20 + questXp(reviewed));
   // two different days each get their own cap
-  const two = [...day(20, {}), P("2020-01-02", {}, "2020-01-02T12:00:00.000Z")];
+  const two = [...day(20, {}), P("2020-01-02", {}, noon("2020-01-02"))];
   const q2 = G.quests(two, "2020-01-02").filter((q) => q.done).length * G.QUEST_XP;
   assert.equal(G.totalXp(two), G.WELCOME_XP + 150 + 10 + questXp(two) + q2);
 });
@@ -86,14 +89,14 @@ test("badges: 26 in order, earning, earnedAt and progress", () => {
   assert.equal(b0[b0.length - 1].id, "unfinished-masterpiece");
   assert.ok(b0.every((b) => !b.earned && b.earnedAt === null && b.progress === 0 && b.hint));
   const list = [
-    P("2026-01-01", { kind: "oops" }, "2026-01-01T12:00:00.000Z"),
-    P("2026-01-08", { kind: "pattern" }, "2026-01-08T12:00:00.000Z"),
-    P("2026-01-15", { kind: "pattern" }, "2026-01-15T12:00:00.000Z"),
+    P("2026-01-01", { kind: "oops" }, noon("2026-01-01")),
+    P("2026-01-08", { kind: "pattern" }, noon("2026-01-08")),
+    P("2026-01-15", { kind: "pattern" }, noon("2026-01-15")),
   ];
   const by = (bs) => Object.fromEntries(bs.map((x) => [x.id, x]));
   const b = by(G.badges(list, [], "2026-12-07"));
   assert.equal(b["first-page"].earned, true);
-  assert.equal(b["first-page"].earnedAt, "2026-01-01T12:00:00.000Z");
+  assert.equal(b["first-page"].earnedAt, noon("2026-01-01"));
   assert.equal(b["fool-of-the-week"].earned, true);
   assert.equal(b["pattern-spotter"].earned, false);
   assert.equal(b["pattern-spotter"].have, 2);
@@ -109,16 +112,16 @@ test("badges: 26 in order, earning, earnedAt and progress", () => {
 test("badges: full deck, time traveller, rabbit hole, remembered, weigher, masterpiece", () => {
   const cast = [{ id: "chess", type: "interest", name: "Chess" }, { id: "sam", type: "person", name: "Sam" }];
   const list = KINDS.map((k, i) => P("2026-02-01", { kind: k.id }, `2026-02-01T10:${String(10 + i)}:00.000Z`));
-  list.push(P("2020-05-05", {}, "2026-03-01T12:00:00.000Z"));
-  for (let i = 0; i < 5; i++) list.push(P("2026-04-01", { kind: "curiosity", castIds: ["chess"] }, `2026-04-0${i + 1}T12:00:00.000Z`));
-  list.push(P("2026-05-01", { review: { at: "x", lesson: "L", result: "better" }, recall: { box: 3, due: "2027-01-01", n: 10 } }, "2026-05-01T12:00:00.000Z"));
+  list.push(P("2020-05-05", {}, noon("2026-03-01")));
+  for (let i = 0; i < 5; i++) list.push(P("2026-04-01", { kind: "curiosity", castIds: ["chess"] }, noon(`2026-04-0${i + 1}`)));
+  list.push(P("2026-05-01", { review: { at: "x", lesson: "L", result: "better" }, recall: { box: 3, due: "2027-01-01", n: 10 } }, noon("2026-05-01")));
   list.push(P("2026-06-01", { kind: "decision", pros: ["a", "b", "c"], cons: ["d", "e", "f"] }));
   const b = Object.fromEntries(G.badges(list, cast, "2026-12-07").map((x) => [x.id, x]));
   assert.equal(b["full-deck"].earned, true);
   assert.equal(b["full-deck"].earnedAt, "2026-02-01T10:22:00.000Z");
   assert.equal(b["time-traveller"].earned, true);
   assert.equal(b["rabbit-hole"].earned, true);
-  assert.equal(b["rabbit-hole"].earnedAt, "2026-04-05T12:00:00.000Z");
+  assert.equal(b["rabbit-hole"].earnedAt, noon("2026-04-05"));
   assert.equal(b["remembered"].earned, true);
   assert.equal(b["weigher"].earned, true);
   assert.equal(b["unfinished-masterpiece"].earned, false);
@@ -134,7 +137,7 @@ test("weeks: 12 Monday weeks, oldest first, empty weeks count 0", () => {
   assert.equal(w0[11].weekStart, "2026-12-07");
   assert.equal(w0[0].weekStart, "2026-09-21");
   assert.ok(w0.every((w) => w.count === 0));
-  const w = G.weeks([P("2026-12-06", {}, "2026-12-06T12:00:00.000Z"), P("2026-12-09", {}, "2026-12-09T12:00:00.000Z"), P("2020-01-01", {}, "2020-01-01T12:00:00.000Z")], "2026-12-09");
+  const w = G.weeks([P("2026-12-06", {}, noon("2026-12-06")), P("2026-12-09", {}, noon("2026-12-09")), P("2020-01-01", {}, noon("2020-01-01"))], "2026-12-09");
   assert.equal(w[11].count, 1);
   assert.equal(w[10].count, 1);
   assert.equal(w.reduce((s, x) => s + x.count, 0), 2);
@@ -160,9 +163,9 @@ test("quests: 3 distinct, stable all day, done derived from that day", () => {
   }
   assert.ok(d);
   const done = (list) => G.quests(list, d).find((q) => q.id === "weird-question").done;
-  assert.equal(done([P(d, { kind: "question" }, `${d}T12:00:00.000Z`)]), true);
-  assert.equal(done([P(d, { kind: "question" }, "2019-01-01T12:00:00.000Z")]), false);
-  assert.equal(done([P(d, { kind: "event" }, `${d}T12:00:00.000Z`)]), false);
+  assert.equal(done([P(d, { kind: "question" }, noon(d))]), true);
+  assert.equal(done([P(d, { kind: "question" }, noon("2019-01-01"))]), false);
+  assert.equal(done([P(d, { kind: "event" }, noon(d))]), false);
 });
 
 test("onThisDay across years and leap day", () => {
@@ -224,7 +227,7 @@ test("cover: deterministic, palette from feeling, motifs and density", () => {
 });
 
 test("game works on normalized entries end to end", () => {
-  const e = normalizeEntry({ title: "Took the job", kind: "decision", size: "major", pros: ["a", "b", "c"] }, "2026-12-07T12:00:00.000Z");
+  const e = normalizeEntry({ title: "Took the job", kind: "decision", size: "major", pros: ["a", "b", "c"] }, noon("2026-12-07"));
   assert.equal(G.xpFor(e), 10 + 10 + 5);
   assert.ok(G.totalXp([e]) >= 35);
 });

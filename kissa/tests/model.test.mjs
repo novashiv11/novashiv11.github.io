@@ -1,8 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+
+/** Local noon of a date, as ISO (keeps fixtures on the same local day in every time zone). */
+const noon = (d) => new Date(`${d}T12:00:00`).toISOString();
 import * as M from "../js/model.js";
 
-const NOW = "2026-12-07T12:00:00.000Z";
+const NOW = noon("2026-12-07");
 const E = (o) => M.normalizeEntry({ title: "t", ...o }, NOW);
 
 test("lists: 13 kinds in 3 groups, unique ids, story labels", () => {
@@ -178,11 +181,11 @@ test("openLoops", () => {
 
 test("dueLessons and nextRecall", () => {
   const list = [
-    D("a", "2026-01-01", { review: { at: "2026-12-06T12:00:00.000Z", lesson: "L1" } }), // first due 12-07
-    D("b", "2026-01-01", { review: { at: "2026-12-07T12:00:00.000Z", lesson: "L2" } }), // due 12-08
-    D("c", "2026-01-01", { review: { at: "2026-01-01T12:00:00.000Z", lesson: "" } }),
-    D("d", "2026-01-01", { review: { at: "2026-01-01T12:00:00.000Z", lesson: "L4" }, recall: { box: 2, due: "2026-12-01", n: 2 } }),
-    D("e", "2026-01-01", { review: { at: "2026-01-01T12:00:00.000Z", lesson: "L5" }, recall: { box: 3, due: "2027-01-01", n: 3 } }),
+    D("a", "2026-01-01", { review: { at: noon("2026-12-06"), lesson: "L1" } }), // first due 12-07
+    D("b", "2026-01-01", { review: { at: noon("2026-12-07"), lesson: "L2" } }), // due 12-08
+    D("c", "2026-01-01", { review: { at: noon("2026-01-01"), lesson: "" } }),
+    D("d", "2026-01-01", { review: { at: noon("2026-01-01"), lesson: "L4" }, recall: { box: 2, due: "2026-12-01", n: 2 } }),
+    D("e", "2026-01-01", { review: { at: noon("2026-01-01"), lesson: "L5" }, recall: { box: 3, due: "2027-01-01", n: 3 } }),
   ];
   assert.deepEqual(M.dueLessons(list, "2026-12-07").map((e) => e.id), ["d", "a"]);
   assert.deepEqual(M.nextRecall(undefined, true, "2026-12-07"), { box: 1, due: "2026-12-10", n: 1 });
