@@ -182,3 +182,33 @@ h1 .term, h2 .term, h3 .term { font: inherit; }
   .btn:active, .chip:active, .capture .send:active, .fab:active { transform: none; }
   .tour .track { scroll-behavior: auto; }
 }
+
+/* 1.2 Alive: the wordmark, the openable cover, a calmer first fold */
+.topbar .brand-btn { all: unset; box-sizing: border-box; display: inline-flex; cursor: pointer; font-family: var(--font-display, var(--font-serif)); font-style: italic; font-size: 1.35rem; font-weight: 700; color: var(--ink); min-block-size: 44px; align-items: center; padding-inline: 4px; border-block-end: 2px solid transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.topbar .brand-btn .ltr { display: inline-block; text-decoration: underline; text-decoration-color: var(--ribbon); text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.topbar .brand-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.brand-pop { position: fixed; z-index: 70; max-inline-size: 280px; box-sizing: border-box; padding: 10px 14px; border-radius: 16px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); box-shadow: 0 14px 34px -10px rgb(0 0 0 / .45); animation: pop-in 180ms var(--ease-out) both; }
+.brand-pop::before { content: ""; position: absolute; inset-block-start: -7px; inset-inline-start: 22px; inline-size: 12px; block-size: 12px; background: var(--surface); border-inline-start: 1px solid var(--line-strong); border-block-start: 1px solid var(--line-strong); transform: rotate(45deg); }
+.brand-pop .line { margin: 0; line-height: 1.4; min-block-size: 1.4em; }
+.brand-pop .mean { font-style: italic; color: var(--ink-2); }
+.brand-pop .told { color: var(--ink); font-weight: 600; font-style: normal; }
+.brand-pop .narr { font-family: var(--font-serif, serif); font-style: italic; }
+
+.cover-stage { position: relative; inline-size: min(52%, 190px); aspect-ratio: 3 / 4; cursor: pointer; border-radius: 12px; }
+.cover-stage:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+.cover-stage svg.cover { position: absolute; inset: 0; inline-size: 100%; transform-origin: left center; backface-visibility: hidden;
+  transition: transform 300ms var(--ease-out), opacity 0s linear 300ms; }
+.cover-stage.open svg.cover { transform: perspective(900px) rotateY(-112deg); opacity: 0; transition: transform 300ms var(--ease-out), opacity 0s linear 290ms; }
+.cover-inside { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 18px 16px 18px 22px; border-radius: 4px 12px 12px 4px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 18px 40px -16px rgb(0 0 0 / .45), inset 8px 0 14px -10px rgb(0 0 0 / .3); transform: rotate(-1.5deg); text-align: start; overflow: hidden; visibility: hidden; transition: visibility 0s linear 300ms; }
+.cover-stage.open .cover-inside { visibility: visible; transition: none; }
+.cover-inside p { margin: 0; }
+.cover-inside .ptitle { font-family: var(--font-serif, serif); font-size: 1.05rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.cover-inside .narrator { font-size: .85rem; line-height: 1.35; }
+.cover-stage[data-new="true"]:not(.open) svg.cover { animation: cover-breathe 4s ease-in-out infinite; }
+@keyframes cover-breathe { 0%, 100% { box-shadow: 0 18px 40px -16px rgb(0 0 0 / .55), 0 0 0 0 transparent; } 50% { box-shadow: 0 22px 44px -14px rgb(0 0 0 / .6), 0 0 22px 2px color-mix(in srgb, var(--calm) 22%, transparent); } }
+.first-line { margin: 4px 0 0; text-align: center; color: var(--ink-2); font-family: var(--font-serif, serif); font-style: italic; }
+body:has(.first-line) .fab { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cover-stage svg.cover, .cover-stage.open svg.cover, .cover-inside { transition: none !important; }
+  .cover-stage[data-new="true"] svg.cover, .brand-pop { animation: none !important; }
+}

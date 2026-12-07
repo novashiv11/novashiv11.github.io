@@ -1,7 +1,7 @@
 import * as M from "../model.js";
 import * as G from "../game.js";
 import * as db from "../db.js";
-import { previouslyOn, nextTime } from "../narrator.js";
+import { previouslyOn, nextTime, narrate } from "../narrator.js";
 import { PROMPTS } from "../prompts.js";
 import { h, svg, sheet } from "../ui.js";
 import { t } from "../i18n.js";
@@ -52,10 +52,26 @@ export default async function today() {
     sub = months >= 1 ? t("today.writing", { n: months }) : t("today.pages", { n: entries.length });
   }
   const tickable = !first && sub === t("today.pages", { n: entries.length });
-  const subEl = h("p", { class: "narrator" }, first ? t("brand.tagline") : sub);
+  const subEl = h("p", { class: "narrator" }, first ? t("today.page0") : sub);
   root.append(h("header", { class: "page-head" }, h("span", { class: "ribbon", "aria-hidden": "true" }),
     h("p", { class: "eyebrow" }, fmtDate(d)), h("h1", {}, t("today.title")), subEl));
-  const coverWrap = h("div", { class: "cover-wrap" }, coverSvg(G.cover(entries, cast, d)));
+  // Cover: a new book wears the theme's indigo cloth; once pages exist it uses your own data palette.
+  const bookCover = () => { const c = G.cover(store.entries, store.cast, d); return store.entries.length ? c : { ...c, palette: ["#efe6d2", "#b9b4ff", "#34317c"] }; };
+  const inside = h("div", { class: "cover-inside", "aria-hidden": "true" });
+  const stage = h("div", { class: "cover-stage", role: "button", tabindex: "0", "aria-expanded": "false", "aria-label": t("cover.open"), "data-new": first ? "true" : "false" }, inside, coverSvg(bookCover()));
+  const coverWrap = h("div", { class: "cover-wrap" }, stage);
+  const cv = () => stage.querySelector("svg.cover");
+  const fillInside = () => {
+    const latest = store.entries.length ? [...store.entries].sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? -1 : 1)).at(-1) : null;
+    inside.replaceChildren(...(latest ? [h("p", { class: "eyebrow" }, t("cover.latest")), h("p", { class: "ptitle" }, latest.title), h("p", { class: "narrator" }, narrate(latest, store.cast))] : [h("p", { class: "narrator" }, t("cover.new"))]));
+  };
+  fillInside();
+  const toggleCover = () => {
+    const o = stage.classList.toggle("open");
+    stage.setAttribute("aria-expanded", String(o)); stage.setAttribute("aria-label", t(o ? "cover.close" : "cover.open")); inside.setAttribute("aria-hidden", String(!o));
+  };
+  stage.addEventListener("click", toggleCover);
+  stage.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCover(); } });
   root.append(coverWrap);
 
   // quick capture
@@ -77,16 +93,16 @@ export default async function today() {
       const raw = { title, kind, date: d, size: "minor" };
       if (kind === "decision") raw.decision = { reviewBy: addMonths(d, 1) };
       const row = await saveEntry(raw);
-      const flying = flyToCover(title, input, coverWrap.firstChild);
+      const flying = flyToCover(title, input, cv());
       input.value = "";
       showFiled(row);
       reward(before, { newPage: true });
       refreshBelow(before);
       const gain = snapshot().xp - before.xp;
       flying.then(() => {
-        coverWrap.replaceChildren(coverSvg(G.cover(store.entries, store.cast, d)));
-        play(coverWrap.firstChild, [{ transform: "rotate(-1.5deg) scale(1)" }, { transform: "rotate(-1.5deg) scale(1.04)", offset: .4 }, { transform: "rotate(-1.5deg) scale(1)" }], 250);
-        if (gain > 0) inkRise(t("ink.gain", { n: gain }), coverWrap.firstChild);
+        cv().replaceWith(coverSvg(bookCover())); stage.dataset.new = "false"; fillInside();
+        play(cv(), [{ transform: "rotate(-1.5deg) scale(1)" }, { transform: "rotate(-1.5deg) scale(1.04)", offset: .4 }, { transform: "rotate(-1.5deg) scale(1)" }], 250);
+        if (gain > 0) inkRise(t("ink.gain", { n: gain }), cv());
         if (tickable) { const n = store.entries.length; tick(n - 1, n, (v) => { subEl.textContent = t("today.pages", { n: v }); }); }
       });
     } catch (err) { toast(M.storageErrorMessage(err)); }
@@ -128,9 +144,7 @@ export default async function today() {
     const { entries, cast } = store;
     const xp = G.totalXp(entries, cast), lv = G.level(xp);
     if (!entries.length) {
-      out.push(h("section", { class: "card empty" }, h("h2", {}, t("welcome.0")),
-        h("p", { class: "muted" }, t("welcome.1")), h("p", { class: "muted" }, t("welcome.2")),
-        h("a", { class: "btn primary", href: "#/new" }, t("welcome.cta"))));
+      out.push(h("p", { class: "first-line" }, t("welcome.hint")));
     } else {
       const recap = previouslyOn(entries, cast, d), next = nextTime(M.openLoops(entries, d), d);
       out.push(h("section", { class: "card recap" }, h("p", { class: "eyebrow" }, recap[0]),

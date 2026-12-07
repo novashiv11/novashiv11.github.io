@@ -13,6 +13,7 @@ import you from "./views/you.js";
 import more, { applyTheme } from "./views/more.js";
 import { stagger, installPress } from "./motion.js";
 import { showTour } from "./tour.js";
+import { brandButton } from "./brand.js";
 
 const ROUTES = [
   [/^$/, today, "today"], [/^story$/, story, "story"], [/^new$/, form, "new"], [/^e\/([^/]+)$/, page.view, "story"],
@@ -54,7 +55,7 @@ function notFound(isCast) {
 async function boot() {
   document.documentElement.lang = "en";
   const app = h("div", { class: "app" },
-    h("header", { class: "topbar" }, h("div", { class: "inner" }, h("a", { class: "brand", href: "#/" }, t("brand.name")), h("span", { class: "title muted small" }, t("brand.line")))),
+    h("header", { class: "topbar" }, h("div", { class: "inner" }, brandButton(), h("span", { class: "title muted small" }, t("brand.line")))),
     main, nav, fab);
   document.body.prepend(app);
   try { await db.open(); await load(); applyTheme(await db.getSetting("theme", "system")); } catch (err) { main.replaceChildren(h("div", { class: "empty card" }, h("h2", {}, M.storageErrorMessage(err, t("err.generic"))))); return; }

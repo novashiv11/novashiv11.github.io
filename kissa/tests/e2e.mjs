@@ -97,7 +97,9 @@ async function coreGroup(c) {
   await c.check("first run shows Page 0 and no + button", async () => {
     await page.getByRole("heading", { name: "Today's page" }).waitFor();
     assert(await page.getByText(/Page 0\./).first().isVisible(), "no Page 0 text");
-    assert(await page.getByRole("link", { name: "Write your first page" }).isVisible(), "no first-page CTA");
+    assert(await page.getByText("Write your first line above").isVisible(), "no first-line hint");
+    const box = await page.locator("#qc").boundingBox();
+    assert(box && box.y + box.height < 844, "capture field below the first fold");
     assert(!(await page.locator("a.fab").isVisible()), "fab visible on a blank book");
   });
   await c.check("blank-book fab appears once a page exists (and not on forms)", async () => {
@@ -486,6 +488,34 @@ async function aliveGroup(c) {
     await page.locator("main .term").first().click();
     assert(await page.locator(".term-pop").isVisible(), "no popover");
     await page.keyboard.press("Escape");
+  });
+  await c.check("tapping the wordmark hops the letters and opens a speech bubble; Esc closes", async () => {
+    const w = page.locator("button.brand-btn");
+    await w.click();
+    assert((await w.getAttribute("aria-expanded")) === "true", "not expanded");
+    await page.getByText("qissa (Arabic, Persian, Urdu)").waitFor();
+    await page.getByText("a story told").waitFor({ timeout: 4500 });
+    await page.keyboard.press("Escape");
+    assert((await page.locator(".brand-pop").count()) === 0, "bubble still open");
+  });
+  await c.check("long-pressing the wordmark finds the fourth wall once", async () => {
+    const box = await page.locator("button.brand-btn").boundingBox();
+    await page.mouse.move(box.x + 10, box.y + 10); await page.mouse.down(); await page.waitForTimeout(750); await page.mouse.up();
+    await page.getByText("You found the fourth wall.").waitFor();
+    await page.getByText(/Fourth wall discovered/).waitFor();
+    await page.keyboard.press("Escape");
+  });
+  await c.check("tapping the cover opens it to the latest page; tap again closes", async () => {
+    await c.go("#/");
+    const st = page.locator(".cover-stage");
+    await st.click();
+    assert((await st.getAttribute("aria-expanded")) === "true", "not open");
+    await page.waitForTimeout(400);
+    assert(await page.locator(".cover-inside").isVisible(), "inside hidden");
+    assert((await page.locator(".cover-inside .ptitle").innerText()).length > 3, "no latest page title");
+    await st.click(); await page.waitForTimeout(400);
+    assert((await st.getAttribute("aria-expanded")) === "false", "not closed");
+    assert(!(await page.locator(".cover-inside").isVisible()), "inside still visible");
   });
   await c.check("saving flies the page into the cover (motion on)", async () => {
     await page.locator("#qc").fill("Cooked something new");
