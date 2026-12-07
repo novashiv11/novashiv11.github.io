@@ -1,56 +1,59 @@
 1:"$Sreact.fragment"
-2:"/biketheory-ie/_next/static/chunks/0lkbl8cnqbjqb.js"
-3:"/biketheory-ie/_next/static/chunks/1ae5hkdk-70bb.js"
-4:I[11414,["$2","$3"],"default"]
-5:I[22016,["$2","$3"],""]
-6:I[23158,["$2","$3"],"default"]
-7:I[39756,["$2","$3"],"default"]
-8:I[37457,["$2","$3"],"default"]
-18:"ViewportBoundary"
-19:I[97367,["$2","$3"],"$18"]
-1a:"MetadataBoundary"
-1b:I[97367,["$2","$3"],"$1a"]
-1c:"$Sreact.suspense"
-:HL["/biketheory-ie/_next/static/chunks/0tfy6snj9pfee.css","style"]
-a:X
-d:X
-d:C
-e:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"space-y-4 leading-relaxed [&_a]:underline [&_h1]:text-2xl [&_h1]:font-extrabold [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-bold [&_li]:ml-5 [&_li]:list-disc","children":[["$","h1",null,{"children":"Terms of use"}],["$","p",null,{"className":"text-sm text-muted","children":"Last updated: December 2026"}],["$","h2",null,{"children":"What this is"}],["$","p",null,{"children":["BikeTheory IE"," is an independent practice tool for the Irish motorcycle and moped theory test. ","Independent practice app. Not affiliated with or endorsed by the Road Safety Authority."," Our questions are original and are not the questions used in the real test."]}],["$","h2",null,{"children":"Accuracy"}],["$","p",null,{"children":["We work hard to keep every question accurate and up to date, but we can't guarantee there are no mistakes, and the law changes. The ",["$","i",null,{"children":"Rules of the Road"}]," and the law always take priority over this app. Using the app doesn't guarantee that you will pass the theory test."]}],"$Lf","$L10","$L11","$L12","$L13","$L14","$L15"]}],null,"$L16"]}],"p":"$@17","v":null,"s":"$a"}}]]
-b:[["children",{"s":"terms","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L7",null,{"parallelRouterKey":"children","template":["$","$L8",null,{}]}]]}],"p":"$@c","v":"$d","s":"$a"},"c":"$Qe"}]]
-0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/biketheory-ie/_next/static/chunks/0tfy6snj9pfee.css","precedence":"next"}],["$","script","script-0",{"src":"/biketheory-ie/_next/static/chunks/0lkbl8cnqbjqb.js","async":true}],["$","script","script-1",{"src":"/biketheory-ie/_next/static/chunks/1ae5hkdk-70bb.js","async":true}]],["$","html",null,{"lang":"en-IE","className":"h-full antialiased","children":["$","body",null,{"className":"flex min-h-full flex-col","children":[["$","$L4",null,{"children":[["$","header",null,{"className":"sticky top-0 z-10 border-b border-line bg-bg/95 backdrop-blur","children":["$","div",null,{"className":"mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2","children":[["$","$L5",null,{"href":"/","className":"py-2 text-lg font-extrabold tracking-tight","children":["Bike",["$","span",null,{"className":"text-accent-ink","children":"Theory"}]," IE"]}],["$","$L6",null,{"placement":"top"}],["$","$L5",null,{"href":"/account","className":"rounded-lg px-3 py-3 text-sm font-medium hover:bg-card sm:hidden","children":"Account"}]]}]}],["$","$L6",null,{"placement":"bottom"}],["$","main",null,{"className":"mx-auto w-full max-w-2xl flex-1 px-4 py-6","children":["$","$L7",null,{"parallelRouterKey":"children","template":["$","$L8",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}],["$","footer",null,{"className":"border-t border-line px-4 pt-6 pb-24 sm:pb-6 text-center text-sm text-muted","children":[["$","p",null,{"className":"font-medium","children":"Independent practice app. Not affiliated with or endorsed by the Road Safety Authority."}],["$","p",null,{"className":"mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1","children":[["$","$L5",null,{"href":"/pricing","children":"Pricing"}],["$","$L5",null,{"href":"/about","children":"About"}],["$","$L5",null,{"href":"/privacy","children":"Privacy"}],["$","$L5",null,{"href":"/terms","children":"Terms"}],["$","$L5",null,{"href":"/account","children":"Account"}]]}]]}]]}],"$undefined"]}]}]]}],"p":"$@9","v":null,"s":"$a"},"c":"$Qb"},"h":{"r":["$","$1","h",{"children":[null,["$","$L19",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#ffffff","media":"(prefers-color-scheme: light)"}],["$","meta","3",{"name":"theme-color","content":"#0b0f17","media":"(prefers-color-scheme: dark)"}]]}],["$","$L1b",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1c",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Terms of use · BikeTheory IE"}],["$","meta","1",{"name":"description","content":"Practise for the Irish motorcycle and moped (category AM) driver theory test. Original questions, timed 40-question mock tests and weak-topic tracking."}],["$","meta","2",{"name":"application-name","content":"BikeTheory IE"}],["$","link","3",{"rel":"manifest","href":"/biketheory-ie/manifest.webmanifest"}],["$","meta","4",{"name":"keywords","content":"motorcycle theory test Ireland,moped theory test,AM theory test practice,driver theory test motorcycle,Irish theory test practice"}],["$","meta","5",{"name":"mobile-web-app-capable","content":"yes"}],["$","meta","6",{"name":"apple-mobile-web-app-title","content":"BikeTheory"}],["$","meta","7",{"name":"apple-mobile-web-app-status-bar-style","content":"default"}],"$L1d","$L1e","$L1f","$L20","$L21","$L22","$L23","$L24","$L25","$L26","$L27","$L28","$L29","$L2a","$L2b","$L2c","$L2d","$L2e"]}]}],null]}],null]}],"p":"$@2f","v":null,"s":"$a"}},"u":"$@30","b":"Lhv5PqxFNUmw-cZs5fpTL"}
-31:I[97367,["$2","$3"],"OutletBoundary"]
-33:I[27201,["$2","$3"],"IconMark"]
-f:["$","h2",null,{"children":"Pro purchase"}]
-10:["$","p",null,{"children":["Pro is a one-time payment of ","€4.99"," that unlocks all features on your account for as long as the service runs. There is no subscription. If you're not happy, email us within 14 days of buying and we'll refund you in full."]}]
-11:["$","h2",null,{"children":"Fair use"}]
-12:["$","p",null,{"children":"Please don't copy or republish the question bank, or try to get around the free limits or access other people's accounts."}]
-13:["$","h2",null,{"children":"Law"}]
-14:["$","p",null,{"children":"These terms are governed by Irish law. Nothing here affects your statutory rights as a consumer."}]
-15:["$","p",null,{"children":["Contact: ",["$","a",null,{"href":"mailto:hello@example.com","children":"hello@example.com"}]]}]
-16:["$","$L31",null,{"children":["$","$1c",null,{"name":"Next.MetadataOutlet","children":"$@32"}]}]
-1d:["$","meta","8",{"property":"og:title","content":"Terms of use · BikeTheory IE"}]
-1e:["$","meta","9",{"property":"og:description","content":"Practise for the Irish motorcycle and moped (category AM) driver theory test. Original questions, timed 40-question mock tests and weak-topic tracking."}]
-1f:["$","meta","10",{"property":"og:site_name","content":"BikeTheory IE"}]
-20:["$","meta","11",{"property":"og:locale","content":"en_IE"}]
-21:["$","meta","12",{"property":"og:image","content":"https://novashiv11.github.io/biketheory-ie/og/home.png"}]
-22:["$","meta","13",{"property":"og:image:width","content":"1200"}]
-23:["$","meta","14",{"property":"og:image:height","content":"630"}]
-24:["$","meta","15",{"property":"og:type","content":"website"}]
-25:["$","meta","16",{"name":"twitter:card","content":"summary_large_image"}]
-26:["$","meta","17",{"name":"twitter:title","content":"Terms of use · BikeTheory IE"}]
-27:["$","meta","18",{"name":"twitter:description","content":"Practise for the Irish motorcycle and moped (category AM) driver theory test. Original questions, timed 40-question mock tests and weak-topic tracking."}]
-28:["$","meta","19",{"name":"twitter:image","content":"https://novashiv11.github.io/biketheory-ie/og/home.png"}]
-29:["$","meta","20",{"name":"twitter:image:width","content":"1200"}]
-2a:["$","meta","21",{"name":"twitter:image:height","content":"630"}]
-2b:["$","link","22",{"rel":"icon","href":"/biketheory-ie/favicon.ico?favicon.0z0bejztw8anp.ico","sizes":"64x64","type":"image/x-icon"}]
-2c:["$","link","23",{"rel":"icon","href":"/biketheory-ie/icon.png?icon.43f4d2pkwf7rp.png","sizes":"64x64","type":"image/png"}]
-2d:["$","link","24",{"rel":"apple-touch-icon","href":"/biketheory-ie/apple-icon.png?apple-icon.0ab3j8v3s72p5.png","sizes":"180x180","type":"image/png"}]
-2e:["$","$L33","25",{}]
-a:300
-32:null
-30:true
-a:C
-c:"$undefined"
-9:"$undefined"
-2f:"$undefined"
-17:"$undefined"
+2:"/biketheory-ie/_next/static/chunks/3tfffp1_4cfaf.js"
+3:"/biketheory-ie/_next/static/chunks/1uzy-h97yodte.js"
+4:"/biketheory-ie/_next/static/chunks/1uld9fghtp18t.js"
+5:I[11414,["$2","$3","$4"],"default"]
+6:I[22016,["$2","$3","$4"],""]
+7:I[23158,["$2","$3","$4"],"default"]
+8:I[94257,["$2","$3","$4"],"default"]
+9:I[39756,["$2","$3","$4"],"default"]
+a:I[37457,["$2","$3","$4"],"default"]
+1a:"ViewportBoundary"
+1b:I[97367,["$2","$3","$4"],"$1a"]
+1c:"MetadataBoundary"
+1d:I[97367,["$2","$3","$4"],"$1c"]
+1e:"$Sreact.suspense"
+:HL["/biketheory-ie/_next/static/chunks/1g8uwmi6036qt.css","style"]
+c:X
+f:X
+f:C
+10:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"space-y-4 leading-relaxed [&_a]:underline [&_h1]:text-2xl [&_h1]:font-extrabold [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-bold [&_li]:ml-5 [&_li]:list-disc","children":[["$","h1",null,{"children":"Terms of use"}],["$","p",null,{"className":"text-sm text-muted","children":"Last updated: December 2026"}],["$","h2",null,{"children":"What this is"}],["$","p",null,{"children":["BikeTheory IE"," is an independent practice tool for the Irish motorcycle and moped theory test. ","Independent practice app. Not affiliated with or endorsed by the Road Safety Authority."," Our questions are original and are not the questions used in the real test."]}],["$","h2",null,{"children":"Accuracy"}],["$","p",null,{"children":["We work hard to keep every question accurate and up to date, but we can't guarantee there are no mistakes, and the law changes. The ",["$","i",null,{"children":"Rules of the Road"}]," and the law always take priority over this app. Using the app doesn't guarantee that you will pass the theory test."]}],"$L11","$L12","$L13","$L14","$L15","$L16","$L17"]}],null,"$L18"]}],"p":"$@19","v":null,"s":"$c"}}]]
+d:[["children",{"s":"terms","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L9",null,{"parallelRouterKey":"children","template":["$","$La",null,{}]}]]}],"p":"$@e","v":"$f","s":"$c"},"c":"$Q10"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/biketheory-ie/_next/static/chunks/1g8uwmi6036qt.css","precedence":"next"}],["$","script","script-0",{"src":"/biketheory-ie/_next/static/chunks/3tfffp1_4cfaf.js","async":true}],["$","script","script-1",{"src":"/biketheory-ie/_next/static/chunks/1uzy-h97yodte.js","async":true}],["$","script","script-2",{"src":"/biketheory-ie/_next/static/chunks/1uld9fghtp18t.js","async":true}]],["$","html",null,{"lang":"en-IE","className":"h-full antialiased","children":["$","body",null,{"className":"flex min-h-full flex-col","children":[["$","$L5",null,{"children":[["$","header",null,{"className":"sticky top-0 z-10 border-b border-line bg-bg/95 backdrop-blur","children":["$","div",null,{"className":"mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2","children":[["$","$L6",null,{"href":"/","className":"py-2 text-lg font-extrabold tracking-tight","children":["Bike",["$","span",null,{"className":"text-accent-ink","children":"Theory"}]," IE"]}],["$","$L7",null,{"placement":"top"}],["$","$L6",null,{"href":"/account","className":"rounded-lg px-3 py-3 text-sm font-medium hover:bg-card sm:hidden","children":"Account"}]]}]}],["$","$L7",null,{"placement":"bottom"}],["$","$L8",null,{}],["$","main",null,{"className":"mx-auto w-full max-w-2xl flex-1 px-4 py-6","children":["$","$L9",null,{"parallelRouterKey":"children","template":["$","$La",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}],["$","footer",null,{"className":"border-t border-line px-4 pt-6 pb-24 sm:pb-6 text-center text-sm text-muted","children":[["$","p",null,{"className":"font-medium","children":"Independent practice app. Not affiliated with or endorsed by the Road Safety Authority."}],["$","p",null,{"className":"mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1","children":[["$","$L6",null,{"href":"/pricing","children":"Pricing"}],["$","$L6",null,{"href":"/about","children":"About"}],["$","$L6",null,{"href":"/privacy","children":"Privacy"}],["$","$L6",null,{"href":"/terms","children":"Terms"}],["$","$L6",null,{"href":"/account","children":"Account"}]]}]]}]]}],"$undefined"]}]}]]}],"p":"$@b","v":null,"s":"$c"},"c":"$Qd"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1b",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#ffffff","media":"(prefers-color-scheme: light)"}],["$","meta","3",{"name":"theme-color","content":"#0b0f17","media":"(prefers-color-scheme: dark)"}]]}],["$","$L1d",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1e",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Terms of use · BikeTheory IE"}],["$","meta","1",{"name":"description","content":"Practise for the Irish motorcycle and moped (category AM) driver theory test. Original questions, timed 40-question mock tests and weak-topic tracking."}],["$","meta","2",{"name":"application-name","content":"BikeTheory IE"}],["$","link","3",{"rel":"manifest","href":"/biketheory-ie/manifest.webmanifest"}],["$","meta","4",{"name":"keywords","content":"motorcycle theory test Ireland,moped theory test,AM theory test practice,driver theory test motorcycle,Irish theory test practice"}],["$","meta","5",{"name":"mobile-web-app-capable","content":"yes"}],["$","meta","6",{"name":"apple-mobile-web-app-title","content":"BikeTheory"}],"$L1f","$L20","$L21","$L22","$L23","$L24","$L25","$L26","$L27","$L28","$L29","$L2a","$L2b","$L2c","$L2d","$L2e","$L2f","$L30","$L31"]}]}],null]}],null]}],"p":"$@32","v":null,"s":"$c"}},"u":"$@33","b":"P4i_1hzFBSbeOIKbmP7zl"}
+34:I[97367,["$2","$3","$4"],"OutletBoundary"]
+36:I[27201,["$2","$3","$4"],"IconMark"]
+11:["$","h2",null,{"children":"Pro purchase"}]
+12:["$","p",null,{"children":["Pro is a one-time payment of ","€4.99"," that unlocks all features on your account for as long as the service runs. There is no subscription. If you're not happy, email us within 14 days of buying and we'll refund you in full."]}]
+13:["$","h2",null,{"children":"Fair use"}]
+14:["$","p",null,{"children":"Please don't copy or republish the question bank, or try to get around the free limits or access other people's accounts."}]
+15:["$","h2",null,{"children":"Law"}]
+16:["$","p",null,{"children":"These terms are governed by Irish law. Nothing here affects your statutory rights as a consumer."}]
+17:["$","p",null,{"children":["Contact: ",["$","a",null,{"href":"mailto:hello@example.com","children":"hello@example.com"}]]}]
+18:["$","$L34",null,{"children":["$","$1e",null,{"name":"Next.MetadataOutlet","children":"$@35"}]}]
+1f:["$","meta","7",{"name":"apple-mobile-web-app-status-bar-style","content":"default"}]
+20:["$","meta","8",{"property":"og:title","content":"Terms of use · BikeTheory IE"}]
+21:["$","meta","9",{"property":"og:description","content":"Practise for the Irish motorcycle and moped (category AM) driver theory test. Original questions, timed 40-question mock tests and weak-topic tracking."}]
+22:["$","meta","10",{"property":"og:site_name","content":"BikeTheory IE"}]
+23:["$","meta","11",{"property":"og:locale","content":"en_IE"}]
+24:["$","meta","12",{"property":"og:image","content":"https://novashiv11.github.io/biketheory-ie/og/home.png"}]
+25:["$","meta","13",{"property":"og:image:width","content":"1200"}]
+26:["$","meta","14",{"property":"og:image:height","content":"630"}]
+27:["$","meta","15",{"property":"og:type","content":"website"}]
+28:["$","meta","16",{"name":"twitter:card","content":"summary_large_image"}]
+29:["$","meta","17",{"name":"twitter:title","content":"Terms of use · BikeTheory IE"}]
+2a:["$","meta","18",{"name":"twitter:description","content":"Practise for the Irish motorcycle and moped (category AM) driver theory test. Original questions, timed 40-question mock tests and weak-topic tracking."}]
+2b:["$","meta","19",{"name":"twitter:image","content":"https://novashiv11.github.io/biketheory-ie/og/home.png"}]
+2c:["$","meta","20",{"name":"twitter:image:width","content":"1200"}]
+2d:["$","meta","21",{"name":"twitter:image:height","content":"630"}]
+2e:["$","link","22",{"rel":"icon","href":"/biketheory-ie/favicon.ico?favicon.0z0bejztw8anp.ico","sizes":"64x64","type":"image/x-icon"}]
+2f:["$","link","23",{"rel":"icon","href":"/biketheory-ie/icon.png?icon.43f4d2pkwf7rp.png","sizes":"64x64","type":"image/png"}]
+30:["$","link","24",{"rel":"apple-touch-icon","href":"/biketheory-ie/apple-icon.png?apple-icon.0ab3j8v3s72p5.png","sizes":"180x180","type":"image/png"}]
+31:["$","$L36","25",{}]
+c:300
+35:null
+33:true
+c:C
+e:"$undefined"
+b:"$undefined"
+32:"$undefined"
+19:"$undefined"
