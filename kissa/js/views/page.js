@@ -1,0 +1,108 @@
+import * as M from "../model.js";
+import * as db from "../db.js";
+import { narrate, narratorReply } from "../narrator.js";
+import { h, field } from "../ui.js";
+import { t } from "../i18n.js";
+import { store, entryById, castById, saveEntry, snapshot, reward, toast, confirmSheet, feelEl, fmtDate, pageNo, putLocal } from "../core.js";
+
+const kv = (label, v) => (v ? h("div", {}, h("dt", {}, label), h("dd", {}, v)) : null);
+const block = (label, v) => (v ? h("section", { class: "card flat" }, h("p", { class: "eyebrow" }, label), h("p", { class: "prose" }, v)) : null);
+
+export async function view({ params }) {
+  const e = entryById(params.id);
+  if (!e) return null;
+  const k = M.kindOf(e.kind), d = M.today();
+  const root = h("div", { class: "stack" });
+  root.append(h("a", { class: "btn ghost sm", href: "#/story" }, h("span", { class: "dir-icon" }, "‹"), " ", t("page.back")));
+  root.append(h("header", { class: "detail-head", "data-kind": e.kind },
+    h("p", { class: "eyebrow" }, t("page.no", { n: pageNo(e) }), " · ", fmtDate(e.date)),
+    h("div", { class: "row" }, h("span", { class: "badge", "data-kind": e.kind }, `${k.emoji} ${k.label}`), e.size === "major" ? h("span", { class: "badge major" }, t("common.major")) : null,
+      feelEl(e.feel, true), e.area ? h("span", { class: "badge" }, (() => { const a = M.AREAS.find((x) => x.id === e.area); return `${a.emoji} ${a.label}`; })()) : null),
+    h("h1", {}, e.title), h("p", { class: "narrator lg" }, narrate(e, store.cast))));
+  const cast = e.castIds.map(castById).filter(Boolean);
+  if (cast.length) root.append(h("div", { class: "chips" }, cast.map((c) => h("a", { class: "chip", href: `#/cast/${c.id}` }, c.name))));
+  if (e.body) root.append(h("div", { class: "prose dropcap card flat" }, e.body.split(/\n+/).map((p) => h("p", {}, p))));
+  if (e.kind === "meta") root.append(h("section", { class: "card recap" }, h("p", { class: "eyebrow" }, t("page.narratorSays")), h("p", { class: "narrator" }, narratorReply(store.entries, store.cast, d))));
+  if (e.pros.length || e.cons.length) root.append(h("div", { class: "proscons" },
+    h("section", { class: "pros" }, h("h3", {}, t("form.pros")), h("ul", {}, e.pros.map((x) => h("li", {}, x)))),
+    h("section", { class: "cons" }, h("h3", {}, t("form.cons")), h("ul", {}, e.cons.map((x) => h("li", {}, x))))));
+  if (e.decision && (e.decision.options || e.decision.chose || e.decision.why || e.decision.expect || e.decision.reviewBy)) {
+    root.append(h("section", { class: "card flat" }, h("h2", { class: "section-title" }, t("form.fork")), h("dl", { class: "kv" },
+      kv(t("form.options"), e.decision.options), kv(t("form.chose"), e.decision.chose), kv(t("form.why"), e.decision.why), kv(t("form.expect"), e.decision.expect),
+      kv(t("page.askOn"), e.decision.reviewBy && !e.review ? fmtDate(e.decision.reviewBy) : ""))));
+  }
+  if (e.fight) root.append(h("section", { class: "card flat" }, h("h2", { class: "section-title" }, t("form.conflict")), h("dl", { class: "kv" },
+    kv(t("form.about"), e.fight.about), kv(t("form.myPart"), e.fight.myPart), kv(t("page.status"), e.fight.resolved ? t("page.resolved") : t("page.unresolved")), kv(t("form.how"), e.fight.howResolved))));
+  if (e.reframe) root.append(block(t("form.retell"), e.reframe));
+  if (e.review) {
+    const r = M.RESULTS.find((x) => x.id === e.review.result);
+    root.append(h("section", { class: "card flat", "data-result": e.review.result }, h("p", { class: "eyebrow" }, t("page.epilogue")), h("p", { class: "row" }, h("span", { class: "badge", "data-result": e.review.result }, `${r.emoji} ${r.label}`)),
+      e.review.what ? h("p", { class: "prose" }, e.review.what) : null, e.review.lesson ? h("p", { class: "quote" }, h("span", { class: "eyebrow" }, `${t("page.moral")} `), e.review.lesson) : null,
+      e.review.again ? h("p", { class: "muted small" }, t(`review.again.${e.review.again}`)) : null));
+  }
+  if (e.answer) root.append(h("section", { class: "answer card flat" }, h("p", { class: "eyebrow" }, t("page.answer")), h("p", { class: "text prose" }, e.answer.text)));
+  if (e.tags.length) root.append(h("p", { class: "muted small" }, e.tags.map((x) => `#${x}`).join(" ")));
+  const acts = h("div", { class: "actions" }, h("a", { class: "btn", href: `#/e/${e.id}/edit` }, t("page.revise")));
+  if (e.kind === "question") acts.append(h("a", { class: "btn primary", href: `#/e/${e.id}/answer` }, e.answer ? t("page.reanswer") : t("page.solve")));
+  else acts.append(h("a", { class: e.review ? "btn" : "btn primary", href: `#/e/${e.id}/review` }, e.review ? t("page.reviewAgain") : t("loops.review")));
+  acts.append(h("button", { type: "button", class: "btn danger ghost", onclick: async () => {
+    if (!(await confirmSheet({ title: t("page.tear"), text: t("page.tearText"), ok: t("page.tearOk"), danger: true }))) return;
+    try { await db.del("entries", e.id); store.entries = store.entries.filter((x) => x.id !== e.id); toast(t("page.torn")); location.hash = "#/story"; } catch (err) { toast(M.storageErrorMessage(err)); }
+  } }, t("page.tear")));
+  root.append(acts);
+  return root;
+}
+
+export async function review({ params }) {
+  const e = entryById(params.id);
+  if (!e) return null;
+  const s = { result: e.review ? e.review.result : "as-expected", what: e.review ? e.review.what : "", lesson: e.review ? e.review.lesson : "", again: e.review ? e.review.again : null };
+  const root = h("form", { class: "stack", novalidate: true },
+    h("header", { class: "page-head" }, h("h1", {}, t("review.title")), h("p", { class: "narrator" }, e.title)));
+  const res = h("fieldset", { class: "seg" }, h("legend", {}, t("review.result")), h("div", { class: "opts" }, M.RESULTS.map((r) =>
+    h("label", {}, h("input", { type: "radio", name: "result", value: r.id, checked: s.result === r.id, onchange: () => { s.result = r.id; } }), h("span", { "data-result": r.id }, h("span", { class: "emoji", "aria-hidden": "true" }, r.emoji), " ", h("span", { class: "txt" }, r.label))))));
+  const what = h("textarea", { rows: 4, maxlength: 4000, placeholder: t("review.whatPh"), oninput: (ev) => { s.what = ev.target.value; } }); what.value = s.what;
+  const lesson = h("textarea", { rows: 3, maxlength: 4000, id: "moral", placeholder: t("review.moralPh"), oninput: (ev) => { s.lesson = ev.target.value; } }); lesson.value = s.lesson;
+  const again = h("fieldset", { class: "seg" }, h("legend", {}, t("review.again")), h("div", { class: "opts" }, ["yes", "maybe", "no"].map((v) =>
+    h("label", {}, h("input", { type: "radio", name: "again", value: v, checked: s.again === v, onchange: () => { s.again = v; } }), h("span", {}, t(`review.again.${v}`))))));
+  root.append(res, field(t("review.what"), what).el, field(t("review.moral"), lesson).el, again,
+    h("div", { class: "actions sticky" }, h("a", { class: "btn ghost", href: `#/e/${e.id}` }, t("common.cancel")), h("button", { type: "submit", class: "btn primary" }, t("common.save"))));
+  let saving = false;
+  root.addEventListener("submit", async (ev) => {
+    ev.preventDefault(); if (saving) return; saving = true;
+    try {
+      const before = snapshot();
+      const row = await saveEntry({ ...e, review: { ...s, at: e.review ? e.review.at : new Date().toISOString() } });
+      reward(before, { honesty: ["oops", "setback"].includes(row.kind) && !!s.lesson });
+      location.hash = `#/e/${row.id}`;
+    } catch (err) { toast(M.storageErrorMessage(err)); }
+    saving = false;
+  });
+  if (location.hash.includes("moral")) setTimeout(() => lesson.focus(), 0);
+  return root;
+}
+
+export async function answer({ params }) {
+  const e = entryById(params.id);
+  if (!e) return null;
+  const ta = h("textarea", { rows: 6, maxlength: 10000, placeholder: t("answer.ph") }); ta.value = e.answer ? e.answer.text : "";
+  const err = h("p", { class: "error", role: "alert", hidden: true }, t("answer.error"));
+  const root = h("form", { class: "stack", novalidate: true },
+    h("header", { class: "page-head" }, h("h1", {}, t("answer.title")), h("p", { class: "narrator" }, e.title)),
+    field(t("answer.label"), ta).el, err,
+    h("div", { class: "actions sticky" }, h("a", { class: "btn ghost", href: `#/e/${e.id}` }, t("common.cancel")), h("button", { type: "submit", class: "btn primary" }, t("common.save"))));
+  let saving = false;
+  root.addEventListener("submit", async (ev) => {
+    ev.preventDefault(); if (saving) return;
+    if (!ta.value.trim()) { err.hidden = false; ta.focus(); return; }
+    saving = true;
+    try {
+      const before = snapshot();
+      const row = await saveEntry({ ...e, answer: { text: ta.value, at: e.answer ? e.answer.at : new Date().toISOString() } });
+      reward(before); location.hash = `#/e/${row.id}`;
+    } catch (x) { toast(M.storageErrorMessage(x)); }
+    saving = false;
+  });
+  setTimeout(() => ta.focus(), 0);
+  return root;
+}

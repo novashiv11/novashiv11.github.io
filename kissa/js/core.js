@@ -1,0 +1,166 @@
+// Shared state and helpers for the views: store, toasts, ink rewards, formatting.
+import * as db from "./db.js";
+import * as M from "./model.js";
+import * as G from "./game.js";
+import { narrate } from "./narrator.js";
+import { t } from "./i18n.js";
+import { h, sheet } from "./ui.js";
+
+export const store = { entries: [], cast: [] };
+
+export async function load() {
+  const [entries, cast] = await Promise.all([db.all("entries"), db.all("cast")]);
+  store.entries = entries; store.cast = cast;
+}
+export function putLocal(key, row) {
+  const list = store[key], i = list.findIndex((x) => x.id === row.id);
+  if (i < 0) list.push(row); else list[i] = row;
+}
+export async function saveEntry(raw) { const row = await db.put("entries", raw); putLocal("entries", row); return row; }
+export async function saveCast(raw) { const row = await db.put("cast", raw); putLocal("cast", row); return row; }
+export const entryById = (id) => store.entries.find((e) => e.id === id) || null;
+export const castById = (id) => store.cast.find((c) => c.id === id) || null;
+
+// ---------- dates ----------
+export function fmtDate(d) {
+  const v = M.validDate(d); if (!v) return "";
+  const [y, m, day] = v.split("-").map(Number);
+  return new Date(y, m - 1, day).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+export function fmtShort(d) {
+  const v = M.validDate(d); if (!v) return "";
+  const [y, m, day] = v.split("-").map(Number);
+  return new Date(y, m - 1, day).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+export function addMonths(date, n) {
+  const [y, m, d] = date.split("-").map(Number);
+  const t0 = new Date(y, m - 1 + n, 1);
+  const last = new Date(t0.getFullYear(), t0.getMonth() + 1, 0).getDate();
+  t0.setDate(Math.min(d, last));
+  return `${t0.getFullYear()}-${String(t0.getMonth() + 1).padStart(2, "0")}-${String(t0.getDate()).padStart(2, "0")}`;
+}
+export function monthsAgo(date, today) {
+  const [y1, m1] = date.split("-").map(Number), [y2, m2] = today.split("-").map(Number);
+  return (y2 - y1) * 12 + (m2 - m1);
+}
+/** "Page N": chronological position of an entry. */
+export function pageNo(entry) {
+  const sorted = [...store.entries].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+  return sorted.findIndex((e) => e.id === entry.id) + 1;
+}
+
+// ---------- toasts ----------
+const queue = [];
+let showing = null;
+export function toast(msg, opts = {}) { queue.push({ msg, opts }); pump(); }
+function pump() {
+  if (showing || !queue.length) return;
+  const { msg, opts } = queue.shift();
+  const el = h("div", { class: "toast", role: "status" },
+    opts.sticker ? h("span", { class: "sticker", "aria-hidden": "true" }, opts.sticker) : null,
+    h("span", { class: "grow" }, msg),
+    opts.action ? h("button", { type: "button", class: "btn sm", onclick: () => { opts.action.fn(); dismiss(); } }, opts.action.label) : null);
+  document.body.append(el);
+  const timer = setTimeout(dismiss, opts.sticky ? 600000 : 4000);
+  showing = { el, timer };
+  function dismiss() { if (!showing || showing.el !== el) return; clearTimeout(timer); el.remove(); showing = null; pump(); }
+}
+
+// ---------- ink, chapters, tropes ----------
+export function snapshot() {
+  const d = M.today();
+  const xp = G.totalXp(store.entries, store.cast);
+  return {
+    xp, level: G.level(xp).level,
+    hooks: new Set(G.quests(store.entries, d, store.cast).filter((q) => q.done).map((q) => q.id)),
+    tropes: new Set(G.badges(store.entries, store.cast, d).filter((b) => b.earned).map((b) => b.id)),
+  };
+}
+
+export function reward(before, { newPage = false, honesty = false, recall = false } = {}) {
+  const after = snapshot(), gain = after.xp - before.xp, d = M.today();
+  if (gain > 0) {
+    const hook = G.quests(store.entries, d, store.cast).find((q) => q.done && !before.hooks.has(q.id));
+    let msg = t("ink.gain", { n: gain });
+    if (recall) msg = `${msg} · ${t("ink.recall")}`;
+    else if (hook) msg = `${msg} · ${t("ink.hook", { text: hook.text })}`;
+    else if (honesty) msg = `${msg} · ${t("ink.honesty")}`;
+    toast(msg);
+  } else if (newPage) toast(t("ink.cap"));
+  if (after.level > before.level) levelCard(G.level(after.xp));
+  const fresh = G.badges(store.entries, store.cast, d).filter((b) => b.earned && !before.tropes.has(b.id));
+  fresh.slice(0, 3).forEach((b) => toast(t("trope.new", { emoji: b.emoji, name: b.name }), { sticker: b.emoji }));
+  if (fresh.length > 3) toast(t("trope.more", { n: fresh.length - 3 }));
+}
+
+function levelCard(lv) {
+  const prev = document.activeElement;
+  const btn = h("button", { type: "button", class: "btn primary" }, t("level.turn"));
+  const el = h("div", { class: "levelup", role: "dialog", "aria-modal": "true", "aria-label": t("level.label") },
+    h("div", { class: "burst", "aria-hidden": "true" }), h("div", { class: "confetti", "aria-hidden": "true" }),
+    h("div", { class: "panel" }, h("p", { class: "eyebrow" }, t("level.new")), h("div", { class: "medal" }, lv.level),
+      h("h2", {}, lv.title), h("p", { class: "narrator" }, t("level.line")), btn));
+  const close = () => { el.remove(); document.removeEventListener("keydown", onKey); window.removeEventListener("hashchange", close); if (prev && prev.focus && prev.isConnected) prev.focus(); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  window.addEventListener("hashchange", close);
+  btn.addEventListener("click", close);
+  el.addEventListener("click", (e) => { if (e.target === el) close(); });
+  document.addEventListener("keydown", onKey);
+  document.body.append(el);
+  btn.focus();
+}
+
+// ---------- confirm ----------
+export function confirmSheet({ title, text, ok, cancel = t("common.cancel"), danger = false }) {
+  return new Promise((resolve) => {
+    let result = false;
+    const s = sheet((close) => h("div", { class: "stack" },
+      h("h2", { class: "serif" }, title), text ? h("p", { class: "muted" }, text) : null,
+      h("div", { class: "actions" },
+        h("button", { type: "button", class: "btn ghost", onclick: close }, cancel),
+        h("button", { type: "button", class: `btn ${danger ? "danger" : "primary"}`, onclick: () => { result = true; close(); } }, ok))), { label: title });
+    s.dlg.addEventListener("close", () => resolve(result));
+  });
+}
+
+// ---------- shared bits ----------
+export const kind = M.kindOf;
+export function feelEl(f, big = false) {
+  if (typeof f !== "number") return null;
+  const fe = M.FEELS.find((x) => x.value === f);
+  return h("span", { class: `feel${big ? " lg" : ""}`, "data-feel": f, role: "img", "aria-label": fe.label }, fe.emoji);
+}
+export function entryRow(e, cast = store.cast) {
+  const k = M.kindOf(e.kind);
+  return h("li", {}, h("a", { class: "entry", href: `#/e/${e.id}`, "data-kind": e.kind, "data-size": e.size },
+    h("span", { class: "dot", "aria-hidden": "true" }, k.emoji),
+    h("span", { class: "title" }, e.title),
+    h("span", { class: "meta" }, h("span", { class: "kind" }, k.label), ` · ${fmtShort(e.date)}`),
+    h("span", { class: "narrator" }, narrate(e, cast)),
+    h("span", { class: "side" }, e.size === "major" ? h("span", { class: "badge major" }, t("common.major")) : null, feelEl(e.feel))));
+}
+export function kindPicker({ value, onChange, name = uidName() }) {
+  const wrap = h("fieldset", { class: "kind-picker" }, h("legend", {}, t("form.kindLabel")));
+  for (const g of M.KIND_GROUPS) {
+    const kinds = h("div", { class: "kinds" });
+    for (const k of M.KINDS.filter((x) => x.group === g.id)) {
+      kinds.append(h("label", { class: "kind-opt", "data-kind": k.id },
+        h("input", { type: "radio", name, value: k.id, checked: k.id === value, onchange: () => onChange(k.id) }),
+        h("span", { class: "emoji", "aria-hidden": "true" }, k.emoji), h("span", { class: "lbl" }, k.label)));
+    }
+    wrap.append(h("div", { class: "kgroup", "data-group": g.id }, h("div", { class: "kgroup-title" }, g.label), kinds));
+  }
+  return wrap;
+}
+let nameN = 0;
+function uidName() { return `kind${++nameN}`; }
+
+export function setLight(now = new Date()) {
+  const hr = now.getHours();
+  document.documentElement.dataset.light = hr >= 5 && hr < 8 ? "dawn" : hr < 17 ? "day" : hr < 20 ? "dusk" : "night";
+  if (hr < 5) document.documentElement.dataset.light = "night";
+  const first = store.entries.map((e) => e.date).sort()[0];
+  let age = 0;
+  if (first) { const days = M.daysBetween(first, M.today()); age = days >= 730 ? 3 : days >= 365 ? 2 : days >= 90 ? 1 : 0; }
+  document.documentElement.dataset.age = String(age);
+}

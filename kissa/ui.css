@@ -1,0 +1,13 @@
+/* Kissa extras (loaded after app.css): v6 living cover, light of day, age of the book, footnotes. */
+.cover-wrap { display: grid; place-items: center; }
+svg.cover { inline-size: min(70%, 240px); block-size: auto; border-radius: var(--r-md, 10px); box-shadow: var(--sh-2, 0 4px 14px rgba(0,0,0,.25)); }
+html[data-light="dawn"] body { background-image: linear-gradient(to bottom, rgba(255,190,150,.16), transparent 40%); }
+html[data-light="dusk"] body { background-image: linear-gradient(to bottom, rgba(240,150,90,.14), transparent 45%); }
+html[data-light="night"] body { background-image: linear-gradient(to bottom, rgba(40,50,110,.10), transparent 45%); }
+html[data-age="1"] .paper, html[data-age="1"] .card { filter: sepia(.04); }
+html[data-age="2"] .paper, html[data-age="2"] .card { filter: sepia(.08); }
+html[data-age="3"] .paper, html[data-age="3"] .card { filter: sepia(.12); }
+.footnote { font-style: italic; color: var(--ink-2, #6b5d4a); font-size: var(--fs-sm, .875rem); margin-block: var(--s-2, 8px); padding-inline-start: var(--s-3, 12px); border-inline-start: 2px solid var(--line, #ddd); }
+.footnote::before { content: "* "; }
+.sr-only[type="file"] { position: absolute; }
+main:focus { outline: none; }
