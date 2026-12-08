@@ -4,7 +4,7 @@ import * as db from "../db.js";
 import { h, field } from "../ui.js";
 import { t } from "../i18n.js";
 import { roadLabel } from "./paths.js";
-import { store, guard, goReplace, saveEntry, saveCast, entryById, snapshot, reward, toast, kindPicker, addMonths } from "../core.js";
+import { store, guard, hookBanner, hookCheck, goReplace, saveEntry, saveCast, entryById, snapshot, reward, toast, kindPicker, addMonths } from "../core.js";
 
 const DRAFT = () => ({ kind: "event", title: "", date: M.today(), size: "minor", feel: null, area: null, castIds: [], body: "", tags: [], pros: [], cons: [], reframe: "" });
 
@@ -25,6 +25,11 @@ export default async function form({ params, query }) {
     }
   }
   const planned = s.status === "planned" && !editing;
+  // Opened from a plot hook: set and reveal exactly what makes it count.
+  const questId = query.get("quest");
+  const SHOW = ["major", "long-ago", "old-change", "feel", "cast-page", "interest-find", "pros-cons", "oops-lesson"];
+  if (questId === "major") s.size = "major";
+  if ((questId === "long-ago" || questId === "old-change") && (!editing || M.daysBetween(s.date, M.today()) < 365)) s.date = addMonths(M.today(), -13);
   s.decision = s.decision || { options: "", chose: "", why: "", expect: "", reviewBy: null };
   s.fight = s.fight || { about: "", myPart: "", resolved: false, howResolved: "" };
   let mode = !editing ? "1m" : s.decision.reviewBy ? "keep" : "none";
@@ -35,17 +40,23 @@ export default async function form({ params, query }) {
   root.addEventListener("input", markDirty);
   guard.dirty = () => dirty;
   root.append(h("header", { class: "page-head" }, h("h1", {}, planned ? t("road.firstStep") : editing ? t("form.edit") : t("form.new")), planned ? h("p", { class: "narrator" }, t("road.firstStepSub")) : null));
-  const hook = G.QUEST_LIST.find((q) => q.id === query.get("quest"));
-  if (hook) root.append(h("p", { class: "narrator" }, t("form.hook", { text: hook.text })));
+  root.append(hookBanner(questId));
   const ask = query.get("ask");
-  if (!editing && ["recurring", "bestCompany", "fights", "forks", "happiest", "lessons"].includes(ask)) { s.kind = "meta"; root.append(h("p", { class: "narrator" }, t("form.opening", { text: t(`ask.q.${ask}`) }))); }
+  if (!editing && ["recurring", "bestCompany", "fights", "forks", "happiest", "lessons"].includes(ask)) { if (!query.get("kind")) s.kind = "meta"; root.append(h("p", { class: "narrator" }, t("form.opening", { text: t(`ask.q.${ask}`) }))); }
   let prompt = null;
   if (query.get("prompt") === "today") { prompt = G.promptOfDay(M.today()); root.append(h("p", { class: "narrator" }, t("form.opening", { text: prompt.text }))); }
 
   const hintEl = h("p", { class: "hint" });
+  const NEEDS = {
+    "oops-lesson": [() => !s.body.trim() && !(s.reframe || "").trim(), () => bodyIn], "cast-page": [() => !s.castIds.length, () => castHost.querySelector("input")],
+    "interest-find": [() => !s.castIds.length, () => castHost.querySelector("input")], feel: [() => s.feel === null, () => root.querySelector('input[name="feel"]')],
+    "pros-cons": [() => !(s.pros.length && s.cons.length), () => pcHost.querySelector("input")],
+  };
   const picker = kindPicker({ value: s.kind, onChange: (k) => { s.kind = k; kindChanged(); markDirty(); } });
 
   const titleIn = h("input", { type: "text", maxlength: 140, value: s.title, autocomplete: "off", oninput: (e) => { s.title = e.target.value; } });
+  // From a hook, Enter in the title moves on to the field the hook needs instead of saving too early.
+  titleIn.addEventListener("keydown", (e) => { const n = NEEDS[questId]; if (e.key === "Enter" && n && s.title.trim() && n[0]()) { e.preventDefault(); const el = n[1](); if (el) el.focus(); } });
   const titleF = field(t("form.title"), titleIn, {});
   const titleLabel = titleF.el.querySelector("label"), titleErr = h("p", { class: "error", role: "alert", hidden: true }, t("form.titleError"));
   titleF.el.append(titleErr);
@@ -60,12 +71,12 @@ export default async function form({ params, query }) {
   const retellHost = h("div", {});
 
   // details
-  const details = h("details", { class: "more", open: editing || query.get("open") === "1" });
+  const details = h("details", { class: "more", open: editing || query.get("open") === "1" || SHOW.includes(questId) });
   details.append(h("summary", {}, t("form.details")));
   const body = h("div", { class: "stack" });
   details.append(body);
   const dateIn = h("input", { type: "date", value: s.date, oninput: (e) => { if (e.target.value) s.date = e.target.value; } });
-  if (!planned) body.append(field(t("form.when"), dateIn).el);
+  if (!planned) body.append(field(t("form.when"), dateIn, { hint: questId === "long-ago" || questId === "old-change" ? t("quest.hintOld") : undefined }).el);
   body.append(seg(t("form.size"), "size", [["minor", t("common.minor")], ["major", t("common.major")]], () => s.size, (v) => { s.size = v; }, t("form.sizeHelp")));
   body.append(seg(t("form.feel"), "feel", [["", "🚫", t("common.skip")], ...M.FEELS.map((f) => [String(f.value), f.emoji, f.label])], () => (s.feel === null ? "" : String(s.feel)), (v) => { s.feel = v === "" ? null : Number(v); }, null, true));
   const area = h("select", { onchange: (e) => { s.area = e.target.value || null; } }, h("option", { value: "" }, t("common.none")), M.AREAS.map((a) => h("option", { value: a.id, selected: a.id === s.area }, `${a.emoji} ${a.label}`)));
@@ -73,7 +84,7 @@ export default async function form({ params, query }) {
   // cast
   const castHost = h("div", {}), addName = h("input", { type: "text", maxlength: 80, placeholder: t("form.newCharacter") });
   const drawCast = () => {
-    const list = store.cast.filter((c) => !c.archived || s.castIds.includes(c.id));
+    const list = store.cast.filter((c) => (!c.archived || s.castIds.includes(c.id)) && (questId !== "interest-find" || c.type === "interest"));
     const wrap = h("fieldset", { class: "fieldset" }, h("legend", {}, t("form.featuring")));
     if (!list.length) wrap.append(h("p", { class: "muted small" }, t("form.noCast")));
     else wrap.append(h("div", { class: "chips" }, list.map((c) => h("label", { class: "chip" }, h("input", { type: "checkbox", checked: s.castIds.includes(c.id), onchange: (e) => { s.castIds = e.target.checked ? [...s.castIds, c.id] : s.castIds.filter((x) => x !== c.id); markDirty(); } }), h("span", {}, `${M.CAST_TYPES.find((x) => x.id === c.type).emoji} ${c.name}`)))));
@@ -94,7 +105,7 @@ export default async function form({ params, query }) {
   // for / against
   const pcHost = h("div", {});
   const pcOpen = () => s.kind === "decision" || s.pros.length || s.cons.length || pcForce;
-  let pcForce = false;
+  let pcForce = questId === "pros-cons";
   const drawPc = () => {
     if (!pcOpen()) { pcHost.replaceChildren(h("button", { type: "button", class: "btn ghost sm", onclick: () => { pcForce = true; drawPc(); } }, t("form.pcToggle"))); return; }
     pcHost.replaceChildren(h("div", { class: "proscons" }, pcList("pros"), pcList("cons")));
@@ -177,9 +188,9 @@ export default async function form({ params, query }) {
       const row = await saveEntry(raw);
       dirty = false;
       if (prompt) await db.setSetting("promptDone", M.today());
-      if (editing) { toast(t("form.revised")); goReplace(`#/e/${row.id}`); }
+      if (editing) { toast(t("form.revised")); goReplace(`#/e/${row.id}`); hookCheck(questId, row); }
       else if (row.status === "planned") goReplace(`#/e/${row.id}`);
-      else { goReplace("#/"); reward(before, { newPage: true, honesty: ["oops", "setback"].includes(row.kind) && !!(row.review && row.review.lesson) }); }
+      else { goReplace("#/"); reward(before, { newPage: true, honesty: ["oops", "setback"].includes(row.kind) && !!(row.review && row.review.lesson) }); hookCheck(questId, row); }
     } catch (err) { toast(M.storageErrorMessage(err)); }
     saving = false;
   });

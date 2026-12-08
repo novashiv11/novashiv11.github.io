@@ -464,8 +464,8 @@ export default {
  "road.eyebrow": "Raaste",
  "road.title": "Aage chal ke dekho",
  "road.titleNext": "Aage kya ho sakta hai?",
- "road.scene": "Humara hero ek doraha pe khada hai: {title}",
- "road.sceneNext": "Humara hero page “{title}” khatam karta hai. Agle scene mein kya hoga?",
+ "road.scene": "Kahani ek doraha pe khadi hai: {title}",
+ "road.sceneNext": "Page “{title}” poora hua. Agle scene mein kya hoga?",
  "road.hint": "Raasta tap karke chuno. Confirm karne tak kuch final nahi hai.",
  "road.confirm": "Ye raasta loge?",
  "road.take": "Ye raasta lo",
@@ -497,7 +497,7 @@ export default {
  "next.sub": "Tumhara raasta aage bhi chal sakta hai. Jo kaam aaye woh chuno.",
  "next.write": "Pehla step likho",
  "next.ask": "Mujhse puchna kaisa raha, is date ko…",
- "next.askDate": "Mujhse puchna",
+ "next.askDate": "Palatkar dekhne ki yaad dilao",
  "next.asked": "Kissa {date} ko puchega.",
  "next.later": "Baad mein",
  "tree.title": "Kissa tree",
@@ -565,7 +565,7 @@ export default {
  "road.confirmText": "Ise baad mein badal sakte ho. +10 ink.",
  "road.firstStep": "Pehla step",
  "road.firstStepSub": "Save dabane tak kuch save nahi hota.",
- "form.askOn": "Mujhse puchna",
+ "form.askOn": "Palatkar dekhne ki yaad dilao",
  "page.howDid": "Kaisa raha?",
  "page.backBtn": "Peeche",
  "page.planned": "Plan kiya hua",
@@ -821,7 +821,7 @@ export default {
  "ask.rc.none": "Abhi kuch repeat nahi hua. Ek hi cheez par doosra page likhoge toh yahan dikhega.",
  "ask.bc.intro": "Tumhare sabse achhe pages mein ye log saath the:",
  "ask.bc.row": "{name}: mood {avg} ({pages}).",
- "ask.bc.none": "In pages se abhi koi character jud nahi hai. Jo saath tha use jod do, main dhyaan rakhunga.",
+ "ask.bc.none": "Abhi koi clear favourite nahi hai. Pages se logon ko jodo, phir dikhega kinse ujaala hota hai.",
  "ask.fi.intro.one": "Ab tak {n} jhagda, {resolved} sulajh gaya.",
  "ask.fi.intro.other": "Ab tak {n} jhagde, {resolved} sulajh gaye.",
  "ask.fi.none": "Abhi samajh nahi aa raha kisse ya kis baat par. Koi character jod do ya topic ka naam likh do.",
@@ -830,7 +830,7 @@ export default {
  "ask.fk.intro.one": "Maine tumhara {n} doraha padha, jise tumne palatkar dekha.",
  "ask.fk.intro.other": "Maine tumhare {n} dorahe padhe, jinhe tumne palatkar dekha.",
  "ask.fk.result": "{result}: {pages}.",
- "ask.fk.again": "Wahi raasta phir? {answer}: {pages}.",
+ "ask.fk.again": "Wahi raasta phir lene par tumne “{answer}” kaha: {pages}.",
  "ask.fk.best": "Jo raasta sabse achha nikla: {road}.",
  "ask.fk.worst": "Jo raasta sabse kam kaam aaya: {road}.",
  "ask.road.own": "tumhare apne options",
@@ -862,74 +862,353 @@ export default {
  "more.howMade": "Ye kaise bana",
  "about.credit": "Ise ek chhoti team ne banaya, jisme kuch AI helpers bhi the.",
  "form.leaveText": "Tumhare changes abhi save nahi hue hain.",
+ "road.scene.he": "Humara hero ek doraha pe khada hai: {title}",
+ "road.sceneNext.he": "Humara hero page “{title}” khatam karta hai. Agle scene mein kya hoga?",
+ "road.scene.she": "Humari heroine ek doraha pe khadi hai: {title}",
+ "road.sceneNext.she": "Humari heroine page “{title}” khatam karti hai. Agle scene mein kya hoga?",
+ "ask.needFelt.one": "Bas ek page aur, jis par mood chuna ho, phir mujhe pattern dikhega.",
+ "ask.needFelt.other": "Bas {n} pages aur, jin par mood chuna ho, phir mujhe pattern dikhega.",
+ "ask.needFork": "Ek aur doraha jiska end likha ho, toh ye jawaab khul jaayega: ek doraha likho aur use palatkar dekho.",
+ "ask.needFight": "Ek jhagda likho, phir dikhne lagega ki kisse aur kyun.",
+ "ask.needMoral": "Kisi bhi page mein ek seekh jodo, ya koi paheli suljhao, phir tumhari seekhein yahan jama ho jaayengi.",
+ "ask.fk.few": "Abhi kuch hi dorahe hain, isliye ise halke mein lo.",
+ "more.genderTitle": "Narrator tumhe kaise bulaye",
+ "more.genderNeutral": "Neutral",
+ "more.genderHe": "He",
+ "more.genderShe": "She",
+ "more.genderHelp": "Story mein narrator tumhare baare mein kaise bolta hai. Neutral sabke liye theek hai.",
+ "more.tooBig": "Ye file bound copy hone ke liye bahut badi hai. Kuch nahi badla.",
+ "you.legend": "Har page in qualities mein thoda jodta hai. Poori bar yaani ek level.",
+ "quest.how.weird-question": "Apna sawaal title mein likho. Kind pehle se set hai.",
+ "quest.how.close-loop": "Ye page poora karo: aage kya hua likho, ya “Sort hua?” tick karo.",
+ "quest.how.small-win": "Apni chhoti jeet title mein likho. Kind pehle se set hai.",
+ "quest.how.name-pattern": "Pattern ka naam title mein likho. Kind pehle se set hai.",
+ "quest.how.pros-cons": "Twist poora karne ke liye: kam se kam ek Pro aur ek Con jodo.",
+ "quest.how.cast-page": "Twist poora karne ke liye: “Kiske saath” mein wo character chuno jiske baare mein hai.",
+ "quest.how.oops-lesson": "Twist poora karne ke liye: title ke baad story wale box mein seekh jodo.",
+ "quest.how.curious-find": "Jo mila wo title mein likho. Kind pehle se set hai.",
+ "quest.how.meta": "Apni soch ke baare mein jo dikha, likho. Kind pehle se set hai.",
+ "quest.how.thought": "Apna khayal title mein likho. Kind pehle se set hai.",
+ "quest.how.today": "Aaj jo hua, likho. Date pehle se aaj ki hai.",
+ "quest.how.old-change": "Wo badlav likho. Date ek saal se bhi pehle ki rakhi gayi hai.",
+ "quest.how.bad-day": "Title mein batao ki kaisa guzra. Kind pehle se set hai.",
+ "quest.how.answer": "Is purani paheli ka apna jawaab likho.",
+ "quest.how.feel": "Twist poora karne ke liye: “Details add karo” mein chuno ki kaisa laga.",
+ "quest.how.lesson": "Twist poora karne ke liye: “Kissa ki seekh” wale box mein jo seekha, jodo.",
+ "quest.how.future-note": "Apna note title mein likho. Kind pehle se set hai.",
+ "quest.how.long-ago": "Twist poora karne ke liye: date kam se kam ek saal pehle ki rakho.",
+ "quest.how.interest-find": "Twist poora karne ke liye: “Kiske saath” mein wo interest chuno.",
+ "quest.how.major": "Size “Major” pe hai. Wo bada pal likho.",
+ "quest.missing": "Isse twist abhi poora nahi hua. {how}",
+ "quest.addIt": "Jodo",
+ "quest.hintOld": "Kam se kam ek saal pehle ki.",
  "narrator": {
-  "and": " aur ",
-  "previously": {
-   "intro": ["Previously, tumhare kisse mein…", "Pichhli baar, tumhari story mein…", "Ab tak ki story…"],
-   "quiet": ["Do hafte shaant rahe. Agla page tumhara hai.", "Pichhle do hafton ne apne raaz apne paas rakhe. Agla scene likho."],
-   "conflictOpen": ["{names} aur tumhare beech jhagda hua. Abhi sort nahi hua.", "{names} se tanatani. Abhi koi end nahi."],
-   "conflictSorted": ["{names} aur tumhare beech jhagda hua tha. Ab sort ho gaya."],
-   "kind": {
-    "event": ["Ek scene: “{title}”.", "Isi beech kahin: “{title}”."],
-    "win": ["Ek jeet: “{title}”.", "Humare hero ne baazi maari: “{title}”."],
-    "setback": ["Ek bura daur: “{title}”.", "Mushkil ghadi: “{title}”."],
-    "oops": ["Hasi ka pal: “{title}”.", "Reel ke liye blooper: “{title}”."],
-    "fight": ["Ek jhagda: “{title}”."],
-    "change": ["Ek twist: “{title}”.", "Sab badal gaya: “{title}”."],
-    "thought": ["Mann ki baat: “{title}”."],
-    "question": ["Ek mystery saamne aayi: “{title}”.", "Kisi ne pucha: “{title}”."],
-    "curiosity": ["Ek khoj: “{title}”.", "Rabbit hole mein: “{title}”."],
-    "pattern": ["Baar baar ki baat: “{title}”."],
-    "meta": ["Fourth wall mein daraar: “{title}”."],
-    "decision": ["Ek doraha: “{title}”.", "Ek choice hui: “{title}”."],
-    "note": ["Footnote: “{title}”."]
-   }
-  },
-  "nextTime": {
-   "review": ["Next time: kya “{title}” tumhari umeed se better niklega?", "Next time: “{title}” ke baad kya hua?"],
-   "question": ["Next time: “{title}” ki mystery. Kya solve hogi?"],
-   "fight": ["Next time: kya “{title}” sort ho paayega?"],
-   "none": ["Next time: ek blank page, aur jo bhi tum us pe likho.", "Next time: kya pata? Tum hi likhoge."]
-  },
-  "narrate": {
-   "with": " {names} ke saath",
-   "planned": ["Jismein humara hero{with} ek scene plan karta hai."],
-   "kind": {
-    "event": ["Jismein humara hero{with} ek scene jeeta hai.", "Jismein{with} kuch hota hai."],
-    "win": ["Jismein humare hero ki{with} jeet hoti hai.", "Jismein{with} sab sahi baith jaata hai."],
-    "setback": ["Jismein humare hero ka{with} din bhaari guzarta hai.", "Jismein{with} baadal ghir aate hain."],
-    "oops": ["Jismein humara hero{with} sabko hansa deta hai.", "Jismein{with} koi bhi perfect nahi."],
-    "fight": ["Jismein humare hero ki{with} bhidant hoti hai.", "Jismein{with} paara chadhta hai."],
-    "change": ["Jismein{with} story mod leti hai.", "Jismein{with} kuch bhi pehle jaisa nahi rehta."],
-    "thought": ["Jismein humara hero zor se sochta hai.", "Jismein ek khayal tehelta hua guzarta hai."],
-    "question": ["Jismein humara hero soch mein pad jaata hai.", "Jismein ek mystery janam leti hai."],
-    "curiosity": ["Jismein humara hero{with} kuch naya khojta hai.", "Jismein{with} rabbit hole khul jaata hai."],
-    "pattern": ["Jismein humara hero ek pattern pakad leta hai.", "Jismein ek baat phir laut aati hai."],
-    "meta": ["Jismein humara hero khud story ko dekhta hai.", "Jismein narrator pe nazar pad jaati hai."],
-    "decision": ["Jismein humara hero{with} ek raah chunta hai.", "Jismein{with} raasta do hisson mein bant jaata hai."],
-    "note": ["Jismein{with} haashiye pe ek note chhoot jaata hai."]
-   }
-  },
-  "plural": {
-   "event": "Scenes", "win": "Jeetein", "setback": "Bure Daur", "oops": "Hasi Ke Pal", "fight": "Jhagde",
-   "change": "Twists", "thought": "Mann Ki Baatein", "question": "Mysteries", "curiosity": "Khojein",
-   "pattern": "Baar Baar Ki Baatein", "meta": "Fourth Walls", "decision": "Dorahe", "note": "Footnotes"
-  },
-  "reply": {
-   "empty": "Page 0. Har kissa blank se shuru hota hai. Ye wala tumse shuru hoga.",
-   "pages": ["Page {n}. Maine inmein se har ek padha hai.", "Ab tak {n} pages. Story jamne lagi hai."],
-   "mysteriesOpen": ["Tumne {asked} mysteries puchi aur {answered} solve ki. Shayad jawab tumhari khojon mein hi kahin hain?"],
-   "mysteriesDone": ["Tumhari puchi har mystery ka jawab mil gaya. Ab koi aur ajeeb wali ho jaaye?"],
-   "conflicts": ["{open} jhagde ab bhi apne end ka wait kar rahe hain. End chhote bhi ho sakte hain."],
-   "forks": ["Tumne apne {total} dorahon mein se {reviewed} ko palat ke dekha hai. Beeta hua time achha co-author hota hai."],
-   "lighter": ["Aajkal pages halke lag rahe hain. Maine notice kiya."],
-   "heavier": ["Aajkal pages bhaari lag rahe hain. Main yahin hoon, tumhare saath, ek-ek page."],
-   "themes": ["Tumne {n} baar baar ki baaton ko naam diya hai. Tum jitna sochte ho usse zyada gaur karte ho."],
-   "character": ["{name} {n} pages pe aate hain. Lagta hai main character wahi hain."]
-  },
-  "chapter": { "major": "Woh wala jismein “{title}” hua", "kind": "{plural} Ka Mahina", "empty": "Ek Shaant Mahina" },
-  "volume": { "major": "“{title}” wala saal", "kind": "{plural} Ka Saal", "empty": "Ek shaant saal" }
+ "and": " aur ",
+ "previously": {
+  "intro": [
+   "Previously, tumhare kisse mein…",
+   "Pichhli baar, tumhari story mein…",
+   "Ab tak ki story…"
+  ],
+  "quiet": [
+   "Do hafte shaant rahe. Agla page tumhara hai.",
+   "Pichhle do hafton ne apne raaz apne paas rakhe. Agla scene likho."
+  ],
+  "conflictOpen": [
+   "{names} aur tumhare beech jhagda hua. Abhi sort nahi hua.",
+   "{names} se tanatani. Abhi koi end nahi."
+  ],
+  "conflictSorted": [
+   "{names} aur tumhare beech jhagda hua tha. Ab sort ho gaya."
+  ],
+  "kind": {
+   "event": [
+    "Ek scene: “{title}”.",
+    "Isi beech kahin: “{title}”."
+   ],
+   "win": [
+    "Ek jeet: “{title}”.",
+    "Baazi maar li gayi: “{title}”."
+   ],
+   "setback": [
+    "Ek bura daur: “{title}”.",
+    "Mushkil ghadi: “{title}”."
+   ],
+   "oops": [
+    "Hasi ka pal: “{title}”.",
+    "Reel ke liye blooper: “{title}”."
+   ],
+   "fight": [
+    "Ek jhagda: “{title}”."
+   ],
+   "change": [
+    "Ek twist: “{title}”.",
+    "Sab badal gaya: “{title}”."
+   ],
+   "thought": [
+    "Mann ki baat: “{title}”."
+   ],
+   "question": [
+    "Ek mystery saamne aayi: “{title}”.",
+    "Kisi ne pucha: “{title}”."
+   ],
+   "curiosity": [
+    "Ek khoj: “{title}”.",
+    "Rabbit hole mein: “{title}”."
+   ],
+   "pattern": [
+    "Baar baar ki baat: “{title}”."
+   ],
+   "meta": [
+    "Fourth wall mein daraar: “{title}”."
+   ],
+   "decision": [
+    "Ek doraha: “{title}”.",
+    "Ek choice hui: “{title}”."
+   ],
+   "note": [
+    "Footnote: “{title}”."
+   ]
+  }
  },
+ "nextTime": {
+  "review": [
+   "Next time: kya “{title}” tumhari umeed se better niklega?",
+   "Next time: “{title}” ke baad kya hua?"
+  ],
+  "question": [
+   "Next time: “{title}” ki mystery. Kya solve hogi?"
+  ],
+  "fight": [
+   "Next time: kya “{title}” sort ho paayega?"
+  ],
+  "none": [
+   "Next time: ek blank page, aur jo bhi tum us pe likho.",
+   "Next time: kya pata? Tum hi likhoge."
+  ]
+ },
+ "narrate": {
+  "with": " {names} ke saath",
+  "planned": [
+   "Jismein{with} ek scene plan kiya jaata hai."
+  ],
+  "kind": {
+   "event": [
+    "Jismein{with} ek scene jiya jaata hai.",
+    "Jismein{with} kuch hota hai."
+   ],
+   "win": [
+    "Jismein{with} jeet milti hai.",
+    "Jismein{with} sab sahi baith jaata hai."
+   ],
+   "setback": [
+    "Jismein{with} ek bhaari din guzarta hai.",
+    "Jismein{with} baadal ghir aate hain."
+   ],
+   "oops": [
+    "Jismein{with} sab hans padte hain.",
+    "Jismein{with} koi bhi perfect nahi."
+   ],
+   "fight": [
+    "Jismein{with} bhidant ho jaati hai.",
+    "Jismein{with} paara chadhta hai."
+   ],
+   "change": [
+    "Jismein{with} story mod leti hai.",
+    "Jismein{with} kuch bhi pehle jaisa nahi rehta."
+   ],
+   "thought": [
+    "Jismein man zor se sochta hai.",
+    "Jismein ek khayal tehelta hua guzarta hai."
+   ],
+   "question": [
+    "Jismein man mein ek sawaal uthta hai.",
+    "Jismein ek mystery janam leti hai."
+   ],
+   "curiosity": [
+    "Jismein{with} kuch naya haath lagta hai.",
+    "Jismein{with} rabbit hole khul jaata hai."
+   ],
+   "pattern": [
+    "Jismein ek pattern pakad mein aata hai.",
+    "Jismein ek baat phir laut aati hai."
+   ],
+   "meta": [
+    "Jismein kahani khud ko dekhti hai.",
+    "Jismein narrator pe nazar pad jaati hai."
+   ],
+   "decision": [
+    "Jismein{with} ek raah chuni jaati hai.",
+    "Jismein{with} raasta do hisson mein bant jaata hai."
+   ],
+   "note": [
+    "Jismein{with} haashiye pe ek note chhoot jaata hai."
+   ]
+  }
+ },
+ "plural": {
+  "event": "Scenes",
+  "win": "Jeetein",
+  "setback": "Bure Daur",
+  "oops": "Hasi Ke Pal",
+  "fight": "Jhagde",
+  "change": "Twists",
+  "thought": "Mann Ki Baatein",
+  "question": "Mysteries",
+  "curiosity": "Khojein",
+  "pattern": "Baar Baar Ki Baatein",
+  "meta": "Fourth Walls",
+  "decision": "Dorahe",
+  "note": "Footnotes"
+ },
+ "reply": {
+  "empty": "Page 0. Har kissa blank se shuru hota hai. Ye wala tumse shuru hoga.",
+  "pages": [
+   "Page {n}. Maine inmein se har ek padha hai.",
+   "Ab tak {n} pages. Story jamne lagi hai."
+  ],
+  "mysteriesOpen": [
+   "Tumne {asked} mysteries puchi aur {answered} solve ki. Shayad jawab tumhari khojon mein hi kahin hain?"
+  ],
+  "mysteriesDone": [
+   "Tumhari puchi har mystery ka jawab mil gaya. Ab koi aur ajeeb wali ho jaaye?"
+  ],
+  "conflicts": [
+   "{open} jhagde ab bhi apne end ka wait kar rahe hain. End chhote bhi ho sakte hain."
+  ],
+  "forks": [
+   "Tumne apne {total} dorahon mein se {reviewed} ko palat ke dekha hai. Beeta hua time achha co-author hota hai."
+  ],
+  "lighter": [
+   "Aajkal pages halke lag rahe hain. Maine notice kiya."
+  ],
+  "heavier": [
+   "Aajkal pages bhaari lag rahe hain. Main yahin hoon, tumhare saath, ek-ek page."
+  ],
+  "themes": [
+   "Tumne {n} baar baar ki baaton ko naam diya hai. Tum jitna sochte ho usse zyada gaur karte ho."
+  ],
+  "character": [
+   "{name} {n} pages pe dikhte hain. Lagta hai main character yahi hain."
+  ]
+ },
+ "chapter": {
+  "major": "Woh wala jismein “{title}” hua",
+  "kind": "{plural} Ka Mahina",
+  "empty": "Ek Shaant Mahina"
+ },
+ "volume": {
+  "major": "“{title}” wala saal",
+  "kind": "{plural} Ka Saal",
+  "empty": "Ek shaant saal"
+ },
+ "he": {
+  "narrate": {
+   "planned": [
+    "Jismein humara hero{with} ek scene plan karta hai."
+   ],
+   "kind": {
+    "event": [
+     "Jismein humara hero{with} ek scene jeeta hai.",
+     "Jismein{with} kuch hota hai."
+    ],
+    "win": [
+     "Jismein humare hero ki{with} jeet hoti hai.",
+     "Jismein{with} sab sahi baith jaata hai."
+    ],
+    "setback": [
+     "Jismein humare hero ka{with} din bhaari guzarta hai.",
+     "Jismein{with} baadal ghir aate hain."
+    ],
+    "oops": [
+     "Jismein humara hero{with} sabko hansa deta hai.",
+     "Jismein{with} koi bhi perfect nahi."
+    ],
+    "fight": [
+     "Jismein humare hero ki{with} bhidant hoti hai.",
+     "Jismein{with} paara chadhta hai."
+    ],
+    "thought": [
+     "Jismein humara hero zor se sochta hai.",
+     "Jismein ek khayal tehelta hua guzarta hai."
+    ],
+    "question": [
+     "Jismein humara hero soch mein pad jaata hai.",
+     "Jismein ek mystery janam leti hai."
+    ],
+    "curiosity": [
+     "Jismein humara hero{with} kuch naya khojta hai.",
+     "Jismein{with} rabbit hole khul jaata hai."
+    ],
+    "pattern": [
+     "Jismein humara hero ek pattern pakad leta hai.",
+     "Jismein ek baat phir laut aati hai."
+    ],
+    "meta": [
+     "Jismein humara hero khud story ko dekhta hai.",
+     "Jismein narrator pe nazar pad jaati hai."
+    ],
+    "decision": [
+     "Jismein humara hero{with} ek raah chunta hai.",
+     "Jismein{with} raasta do hisson mein bant jaata hai."
+    ]
+   }
+  }
+ },
+ "she": {
+  "narrate": {
+   "planned": [
+    "Jismein humari heroine{with} ek scene plan karti hai."
+   ],
+   "kind": {
+    "event": [
+     "Jismein humari heroine{with} ek scene jeeti hai.",
+     "Jismein{with} kuch hota hai."
+    ],
+    "win": [
+     "Jismein humari heroine ki{with} jeet hoti hai.",
+     "Jismein{with} sab sahi baith jaata hai."
+    ],
+    "setback": [
+     "Jismein humari heroine ka{with} din bhaari guzarta hai.",
+     "Jismein{with} baadal ghir aate hain."
+    ],
+    "oops": [
+     "Jismein humari heroine{with} sabko hansa deti hai.",
+     "Jismein{with} koi bhi perfect nahi."
+    ],
+    "fight": [
+     "Jismein humari heroine ki{with} bhidant hoti hai.",
+     "Jismein{with} paara chadhta hai."
+    ],
+    "thought": [
+     "Jismein humari heroine zor se sochti hai.",
+     "Jismein ek khayal tehelta hua guzarta hai."
+    ],
+    "question": [
+     "Jismein humari heroine soch mein pad jaati hai.",
+     "Jismein ek mystery janam leti hai."
+    ],
+    "curiosity": [
+     "Jismein humari heroine{with} kuch naya khojti hai.",
+     "Jismein{with} rabbit hole khul jaata hai."
+    ],
+    "pattern": [
+     "Jismein humari heroine ek pattern pakad leti hai.",
+     "Jismein ek baat phir laut aati hai."
+    ],
+    "meta": [
+     "Jismein humari heroine khud kahani ko dekhti hai.",
+     "Jismein narrator pe nazar pad jaati hai."
+    ],
+    "decision": [
+     "Jismein humari heroine{with} ek raah chunti hai.",
+     "Jismein{with} raasta do hisson mein bant jaata hai."
+    ]
+   }
+  }
+ }
+},
  "prompts": [
   { "kind": "event", "text": "Aaj aisa kya hua jo tum yaad rakhna chahoge?" },
   { "kind": "event", "text": "Is hafte ka sabse aam par sabse achha pal kaunsa tha?" },

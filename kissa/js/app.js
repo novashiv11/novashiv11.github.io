@@ -16,6 +16,7 @@ import { stagger, installPress } from "./motion.js";
 import { showTour } from "./tour.js";
 import { brandButton } from "./brand.js";
 import { initLang } from "./lang.js";
+import { isRtl } from "./i18n.js";
 
 const ROUTES = [
   [/^$/, today, "today"], [/^story$/, story, "story"], [/^new$/, form, "new"], [/^e\/([^/]+)$/, page.view, "story"],
@@ -62,25 +63,45 @@ function notFound(isCast) {
   return h("div", { class: "empty card" }, h("h2", {}, isCast ? t("nf.cast") : t("nf.page")), h("a", { class: "btn primary", href: isCast ? "#/cast" : "#/" }, isCast ? t("nf.castBtn") : t("nf.pageBtn")));
 }
 
+// In right-to-left languages, text that is purely the reader's own (titles, names, morals) takes its direction from its own first
+// letter, so a Latin title keeps its "?" and quotes on the right side instead of being scrambled by the Arabic around it.
+const OWN = ".title, .t, .ptitle, .name, .chip, .quote, .from, .grow, .prose p, .detail-head h1, .entries .narrator-title";
+let bidiQueued = false;
+function autoDir() {
+  bidiQueued = false;
+  if (!isRtl()) return;
+  for (const el of document.body.querySelectorAll(OWN)) if (!el.children.length && !el.hasAttribute("dir") && el.textContent.trim()) el.setAttribute("dir", "auto");
+}
+new MutationObserver(() => { if (!bidiQueued) { bidiQueued = true; requestAnimationFrame(autoDir); } }).observe(document.documentElement, { childList: true, subtree: true });
+
 async function boot() {
   try { await db.open(); await initLang(); await load(); applyTheme(await db.getSetting("theme", "system")); }
   catch (err) { document.body.prepend(h("div", { class: "empty card" }, h("h2", {}, M.storageErrorMessage(err, t("err.generic"))))); return; }
   appEl = h("div", { class: "app" }, shell());
   document.body.prepend(appEl);
   setLight();
-  let shown = location.hash;
-  window.addEventListener("hashchange", async () => {
+  // Every history entry carries its own index, so a refused "leave" can step back to exactly where the reader was.
+  let shown = location.hash, idx = (history.state && history.state.i) || 0, len = history.length;
+  history.replaceState({ ...(history.state || {}), i: idx }, "");
+  const stamp = () => { // a new entry (push) gets the next index; a replace keeps the current one
+    if (history.state && typeof history.state.i === "number") return history.state.i;
+    const i = history.length > len ? idx + 1 : idx;
+    history.replaceState({ i }, ""); return i;
+  };
+  const settle = () => { idx = stamp(); len = history.length; shown = location.hash; };
+  window.addEventListener("hashchange", async (ev) => {
+    if (ev.isTrusted && location.hash === shown) return; // back where we were (after Keep writing)
     if (guard.dirty && guard.dirty() && !guard.asking) {
-      // A form has unsaved changes: put the address back, ask, and only then go where the reader was headed.
-      const to = location.hash;
-      history.replaceState(history.state, "", `${location.pathname}${location.search}${shown}`);
+      // A form has unsaved changes: ask first. The screen stays; only the address moved.
+      const to = history.state && typeof history.state.i === "number" ? history.state.i : idx + 1;
       guard.asking = true;
       const leave = await confirmSheet({ title: t("form.leave"), text: t("form.leaveText"), ok: t("form.leaveOk"), cancel: t("form.keep") });
       guard.asking = false;
-      if (leave) { guard.dirty = null; location.replace(`${location.pathname}${location.search}${to}`); }
+      if (leave) { guard.dirty = null; settle(); render(); } else if (to !== idx) history.go(idx - to);
+      else history.replaceState({ i: idx }, "", `${location.pathname}${location.search}${shown}`);
       return;
     }
-    shown = location.hash;
+    settle();
     render();
   });
   window.addEventListener("kissa-lang", async () => {

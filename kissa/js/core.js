@@ -137,6 +137,19 @@ function levelCard(lv) {
   btn.focus();
 }
 
+// ---------- plot hooks ----------
+/** The banner on a page opened from a plot hook: the hook and exactly what makes it count. null for an unknown id. */
+export function hookBanner(id) {
+  const q = G.QUEST_LIST.find((x) => x.id === id);
+  return q ? h("p", { class: "narrator hook-banner" }, t("form.hook", { text: q.text }).replace(/([^.!?…।؟])$/, "$1."), " ", t(`quest.how.${id}`)) : null;
+}
+/** After a save from a hook: if the page does not finish it, say what is missing and offer the field. */
+export function hookCheck(id, row) {
+  if (!id || !G.QUEST_LIST.some((x) => x.id === id)) return;
+  if (G.hookDone(id, store.entries, M.today(), store.cast)) return;
+  toast(t("quest.missing", { how: t(`quest.how.${id}`) }), { action: { label: t("quest.addIt"), fn: () => { location.hash = id === "lesson" || (id === "close-loop" && row.kind === "decision") ? `#/e/${row.id}/review?moral=1&quest=${id}` : id === "answer" || (id === "close-loop" && row.kind === "question") ? `#/e/${row.id}/answer?quest=${id}` : `#/e/${row.id}/edit?open=1&quest=${id}`; } } });
+}
+
 // ---------- confirm ----------
 export function confirmSheet({ title, text, ok, cancel = t("common.cancel"), danger = false }) {
   return new Promise((resolve) => {

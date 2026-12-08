@@ -19,7 +19,7 @@ export default async function you() {
     h("div", { class: "archetype" }, h("p", { class: "eyebrow" }, term("arc", t("you.arc"))), h("p", { class: "name" }, arc), h("p", { class: "sub" }, lv.level >= 10 ? t("ink.chapterLegend", { n: lv.level }) : t("ink.chapter", { n: lv.level, title: lv.title })))));
   root.append(h("ul", { class: "sheet-stats card" }, st.map((s) => h("li", { "data-stat": s.id === "awareness" ? "self-awareness" : s.id, vars: { "--v": (s.value / 100).toFixed(2) }, title: s.hint },
     h("span", { class: "emoji", "aria-hidden": "true" }, s.emoji), h("span", { class: "label" }, s.label), h("span", { class: "track", role: "img", "aria-label": `${s.label} ${s.value} / 100` }, h("span", { class: "fill" })), h("span", { class: "value" }, s.value)))));
-  root.append(askButton());
+  root.append(h("p", { class: "muted small legend" }, t("you.legend")), askButton({ light: true }));
   root.append(branchesCard());
   const bs = G.badges(entries, cast, d, { looks: store.looks }), got = bs.filter((b) => b.earned).length;
   // Tropes: only the earned ones (or the three closest when none yet), with "Show all".

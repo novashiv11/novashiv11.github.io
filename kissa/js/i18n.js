@@ -15,6 +15,9 @@ export const LANG_IDS = LANGS.map((l) => l.id);
 
 let strings = en;
 let current = "en";
+let gender = "neutral"; // "neutral" | "he" | "she": a key may have key.he / key.she variants
+export function setGender(g) { gender = g === "he" || g === "she" ? g : "neutral"; }
+export const genderId = () => gender;
 const ruleCache = new Map();
 const rulesFor = (tag) => {
   if (!ruleCache.has(tag)) { try { ruleCache.set(tag, new Intl.PluralRules(tag)); } catch { ruleCache.set(tag, new Intl.PluralRules("en")); } }
@@ -56,6 +59,7 @@ export async function loadLocale(id) {
 }
 
 function find(dict, key, n) {
+  if (gender !== "neutral") { const v = dict[`${key}.${gender}`]; if (typeof v === "string") return v; }
   if (typeof n === "number") {
     const r = rulesFor(metaOf(dict).plural);
     const s = dict[`${key}.${r.select(n)}`] ?? dict[`${key}.other`];
@@ -74,8 +78,10 @@ export function t(key, vars = {}) {
   const s = raw(key, vars.n);
   if (typeof s !== "string") return key;
   const rtl = isRtl(); // user text (titles, names) is isolated so Latin words never scramble the Arabic around them
-  return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? (rtl && typeof vars[k] === "string" ? isolate(vars[k]) : String(vars[k])) : m));
+  return tidy(s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? (rtl && typeof vars[k] === "string" ? isolate(vars[k]) : String(vars[k])) : m)));
 }
+/** Punctuation polish: no full stop after a closing quote that already ends in ? or !, and a thin space before the Hindi danda after a quote. */
+export function tidy(s) { return s.replace(/([?!\u061F]\u2069?)([”»])[.\u0964]/g, "$1$2").replace(/([”»]\u2069?)\u0964/g, "$1\u2009\u0964"); }
 /** Wrap text in first-strong isolate marks (invisible). */
 export const isolate = (s) => `\u2068${s}\u2069`;
 /** A list value such as a cast type's relation suggestions ([] when missing). */
@@ -84,6 +90,14 @@ export function tl(key) {
   return Array.isArray(v) ? v : [];
 }
 /** The active locale's narrator template table (English fills the gaps inside narrator.js). */
-export const narratorTable = () => strings.narrator;
+export function narratorTable() {
+  const base = strings.narrator, over = base && gender !== "neutral" ? base[gender] : null;
+  return over ? mergeTable(base, over) : base;
+}
+function mergeTable(a, b) {
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b)) out[k] = v && typeof v === "object" && !Array.isArray(v) && a[k] && typeof a[k] === "object" ? mergeTable(a[k], v) : v;
+  return out;
+}
 /** The active locale's writing prompts (English when the locale has none). */
 export const promptList = () => (Array.isArray(strings.prompts) && strings.prompts.length ? strings.prompts : en.prompts);

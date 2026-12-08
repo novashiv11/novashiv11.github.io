@@ -6,7 +6,7 @@ import { h, field } from "../ui.js";
 import { t } from "../i18n.js";
 import { tree, plannedBlock, epilogueChip } from "./paths.js";
 import { changeRoad } from "./paths.js";
-import { store, nav, trackDirty, goReplace, entryById, castById, saveEntry, snapshot, reward, toast, confirmSheet, feelEl, fmtDate, pageNo, putLocal } from "../core.js";
+import { store, nav, trackDirty, hookBanner, hookCheck, goReplace, entryById, castById, saveEntry, snapshot, reward, toast, confirmSheet, feelEl, fmtDate, pageNo, putLocal } from "../core.js";
 
 const kv = (label, v) => (v ? h("div", {}, h("dt", {}, label), h("dd", {}, v)) : null);
 const block = (label, v) => (v ? h("section", { class: "card flat" }, h("p", { class: "eyebrow" }, label), h("p", { class: "prose" }, v)) : null);
@@ -61,12 +61,12 @@ export async function view({ params }) {
   return root;
 }
 
-export async function review({ params }) {
+export async function review({ params, query }) {
   const e = entryById(params.id);
   if (!e) return null;
   const s = { result: e.review ? e.review.result : "as-expected", what: e.review ? e.review.what : "", lesson: e.review ? e.review.lesson : "", again: e.review ? e.review.again : null };
   const root = h("form", { class: "stack", novalidate: true },
-    h("header", { class: "page-head" }, h("h1", {}, t("review.title")), h("p", { class: "narrator" }, e.title)));
+    h("header", { class: "page-head" }, h("h1", {}, t("review.title")), h("p", { class: "narrator" }, e.title)), hookBanner(query && query.get("quest")));
   const res = h("fieldset", { class: "seg" }, h("legend", {}, t("review.result")), h("div", { class: "opts" }, M.RESULTS.map((r) =>
     h("label", {}, h("input", { type: "radio", name: "result", value: r.id, checked: s.result === r.id, onchange: () => { s.result = r.id; } }), h("span", { "data-result": r.id }, h("span", { class: "emoji", "aria-hidden": "true" }, r.emoji), " ", h("span", { class: "txt" }, r.label))))));
   const what = h("textarea", { rows: 4, maxlength: 4000, placeholder: t("review.whatPh"), oninput: (ev) => { s.what = ev.target.value; } }); what.value = s.what;
@@ -84,11 +84,11 @@ export async function review({ params }) {
     ev.preventDefault(); if (saving) return; saving = true;
     try {
       const before = snapshot();
-      const review = { ...s, at: e.review ? e.review.at : new Date().toISOString() };
+      const review = { ...s, at: e.review && (e.review.lesson || !s.lesson) ? e.review.at : new Date().toISOString() }; // adding a lesson later counts as a fresh review
       const row = await saveEntry({ ...e, review, traits: traitsFor({ ...e, review }) });
       reward(before, { honesty: ["oops", "setback"].includes(row.kind) && !!s.lesson });
       dirt.clear();
-      goReplace(`#/e/${row.id}`);
+      goReplace(`#/e/${row.id}`); hookCheck(query && query.get("quest"), row);
     } catch (err) { toast(M.storageErrorMessage(err)); }
     saving = false;
   });
@@ -96,13 +96,13 @@ export async function review({ params }) {
   return root;
 }
 
-export async function answer({ params }) {
+export async function answer({ params, query }) {
   const e = entryById(params.id);
   if (!e) return null;
   const ta = h("textarea", { rows: 6, maxlength: 10000, placeholder: t("answer.ph") }); ta.value = e.answer ? e.answer.text : "";
   const err = h("p", { class: "error", role: "alert", hidden: true }, t("answer.error"));
   const root = h("form", { class: "stack", novalidate: true },
-    h("header", { class: "page-head" }, h("h1", {}, t("answer.title")), h("p", { class: "narrator" }, e.title)),
+    h("header", { class: "page-head" }, h("h1", {}, t("answer.title")), h("p", { class: "narrator" }, e.title)), hookBanner(query && query.get("quest")),
     field(t("answer.label"), ta).el, err,
     h("div", { class: "actions sticky" }, h("a", { class: "btn ghost", href: `#/e/${e.id}` }, t("common.cancel")), h("button", { type: "submit", class: "btn primary" }, t("common.save"))));
   let saving = false;
@@ -114,7 +114,7 @@ export async function answer({ params }) {
     try {
       const before = snapshot();
       const row = await saveEntry({ ...e, answer: { text: ta.value, at: e.answer ? e.answer.at : new Date().toISOString() } });
-      reward(before); dirt.clear(); goReplace(`#/e/${row.id}`);
+      reward(before); dirt.clear(); goReplace(`#/e/${row.id}`); hookCheck(query && query.get("quest"), row);
     } catch (x) { toast(M.storageErrorMessage(x)); }
     saving = false;
   });

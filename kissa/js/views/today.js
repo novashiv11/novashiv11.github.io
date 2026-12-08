@@ -179,13 +179,12 @@ export default async function today() {
     const lessons = M.dueLessons(entries, d);
     if (lessons.length) out.push(moralsCard(lessons));
     // hooks
-    const hooks = G.quests(entries, d, cast);
+    const hooks = G.quests(entries, d, cast), tg = G.hookTargets(entries, d, cast);
     out.push(h("section", { class: "card" }, h("h2", { class: "section-title" }, term("hook", t("hooks.title"))),
       h("ul", { class: "quests" }, hooks.map((q) => {
-        const href = q.done ? null : q.kind ? `#/new?kind=${q.kind}&quest=${q.id}` : ["close-loop", "answer"].includes(q.id) ? "#/" : `#/new?quest=${q.id}&open=1`;
-        const toLoops = ["close-loop", "answer"].includes(q.id) && !q.done;
+        const href = hookHref(q, tg);
         const fresh = q.done && justDone && !justDone.has(q.id);
-        return h("li", {}, h(href ? "a" : "div", { class: `quest${fresh ? " just" : ""}`, href, onclick: toLoops ? (ev) => { ev.preventDefault(); const c = document.getElementById("cliffhangers"); c.scrollIntoView(); c.focus(); } : null, "data-done": q.done ? "true" : "false" },
+        return h("li", {}, h(href ? "a" : "div", { class: `quest${fresh ? " just" : ""}`, href, "data-done": q.done ? "true" : "false" },
           h("span", { class: "check", "aria-hidden": "true" }, ""), h("span", { class: "q-text" }, q.text),
           h("span", { class: "reward" }, q.done ? h("span", { class: "sr-only" }, t("hooks.done")) : null, t("ink.gain", { n: q.xp }))));
       })),
@@ -242,6 +241,19 @@ export default async function today() {
         h("span", { class: "sr-only" }, t("weeks.dot", { date: fmtShort(w.weekStart), n: w.count }))))),
       h("p", { class: "weeks-legend muted small" }, t("weeks.help"))));
     return out;
+  }
+
+  /** Where a hook leads: the exact page that can finish it (never a screen that can't). */
+  function hookHref(q, tg) {
+    if (q.done) return null;
+    const Q = `quest=${q.id}`;
+    if (q.id === "close-loop" && tg.loop) {
+      const { type, entry } = tg.loop;
+      return type === "review" ? `#/e/${entry.id}/review?${Q}` : type === "answer" ? `#/e/${entry.id}/answer?${Q}` : `#/e/${entry.id}/edit?open=1&${Q}`;
+    }
+    if (q.id === "answer" && tg.question) return `#/e/${tg.question.id}/answer?${Q}`;
+    if (q.id === "lesson" && tg.fork) return `#/e/${tg.fork.id}/review?moral=1&${Q}`;
+    return q.kind ? `#/new?kind=${q.kind}&${Q}` : `#/new?${Q}&open=1`;
   }
 
   function finaleCard() {

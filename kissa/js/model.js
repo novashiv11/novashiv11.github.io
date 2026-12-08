@@ -105,7 +105,8 @@ export function validDate(v) {
 export function validIso(v) {
   return typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null;
 }
-const validId = (v) => (typeof v === "string" && v.trim() && v.length <= LIMITS.id ? v.trim() : null);
+// Ids end up in addresses (#/e/<id>), so only plain characters are allowed; anything else is dropped as a bad row.
+const validId = (v) => (typeof v === "string" && v.trim() && v.length <= LIMITS.id && /^[\w.~-]+$/.test(v.trim()) ? v.trim() : null);
 const oneOf = (v, allowed, fallback) => (allowed.includes(v) ? v : fallback);
 const bool = (v) => v === true || v === "true" || v === 1 || v === "1" || v === "on";
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -566,6 +567,11 @@ export function insights(entries, cast, today, fmt = monthLabel) {
  * comes from a newer app. Every row goes through normalize*; unusable rows are skipped and counted in `skipped`.
  * A valid updatedAt from the file is kept. Duplicate ids inside the file: the last one wins.
  */
+/** The only settings a backup may bring back. */
+export const SETTING_KEYS = ["theme", "lang", "gender", "seenIntro", "lastBackup", "finaleSeen", "promptDone", "twigLooks", "seenTropes", "fourthWallFound"];
+/** A backup bigger than this (bytes or rows) is refused before it is read into the book. */
+export const BACKUP_LIMITS = { bytes: 20 * 1024 * 1024, rows: 50000 };
+
 export function parseBackup(obj, now) {
   if (!isObj(obj) || obj.app !== "kissa") throw new Error("not-kissa");
   if (typeof obj.schema === "number" && obj.schema > 1) throw new Error("newer-schema");
@@ -582,9 +588,9 @@ export function parseBackup(obj, now) {
     return [...out.values()];
   };
   const settings = [];
-  for (const raw of Array.isArray(obj.settings) ? obj.settings : []) {
+  for (const raw of Array.isArray(obj.settings) ? obj.settings.slice(0, 200) : []) {
     const s = normalizeSetting(raw);
-    if (s) settings.push(s); else skipped++;
+    if (s && SETTING_KEYS.includes(s.key)) settings.push(s); else skipped++;
   }
   return { entries: rows(obj.entries, normalizeEntry), cast: rows(obj.cast, normalizeCast), settings, skipped };
 }

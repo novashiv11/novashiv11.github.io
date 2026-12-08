@@ -1,7 +1,7 @@
 // Language: the DOM side of i18n. Resolves the saved preference (auto | en | hi | hinglish | es | ar), lazy-loads the locale
 // module, sets <html lang> and dir, and tells the app to redraw. Stored with db.setSetting("lang").
 import * as db from "./db.js";
-import { LANG_IDS, loadLocale, detect, meta } from "./i18n.js";
+import { LANG_IDS, loadLocale, detect, meta, setGender as applyGender } from "./i18n.js";
 
 export const PREFS = ["auto", ...LANG_IDS];
 
@@ -25,7 +25,17 @@ export async function useLang(pref) {
 }
 
 /** Boot: apply the saved preference. */
-export async function initLang() { return useLang(await savedPref()); }
+export async function initLang() { applyGender(await savedGender()); return useLang(await savedPref()); }
+
+/** How the narrator calls the reader: neutral (default), he or she. */
+export async function savedGender() {
+  try { const v = await db.getSetting("gender", "neutral"); return ["neutral", "he", "she"].includes(v) ? v : "neutral"; } catch { return "neutral"; }
+}
+export async function setGender(g) {
+  applyGender(g);
+  await db.setSetting("gender", g);
+  window.dispatchEvent(new CustomEvent("kissa-lang"));
+}
 
 /** Switch language from the picker: apply, save, then ask the app to redraw. */
 export async function setLang(pref) {

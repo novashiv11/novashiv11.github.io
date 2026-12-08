@@ -4,7 +4,7 @@
 
 import { KINDS, addDays, seededRandom, sortEntries } from "./model.js";
 import en from "../i18n/en.js";
-import { narratorTable, isRtl, isolate } from "./i18n.js";
+import { narratorTable, isRtl, isolate, tidy } from "./i18n.js";
 
 /**
  * The English template table lives in i18n/en.js (`narrator`); each locale carries its own. Strings may use {title}, {names},
@@ -30,7 +30,7 @@ function say(tpl, path, vars, seed) {
 /** Replace {key} placeholders with values (unknown keys become ""). */
 function fill(str, vars = {}) {
   const rtl = isRtl(); // isolate user text (titles, names) so Latin words never scramble RTL sentences
-  return str.replace(/\{(\w+)\}/g, (_, k) => (vars[k] === undefined || vars[k] === null ? "" : rtl && typeof vars[k] === "string" && vars[k] ? isolate(vars[k]) : String(vars[k])));
+  return tidy(str.replace(/\{(\w+)\}/g, (_, k) => (vars[k] === undefined || vars[k] === null ? "" : rtl && typeof vars[k] === "string" && vars[k] ? isolate(vars[k]) : String(vars[k]))));
 }
 /** A title cut to `max` code points with "…". */
 function short(title, max = 60) {
@@ -72,7 +72,7 @@ export function previouslyOn(entries, cast, today, tpl = narratorTable()) {
     if (e.kind === "fight" && names) lines.push(say(tpl, e.fight && e.fight.resolved ? "previously.conflictSorted" : "previously.conflictOpen", { names, title: short(e.title) }, seed));
     else lines.push(say(tpl, `previously.kind.${e.kind}`, { title: short(e.title), names }, seed));
   });
-  return lines;
+  return lines.filter((l, i) => lines.indexOf(l) === i); // two fights with the same person do not repeat the line
 }
 
 /** A cliffhanger teaser from openLoops() output: one open loop picked by the date, or a "blank page" line. */

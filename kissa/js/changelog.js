@@ -1,7 +1,16 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "1.5.0";
+export const VERSION = "1.5.1";
 
 export const CHANGELOG = [
+  {
+    v: "1.5.1",
+    date: "2026-12-08",
+    title: "Kinder answers",
+    lines: [
+      "Ask the narrator now says exactly what it is missing for each question, and only names people who really brighten your pages. Backstage can set how the narrator calls you: neutral, he or she.",
+      "Sheets close when you go Back, Arabic and Hindi lines keep titles and punctuation on the right side, leaving a form with Back is safer, and restoring a backup is stricter about size and contents.",
+    ],
+  },
   {
     v: "1.5.0",
     date: "2026-12-08",

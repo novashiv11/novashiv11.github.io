@@ -3,7 +3,7 @@ import * as db from "../db.js";
 import { CHANGELOG, VERSION } from "../changelog.js";
 import { h, sheet, field } from "../ui.js";
 import { t, LANGS, localeId } from "../i18n.js";
-import { setLang, savedPref } from "../lang.js";
+import { setLang, savedPref, setGender, savedGender } from "../lang.js";
 import { term, TERMS } from "../term.js";
 import { showTour } from "../tour.js";
 import { store, load, toast, confirmSheet, fmtDate, setLight } from "../core.js";
@@ -22,14 +22,22 @@ export default async function more() {
   root.append(h("fieldset", { class: "seg lang" }, h("legend", {}, t("lang.title")), h("div", { class: "opts" }, [["auto", t("lang.auto")], ...LANGS.map((l) => [l.id, l.name])].map(([v, name]) =>
     h("label", {}, h("input", { type: "radio", name: "lang", value: v, checked: pref === v, onchange: async () => { try { await setLang(v); } catch (err) { toast(M.storageErrorMessage(err)); } } }), h("span", { lang: v === "auto" ? null : v === "hinglish" ? "hi-Latn" : v }, name)))),
     h("p", { class: "hint" }, t("lang.help"))));
+  // how the narrator calls the reader
+  const gender = await savedGender();
+  root.append(h("fieldset", { class: "seg gender" }, h("legend", {}, t("more.genderTitle")), h("div", { class: "opts" }, [["neutral", t("more.genderNeutral")], ["he", t("more.genderHe")], ["she", t("more.genderShe")]].map(([v, name]) =>
+    h("label", {}, h("input", { type: "radio", name: "gender", value: v, checked: gender === v, onchange: async () => { try { await setGender(v); } catch (err) { toast(M.storageErrorMessage(err)); } } }), h("span", {}, name)))),
+    h("p", { class: "hint" }, t("more.genderHelp"))));
   // bind / restore
   const last = await db.getSetting("lastBackup", null);
   const lastLine = h("p", { class: "muted small" }, lastText(last));
   function lastText(v) { return v ? `${t("more.last", { date: fmtDate(M.today(v)) })}${M.today(v) === d ? ` · ${t("more.today")}` : ""}` : t("more.notBound"); }
   const file = h("input", { type: "file", accept: "application/json,.json", class: "sr-only", id: "restore-file", tabindex: "-1", "aria-label": t("more.restore"), onchange: async (ev) => {
     const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+    if (f.size > M.BACKUP_LIMITS.bytes) { toast(t("more.tooBig")); return; }
     let obj; try { obj = JSON.parse(await f.text()); } catch { toast(t("more.wrongFile")); return; }
     if (!obj || obj.app !== "kissa") { toast(t("more.wrongFile")); return; }
+    const rows = (Array.isArray(obj.entries) ? obj.entries.length : 0) + (Array.isArray(obj.cast) ? obj.cast.length : 0);
+    if (rows > M.BACKUP_LIMITS.rows) { toast(t("more.tooBig")); return; }
     const run = async (mode) => {
       try { const r = await db.importBackup(obj, { mode }); await load(); toast(t("more.restored", { e: r.entries, c: r.cast }) + (r.skipped ? ` ${t("more.skipped", { n: r.skipped })}` : "")); setLight(); } catch (err) { toast(M.storageErrorMessage(err, t("more.wrongFile"))); }
     };
@@ -68,7 +76,7 @@ export default async function more() {
   let all = false;
   const drawRev = () => rev.replaceChildren(h("h2", { class: "section-title" }, t("more.revisions")),
     localeId() === "en" ? null : h("p", { class: "muted small" }, t("more.revisionsNote")),
-    ...(all ? CHANGELOG : CHANGELOG.slice(0, 3)).map((c) => h("div", {}, h("h3", {}, t("more.revision", { v: c.v, date: fmtDate(c.date) }), " · ", c.title), c.lines.map((l) => h("p", { class: "narrator", lang: "en", dir: "ltr" }, l)))),
+    ...(all ? CHANGELOG : CHANGELOG.slice(0, 3)).map((c) => h("div", {}, h("h3", {}, t("more.revision", { v: c.v, date: fmtDate(c.date) }), " · ", h("span", { dir: "auto" }, c.title)), c.lines.map((l) => h("p", { class: "narrator", lang: "en", dir: "ltr" }, l)))),
     !all && CHANGELOG.length > 3 ? h("button", { type: "button", class: "btn ghost sm", onclick: () => { all = true; drawRev(); } }, t("more.showAll")) : null);
   drawRev();
   root.append(rev);
@@ -88,6 +96,7 @@ export default async function more() {
         ok.addEventListener("click", async () => {
           try {
             await db.clearAll();
+            try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch { /* ignore */ }
             if (self.caches) for (const k of await caches.keys()) await caches.delete(k);
             try { localStorage.clear(); } catch { /* ignore */ }
             await load(); applyTheme("system"); setLight(); close(); toast(t("more.closed")); location.hash = "#/";
