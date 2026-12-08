@@ -1,5 +1,5 @@
 
-const CACHE = "bt-mxehsisw";
+const CACHE = "bt-mxfbv282";
 const BASE = "/biketheory-ie";
 const PRECACHE = ["/biketheory-ie/","/biketheory-ie/practice/","/biketheory-ie/quick/","/biketheory-ie/start/","/biketheory-ie/mock/","/biketheory-ie/review/","/biketheory-ie/progress/","/biketheory-ie/pricing/","/biketheory-ie/account/","/biketheory-ie/results/","/biketheory-ie/practice/learner-rules/","/biketheory-ie/practice/car-learner/","/biketheory-ie/practice/pro-driver/","/biketheory-ie/practice/alcohol-drugs-fatigue/","/biketheory-ie/practice/law-penalties/","/biketheory-ie/practice/speed-distance/","/biketheory-ie/practice/road-signs/","/biketheory-ie/practice/markings-junctions/","/biketheory-ie/practice/bike-control/","/biketheory-ie/practice/car-control/","/biketheory-ie/practice/truck-handling/","/biketheory-ie/practice/bus-handling/","/biketheory-ie/practice/bus-passengers/","/biketheory-ie/practice/surfaces-weather/","/biketheory-ie/practice/hazard-awareness/","/biketheory-ie/practice/gear-checks/","/biketheory-ie/practice/car-checks/","/biketheory-ie/practice/truck-checks/","/biketheory-ie/practice/tractor/","/biketheory-ie/practice/emergencies/","/biketheory-ie/practice/eco-riding/","/biketheory-ie/theory-test/car/","/biketheory-ie/theory-test/motorbike/","/biketheory-ie/theory-test/truck/","/biketheory-ie/theory-test/bus/"];
 
