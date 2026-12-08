@@ -569,19 +569,38 @@ async function pathsGroup(c) {
   });
   await c.check("choosing a road: confirm, gold road, others become roads not taken, +10 ink", async () => {
     await page.locator("button.road", { hasText: /move cities/i }).first().click();
+    await page.getByText("You can change this later. +10 ink.").waitFor();
     await page.getByRole("button", { name: "Take this road" }).click();
     await page.locator('.road[data-state="chosen"]').waitFor();
     assert((await page.locator('.road[data-state="left"]').count()) >= 2, "others not left");
     await page.getByText(/You chose a path/).first().waitFor();
     await settle(page);
-    await page.getByRole("heading", { name: "Next scene?" }).waitFor();
+    await page.waitForTimeout(900);
+    assert((await page.locator("dialog[open]").count()) === 0, "the next-scene sheet opened by itself");
   });
-  await c.check("next scene: write the first step makes a planned child page", async () => {
+  await c.check("M1: write the first step, then Cancel: no page is made", async () => {
+    await press(page.getByRole("button", { name: "Next scene?" }), page);
     await press(page.getByRole("button", { name: "Write the first step" }), page);
-    await page.getByLabel("What happened?").waitFor();
+    await page.getByRole("heading", { name: "First step" }).waitFor();
+    assert(await page.getByLabel("What happened?").isVisible(), "title field not on screen");
     assert((await page.getByLabel("What happened?").inputValue()).length > 2, "title not prefilled");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("heading", { name: "Should I move cities or stay" }).waitFor();
+    const n = await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); return (await db.all("entries")).length; });
+    assert(n === 1, `pages after cancel: ${n}`);
+  });
+  await c.check("first step: Save makes a planned page; Back does not reopen the form (M4)", async () => {
+    await c.go(forkHref + "/paths");
+    await press(page.getByRole("button", { name: "Next scene?" }), page);
+    await press(page.getByRole("button", { name: "Write the first step" }), page);
+    await page.getByRole("heading", { name: "First step" }).waitFor();
+    await page.locator("main form input[type=date]").first().fill(new Date().toISOString().slice(0, 10));
     await page.getByRole("button", { name: "Save" }).click();
     await page.getByText("A planned scene").waitFor();
+    await page.goBack();
+    await page.waitForTimeout(250);
+    const hash = await page.evaluate(() => location.hash);
+    assert(!/\/new|\/edit/.test(hash), `Back reopened a form: ${hash}`);
     await c.go("#/");
     await page.getByText("A road you chose is waiting").waitFor();
   });
@@ -592,15 +611,45 @@ async function pathsGroup(c) {
     await press(page.getByRole("button", { name: "It happened" }), page);
     await page.waitForFunction(() => !document.querySelector("li.road-planned"));
   });
-  await c.check("the Kissa tree renders on the fork, with a gold road, the child and roads not taken", async () => {
+  await c.check("the Kissa tree renders on the fork: one gold road that opens the page, and the twigs", async () => {
     await c.go(forkHref);
     const tr = page.locator("svg.kissa-tree");
     await tr.waitFor();
     assert((await tr.locator(".tr-node.road.chosen").count()) === 1, "no chosen road");
-    assert((await tr.locator(".tr-node.road.left").count()) >= 2, "no twigs");
-    assert((await tr.locator(".tr-node.kid").count()) === 1, "no child page");
+    assert((await tr.locator(".tr-node.road.left").count()) >= 1, "no twigs");
+    assert((await tr.locator(".tr-node.kid").count()) === 0, "the step is drawn twice");
+  });
+  await c.check("M5: Change road closes the planned step, reopens Play it out; the old step stays as a dashed twig", async () => {
+    await c.go(forkHref);
+    await press(page.getByRole("button", { name: "Change road" }), page);
+    await press(page.getByRole("button", { name: "Change road" }).last(), page);
+    await page.getByText("Our hero stands at a fork").waitFor();
+    assert((await page.locator('.road[data-state="chosen"]').count()) === 0, "still chosen");
+    await page.locator("button.road").nth(1).click();
+    await page.getByRole("button", { name: "Take this road" }).click();
+    await page.locator('.road[data-state="chosen"]').waitFor();
+    await settle(page);
+    await press(page.getByRole("button", { name: "Next scene?" }), page);
+    await press(page.getByRole("button", { name: "Write the first step" }), page);
+    await page.getByRole("heading", { name: "First step" }).waitFor();
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByText(/Planned for/).first().waitFor();
+    await c.go(forkHref);
+    await press(page.getByRole("button", { name: "Change road" }), page);
+    await press(page.getByRole("button", { name: "Change road" }).last(), page);
+    await page.getByText("Our hero stands at a fork").waitFor();
+    await c.go(forkHref);
+    const tr = page.locator("svg.kissa-tree");
+    await tr.waitFor();
+    assert((await tr.locator(".tr-node.kid.skipped").count()) === 1, "old step not kept as a twig");
+    await c.go(forkHref + "/paths");
+    await page.locator("button.road").first().click();
+    await page.getByRole("button", { name: "Take this road" }).click();
+    await page.locator('.road[data-state="chosen"]').waitFor();
+    await settle(page);
   });
   await c.check("a road not taken can be looked at; the protagonist shows Your branches", async () => {
+    await c.go(forkHref);
     await page.locator(".tr-node.road.left").first().click();
     await page.getByText("Road not taken").first().waitFor();
     await page.keyboard.press("Escape");

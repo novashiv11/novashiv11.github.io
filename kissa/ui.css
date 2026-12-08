@@ -288,3 +288,25 @@ button.road:active { transform: scale(.985); }
 .ending-label { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
 .sheet .stack > .btn { inline-size: 100%; justify-content: center; }
 .actions > .wide { grid-column: 1 / -1; }
+
+/* 1.3.1 Roads, fixed */
+.tchip { gap: .25rem; }
+.card .section-title { font-size: var(--fs-xs); margin-block-start: 0; }
+.field { scroll-margin-block-end: 8rem; }
+.toast:not(:has(.btn)) { pointer-events: none; }
+.rm-num { fill: var(--ink-2); font-weight: 700; font-family: var(--font-sans, sans-serif); }
+.rm-num.chosen { fill: var(--xp); }
+.rm-num.left { opacity: .5; }
+.tr-node .hit { fill: transparent; }
+.tr-node.skipped circle { stroke-dasharray: 2 2; opacity: .6; }
+.tr-node.skipped text { fill: var(--ink-2); font-style: italic; text-decoration: line-through; }
+.branches .from { display: block; }
+.ending { margin-block: .5rem; }
+/* Dark: main buttons are indigo with light text. Gold stays for the chosen road, rewards and ink. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --accent: #b9b6ff; --accent-ink: #14122a; --accent-soft: #2c2a52; --btn-grad: linear-gradient(180deg, #5d59cf, #433fa9); --btn-ink: #fffbf4; }
+}
+:root[data-theme="dark"] { --accent: #b9b6ff; --accent-ink: #14122a; --accent-soft: #2c2a52; --btn-grad: linear-gradient(180deg, #5d59cf, #433fa9); --btn-ink: #fffbf4; }
+.btn.primary, .capture .send, .fab { color: var(--btn-ink, var(--accent-ink)); }
+.ink-rise { background: var(--xp-hi); color: var(--xp-ink); }
+.btn.primary:hover, .btn.primary:hover:not(:disabled) { background: var(--btn-grad); filter: brightness(1.08); }

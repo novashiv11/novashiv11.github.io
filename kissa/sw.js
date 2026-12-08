@@ -1,5 +1,5 @@
 // Kissa service worker: versioned precache, cache-first, offline. VERSION must equal js/changelog.js VERSION.
-const VERSION = "1.3.0";
+const VERSION = "1.3.1";
 const CACHE = `kissa-${VERSION}`;
 const FILES = [
   "./", "index.html", "app.css", "ui.css", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png",

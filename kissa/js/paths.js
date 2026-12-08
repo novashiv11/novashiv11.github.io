@@ -3,6 +3,7 @@
 // always offers the same roads on the same day. Trait points are small integers (-5..5).
 
 import { fold, addDays, seededRandom } from "./model.js";
+import { t } from "./i18n.js";
 
 /** Trait ids as stored on entries (stats call selfAwareness "awareness"). */
 export const TRAITS = ["wisdom", "curiosity", "courage", "bonds", "resilience", "selfAwareness"];
@@ -68,12 +69,15 @@ export function similarity(a, b) {
 
 // ---------- the roads ----------
 
-const optionTraits = (text, entry, i) => {
-  const pros = (entry.pros || []).length, cons = (entry.cons || []).length;
-  const tr = { courage: pros > cons ? 2 : 1, curiosity: pros > 0 ? 1 : 0, resilience: cons > 0 ? (cons > pros ? 2 : 1) : 0 };
-  if (/^don'?t\b/i.test(text) || i > 0 && pros <= cons) tr.courage = pros > cons ? 1 : 0;
-  if (/^don'?t\b/i.test(text)) tr.resilience = Math.max(tr.resilience, 1);
-  return cleanTraits(tr);
+/** Own options exercise the same things whichever you pick; "stay"-like roads exercise resilience. Never a minus. */
+const STAYISH = /^(stay|don'?t|not now|keep|wait|do nothing)\b/i;
+const optionTraits = (text) => (STAYISH.test(text) ? { resilience: 1 } : { courage: 1, curiosity: 1 });
+/** A road. `key` + `vars` are what gets translated; `text` is the English rendering kept for old readers. */
+const road = (id, key, vars, type, traits, ref) => {
+  const r = { id, text: t(key, vars), key, type, traits: cleanTraits(traits) };
+  if (vars && Object.keys(vars).length) r.vars = vars;
+  if (ref) r.ref = ref;
+  return r;
 };
 
 /** The person/pet to lean on: one linked to this page, else the one written about most (ties by name). */
@@ -94,62 +98,60 @@ function pastFork(entry, entries, rand) {
   return cands.length ? cands[0].e : null;
 }
 
-const PATIENT = (id) => ({ id, text: "Wait 30 days, then decide", type: "patient", traits: { selfAwareness: 2, courage: -1 } });
-
 /**
- * 3 or 4 roads for a fork: your own options (scored by For/Against), what your past says, a person to talk to,
- * and always the patient road. `offered` items are {id, text, type, traits, ref?}; `ref` is an entry or cast id.
+ * 3 or 4 roads for a fork: your own options, what your past says, a person to talk to, and always the patient road.
+ * `offered` items are {id, text, key?, vars?, type, traits, ref?}; `ref` is an entry or cast id. Own options push the
+ * other roads out (people first), and a fork with a single action also offers "Not now".
  */
 export function pathsFor(entry, entries, cast, today) {
   const rand = seededRandom(`${today}:${entry.id}:paths`);
-  const own = [];
+  let own = [];
   const seen = new Set();
   for (const src of [entry.title, entry.decision && entry.decision.options]) for (const o of splitOptions(src)) {
     if (!seen.has(fold(o))) { seen.add(fold(o)); own.push(o); }
   }
-  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  const ownPaths = own.slice(0, 3).map((text, i) => ({ id: `own-${i + 1}`, text: cap(text), type: "own", traits: optionTraits(text, entry, i) }));
-  const out = [];
+  if (!own.length && typeof entry.title === "string" && entry.title.trim()) own = [entry.title.trim().replace(/[?!.\s]+$/, ""), null];
+  const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+  const ownRoads = own.slice(0, 3).map((o, i) => {
+    if (o === null) return road(`own-${i + 1}`, "road.notNow", {}, "own", { resilience: 1 });
+    const m = /^don'?t\s+(.+)$/i.exec(o);
+    if (m) return road(`own-${i + 1}`, "road.dont", { x: m[1] }, "own", optionTraits(o));
+    return { id: `own-${i + 1}`, text: cap(o), type: "own", traits: cleanTraits(optionTraits(o)) };
+  });
+  const extras = [];
   const past = pastFork(entry, entries, rand);
   if (past) {
     const r = past.review.result;
-    if (r === "better" || r === "as-expected") {
-      const chose = (past.decision && past.decision.chose) || past.title;
-      out.push({ id: "past-1", text: `Do what worked last time: ${chose}`, type: "past", traits: { wisdom: 2 }, ref: past.id });
-    } else if (r === "worse") out.push({ id: "past-1", text: "Not like last time", type: "past", traits: { wisdom: 2, courage: 1 }, ref: past.id });
+    if (r === "better" || r === "as-expected") extras.push(road("past-1", "road.past", { chose: (past.decision && past.decision.chose) || past.title }, "past", { wisdom: 2 }, past.id));
+    else if (r === "worse") extras.push(road("past-1", "road.pastWorse", {}, "past", { wisdom: 2, courage: 1 }, past.id));
   }
   const who = closestPerson(entry, entries, cast);
-  if (who) out.push({ id: "people-1", text: `Talk it through with ${who.name}`, type: "people", traits: { bonds: 2, wisdom: 1 }, ref: who.id });
-  // Keep the order own, past, people, patient; never more than MAX_OFFERED. Own options give way last.
-  const room = MAX_OFFERED - 1 - out.length;
-  let list = [...ownPaths.slice(0, Math.max(0, room)), ...out, PATIENT("patient-1")];
-  if (list.length < 3) list.splice(list.length - 1, 0, { id: "small-1", text: rand() < 0.5 ? "Take one small step and see how it feels" : "Sleep on it for a night", type: "small", traits: { selfAwareness: 1, courage: 1 } });
-  if (list.length < 3) list.splice(list.length - 1, 0, { id: "small-2", text: "Write down what you would tell a friend", type: "small", traits: { wisdom: 1, selfAwareness: 1 } });
+  if (who) extras.push(road("people-1", "road.people", { name: who.name }, "people", { bonds: 2, wisdom: 1 }, who.id));
+  const list = [...ownRoads, ...extras.slice(0, Math.max(0, 3 - ownRoads.length)), road("patient-1", "road.patient", {}, "patient", { selfAwareness: 1 })];
+  if (list.length < 3) list.splice(list.length - 1, 0, road("small-1", rand() < 0.5 ? "road.smallA" : "road.smallB", {}, "small", { selfAwareness: 1, courage: 1 }));
+  if (list.length < 3) list.splice(list.length - 1, 0, road("small-2", "road.smallC", {}, "small", { wisdom: 1, selfAwareness: 1 }));
   const order = ["own", "past", "people", "small", "patient"];
-  return list.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type)).slice(0, MAX_OFFERED)
-    .map((p) => ({ ...p, traits: cleanTraits(p.traits) }));
+  return list.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type)).slice(0, MAX_OFFERED);
 }
 
+// [id, has a "with {name}" variant, traits]; texts live in i18n as scene.<id> and scene.<id>With. Points only ever add.
 const SCENES = {
-  fight: [["talk", "Talk it out{with}", { bonds: 2, courage: 1 }], ["space", "Give it space", { resilience: 1, selfAwareness: 1 }], ["go", "Let it go", { resilience: 2 }]],
-  setback: [["help", "Ask for help{with}", { bonds: 2, courage: 1 }], ["win", "One small win tomorrow", { resilience: 2 }], ["retell", "Retell it", { selfAwareness: 1, wisdom: 1 }]],
-  question: [["research", "Research it", { curiosity: 2, wisdom: 1 }], ["ask", "Ask someone{with}", { bonds: 1, curiosity: 1 }], ["mystery", "Let it stay a mystery", { selfAwareness: 1 }]],
-  curiosity: [["deeper", "Go deeper", { curiosity: 2 }], ["share", "Share it{with}", { bonds: 1, curiosity: 1 }], ["habit", "Make it a habit", { resilience: 1, wisdom: 1 }]],
-  win: [["celebrate", "Celebrate with someone{with}", { bonds: 2 }], ["bar", "Raise the bar", { courage: 2 }], ["rest", "Rest", { resilience: 1, selfAwareness: 1 }]],
-  change: [["step", "Take the first step", { courage: 2 }], ["goodbye", "Say goodbye properly", { bonds: 1, selfAwareness: 1 }], ["watch", "Wait and watch", { selfAwareness: 2, courage: -1 }]],
+  fight: [["talk", true, { bonds: 2, courage: 1 }], ["space", false, { resilience: 1, selfAwareness: 1 }], ["go", false, { resilience: 2 }]],
+  setback: [["help", true, { bonds: 2, courage: 1 }], ["win", false, { resilience: 2 }], ["retell", false, { selfAwareness: 1, wisdom: 1 }]],
+  question: [["research", false, { curiosity: 2, wisdom: 1 }], ["ask", true, { bonds: 1, curiosity: 1 }], ["mystery", false, { selfAwareness: 1 }]],
+  curiosity: [["deeper", false, { curiosity: 2 }], ["share", true, { bonds: 1, curiosity: 1 }], ["habit", false, { resilience: 1, wisdom: 1 }]],
+  win: [["celebrate", true, { bonds: 2 }], ["bar", false, { courage: 2 }], ["rest", false, { resilience: 1, selfAwareness: 1 }]],
+  change: [["step", false, { courage: 2 }], ["goodbye", false, { bonds: 1, selfAwareness: 1 }], ["watch", false, { selfAwareness: 2 }]],
+  oops: [["laugh", true, { bonds: 1, resilience: 1 }], ["fix", false, { courage: 1, wisdom: 1 }], ["oopsgo", false, { resilience: 2 }]],
 };
-const GENERIC = [["step", "Take one small next step", { courage: 1, resilience: 1 }], ["tell", "Tell someone{with}", { bonds: 2 }], ["sit", "Sit with it for a while", { selfAwareness: 1, wisdom: 1 }]];
+const GENERIC = [["gstep", false, { courage: 1, resilience: 1 }], ["gtell", true, { bonds: 2 }], ["gsit", false, { selfAwareness: 1, wisdom: 1 }]];
 
 /** 3 possible next scenes for a page that is not a fork, by its kind. Same shape as pathsFor. */
 export function nextScenes(entry, entries, cast, _today) { // _today: same signature as pathsFor; scenes do not vary by day
   const who = closestPerson(entry, entries, cast);
-  const rows = SCENES[entry.kind] || GENERIC;
-  const fill = (s) => s.replace("{with}", who && /\{with\}/.test(s) ? ` with ${who.name}` : "");
-  return rows.map(([id, text, traits]) => {
-    const withName = /\{with\}/.test(text) && who;
-    const p = { id: `scene-${id}`, text: fill(text), type: "scene", traits: cleanTraits(traits) };
-    if (withName) p.ref = who.id;
-    return p;
+  return (SCENES[entry.kind] || GENERIC).map(([id, hasWith, traits]) => {
+    const withName = hasWith && who;
+    return road(`scene-${id}`, withName ? `scene.${id}With` : `scene.${id}`, withName ? { name: who.name } : {}, "scene", traits, withName ? who.id : null);
   });
 }
 
@@ -177,13 +179,22 @@ export function traitsFor(entry) {
 
 /** A planned page's suggested review date: 30 days out for the patient road. */
 export const patientDate = (today) => addDays(today, 30);
+/** The English-or-translated text of a road: from its key when it has one, else the text that was stored. */
+export function roadText(r, nameOf) {
+  if (!r.key) return r.text;
+  const vars = { ...(r.vars || {}) };
+  if (r.ref && "name" in vars && nameOf) { const n = nameOf(r.ref); if (n) vars.name = n; }
+  const out = t(r.key, vars);
+  return out === r.key ? r.text : out;
+}
 
-/** Forks played and roads taken vs not, plus the last `n` choices, for the "Your branches" card. */
+/** Forks played, scenes planned, roads not taken, plus the last `n` choices, for the "Your branches" card. */
 export function branchSummary(entries, n = 5) {
   const played = (entries || []).filter((e) => e.paths && e.paths.chosenId);
+  const forks = played.filter((e) => e.kind === "decision");
   let notTaken = 0;
   for (const e of played) notTaken += Math.max(0, e.paths.offered.length - 1);
   const last = [...played].sort((a, b) => (b.paths.at || "").localeCompare(a.paths.at || "")).slice(0, n)
     .map((e) => ({ entry: e, chosen: e.paths.offered.find((o) => o.id === e.paths.chosenId), result: e.review ? e.review.result : null }));
-  return { played: played.length, taken: played.length, notTaken, last };
+  return { played: forks.length, scenes: played.length - forks.length, notTaken, last };
 }

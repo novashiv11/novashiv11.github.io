@@ -8,7 +8,7 @@ import { t } from "../i18n.js";
 import { term } from "../term.js";
 import { flyToCover, inkRise, tick, play, reduced } from "../motion.js";
 import { dueRoads } from "./paths.js";
-import { store, saveEntry, snapshot, reward, toast, kindPicker, fmtDate, fmtShort, addMonths, monthsAgo, entryRow, entryById } from "../core.js";
+import { pageCount, happened, store, saveEntry, snapshot, reward, toast, kindPicker, fmtDate, fmtShort, addMonths, monthsAgo, entryRow, entryById } from "../core.js";
 
 export function coverSvg(c) {
   const r = M.seededRandom(`cover-draw:${c.seed}`);
@@ -50,9 +50,9 @@ export default async function today() {
   if (!first) {
     const earliest = [...entries].map((e) => e.date).sort()[0];
     const months = monthsAgo(earliest, d);
-    sub = months >= 1 ? t("today.writing", { n: months }) : t("today.pages", { n: entries.length });
+    sub = months >= 1 ? t("today.writing", { n: months }) : t("today.pages", { n: pageCount() });
   }
-  const tickable = first || sub === t("today.pages", { n: entries.length }); // subtitle shows a page count
+  const tickable = first || sub === t("today.pages", { n: pageCount() }); // subtitle shows a page count
   const subEl = h("p", { class: "narrator" }, first ? t("today.page0") : sub);
   root.append(h("header", { class: "page-head" }, h("span", { class: "ribbon", "aria-hidden": "true" }),
     h("p", { class: "eyebrow" }, fmtDate(d)), h("h1", {}, t("today.title")), subEl));
@@ -63,7 +63,7 @@ export default async function today() {
   const coverWrap = h("div", { class: "cover-wrap" }, stage);
   const cv = () => stage.querySelector("svg.cover");
   const fillInside = () => {
-    const latest = store.entries.length ? [...store.entries].sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? -1 : 1)).at(-1) : null;
+    const latest = store.entries.some(happened) ? store.entries.filter(happened).sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? -1 : 1)).at(-1) : null;
     inside.replaceChildren(...(latest ? [h("p", { class: "eyebrow" }, t("cover.latest")), h("p", { class: "ptitle" }, latest.title), h("p", { class: "narrator" }, narrate(latest, store.cast))] : [h("p", { class: "narrator" }, t("cover.new"))]));
   };
   fillInside();
@@ -104,7 +104,7 @@ export default async function today() {
         cv().replaceWith(coverSvg(bookCover())); stage.dataset.new = "false"; fillInside();
         play(cv(), [{ transform: "rotate(-1.5deg) scale(1)" }, { transform: "rotate(-1.5deg) scale(1.04)", offset: .4 }, { transform: "rotate(-1.5deg) scale(1)" }], 250);
         if (gain > 0) inkRise(t("ink.gain", { n: gain }), cv());
-        if (tickable) { const n = store.entries.length; if (wasEmpty) subEl.textContent = t("today.pages", { n }); else tick(n - 1, n, (v) => { subEl.textContent = t("today.pages", { n: v }); }); }
+        if (tickable) { const n = pageCount(); if (wasEmpty) subEl.textContent = t("today.pages", { n }); else tick(n - 1, n, (v) => { subEl.textContent = t("today.pages", { n: v }); }); }
       });
     } catch (err) { toast(M.storageErrorMessage(err)); }
     busy = false;
@@ -177,7 +177,7 @@ export default async function today() {
         const toLoops = ["close-loop", "answer"].includes(q.id) && !q.done;
         const fresh = q.done && justDone && !justDone.has(q.id);
         return h("li", {}, h(href ? "a" : "div", { class: `quest${fresh ? " just" : ""}`, href, onclick: toLoops ? (ev) => { ev.preventDefault(); const c = document.getElementById("cliffhangers"); c.scrollIntoView(); c.focus(); } : null, "data-done": q.done ? "true" : "false" },
-          h("span", { class: "check", "aria-hidden": "true" }, q.done ? "✓" : ""), h("span", { class: "q-text" }, q.text),
+          h("span", { class: "check", "aria-hidden": "true" }, ""), h("span", { class: "q-text" }, q.text),
           h("span", { class: "reward" }, q.done ? h("span", { class: "sr-only" }, t("hooks.done")) : null, t("ink.gain", { n: q.xp }))));
       })),
       hooks.every((q) => q.done) ? h("p", { class: "muted small" }, t("hooks.allDone")) : null));

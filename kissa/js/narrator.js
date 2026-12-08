@@ -40,6 +40,7 @@ export const EN = {
   },
   narrate: {
     with: " with {names}",
+    planned: ["In which our hero plans a scene{with}."],
     kind: {
       event: ["In which our hero lives a scene{with}.", "In which something happens{with}."],
       win: ["In which our hero triumphs{with}.", "In which things go right{with}."],
@@ -125,7 +126,7 @@ function topKind(entries) {
 export function previouslyOn(entries, cast, today, tpl = EN) {
   const from = addDays(today, -13);
   const score = (e) => (e.size === "major" ? 3 : 0) + (e.kind === "fight" && !(e.fight && e.fight.resolved) ? 2 : 0) + (e.kind === "decision" ? 2 : 0);
-  const recent = sortEntries((entries || []).filter((e) => e.date >= from && e.date <= today));
+  const recent = sortEntries((entries || []).filter((e) => e.date >= from && e.date <= today && (!e.status || e.status === "happened")));
   const picked = recent.map((e, i) => ({ e, i })).sort((a, b) => score(b.e) - score(a.e) || a.i - b.i).slice(0, 3).map((x) => x.e);
   const lines = [say(tpl, "previously.intro", {}, `${today}:prev`)];
   if (!picked.length) return [...lines, say(tpl, "previously.quiet", {}, `${today}:quiet`)];
@@ -157,6 +158,7 @@ export function narrate(entry, cast, tpl = EN) {
   const names = namesOf(entry, cast, tpl);
   const withPart = names ? fill(String(get(tpl, "narrate.with")), { names }) : "";
   const kind = KINDS.some((k) => k.id === entry.kind) ? entry.kind : "event";
+  if (entry.status === "planned") return say(tpl, "narrate.planned", { with: withPart, names, title: short(entry.title) }, `narrate:${entry.id}`);
   return say(tpl, `narrate.kind.${kind}`, { with: withPart, names, title: short(entry.title) }, `narrate:${entry.id}`);
 }
 

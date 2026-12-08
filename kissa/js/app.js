@@ -3,7 +3,7 @@ import * as db from "./db.js";
 import * as M from "./model.js";
 import { h } from "./ui.js";
 import { t } from "./i18n.js";
-import { load, store, setLight, toast } from "./core.js";
+import { load, store, setLight, toast, nav as navState } from "./core.js";
 import today from "./views/today.js";
 import story from "./views/story.js";
 import form from "./views/form.js";
@@ -42,7 +42,7 @@ async function render() {
   try { if (view) node = await view({ params, query }); } catch (err) { console.warn("view failed", err && err.message); toast(M.storageErrorMessage(err, t("err.generic"))); }
   if (!node) node = notFound(/^cast/.test(path));
   main.replaceChildren(node);
-  main.className = navigated++ ? "page-turn" : "";
+  main.className = navigated++ ? "page-turn" : ""; navState.n = navigated;
   for (const a of nav.querySelectorAll("a")) { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
   fab.hidden = FORMS.test(path) || /^e\/[^/]+/.test(path); // page views have their own primary buttons
   document.title = `${t("brand.name")}`;
