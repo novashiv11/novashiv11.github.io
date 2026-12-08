@@ -83,9 +83,9 @@ test("stats and archetype", () => {
   assert.ok(s.every((x) => x.value >= 0 && x.value <= 100));
 });
 
-test("badges: 26 in order, earning, earnedAt and progress", () => {
+test("badges: 29 in order, earning, earnedAt and progress", () => {
   const b0 = G.badges([], [], "2026-12-07");
-  assert.equal(b0.length, 26);
+  assert.equal(b0.length, 29);
   assert.equal(b0[b0.length - 1].id, "unfinished-masterpiece");
   assert.ok(b0.every((b) => !b.earned && b.earnedAt === null && b.progress === 0 && b.hint));
   const list = [

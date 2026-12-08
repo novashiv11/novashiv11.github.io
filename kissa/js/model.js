@@ -138,6 +138,33 @@ function list(v, max, itemMax, sep, stripHash = false) {
   return out;
 }
 
+const TRAIT_IDS = ["wisdom", "curiosity", "courage", "bonds", "resilience", "selfAwareness"];
+const STATUSES = ["happened", "planned", "skipped"];
+/** Explicit trait points: only the six ids, integers -5..5, zeros left out. */
+function traitsOf(v) {
+  const out = {};
+  if (!isObj(v)) return out;
+  for (const k of TRAIT_IDS) { const n = Math.max(-5, Math.min(5, Math.round(Number(v[k])) || 0)); if (n) out[k] = n; }
+  return out;
+}
+/** A clean paths object {offered (max 6), chosenId, at}, or null if nothing usable. */
+export function normalizePaths(raw, now) {
+  if (!isObj(raw) || !Array.isArray(raw.offered)) return null;
+  const offered = [], seen = new Set();
+  for (const o of raw.offered) {
+    if (!isObj(o) || offered.length >= 6) continue;
+    const id = validId(o.id), txt = text(o.text, LIMITS.item);
+    if (!id || !txt || seen.has(id)) continue;
+    seen.add(id);
+    const row = { id, text: txt, type: text(o.type, LIMITS.short) || "own", traits: traitsOf(o.traits) };
+    const ref = validId(o.ref); if (ref) row.ref = ref;
+    offered.push(row);
+  }
+  if (!offered.length) return null;
+  const chosenId = offered.some((o) => o.id === raw.chosenId) ? raw.chosenId : null;
+  return { offered, chosenId, at: chosenId ? validIso(raw.at) || toDate(now).toISOString() : null };
+}
+
 // ---------- dates and ids ----------
 
 /** Local calendar date as "YYYY-MM-DD" (of `now`: Date, ISO string or ms; default the current time). */
@@ -218,9 +245,11 @@ export function kindOf(id) {
 export function guessKind(input) {
   const t = typeof input === "string" ? input.trim().toLocaleLowerCase() : "";
   if (!t) return "event";
+  // A choice beats a question: "Should I X or Y?" is a fork in the road, not a mystery.
+  if (/\b(should|shall) (i|we)\b|\bdecided\b|\bdeciding\b| vs\.? |\bor not\b/.test(t)) return "decision";
+  if (t.endsWith("?") && /\s(or|ya)\s/.test(t)) return "decision";
   if (t.endsWith("?")) return "question";
   if (/^(oops|ugh|so dumb|idiot)/.test(t)) return "oops";
-  if (/\bshould i\b|\bdecided\b| vs\.? /.test(t)) return "decision";
   if (/\bfight|\bargued\b|\bargument/.test(t)) return "fight";
   if (/\bi noticed\b|\bagain\b|\balways\b|\bevery time\b/.test(t)) return "pattern";
   if (/\bi think\b|\bthinking\b/.test(t)) return "thought";
@@ -293,6 +322,13 @@ export function normalizeEntry(raw, now) {
   if (answer) e.answer = answer;
   const recall = normalizeRecall(r.recall, now);
   if (recall) e.recall = recall;
+  const paths = normalizePaths(r.paths, now);
+  if (paths) e.paths = paths;
+  const traits = traitsOf(r.traits);
+  if (Object.keys(traits).length) e.traits = traits;
+  const parentId = validId(r.parentId);
+  if (parentId && parentId !== e.id) e.parentId = parentId;
+  if (STATUSES.includes(r.status) && r.status !== "happened") e.status = r.status;
   e.createdAt = validIso(r.createdAt) || iso;
   e.updatedAt = iso;
   return e;

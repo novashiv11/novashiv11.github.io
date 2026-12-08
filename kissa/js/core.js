@@ -7,11 +7,13 @@ import { t } from "./i18n.js";
 import { h, sheet } from "./ui.js";
 import { haptic, reduced } from "./motion.js";
 
-export const store = { entries: [], cast: [] };
+export const store = { entries: [], cast: [], looks: 0 };
 
 export async function load() {
   const [entries, cast] = await Promise.all([db.all("entries"), db.all("cast")]);
   store.entries = entries; store.cast = cast;
+  const looks = await db.getSetting("twigLooks", 0);
+  store.looks = Number.isFinite(looks) ? looks : 0;
 }
 export function putLocal(key, row) {
   const list = store[key], i = list.findIndex((x) => x.id === row.id);
@@ -75,23 +77,24 @@ export function snapshot() {
   return {
     xp, level: G.level(xp).level,
     hooks: new Set(G.quests(store.entries, d, store.cast).filter((q) => q.done).map((q) => q.id)),
-    tropes: new Set(G.badges(store.entries, store.cast, d).filter((b) => b.earned).map((b) => b.id)),
+    tropes: new Set(G.badges(store.entries, store.cast, d, { looks: store.looks }).filter((b) => b.earned).map((b) => b.id)),
   };
 }
 
-export function reward(before, { newPage = false, honesty = false, recall = false } = {}) {
+export function reward(before, { newPage = false, honesty = false, recall = false, path = false } = {}) {
   const after = snapshot(), gain = after.xp - before.xp, d = M.today();
   if (gain > 0) {
     const hook = G.quests(store.entries, d, store.cast).find((q) => q.done && !before.hooks.has(q.id));
     let msg = t("ink.gain", { n: gain });
-    if (recall) msg = `${msg} · ${t("ink.recall")}`;
+    if (path) msg = `${msg} · ${t("ink.path")}`;
+    else if (recall) msg = `${msg} · ${t("ink.recall")}`;
     else if (hook) msg = `${msg} · ${t("ink.hook", { text: hook.text })}`;
     else if (honesty) msg = `${msg} · ${t("ink.honesty")}`;
     toast(msg);
   } else if (newPage) toast(t("ink.cap"));
   if (after.level > before.level) { haptic([18, 60, 18, 60, 18]); levelCard(G.level(after.xp)); }
   else if (gain > 0 || newPage) haptic(8);
-  const fresh = G.badges(store.entries, store.cast, d).filter((b) => b.earned && !before.tropes.has(b.id));
+  const fresh = G.badges(store.entries, store.cast, d, { looks: store.looks }).filter((b) => b.earned && !before.tropes.has(b.id));
   fresh.slice(0, 3).forEach((b) => toast(t("trope.new", { emoji: b.emoji, name: b.name }), { sticker: b.emoji }));
   if (fresh.length > 3) toast(t("trope.more", { n: fresh.length - 3 }));
 }
@@ -135,12 +138,28 @@ export function feelEl(f, big = false) {
 }
 export function entryRow(e, cast = store.cast) {
   const k = M.kindOf(e.kind);
-  return h("li", {}, h("a", { class: "entry", href: `#/e/${e.id}`, "data-kind": e.kind, "data-size": e.size },
+  const st = e.status || "happened";
+  return h("li", { class: st === "happened" ? null : `road-${st}` }, h("a", { class: "entry", href: `#/e/${e.id}`, "data-kind": e.kind, "data-size": e.size },
     h("span", { class: "dot", "aria-hidden": "true" }, k.emoji),
     h("span", { class: "title" }, e.title),
     h("span", { class: "meta" }, h("span", { class: "kind" }, k.label), ` · ${fmtShort(e.date)}`),
     h("span", { class: "narrator" }, narrate(e, cast)),
-    h("span", { class: "side" }, e.size === "major" ? h("span", { class: "badge major" }, t("common.major")) : null, feelEl(e.feel))));
+    h("span", { class: "side" }, e.size === "major" ? h("span", { class: "badge major" }, t("common.major")) : null, feelEl(e.feel))),
+    st === "planned" ? didItHappen(e) : st === "skipped" ? h("p", { class: "road-note" }, t("road.skipped")) : null);
+}
+/** "Did it happen?" for a planned scene: Happened earns ink, Didn't happen closes the road. `after` runs once saved. */
+export function didItHappen(e, after) {
+  const mark = async (status) => {
+    try {
+      const before = snapshot();
+      await saveEntry({ ...e, status });
+      if (status === "happened") reward(before); else toast(t("road.closed"));
+      if (after) after(); else window.dispatchEvent(new HashChangeEvent("hashchange"));
+    } catch (err) { toast(M.storageErrorMessage(err)); }
+  };
+  return h("div", { class: "did-it" }, h("p", { class: "road-note" }, t("road.did")),
+    h("div", { class: "actions" }, h("button", { type: "button", class: "btn sm primary", onclick: () => mark("happened") }, t("road.happened")),
+      h("button", { type: "button", class: "btn sm", onclick: () => mark("skipped") }, t("road.didnt"))));
 }
 export function kindPicker({ value, onChange, name = uidName() }) {
   const wrap = h("fieldset", { class: "kind-picker" }, h("legend", {}, t("form.kindLabel")));
