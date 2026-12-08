@@ -37,36 +37,56 @@ test("pathsFor: 3 to 4 roads, patient always last, never more than 4", () => {
   const r = P.pathsFor(e, [e], [person], "2026-12-08");
   assert.ok(r.length >= 3 && r.length <= 4);
   assert.equal(r.at(-1).type, "patient");
-  assert.deepEqual(r.at(-1).traits, { selfAwareness: 2, courage: -1 });
+  assert.deepEqual(r.at(-1).traits, { selfAwareness: 1 });
   assert.equal(new Set(r.map((x) => x.id)).size, r.length);
+  assert.equal(r.filter((x) => x.type === "own").length, 3); // own options push the people road out
   const bare = P.pathsFor(E({ title: "Hmm" }), [], [], "2026-12-08");
   assert.ok(bare.length >= 3);
   assert.equal(bare.at(-1).type, "patient");
 });
 
-test("pathsFor: own options scored by For/Against", () => {
-  const e = E({ title: "Go or stay", pros: ["x", "y"], cons: [] });
-  const r = P.pathsFor(e, [e], [], "2026-12-08");
-  assert.equal(r[0].type, "own");
-  assert.ok(r[0].traits.courage >= 1 && r[0].traits.curiosity === 1);
-  const c = E({ title: "Go or stay", pros: [], cons: ["z", "w"] });
-  assert.ok(P.pathsFor(c, [c], [], "2026-12-08")[0].traits.resilience >= 1);
+test("pathsFor: points never judge: equal for options, always at least +1, never negative", () => {
+  const titles = ["Go or stay", "Should I move cities", "Hmm", "Rent vs buy vs wait"];
+  for (const title of titles) for (const [pros, cons] of [[[], []], [["a", "b"], ["c"]], [[], ["z", "w"]]]) {
+    const e = E({ title, pros, cons });
+    for (const r of P.pathsFor(e, [e], [person], "2026-12-08")) {
+      const vals = Object.values(r.traits);
+      assert.ok(vals.length > 0 && vals.every((v) => v >= 1), `${title}: ${r.text} ${JSON.stringify(r.traits)}`);
+    }
+  }
+  const a = E({ title: "Go or stay", pros: ["x", "y"], cons: [] }), b = E({ title: "Go or stay", pros: [], cons: ["z", "w"] });
+  assert.deepEqual(P.pathsFor(a, [a], [], "2026-12-08")[0].traits, P.pathsFor(b, [b], [], "2026-12-08")[0].traits);
+  assert.deepEqual(P.pathsFor(a, [a], [], "2026-12-08")[1].traits, { resilience: 1 }); // "stay"
+  for (const k of ["fight", "setback", "question", "curiosity", "win", "change", "oops", "note"]) for (const r of P.nextScenes(E({ kind: k }), [], [], "2026-12-08")) assert.ok(Object.values(r.traits).every((v) => v >= 1), `${k} ${r.text}`);
 });
 
-test("pathsFor: from your past and from your people", () => {
+test("pathsFor: a fork with one action also offers Not now", () => {
+  const e = E({ title: "Take the bakery promotion" });
+  const r = P.pathsFor(e, [e], [], "2026-12-08");
+  assert.equal(r[0].text, "Take the bakery promotion");
+  assert.equal(r[1].text, "Not now");
+  assert.equal(r[1].key, "road.notNow");
+});
+
+test("pathsFor: from your past, and from your people", () => {
   const old = E({ title: "Bakery job offer", date: "2026-06-01", area: "work", castIds: ["c1"], decision: { chose: "Took it", options: "", why: "", expect: "", reviewBy: null }, review: { at: NOW, result: "better", what: "", lesson: "", again: null } });
   const now = E({ title: "Another bakery offer or stay", area: "work", castIds: ["c1"] });
   const r = P.pathsFor(now, [old, now], [person], "2026-12-08");
-  const past = r.find((x) => x.type === "past"), who = r.find((x) => x.type === "people");
+  const past = r.find((x) => x.type === "past");
   assert.equal(past.text, "Do what worked last time: Took it");
+  assert.equal(past.key, "road.past"); assert.deepEqual(past.vars, { chose: "Took it" });
   assert.equal(past.ref, old.id);
   assert.deepEqual(past.traits, { wisdom: 2 });
-  assert.equal(who.text, "Talk it through with Sam");
   assert.ok(r.length <= 4);
   old.review.result = "worse";
   assert.equal(P.pathsFor(now, [old, now], [person], "2026-12-08").find((x) => x.type === "past").text, "Not like last time");
   old.review.result = "mixed";
   assert.ok(!P.pathsFor(now, [old, now], [person], "2026-12-08").some((x) => x.type === "past"));
+  const who = P.pathsFor(E({ title: "Hmm", castIds: ["c1"] }), [], [person], "2026-12-08").find((x) => x.type === "people");
+  assert.equal(who.text, "Talk it through with Sam"); assert.equal(who.ref, "c1");
+  assert.equal(P.roadText(who, () => "Samira"), "Talk it through with Samira"); // follows renames
+  assert.equal(P.roadText({ text: "Old English text" }), "Old English text"); // 1.3.0 data
+  assert.equal(P.roadText({ text: "Fallback", key: "no.such.key" }), "Fallback");
 });
 
 test("pathsFor: seeded and stable for the same day and page", () => {
@@ -90,7 +110,16 @@ test("nextScenes: three per kind, with names, same shape", () => {
   }
   const fight = P.nextScenes(E({ kind: "fight", castIds: ["c1"] }), [], [person], "2026-12-08");
   assert.deepEqual(fight.map((x) => x.text), ["Talk it out with Sam", "Give it space", "Let it go"]);
+  assert.equal(fight[0].key, "scene.talkWith");
+  assert.deepEqual(P.nextScenes(E({ kind: "oops" }), [], [], "2026-12-08").map((x) => x.text), ["Laugh about it", "Make a tiny fix", "Let it go"]);
   assert.equal(P.roadsFor(E({ kind: "win" }), [], [], "2026-12-08")[0].type, "scene");
+});
+
+test("branchSummary: forks are decisions; scenes counted apart", () => {
+  const fork = E({ paths: { offered: [{ id: "a" }, { id: "b" }, { id: "c" }], chosenId: "a", at: NOW } });
+  const scene = E({ kind: "fight", paths: { offered: [{ id: "a" }, { id: "b" }], chosenId: "b", at: NOW } });
+  const s = P.branchSummary([fork, scene, E()]);
+  assert.deepEqual([s.played, s.scenes, s.notTaken, s.last.length], [1, 1, 3, 2]);
 });
 
 test("traitDeltaForReview and traitsFor: honesty is never punished; clamps", () => {
@@ -112,6 +141,8 @@ test("normalizeEntry keeps paths, traits, parentId and status", () => {
   assert.equal(e.status, "planned"); assert.equal(e.parentId, "p1");
   assert.deepEqual(e.traits, { courage: 5, bonds: -2 });
   assert.deepEqual(e.paths, { offered: [{ id: "a", text: "A", type: "own", traits: { wisdom: 2 } }], chosenId: "a", at: NOW });
+  const k = normalizeEntry({ title: "t", paths: { offered: [{ id: "a", text: "Talk with Sam", key: "road.people", vars: { name: "Sam", "bad key": "x", n: 5 }, ref: "c1" }], chosenId: null } }, NOW);
+  assert.equal(k.paths.offered[0].key, "road.people"); assert.deepEqual(k.paths.offered[0].vars, { name: "Sam" }); assert.equal(k.paths.offered[0].ref, "c1");
   const d = normalizeEntry({ title: "t", status: "weird", paths: { offered: [{ id: "a", text: "A" }], chosenId: "zzz" } }, NOW);
   assert.equal(d.status, undefined); assert.equal(d.paths.chosenId, null); assert.equal(d.paths.at, null);
   assert.equal(normalizeEntry({ title: "t", paths: "x" }, NOW).paths, undefined);

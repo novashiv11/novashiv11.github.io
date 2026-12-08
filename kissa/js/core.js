@@ -8,6 +8,13 @@ import { h, sheet } from "./ui.js";
 import { haptic, reduced } from "./motion.js";
 
 export const store = { entries: [], cast: [], looks: 0 };
+/** Route counter (app.js bumps it): lets Back use history only when the previous screen is inside the app. */
+export const nav = { n: 0 };
+/** Leave a form after saving without leaving the form in history, so Back does not reopen it. */
+export function goReplace(hash) { location.replace(`${location.pathname}${location.search}${hash}`); }
+/** Pages that happened (planned and skipped scenes are not pages yet). */
+export const happened = (e) => !e.status || e.status === "happened";
+export const pageCount = () => store.entries.filter(happened).length;
 
 export async function load() {
   const [entries, cast] = await Promise.all([db.all("entries"), db.all("cast")]);
@@ -48,7 +55,7 @@ export function monthsAgo(date, today) {
 }
 /** "Page N": chronological position of an entry. */
 export function pageNo(entry) {
-  const sorted = [...store.entries].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+  const sorted = store.entries.filter(happened).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
   return sorted.findIndex((e) => e.id === entry.id) + 1;
 }
 
@@ -66,9 +73,13 @@ function pump() {
   document.body.append(el);
   const timer = setTimeout(dismiss, opts.sticky ? 600000 : (queue.length ? 1800 : 3500));
   if (!opts.action) el.addEventListener("click", () => dismiss());
-  showing = { el, timer };
+  showing = { el, timer, at: Date.now(), sticky: !!opts.sticky, dismiss };
   function dismiss() { if (!showing || showing.el !== el) return; clearTimeout(timer); el.remove(); showing = null; pump(); }
 }
+// A toast does not follow you to the next screen: once a toast is a moment old, moving on clears it.
+window.addEventListener("hashchange", () => {
+  if (showing && !showing.sticky && Date.now() - showing.at > 250) showing.dismiss();
+});
 
 // ---------- ink, chapters, tropes ----------
 export function snapshot() {
@@ -149,6 +160,7 @@ export function entryRow(e, cast = store.cast) {
 }
 /** "Did it happen?" for a planned scene: Happened earns ink, Didn't happen closes the road. `after` runs once saved. */
 export function didItHappen(e, after) {
+  if (e.date > M.today()) return h("p", { class: "road-note" }, t("road.planFor", { date: fmtDate(e.date) }));
   const mark = async (status) => {
     try {
       const before = snapshot();

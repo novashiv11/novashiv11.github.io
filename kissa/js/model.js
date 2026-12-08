@@ -158,6 +158,12 @@ export function normalizePaths(raw, now) {
     seen.add(id);
     const row = { id, text: txt, type: text(o.type, LIMITS.short) || "own", traits: traitsOf(o.traits) };
     const ref = validId(o.ref); if (ref) row.ref = ref;
+    const key = text(o.key, LIMITS.short); if (key) row.key = key;
+    if (key && isObj(o.vars)) {
+      const vars = {};
+      for (const [k, v] of Object.entries(o.vars).slice(0, 4)) if (/^\w{1,20}$/.test(k) && typeof v === "string") vars[k] = text(v, LIMITS.item);
+      if (Object.keys(vars).length) row.vars = vars;
+    }
     offered.push(row);
   }
   if (!offered.length) return null;

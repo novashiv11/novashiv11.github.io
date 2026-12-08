@@ -5,7 +5,8 @@ import { narrate, narratorReply } from "../narrator.js";
 import { h, field } from "../ui.js";
 import { t } from "../i18n.js";
 import { tree, plannedBlock, epilogueChip } from "./paths.js";
-import { store, entryById, castById, saveEntry, snapshot, reward, toast, confirmSheet, feelEl, fmtDate, pageNo, putLocal } from "../core.js";
+import { changeRoad } from "./paths.js";
+import { store, nav, goReplace, entryById, castById, saveEntry, snapshot, reward, toast, confirmSheet, feelEl, fmtDate, pageNo, putLocal } from "../core.js";
 
 const kv = (label, v) => (v ? h("div", {}, h("dt", {}, label), h("dd", {}, v)) : null);
 const block = (label, v) => (v ? h("section", { class: "card flat" }, h("p", { class: "eyebrow" }, label), h("p", { class: "prose" }, v)) : null);
@@ -15,9 +16,9 @@ export async function view({ params }) {
   if (!e) return null;
   const k = M.kindOf(e.kind), d = M.today();
   const root = h("div", { class: "stack" });
-  root.append(h("a", { class: "btn ghost sm", href: "#/story" }, h("span", { class: "dir-icon" }, "‹"), " ", t("page.back")));
+  root.append(h("a", { class: "btn ghost sm", href: "#/story", onclick: (ev) => { if (nav.n > 1) { ev.preventDefault(); history.back(); } } }, h("span", { class: "dir-icon" }, "‹"), " ", t("page.backBtn")));
   root.append(h("header", { class: "detail-head", "data-kind": e.kind },
-    h("p", { class: "eyebrow" }, t("page.no", { n: pageNo(e) }), " · ", fmtDate(e.date)),
+    h("p", { class: "eyebrow" }, e.status === "planned" || e.status === "skipped" ? t("page.planned") : t("page.no", { n: pageNo(e) }), " · ", fmtDate(e.date)),
     h("div", { class: "row" }, h("span", { class: "badge", "data-kind": e.kind }, `${k.emoji} ${k.label}`), e.size === "major" ? h("span", { class: "badge major" }, t("common.major")) : null,
       feelEl(e.feel, true), e.area ? h("span", { class: "badge" }, (() => { const a = M.AREAS.find((x) => x.id === e.area); return `${a.emoji} ${a.label}`; })()) : null),
     h("h1", {}, e.title), h("p", { class: "narrator lg" }, narrate(e, store.cast))));
@@ -41,16 +42,17 @@ export async function view({ params }) {
     const r = M.RESULTS.find((x) => x.id === e.review.result);
     root.append(h("section", { class: "card flat", "data-result": e.review.result }, h("p", { class: "eyebrow" }, t("page.epilogue")), h("p", { class: "row" }, h("span", { class: "badge", "data-result": e.review.result }, `${r.emoji} ${r.label}`)),
       e.review.what ? h("p", { class: "prose" }, e.review.what) : null, e.review.lesson ? h("p", { class: "quote" }, h("span", { class: "eyebrow" }, `${t("page.moral")} `), e.review.lesson) : null,
-      e.review.again ? h("p", { class: "muted small" }, t(`review.again.${e.review.again}`)) : null, epilogueChip(e.review.result, !!e.review.lesson)));
+      e.review.again ? h("p", { class: "muted small" }, `${t("review.again")} ${t(`review.again.${e.review.again}`)}`) : null, epilogueChip(e.review.result, !!e.review.lesson)));
   }
   if (e.answer) root.append(h("section", { class: "answer card flat" }, h("p", { class: "eyebrow" }, t("page.answer")), h("p", { class: "text prose" }, e.answer.text)));
   if (e.tags.length) root.append(h("p", { class: "muted small" }, e.tags.map((x) => `#${x}`).join(" ")));
   const treeEl = tree(e);
   if (treeEl) root.append(treeEl);
   const fork = e.kind === "decision", played = !!(e.paths && e.paths.chosenId);
-  const acts = h("div", { class: "actions" }, e.status === "skipped" ? null : h("a", { class: `wide ${fork && !played && !e.review ? "btn primary" : "btn"}`, href: `#/e/${e.id}/paths` }, played ? t("road.see") : fork ? t("road.play") : t("road.next")), h("a", { class: "btn", href: `#/e/${e.id}/edit` }, t("page.revise")));
+  const acts = h("div", { class: "actions" }, e.status === "skipped" ? null : h("a", { class: `wide ${fork && !played && !e.review ? "btn primary" : "btn"}`, href: `#/e/${e.id}/paths` }, played ? t("road.see") : fork ? t("road.play") : t("road.next")),
+    fork && played ? h("button", { type: "button", class: "btn ghost sm wide", onclick: () => changeRoad(e) }, t("road.change")) : null, h("a", { class: "btn", href: `#/e/${e.id}/edit` }, t("page.revise")));
   if (e.kind === "question") acts.append(h("a", { class: "btn primary", href: `#/e/${e.id}/answer` }, e.answer ? t("page.reanswer") : t("page.solve")));
-  else acts.append(h("a", { class: e.review || (fork && !played) ? "btn" : "btn primary", href: `#/e/${e.id}/review` }, e.review ? t("page.reviewAgain") : t("loops.review")));
+  else acts.append(h("a", { class: e.review || (fork && !played) ? "btn" : "btn primary", href: `#/e/${e.id}/review` }, e.review ? t("page.reviewAgain") : t("page.howDid")));
   acts.append(h("button", { type: "button", class: "btn danger ghost", onclick: async () => {
     if (!(await confirmSheet({ title: t("page.tear"), text: t("page.tearText"), ok: t("page.tearOk"), danger: true }))) return;
     try { await db.del("entries", e.id); store.entries = store.entries.filter((x) => x.id !== e.id); toast(t("page.torn")); location.hash = "#/story"; } catch (err) { toast(M.storageErrorMessage(err)); }
@@ -84,7 +86,7 @@ export async function review({ params }) {
       const review = { ...s, at: e.review ? e.review.at : new Date().toISOString() };
       const row = await saveEntry({ ...e, review, traits: traitsFor({ ...e, review }) });
       reward(before, { honesty: ["oops", "setback"].includes(row.kind) && !!s.lesson });
-      location.hash = `#/e/${row.id}`;
+      goReplace(`#/e/${row.id}`);
     } catch (err) { toast(M.storageErrorMessage(err)); }
     saving = false;
   });
@@ -109,7 +111,7 @@ export async function answer({ params }) {
     try {
       const before = snapshot();
       const row = await saveEntry({ ...e, answer: { text: ta.value, at: e.answer ? e.answer.at : new Date().toISOString() } });
-      reward(before); location.hash = `#/e/${row.id}`;
+      reward(before); goReplace(`#/e/${row.id}`);
     } catch (x) { toast(M.storageErrorMessage(x)); }
     saving = false;
   });

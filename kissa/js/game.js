@@ -227,7 +227,7 @@ const BADGES = [
     for (const e of c.entries) for (let i = 0; i < Math.min(recalls(e), 10); i++) times.push(e.updatedAt || e.createdAt);
     return nth(times, 10);
   } },
-  { id: "choose-your-own-adventure", emoji: "🔀", name: "Choose Your Own Adventure", hint: "Play out 5 forks.", check: (c) => nth(c.entries.map((e) => e.paths && e.paths.chosenId && e.paths.at), 5) },
+  { id: "choose-your-own-adventure", emoji: "🔀", name: "Choose Your Own Adventure", hint: "Play out 5 forks.", check: (c) => nth(c.entries.map((e) => e.kind === "decision" && e.paths && e.paths.chosenId && e.paths.at), 5) },
   { id: "road-not-taken", emoji: "🍂", name: "Road Not Taken", hint: "Look at a road you did not take, 3 times.", check: (c) => nth(c.looks || [], 3) },
   { id: "plot-armour", emoji: "🛡️", name: "Plot Armour", hint: "5 scenes that followed a road you chose, and happened.", check: (c) => nth(c.entries.map((e) => e.parentId && happened(e) && e.updatedAt), 5) },
   { id: "unfinished-masterpiece", emoji: "🖋️", name: "Unfinished Masterpiece", hint: "Write 365 pages. The ending is never written.", check: (c) => nth(c.entries.map((e) => e.createdAt), 365) },
@@ -374,7 +374,7 @@ const hex = (h, s, l) => {
  * year, pages}. Deterministic: same entries and today give the same cover.
  */
 export function cover(entries, cast, today) {
-  const all = entries || [];
+  const all = (entries || []).filter(happened);
   const ids = all.map((e) => e.id).sort();
   const r = seededRandom(`cover:${ids.join("|")}`);
   const seed = Math.floor(r() * 4294967296);

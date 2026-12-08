@@ -3,12 +3,12 @@ import { chapterTitle, volumeTitle } from "../narrator.js";
 import { CHANGELOG } from "../changelog.js";
 import { h } from "../ui.js";
 import { t } from "../i18n.js";
-import { store, entryRow, fmtDate } from "../core.js";
+import { store, entryRow, fmtDate, pageCount, happened } from "../core.js";
 
 export default async function story({ query }) {
   const d = M.today();
   let q = "", chip = query.get("chip") || "all";
-  const root = h("div", { class: "stack" }, h("header", { class: "page-head" }, h("h1", {}, t("story.title")), h("p", { class: "narrator" }, t("story.sub", { n: store.entries.length }))));
+  const root = h("div", { class: "stack" }, h("header", { class: "page-head" }, h("h1", {}, t("story.title")), h("p", { class: "narrator" }, t("story.sub", { n: pageCount() }))));
   if (!store.entries.length) {
     root.append(h("div", { class: "empty card" }, h("h2", {}, t("story.empty.title")), h("p", {}, t("story.empty.text")), h("a", { class: "btn primary", href: "#/new" }, t("nav.write"))));
     return root;
@@ -32,9 +32,10 @@ export default async function story({ query }) {
     for (const g of M.groupByMonth(items)) {
       const y = g.month.slice(0, 4);
       if (y !== year) { year = y; list.append(h("h2", { class: "volume" }, h("span", { class: "no" }, t("story.volume", { year: y })), " ", h("span", { class: "name" }, volumeTitle(y, store.entries)))); }
-      list.append(h("div", { class: "month chapter" }, h("span", { class: "no" }, g.label), " ", h("span", { class: "name" }, chapterTitle(g.entries)), " ", h("span", { class: "count" }, t("story.count", { n: g.entries.length }))));
+      list.append(h("div", { class: "month chapter" }, h("span", { class: "no" }, g.label), " ", h("span", { class: "name" }, chapterTitle(g.entries)), " ", h("span", { class: "count" }, t("story.count", { n: g.entries.filter(happened).length }))));
       list.append(h("ul", { class: "entries" }, g.entries.map((e) => entryRow(e))));
-      for (const c of CHANGELOG.filter((c) => c.date.startsWith(g.month))) list.append(h("p", { class: "footnote" }, t("story.revised", { date: fmtDate(c.date) })));
+      const rev = CHANGELOG.find((c) => c.date.startsWith(g.month)); // one footnote a month: the newest revision
+      if (rev) list.append(h("p", { class: "footnote" }, t("story.revised", { date: fmtDate(rev.date) })));
     }
   }
   drawChips(); draw();

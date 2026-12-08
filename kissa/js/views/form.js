@@ -3,7 +3,8 @@ import * as G from "../game.js";
 import * as db from "../db.js";
 import { h, field } from "../ui.js";
 import { t } from "../i18n.js";
-import { store, saveEntry, saveCast, entryById, snapshot, reward, toast, kindPicker, confirmSheet, addMonths } from "../core.js";
+import { roadLabel } from "./paths.js";
+import { store, goReplace, saveEntry, saveCast, entryById, snapshot, reward, toast, kindPicker, confirmSheet, addMonths } from "../core.js";
 
 const DRAFT = () => ({ kind: "event", title: "", date: M.today(), size: "minor", feel: null, area: null, castIds: [], body: "", tags: [], pros: [], cons: [], reframe: "" });
 
@@ -15,7 +16,15 @@ export default async function form({ params, query }) {
   if (!editing) {
     if (M.KINDS.some((k) => k.id === query.get("kind"))) s.kind = query.get("kind");
     const c = query.get("cast"); if (c && store.cast.some((x) => x.id === c)) s.castIds = [c];
+    // "Write the first step": a planned scene that continues a road you chose. Nothing is saved until Save.
+    const parent = entryById(query.get("parent"));
+    if (parent) {
+      const chosen = parent.paths && parent.paths.offered.find((o) => o.id === parent.paths.chosenId);
+      s.parentId = parent.id; s.status = "planned"; s.kind = "event"; s.title = chosen ? roadLabel(chosen) : parent.title;
+      s.castIds = [...parent.castIds]; s.date = M.addDays(M.today(), 7);
+    }
   }
+  const planned = s.status === "planned" && !editing;
   s.decision = s.decision || { options: "", chose: "", why: "", expect: "", reviewBy: null };
   s.fight = s.fight || { about: "", myPart: "", resolved: false, howResolved: "" };
   let mode = !editing ? "1m" : s.decision.reviewBy ? "keep" : "none";
@@ -24,20 +33,25 @@ export default async function form({ params, query }) {
 
   const root = h("form", { class: "stack", novalidate: true, "aria-label": editing ? t("form.edit") : t("form.new") });
   root.addEventListener("input", markDirty);
-  root.append(h("header", { class: "page-head" }, h("h1", {}, editing ? t("form.edit") : t("form.new"))));
+  root.append(h("header", { class: "page-head" }, h("h1", {}, planned ? t("road.firstStep") : editing ? t("form.edit") : t("form.new")), planned ? h("p", { class: "narrator" }, t("road.firstStepSub")) : null));
   const hook = G.QUEST_LIST.find((q) => q.id === query.get("quest"));
   if (hook) root.append(h("p", { class: "narrator" }, t("form.hook", { text: hook.text })));
   let prompt = null;
   if (query.get("prompt") === "today") { prompt = G.promptOfDay(M.today()); root.append(h("p", { class: "narrator" }, t("form.opening", { text: prompt.text }))); }
 
   const hintEl = h("p", { class: "hint" });
-  root.append(kindPicker({ value: s.kind, onChange: (k) => { s.kind = k; kindChanged(); markDirty(); } }), hintEl);
+  const picker = kindPicker({ value: s.kind, onChange: (k) => { s.kind = k; kindChanged(); markDirty(); } });
 
   const titleIn = h("input", { type: "text", maxlength: 140, value: s.title, autocomplete: "off", oninput: (e) => { s.title = e.target.value; } });
   const titleF = field(t("form.title"), titleIn, {});
   const titleLabel = titleF.el.querySelector("label"), titleErr = h("p", { class: "error", role: "alert", hidden: true }, t("form.titleError"));
   titleF.el.append(titleErr);
   root.append(titleF.el);
+  if (planned) {
+    const askIn = h("input", { type: "date", value: s.date, oninput: (e) => { if (e.target.value) s.date = e.target.value; } });
+    root.append(field(t("form.askOn"), askIn).el);
+  }
+  root.append(picker, hintEl);
 
   const sectionHost = h("div", { class: "stack" });
   const retellHost = h("div", {});
@@ -48,7 +62,7 @@ export default async function form({ params, query }) {
   const body = h("div", { class: "stack" });
   details.append(body);
   const dateIn = h("input", { type: "date", value: s.date, oninput: (e) => { if (e.target.value) s.date = e.target.value; } });
-  body.append(field(t("form.when"), dateIn).el);
+  if (!planned) body.append(field(t("form.when"), dateIn).el);
   body.append(seg(t("form.size"), "size", [["minor", t("common.minor")], ["major", t("common.major")]], () => s.size, (v) => { s.size = v; }, t("form.sizeHelp")));
   body.append(seg(t("form.feel"), "feel", [["", "🚫", t("common.skip")], ...M.FEELS.map((f) => [String(f.value), f.emoji, f.label])], () => (s.feel === null ? "" : String(s.feel)), (v) => { s.feel = v === "" ? null : Number(v); }, null, true));
   const area = h("select", { onchange: (e) => { s.area = e.target.value || null; } }, h("option", { value: "" }, t("common.none")), M.AREAS.map((a) => h("option", { value: a.id, selected: a.id === s.area }, `${a.emoji} ${a.label}`)));
@@ -139,7 +153,7 @@ export default async function form({ params, query }) {
 
   root.append(h("div", { class: "actions sticky" },
     h("button", { type: "button", class: "btn ghost", onclick: async () => {
-      if (!dirty || await confirmSheet({ title: t("form.leave"), ok: t("form.leaveOk"), cancel: t("form.keep") })) history.length > 1 && editing ? (location.hash = `#/e/${params.id}`) : (location.hash = "#/");
+      if (!dirty || await confirmSheet({ title: t("form.leave"), ok: t("form.leaveOk"), cancel: t("form.keep") })) editing ? (location.hash = `#/e/${params.id}`) : (location.hash = s.parentId ? `#/e/${s.parentId}` : "#/");
     } }, t("common.cancel")),
     h("button", { type: "submit", class: "btn primary" }, t("common.save"))));
 
@@ -147,7 +161,7 @@ export default async function form({ params, query }) {
     ev.preventDefault();
     if (saving) return;
     const title = s.title.trim();
-    if (!title) { titleErr.hidden = false; titleIn.setAttribute("aria-invalid", "true"); titleIn.focus(); return; }
+    if (!title) { titleErr.hidden = false; titleIn.setAttribute("aria-invalid", "true"); titleIn.focus(); titleIn.scrollIntoView({ block: "center" }); return; }
     saving = true;
     try {
       const raw = { ...s, title, tags: s.tags.map((x) => x.trim()).filter(Boolean) };
@@ -157,12 +171,14 @@ export default async function form({ params, query }) {
       } else delete raw.decision;
       if (s.kind !== "fight") delete raw.fight;
       if (editing) { raw.id = orig.id; raw.createdAt = orig.createdAt; }
+      if (planned) { raw.parentId = s.parentId; raw.status = "planned"; }
       const before = snapshot();
       const row = await saveEntry(raw);
       dirty = false;
       if (prompt) await db.setSetting("promptDone", M.today());
-      if (editing) { toast(t("form.revised")); location.hash = `#/e/${row.id}`; }
-      else { location.hash = "#/"; reward(before, { newPage: true, honesty: ["oops", "setback"].includes(row.kind) && !!(row.review && row.review.lesson) }); }
+      if (editing) { toast(t("form.revised")); goReplace(`#/e/${row.id}`); }
+      else if (row.status === "planned") goReplace(`#/e/${row.id}`);
+      else { goReplace("#/"); reward(before, { newPage: true, honesty: ["oops", "setback"].includes(row.kind) && !!(row.review && row.review.lesson) }); }
     } catch (err) { toast(M.storageErrorMessage(err)); }
     saving = false;
   });
