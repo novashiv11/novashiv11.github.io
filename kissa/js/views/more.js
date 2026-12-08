@@ -64,7 +64,7 @@ export default async function more() {
   await drawStor();
   root.append(stor);
   // revisions
-  const rev = h("section", { class: "card stack" });
+  const rev = h("section", { class: "card stack", id: "revisions", tabindex: "-1" });
   let all = false;
   const drawRev = () => rev.replaceChildren(h("h2", { class: "section-title" }, t("more.revisions")),
     localeId() === "en" ? null : h("p", { class: "muted small" }, t("more.revisionsNote")),
@@ -76,7 +76,8 @@ export default async function more() {
     h("ul", { class: "terms" }, TERMS.map((id) => h("li", {}, term(id)))),
     h("p", { class: "muted small" }, t("tour.replayHelp")), h("button", { type: "button", class: "btn", onclick: showTour }, t("tour.replay"))));
   root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.privacy")), h("p", {}, t("more.privacy1")), h("p", {}, t("more.privacy2"))));
-  root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.about")), Array.from({ length: 12 }, (_, i) => h("p", { class: i === 11 ? "narrator" : "" }, t(`about.${i + 1}`))), h("p", { class: "muted small" }, t("more.version", { v: VERSION }))));
+  root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.about")), Array.from({ length: 12 }, (_, i) => h("p", { class: i === 11 ? "narrator" : "" }, t(`about.${i + 1}`))), h("p", { class: "muted small" }, t("about.credit"), " ", h("button", { type: "button", class: "linklike", onclick: () => { all = true; drawRev(); rev.scrollIntoView({ block: "start" }); rev.focus({ preventScroll: true }); } }, t("more.howMade"))),
+    h("p", { class: "muted small" }, t("more.version", { v: VERSION }))));
   // close the book
   root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.close")), h("p", { class: "muted" }, t("more.closeHelp")),
     h("button", { type: "button", class: "btn danger ghost", onclick: () => {

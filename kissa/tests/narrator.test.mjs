@@ -67,9 +67,14 @@ test("chapterTitle and volumeTitle", () => {
   const long = N.chapterTitle([P("2026-12-01", { size: "major", title: "x".repeat(140) })]);
   assert.ok(Array.from(long).length < 80);
   const list = [P("2025-03-01", { size: "major", title: "Old" }), P("2026-01-01", { kind: "change" }), P("2026-02-01", { kind: "change" })];
-  assert.equal(N.volumeTitle(2026, list), "Volume 2026: the Year of Turning Points");
-  assert.equal(N.volumeTitle("2025", list), "Volume 2025: the year of “Old”");
-  assert.equal(N.volumeTitle(2024, list), "Volume 2024");
+  assert.equal(N.volumeTitle(2026, list), "The Year of Turning Points");
+  assert.equal(N.volumeTitle("2025", list), "The year of “Old”");
+  assert.equal(N.volumeTitle(2024, list), "A quiet year");
+  // an undecided fork never headlines; a decided one (or a happened win) can
+  const open = P("2026-03-01", { size: "major", kind: "decision", title: "Move or stay?" });
+  assert.equal(N.volumeTitle(2026, [open, P("2026-04-01", { kind: "win" })]), "The Year of Triumphs");
+  assert.equal(N.volumeTitle(2026, [P("2026-02-01", { size: "major", title: "Moved" }), open]), "The year of “Moved”");
+  assert.equal(N.volumeTitle(2026, [{ ...open, paths: { offered: [], chosenId: "a" } }]), "The year of “Move or stay?”");
 });
 
 test("templates are swappable; missing keys fall back to EN", () => {

@@ -2,7 +2,8 @@
 // Each question returns data { id, ready, need?, items } (numbers, ids, kinds and the user's own short titles);
 // the UI turns it into words through t(). Never invents anything: with too little data it says how many pages are missing.
 
-import { addDays } from "./model.js";
+import { addDays, daysBetween } from "./model.js";
+import { totalXp } from "./game.js";
 
 export const QUESTIONS = ["recurring", "bestCompany", "fights", "forks", "happiest", "lessons"];
 
@@ -133,3 +134,45 @@ export function ask(entries, cast, today) {
   return [recurring(entries, cast, today), bestCompany(entries, cast), fights(entries, cast), forks(entries), happiest(entries), lessons(entries)];
 }
 
+
+// ---------- Season finale: "Last week, on your kissa" ----------
+
+/** The Monday ("YYYY-MM-DD") of the week that holds `date`. */
+export function weekStart(date) {
+  const wd = new Date(`${date}T12:00:00Z`).getUTCDay();
+  return addDays(date, -((wd + 6) % 7));
+}
+
+/** ISO week id such as "2026-W50" (weeks start on Monday). */
+export function weekId(date) {
+  const mon = weekStart(date);
+  const year = Number(addDays(mon, 3).slice(0, 4)); // the Thursday decides the ISO year
+  const n = Math.round(daysBetween(weekStart(`${year}-01-04`), mon) / 7) + 1;
+  return `${year}-W${String(n).padStart(2, "0")}`;
+}
+
+const dayOf = (iso) => (typeof iso === "string" ? iso.slice(0, 10) : "");
+
+/**
+ * The finale card for the week that just ended, or null. Shown when `seen` (the saved week id) is not this week's id
+ * and at least 3 pages were written last week. Empty or quiet weeks give null: no shaming.
+ * Returns { weekId, from, to, pages, ink, road, closed, line } where road/closed are null when there is none and
+ * `line` is the id of the narrator line to say ("closed", "road", "many" or "steady").
+ */
+export function finale(entries, cast, today, seen) {
+  const id = weekId(today);
+  if (seen === id) return null;
+  const from = addDays(weekStart(today), -7), to = addDays(weekStart(today), -1);
+  const all = pages(entries);
+  const week = all.filter((e) => e.date >= from && e.date <= to);
+  if (week.length < 3) return null;
+  const ink = Math.max(0, totalXp(all, cast || []) - totalXp(all.filter((e) => e.date < from), cast || []));
+  const chosen = week.filter((e) => e.paths && e.paths.chosenId).sort(newest)[0];
+  const road = chosen ? { entryId: chosen.id, title: chosen.title, chosen: (chosen.paths.offered || []).find((o) => o.id === chosen.paths.chosenId) || null } : null;
+  const inWeek = (iso) => dayOf(iso) >= from && dayOf(iso) <= to;
+  const closers = all.filter((e) => (e.review && inWeek(e.review.at)) || (e.answer && inWeek(e.answer.at)) || (e.kind === "fight" && e.fight && e.fight.resolved && e.date >= from && e.date <= to)).sort(newest);
+  const c = closers[0];
+  const closed = c ? { entryId: c.id, title: c.title, type: c.review && inWeek(c.review.at) ? "review" : c.answer && inWeek(c.answer.at) ? "answer" : "fight" } : null;
+  const line = closed ? "closed" : road ? "road" : week.length >= 7 ? "many" : "steady";
+  return { weekId: id, from, to, pages: week.length, ink, road, closed, line };
+}

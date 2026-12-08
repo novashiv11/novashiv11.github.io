@@ -1,7 +1,16 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "1.4.0";
+export const VERSION = "1.5.0";
 
 export const CHANGELOG = [
+  {
+    v: "1.5.0",
+    date: "2026-12-08",
+    title: "The narrator talks back",
+    lines: [
+      "Ask the narrator six questions about your own pages: what you keep coming back to, who is in your best chapters, and when you are happiest. It answers only from what you wrote, on this phone.",
+      "A \"Last week, on your kissa\" card appears once at the start of a week you wrote at least three pages. Forms now ask before you leave with unsaved changes.",
+    ],
+  },
   {
     v: "1.4.0",
     date: "2026-12-08",
