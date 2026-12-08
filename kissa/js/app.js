@@ -15,6 +15,7 @@ import more, { applyTheme } from "./views/more.js";
 import { stagger, installPress } from "./motion.js";
 import { showTour } from "./tour.js";
 import { brandButton } from "./brand.js";
+import { initLang } from "./lang.js";
 
 const ROUTES = [
   [/^$/, today, "today"], [/^story$/, story, "story"], [/^new$/, form, "new"], [/^e\/([^/]+)$/, page.view, "story"],
@@ -26,11 +27,18 @@ const TABS = [["today", "#/", "🏠", "nav.today", "nav.todayLabel"], ["story", 
 const FORMS = /^(new|e\/[^/]+\/(edit|review|answer|paths)|cast\/new|cast\/[^/]+\/edit)$/;
 
 const main = h("main", { id: "main", tabindex: "-1" });
-const nav = h("nav", { class: "nav", "aria-label": t("nav.label") }, h("ul", {}, TABS.map(([id, href, ico, label, aria]) => h("li", {}, h("a", { href, "data-tab": id, "aria-label": t(aria) }, h("span", { class: "ico", "aria-hidden": "true" }, ico), h("span", { class: "lbl" }, t(label)))))));
-const fab = h("a", { class: "fab", href: "#/new", "aria-label": t("nav.write") }, h("span", { class: "plus", "aria-hidden": "true" }, "+"));
+let nav, fab, topbar;
+/** The shell around the pages (header, tab bar, + button). Rebuilt when the language changes. */
+function shell() {
+  topbar = h("header", { class: "topbar" }, h("div", { class: "inner" }, brandButton(), h("span", { class: "title muted small" }, t("brand.line"))));
+  nav = h("nav", { class: "nav", "aria-label": t("nav.label") }, h("ul", {}, TABS.map(([id, href, ico, label, aria]) => h("li", {}, h("a", { href, "data-tab": id, "aria-label": t(aria) }, h("span", { class: "ico", "aria-hidden": "true" }, ico), h("span", { class: "lbl" }, t(label)))))));
+  fab = h("a", { class: "fab", href: "#/new", "aria-label": t("nav.write") }, h("span", { class: "plus", "aria-hidden": "true" }, "+"));
+  return [topbar, main, nav, fab];
+}
+let appEl = null;
 let navigated = 0;
 
-async function render() {
+async function render(keepScroll = false) {
   const raw = location.hash.replace(/^#\/?/, ""), [path, qs = ""] = raw.split("?");
   const query = new URLSearchParams(qs);
   let view = null, tab = "", params = {};
@@ -45,8 +53,8 @@ async function render() {
   main.className = navigated++ ? "page-turn" : ""; navState.n = navigated;
   for (const a of nav.querySelectorAll("a")) { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
   fab.hidden = FORMS.test(path) || /^e\/[^/]+/.test(path); // page views have their own primary buttons
-  document.title = `${t("brand.name")}`;
-  window.scrollTo(0, 0);
+  document.title = t("brand.name");
+  if (!keepScroll) window.scrollTo(0, 0);
   stagger(main);
 }
 function notFound(isCast) {
@@ -54,14 +62,19 @@ function notFound(isCast) {
 }
 
 async function boot() {
-  document.documentElement.lang = "en";
-  const app = h("div", { class: "app" },
-    h("header", { class: "topbar" }, h("div", { class: "inner" }, brandButton(), h("span", { class: "title muted small" }, t("brand.line")))),
-    main, nav, fab);
-  document.body.prepend(app);
-  try { await db.open(); await load(); applyTheme(await db.getSetting("theme", "system")); } catch (err) { main.replaceChildren(h("div", { class: "empty card" }, h("h2", {}, M.storageErrorMessage(err, t("err.generic"))))); return; }
+  try { await db.open(); await initLang(); await load(); applyTheme(await db.getSetting("theme", "system")); }
+  catch (err) { document.body.prepend(h("div", { class: "empty card" }, h("h2", {}, M.storageErrorMessage(err, t("err.generic"))))); return; }
+  appEl = h("div", { class: "app" }, shell());
+  document.body.prepend(appEl);
   setLight();
-  window.addEventListener("hashchange", render);
+  window.addEventListener("hashchange", () => render());
+  window.addEventListener("kissa-lang", async () => {
+    const y = window.scrollY;
+    appEl.replaceChildren(...shell());
+    await render(true);
+    window.scrollTo(0, y);
+    const on = main.querySelector('input[name="lang"]:checked'); if (on) on.focus({ preventScroll: true });
+  });
   installPress();
   setInterval(() => setLight(), 300000); // the book follows the real day
   await render();

@@ -3,7 +3,7 @@
 // Nothing here punishes absence: no streaks, no decay, no "lost" anything.
 
 import { KINDS, today as dayOf, addDays, daysBetween, seededRandom } from "./model.js";
-import { PROMPTS } from "./prompts.js";
+import { t, promptList } from "./i18n.js";
 
 export const DAILY_CAP = 150;   // entry XP per calendar day (anti-spam); review/answer XP is not capped
 export const QUEST_XP = 15;
@@ -91,12 +91,12 @@ export function totalXp(entries, cast) {
   return total;
 }
 
-const TITLES = ["Blank Page", "First Line", "Scribbler", "Diarist", "Storyteller", "Chronicler", "Observer", "Philosopher", "Sage"];
+const TITLE_COUNT = 9;
 /** XP needed to go from level n to n+1. */
 export const need = (n) => 40 + 30 * (n - 1);
 /** The title for a level (10 and up: "Legend of your own life"; the UI shows the number next to it). */
 export function titleFor(n) {
-  return n <= TITLES.length ? TITLES[Math.max(1, n) - 1] : "Legend of your own life";
+  return n <= TITLE_COUNT ? t(`title.${Math.max(1, n)}`) : t("title.legend");
 }
 
 /** Level from total XP: {level, title, xpInto, xpNeeded, progress 0..1, toNext, nextTitle}. */
@@ -110,14 +110,11 @@ export function level(xp) {
 // ---------- character sheet ----------
 
 /** The six stats, in display order. */
-export const STATS = [
-  { id: "wisdom", label: "Wisdom", emoji: "🦉", hint: "Grows with lessons, reviews and patterns." },
-  { id: "curiosity", label: "Curiosity", emoji: "🔍", hint: "Grows with questions, finds and interests." },
-  { id: "courage", label: "Courage", emoji: "🦁", hint: "Grows with decisions, changes and big moments." },
-  { id: "bonds", label: "Bonds", emoji: "🤝", hint: "Grows with people, pets and sorted fights." },
-  { id: "resilience", label: "Resilience", emoji: "🌱", hint: "Grows with bad days, oops, reframes and bouncing back." },
-  { id: "awareness", label: "Self-awareness", emoji: "🪞", hint: "Grows with meta, patterns and logged feelings." },
-];
+export const STATS = [["wisdom", "🦉"], ["curiosity", "🔍"], ["courage", "🦁"], ["bonds", "🤝"], ["resilience", "🌱"], ["awareness", "🪞"]].map(([id, emoji]) => {
+  const st = { id, emoji };
+  for (const f of ["label", "hint"]) Object.defineProperty(st, f, { get: () => t(`stat.${id}.${f}`), enumerable: true });
+  return st;
+});
 
 /** Stat bars 0..100 from points: round((1 - e^(-points/40)) * 100). */
 export function stats(entries, cast) {
@@ -142,22 +139,15 @@ export function stats(entries, cast) {
   return STATS.map((s) => ({ ...s, value: Math.max(0, Math.min(100, Math.round((1 - Math.exp(-points[s.id] / 40)) * 100))) }));
 }
 
-const ARCHETYPES = {
-  "wisdom+curiosity": "Curious Philosopher", "wisdom+courage": "Bold Sage", "wisdom+bonds": "Wise Friend",
-  "wisdom+resilience": "Weathered Sage", "wisdom+awareness": "Quiet Philosopher", "curiosity+courage": "Explorer",
-  "curiosity+bonds": "Friendly Wanderer", "curiosity+resilience": "Stubborn Tinkerer", "curiosity+awareness": "Inner Explorer",
-  "courage+bonds": "Brave Heart", "courage+resilience": "Comeback Kid", "courage+awareness": "Honest Adventurer",
-  "bonds+resilience": "Steady Anchor", "bonds+awareness": "Gentle Listener", "resilience+awareness": "Rising Phoenix",
-};
-export const EMPTY_ARCHETYPE = "A story just starting";
+export const EMPTY_ARCHETYPE = "A story just starting"; // English; archetype() returns the active language's line
 /** An identity title from the top two stats (ties break by STATS order); EMPTY_ARCHETYPE while every stat is 0. */
 export function archetype(statList) {
   const order = STATS.map((s) => s.id);
   const top = [...(statList || [])].filter((s) => order.includes(s.id))
     .sort((a, b) => b.value - a.value || order.indexOf(a.id) - order.indexOf(b.id));
-  if (top.length < 2 || !(top[0].value > 0)) return EMPTY_ARCHETYPE;
+  if (top.length < 2 || !(top[0].value > 0)) return t("arch.empty");
   const key = [top[0].id, top[1].id].sort((a, b) => order.indexOf(a) - order.indexOf(b)).join("+");
-  return ARCHETYPES[key];
+  return t(`arch.${key.replace("+", "_")}`);
 }
 
 // ---------- badges ----------
@@ -174,18 +164,18 @@ function best(groups, needN) {
 }
 
 const BADGES = [
-  { id: "first-page", emoji: "📄", name: "First Page", hint: "Write your first page.", check: (c) => nth(c.entries.map((e) => e.createdAt), 1) },
-  { id: "full-deck", emoji: "🃏", name: "Full Deck", hint: "Try all 13 kinds at least once.", check: (c) => {
+  { id: "first-page", emoji: "📄", check: (c) => nth(c.entries.map((e) => e.createdAt), 1) },
+  { id: "full-deck", emoji: "🃏", check: (c) => {
     const first = new Map();
     for (const e of c.entries) if (e.createdAt && (!first.has(e.kind) || e.createdAt < first.get(e.kind))) first.set(e.kind, e.createdAt);
     return nth(KINDS.map((k) => first.get(k.id)), KINDS.length);
   } },
-  { id: "loop-closer", emoji: "➰", name: "Loop Closer", hint: "Say how something went.", check: (c) => nth(c.entries.map((e) => e.review && e.review.at), 1) },
-  { id: "oracle", emoji: "🔮", name: "Oracle", hint: "5 reviews that went better than expected.", check: (c) => nth(c.entries.map((e) => e.review && e.review.result === "better" && e.review.at), 5) },
-  { id: "honest-ledger", emoji: "📒", name: "Honest Ledger", hint: "Review something that went worse, with a lesson.", check: (c) => nth(c.entries.map((e) => e.review && e.review.result === "worse" && hasLesson(e) && e.review.at), 1) },
-  { id: "fool-of-the-week", emoji: "🤡", name: "Fool of the Week", hint: "Log your first Oops. Everyone has them.", check: (c) => nth(c.kind("oops"), 1) },
-  { id: "peacemaker", emoji: "🕊️", name: "Peacemaker", hint: "Sort out 3 fights.", check: (c) => nth(c.entries.map((e) => e.kind === "fight" && e.fight && e.fight.resolved && e.updatedAt), 3) },
-  { id: "rabbit-hole", emoji: "🐇", name: "Rabbit Hole", hint: "5 curious finds linked to one interest.", check: (c) => {
+  { id: "loop-closer", emoji: "➰", check: (c) => nth(c.entries.map((e) => e.review && e.review.at), 1) },
+  { id: "oracle", emoji: "🔮", check: (c) => nth(c.entries.map((e) => e.review && e.review.result === "better" && e.review.at), 5) },
+  { id: "honest-ledger", emoji: "📒", check: (c) => nth(c.entries.map((e) => e.review && e.review.result === "worse" && hasLesson(e) && e.review.at), 1) },
+  { id: "fool-of-the-week", emoji: "🤡", check: (c) => nth(c.kind("oops"), 1) },
+  { id: "peacemaker", emoji: "🕊️", check: (c) => nth(c.entries.map((e) => e.kind === "fight" && e.fight && e.fight.resolved && e.updatedAt), 3) },
+  { id: "rabbit-hole", emoji: "🐇", check: (c) => {
     const per = new Map();
     for (const e of c.entries) {
       if (e.kind !== "curiosity") continue;
@@ -193,18 +183,18 @@ const BADGES = [
     }
     return best([...per.values()], 5);
   } },
-  { id: "big-questions", emoji: "🌌", name: "Big Questions", hint: "Ask 10 weird questions.", check: (c) => nth(c.kind("question"), 10) },
-  { id: "answer-seeker", emoji: "🧭", name: "Answer Seeker", hint: "Answer 5 of your questions.", check: (c) => nth(c.entries.map((e) => isAnswered(e) && e.answer.at), 5) },
-  { id: "pattern-spotter", emoji: "🧩", name: "Pattern Spotter", hint: "Name 3 patterns.", check: (c) => nth(c.kind("pattern"), 3) },
-  { id: "mirror", emoji: "🪞", name: "Mirror", hint: "Write 5 meta pages.", check: (c) => nth(c.kind("meta"), 5) },
-  { id: "cartographer", emoji: "🗺️", name: "Cartographer", hint: "Add 10 to your cast.", check: (c) => nth(c.cast.map((x) => x.createdAt), 10) },
-  { id: "pet-person", emoji: "🐾", name: "Pet Person", hint: "5 pages with a pet in them.", check: (c) => nth(c.entries.map((e) => (e.castIds || []).some((id) => c.types.get(id) === "pet") && e.createdAt), 5) },
-  { id: "time-traveller", emoji: "⏳", name: "Time Traveller", hint: "Log something from at least a year ago.", check: (c) => nth(c.entries.map((e) => e.createdAt && daysBetween(e.date, day(e.createdAt)) >= 365 && e.createdAt), 1) },
-  { id: "chapter-book", emoji: "📚", name: "Chapter Book", hint: "Mark 10 pages as Major.", check: (c) => nth(c.entries.map((e) => e.size === "major" && e.createdAt), 10) },
-  { id: "century", emoji: "💯", name: "Century", hint: "Write 100 pages. No rush.", check: (c) => nth(c.entries.map((e) => e.createdAt), 100) },
-  { id: "weigher", emoji: "⚖️", name: "Weigher", hint: "Give a decision 3 pros and 3 cons.", check: (c) => nth(c.entries.map((e) => e.kind === "decision" && (e.pros || []).length >= 3 && (e.cons || []).length >= 3 && e.updatedAt), 1) },
-  { id: "silver-lining", emoji: "🌦️", name: "Silver Lining", hint: "Find a lesson in a Bad day.", check: (c) => nth(c.entries.map((e) => e.kind === "setback" && hasLesson(e) && e.review.at), 1) },
-  { id: "regular", emoji: "📅", name: "Regular", hint: "Write in 4 different weeks. Any 4.", check: (c) => {
+  { id: "big-questions", emoji: "🌌", check: (c) => nth(c.kind("question"), 10) },
+  { id: "answer-seeker", emoji: "🧭", check: (c) => nth(c.entries.map((e) => isAnswered(e) && e.answer.at), 5) },
+  { id: "pattern-spotter", emoji: "🧩", check: (c) => nth(c.kind("pattern"), 3) },
+  { id: "mirror", emoji: "🪞", check: (c) => nth(c.kind("meta"), 5) },
+  { id: "cartographer", emoji: "🗺️", check: (c) => nth(c.cast.map((x) => x.createdAt), 10) },
+  { id: "pet-person", emoji: "🐾", check: (c) => nth(c.entries.map((e) => (e.castIds || []).some((id) => c.types.get(id) === "pet") && e.createdAt), 5) },
+  { id: "time-traveller", emoji: "⏳", check: (c) => nth(c.entries.map((e) => e.createdAt && daysBetween(e.date, day(e.createdAt)) >= 365 && e.createdAt), 1) },
+  { id: "chapter-book", emoji: "📚", check: (c) => nth(c.entries.map((e) => e.size === "major" && e.createdAt), 10) },
+  { id: "century", emoji: "💯", check: (c) => nth(c.entries.map((e) => e.createdAt), 100) },
+  { id: "weigher", emoji: "⚖️", check: (c) => nth(c.entries.map((e) => e.kind === "decision" && (e.pros || []).length >= 3 && (e.cons || []).length >= 3 && e.updatedAt), 1) },
+  { id: "silver-lining", emoji: "🌦️", check: (c) => nth(c.entries.map((e) => e.kind === "setback" && hasLesson(e) && e.review.at), 1) },
+  { id: "regular", emoji: "📅", check: (c) => {
     const first = new Map();
     for (const e of c.entries) {
       const d = day(e.createdAt);
@@ -214,27 +204,33 @@ const BADGES = [
     }
     return nth([...first.values()], 4);
   } },
-  { id: "small-wins", emoji: "🎖️", name: "Small Wins", hint: "Log 10 wins, big or tiny.", check: (c) => nth(c.kind("win"), 10) },
-  { id: "inner-circle", emoji: "🫶", name: "Inner Circle", hint: "Link 10 pages to the same person.", check: (c) => {
+  { id: "small-wins", emoji: "🎖️", check: (c) => nth(c.kind("win"), 10) },
+  { id: "inner-circle", emoji: "🫶", check: (c) => {
     const per = new Map();
     for (const e of c.entries) for (const id of new Set(e.castIds || [])) if (c.types.get(id) === "person") per.set(id, [...(per.get(id) || []), e.createdAt]);
     return best([...per.values()], 10);
   } },
-  { id: "shape-shifter", emoji: "🦋", name: "Shape Shifter", hint: "Log 3 changes.", check: (c) => nth(c.kind("change"), 3) },
-  { id: "long-form", emoji: "✍️", name: "Long Form", hint: "Write a story over 500 characters.", check: (c) => nth(c.entries.map((e) => len(e.body) > 500 && e.updatedAt), 1) },
-  { id: "remembered", emoji: "🧠", name: "Remembered", hint: "Revisit 10 lessons from your deck.", check: (c) => {
+  { id: "shape-shifter", emoji: "🦋", check: (c) => nth(c.kind("change"), 3) },
+  { id: "long-form", emoji: "✍️", check: (c) => nth(c.entries.map((e) => len(e.body) > 500 && e.updatedAt), 1) },
+  { id: "remembered", emoji: "🧠", check: (c) => {
     const times = []; // recall has no timestamps: each recall is dated by the entry's last save
     for (const e of c.entries) for (let i = 0; i < Math.min(recalls(e), 10); i++) times.push(e.updatedAt || e.createdAt);
     return nth(times, 10);
   } },
-  { id: "choose-your-own-adventure", emoji: "🔀", name: "Choose Your Own Adventure", hint: "Play out 5 forks.", check: (c) => nth(c.entries.map((e) => e.kind === "decision" && e.paths && e.paths.chosenId && e.paths.at), 5) },
-  { id: "road-not-taken", emoji: "🍂", name: "Road Not Taken", hint: "Look at a road you did not take, 3 times.", check: (c) => nth(c.looks || [], 3) },
-  { id: "plot-armour", emoji: "🛡️", name: "Plot Armour", hint: "5 scenes that followed a road you chose, and happened.", check: (c) => nth(c.entries.map((e) => e.parentId && happened(e) && e.updatedAt), 5) },
-  { id: "unfinished-masterpiece", emoji: "🖋️", name: "Unfinished Masterpiece", hint: "Write 365 pages. The ending is never written.", check: (c) => nth(c.entries.map((e) => e.createdAt), 365) },
+  { id: "choose-your-own-adventure", emoji: "🔀", check: (c) => nth(c.entries.map((e) => e.kind === "decision" && e.paths && e.paths.chosenId && e.paths.at), 5) },
+  { id: "road-not-taken", emoji: "🍂", check: (c) => nth(c.looks || [], 3) },
+  { id: "plot-armour", emoji: "🛡️", check: (c) => nth(c.entries.map((e) => e.parentId && happened(e) && e.updatedAt), 5) },
+  { id: "unfinished-masterpiece", emoji: "🖋️", check: (c) => nth(c.entries.map((e) => e.createdAt), 365) },
 ];
 
+/** Adds lazy `name` and `hint` (active language) to a badge-like object. */
+function badgeWords(o) {
+  for (const f of ["name", "hint"]) Object.defineProperty(o, f, { get: () => t(`badge.${o.id}.${f}`), enumerable: true });
+  return o;
+}
+
 /** The badge definitions (id, emoji, name, hint), in sticker-book order. */
-export const BADGE_LIST = BADGES.map(({ id, emoji, name, hint }) => ({ id, emoji, name, hint }));
+export const BADGE_LIST = BADGES.map(({ id, emoji }) => badgeWords({ id, emoji }));
 
 /**
  * Every badge, in sticker-book order: {id, emoji, name, hint, earned, earnedAt (ISO|null), progress 0..1, have, need}.
@@ -244,10 +240,10 @@ export function badges(entries, cast, today, extra = {}) { // eslint-disable-lin
   const all = entries || [];
   const looks = Array.from({ length: Math.max(0, Math.min(1000, Math.floor(Number(extra.looks) || 0))) }, (_, i) => `look-${String(i).padStart(4, "0")}`);
   const c = { entries: all, looks, cast: cast || [], types: typesOf(cast), kind: (k) => all.map((e) => e.kind === k && e.createdAt) };
-  return BADGES.map(({ id, emoji, name, hint, check }) => {
+  return BADGES.map(({ id, emoji, check }) => {
     const r = check(c);
     const earned = r.have >= r.need;
-    return { id, emoji, name, hint, earned, earnedAt: earned ? r.at : null, progress: Math.min(1, r.have / r.need), have: Math.min(r.have, r.need), need: r.need };
+    return { id, emoji, name: t(`badge.${id}.name`), hint: t(`badge.${id}.hint`), earned, earnedAt: earned ? r.at : null, progress: Math.min(1, r.have / r.need), have: Math.min(r.have, r.need), need: r.need };
   });
 }
 
@@ -289,37 +285,41 @@ const made = (kind) => (c) => c.created.some((e) => e.kind === kind);
 const yearsAgo = (e, d) => daysBetween(e.date, d) >= 365;
 /** The quest pool (exact texts from SPEC §1). `done(c, day, types)` is derived from that day's activity. */
 const QUESTS = [
-  { id: "weird-question", text: "Ask one weird question", kind: "question", done: made("question") },
-  { id: "close-loop", text: "Close one open loop", done: (c) => c.reviewed.length > 0 || c.answered.length > 0 || c.touched.some((e) => e.kind === "fight" && e.fight && e.fight.resolved) },
-  { id: "small-win", text: "Log a small win", kind: "win", done: made("win") },
-  { id: "name-pattern", text: "Name a pattern", kind: "pattern", done: made("pattern") },
-  { id: "pros-cons", text: "Add pros and cons to a choice", kind: "decision", done: (c) => c.touched.some((e) => (e.pros || []).length > 0 && (e.cons || []).length > 0) },
-  { id: "cast-page", text: "Write about someone in your cast", done: (c) => c.created.some((e) => (e.castIds || []).length > 0) },
-  { id: "oops-lesson", text: "Log a dumb moment and the lesson", kind: "oops", done: (c) => c.touched.some((e) => e.kind === "oops" && (hasLesson(e) || e.reframe || len(e.body) > 0)) },
-  { id: "curious-find", text: "Save one curious find", kind: "curiosity", done: made("curiosity") },
-  { id: "meta", text: "Think about your thinking", kind: "meta", done: made("meta") },
-  { id: "thought", text: "Write down one thought", kind: "thought", done: made("thought") },
-  { id: "today", text: "Log something from today", kind: "event", done: (c, d) => c.created.some((e) => e.date === d) },
-  { id: "old-change", text: "Remember a change from years ago", kind: "change", done: (c, d) => c.created.some((e) => e.kind === "change" && yearsAgo(e, d)) },
-  { id: "bad-day", text: "Tell how a bad day went", kind: "setback", done: made("setback") },
-  { id: "answer", text: "Answer an old question", done: (c) => c.answered.length > 0 },
-  { id: "feel", text: "Log how today felt", done: (c) => c.created.some((e) => typeof e.feel === "number") },
-  { id: "lesson", text: "Add a lesson to a review", done: (c) => c.reviewed.some(hasLesson) },
-  { id: "future-note", text: "Leave a note for future you", kind: "note", done: made("note") },
-  { id: "long-ago", text: "Log something from long ago", done: (c, d) => c.created.some((e) => yearsAgo(e, d)) },
-  { id: "interest-find", text: "Link a find to an interest", kind: "curiosity", done: (c, d, types) => c.touched.some((e) => e.kind === "curiosity" &&
+  { id: "weird-question", kind: "question", done: made("question") },
+  { id: "close-loop", done: (c) => c.reviewed.length > 0 || c.answered.length > 0 || c.touched.some((e) => e.kind === "fight" && e.fight && e.fight.resolved) },
+  { id: "small-win", kind: "win", done: made("win") },
+  { id: "name-pattern", kind: "pattern", done: made("pattern") },
+  { id: "pros-cons", kind: "decision", done: (c) => c.touched.some((e) => (e.pros || []).length > 0 && (e.cons || []).length > 0) },
+  { id: "cast-page", done: (c) => c.created.some((e) => (e.castIds || []).length > 0) },
+  { id: "oops-lesson", kind: "oops", done: (c) => c.touched.some((e) => e.kind === "oops" && (hasLesson(e) || e.reframe || len(e.body) > 0)) },
+  { id: "curious-find", kind: "curiosity", done: made("curiosity") },
+  { id: "meta", kind: "meta", done: made("meta") },
+  { id: "thought", kind: "thought", done: made("thought") },
+  { id: "today", kind: "event", done: (c, d) => c.created.some((e) => e.date === d) },
+  { id: "old-change", kind: "change", done: (c, d) => c.created.some((e) => e.kind === "change" && yearsAgo(e, d)) },
+  { id: "bad-day", kind: "setback", done: made("setback") },
+  { id: "answer", done: (c) => c.answered.length > 0 },
+  { id: "feel", done: (c) => c.created.some((e) => typeof e.feel === "number") },
+  { id: "lesson", done: (c) => c.reviewed.some(hasLesson) },
+  { id: "future-note", kind: "note", done: made("note") },
+  { id: "long-ago", done: (c, d) => c.created.some((e) => yearsAgo(e, d)) },
+  { id: "interest-find", kind: "curiosity", done: (c, d, types) => c.touched.some((e) => e.kind === "curiosity" &&
     (e.castIds || []).some((id) => (types.size ? types.get(id) === "interest" : true))) },
-  { id: "major", text: "Mark a big moment as Major", done: (c) => c.touched.some((e) => e.size === "major") },
+  { id: "major", done: (c) => c.touched.some((e) => e.size === "major") },
 ];
 /** The quest definitions (id, text, kind?), in pool order. */
-export const QUEST_LIST = QUESTS.map(({ id, text, kind }) => (kind ? { id, text, kind } : { id, text }));
+export const QUEST_LIST = QUESTS.map(({ id, kind }) => {
+  const q = kind ? { id, kind } : { id };
+  Object.defineProperty(q, "text", { get: () => t(`quest.${id}`), enumerable: true });
+  return q;
+});
 const EMPTY_DAY = { created: [], touched: [], reviewed: [], answered: [], recalled: [] };
 
 /** The 3 quests for day `d` from a prebuilt day index. */
 function questsFrom(idx, d, types) {
   const c = idx.get(d) || EMPTY_DAY;
   return pick(QUESTS, 3, `${d}:quests`).map((q) => {
-    const out = { id: q.id, text: q.text, done: !!q.done(c, d, types), xp: QUEST_XP };
+    const out = { id: q.id, text: t(`quest.${q.id}`), done: !!q.done(c, d, types), xp: QUEST_XP };
     if (q.kind) out.kind = q.kind;
     return out;
   });
@@ -351,8 +351,8 @@ export function resurface(entries, today) {
 }
 
 /** The prompt of the day {text, kind}, the same all day; `list` is a locale's prompt list (English fallback). */
-export function promptOfDay(today, list = PROMPTS) {
-  const src = Array.isArray(list) && list.length ? list : PROMPTS;
+export function promptOfDay(today, list = promptList()) {
+  const src = Array.isArray(list) && list.length ? list : promptList();
   const p = src[Math.floor(seededRandom(`${today}:prompt`)() * src.length)];
   return { text: p.text, kind: p.kind };
 }
@@ -379,8 +379,8 @@ export function cover(entries, cast, today) {
   const r = seededRandom(`cover:${ids.join("|")}`);
   const seed = Math.floor(r() * 4294967296);
   const feels = all.map((e) => e.feel).filter((f) => typeof f === "number");
-  const t = feels.length ? (feels.reduce((s, f) => s + f, 0) / feels.length + 2) / 4 : 0.5; // 0 calm … 1 warm
-  const hue = Math.round(210 - 168 * t + (r() - 0.5) * 16); // 210 blue → 42 gold, ±8 jitter
+  const warm = feels.length ? (feels.reduce((s, f) => s + f, 0) / feels.length + 2) / 4 : 0.5; // 0 calm … 1 warm
+  const hue = Math.round(210 - 168 * warm + (r() - 0.5) * 16); // 210 blue → 42 gold, ±8 jitter
   const sat = feels.length ? 55 : 20;
   const palette = [hex((hue + 360) % 360, sat - 15, 90), hex((hue + 360) % 360, sat, 52), hex((hue + 345) % 360, sat - 10, 22)];
   const counts = new Map();
@@ -395,7 +395,7 @@ export function cover(entries, cast, today) {
   return {
     seed, palette, motifs, density,
     title: archetype(stats(all, cast)),
-    subtitle: `Volume ${year} · ${pages} ${pages === 1 ? "page" : "pages"}`,
+    subtitle: `${t("story.volume", { year })} · ${t("story.count", { n: pages })}`,
     year: Number(year), pages,
   };
 }

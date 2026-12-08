@@ -2,7 +2,8 @@ import * as M from "../model.js";
 import * as db from "../db.js";
 import { CHANGELOG, VERSION } from "../changelog.js";
 import { h, sheet, field } from "../ui.js";
-import { t } from "../i18n.js";
+import { t, LANGS, localeId } from "../i18n.js";
+import { setLang, savedPref } from "../lang.js";
 import { term, TERMS } from "../term.js";
 import { showTour } from "../tour.js";
 import { store, load, toast, confirmSheet, fmtDate, setLight } from "../core.js";
@@ -16,6 +17,11 @@ const mb = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${(b / 
 export default async function more() {
   const d = M.today();
   const root = h("div", { class: "stack" }, h("header", { class: "page-head" }, h("h1", {}, t("more.title"))));
+  // language (first, so anyone can find it in any language)
+  const pref = await savedPref();
+  root.append(h("fieldset", { class: "seg lang" }, h("legend", {}, t("lang.title")), h("div", { class: "opts" }, [["auto", t("lang.auto")], ...LANGS.map((l) => [l.id, l.name])].map(([v, name]) =>
+    h("label", {}, h("input", { type: "radio", name: "lang", value: v, checked: pref === v, onchange: async () => { try { await setLang(v); } catch (err) { toast(M.storageErrorMessage(err)); } } }), h("span", { lang: v === "auto" ? null : v === "hinglish" ? "hi-Latn" : v }, name)))),
+    h("p", { class: "hint" }, t("lang.help"))));
   // bind / restore
   const last = await db.getSetting("lastBackup", null);
   const lastLine = h("p", { class: "muted small" }, lastText(last));
@@ -61,7 +67,8 @@ export default async function more() {
   const rev = h("section", { class: "card stack" });
   let all = false;
   const drawRev = () => rev.replaceChildren(h("h2", { class: "section-title" }, t("more.revisions")),
-    ...(all ? CHANGELOG : CHANGELOG.slice(0, 3)).map((c) => h("div", {}, h("h3", {}, t("more.revision", { v: c.v, date: fmtDate(c.date) }), " · ", c.title), c.lines.map((l) => h("p", { class: "narrator" }, l)))),
+    localeId() === "en" ? null : h("p", { class: "muted small" }, t("more.revisionsNote")),
+    ...(all ? CHANGELOG : CHANGELOG.slice(0, 3)).map((c) => h("div", {}, h("h3", {}, t("more.revision", { v: c.v, date: fmtDate(c.date) }), " · ", c.title), c.lines.map((l) => h("p", { class: "narrator", lang: "en", dir: "ltr" }, l)))),
     !all && CHANGELOG.length > 3 ? h("button", { type: "button", class: "btn ghost sm", onclick: () => { all = true; drawRev(); } }, t("more.showAll")) : null);
   drawRev();
   root.append(rev);

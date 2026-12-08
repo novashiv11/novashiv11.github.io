@@ -1,82 +1,17 @@
 // Kissa: the narrator. Pure, no AI, no network: fills templates with the user's own titles and cast names.
 // Variety comes from seeded picks (by date, or by entry id), so the same day always reads the same.
-// Every function takes a template table `tpl` (default EN). Locale files pass their own `narrator` block;
-// any key a locale leaves out falls back to EN. Template wording is placeholder until SPEC.md fixes it.
+// Templates are in i18n/*.js (`narrator`); the active language is used unless a table is passed.
 
 import { KINDS, addDays, seededRandom, sortEntries } from "./model.js";
+import en from "../i18n/en.js";
+import { narratorTable, isRtl, isolate } from "./i18n.js";
 
 /**
- * The English template table. Strings may use {title}, {names}, {with}, {plural}, {year}.
- * A value may be a string or an array of variants (one is picked by a seeded random choice).
+ * The English template table lives in i18n/en.js (`narrator`); each locale carries its own. Strings may use {title}, {names},
+ * {with}, {plural}, {year}. A value may be a string or an array of variants (one is picked by a seeded random choice).
+ * Every function takes a template table `tpl` (default: the active language); a key a table leaves out falls back to English.
  */
-export const EN = {
-  and: " and ",
-  previously: {
-    intro: ["Previously, on your kissa…", "Last time, in your story…", "The story so far…"],
-    quiet: ["A quiet fortnight. The next page is yours.", "The last two weeks kept their secrets. Write the next scene."],
-    conflictOpen: ["{names} and you had a conflict. Still unresolved.", "Tension with {names}. No ending yet."],
-    conflictSorted: ["{names} and you had a conflict. It's sorted now."],
-    kind: {
-      event: ["A scene: “{title}”.", "Somewhere in there: “{title}”."],
-      win: ["A triumph: “{title}”.", "Our hero won one: “{title}”."],
-      setback: ["A dark chapter: “{title}”.", "A rough patch: “{title}”."],
-      oops: ["Comic relief: “{title}”.", "A blooper for the reel: “{title}”."],
-      fight: ["A conflict: “{title}”."],
-      change: ["A turning point: “{title}”.", "Things changed: “{title}”."],
-      thought: ["An inner monologue: “{title}”."],
-      question: ["A mystery appeared: “{title}”", "Someone asked: “{title}”"],
-      curiosity: ["A discovery: “{title}”.", "Down a rabbit hole: “{title}”."],
-      pattern: ["A recurring theme: “{title}”."],
-      meta: ["The fourth wall cracked: “{title}”."],
-      decision: ["A fork in the road: “{title}”.", "A choice was made: “{title}”."],
-      note: ["A footnote: “{title}”."],
-    },
-  },
-  nextTime: {
-    review: ["Next time: will “{title}” turn out better than you hoped?", "Next time: what happened after “{title}”?"],
-    question: ["Next time: the mystery of “{title}”. Will it be solved?"],
-    fight: ["Next time: can “{title}” be sorted out?"],
-    none: ["Next time: a blank page, and whatever you put on it.", "Next time: who knows? You write it."],
-  },
-  narrate: {
-    with: " with {names}",
-    planned: ["In which our hero plans a scene{with}."],
-    kind: {
-      event: ["In which our hero lives a scene{with}.", "In which something happens{with}."],
-      win: ["In which our hero triumphs{with}.", "In which things go right{with}."],
-      setback: ["In which our hero has a hard day{with}.", "In which the clouds roll in{with}."],
-      oops: ["In which our hero provides comic relief{with}.", "In which nobody is perfect{with}."],
-      fight: ["In which our hero clashes{with}.", "In which tempers rise{with}."],
-      change: ["In which the story turns{with}.", "In which nothing stays the same{with}."],
-      thought: ["In which our hero thinks out loud.", "In which a thought wanders by."],
-      question: ["In which our hero wonders.", "In which a mystery is born."],
-      curiosity: ["In which our hero discovers something{with}.", "In which a rabbit hole opens{with}."],
-      pattern: ["In which our hero spots a pattern.", "In which a theme returns."],
-      meta: ["In which our hero looks at the story itself.", "In which the narrator gets noticed."],
-      decision: ["In which our hero chooses a path{with}.", "In which the road forks{with}."],
-      note: ["In which a note is left in the margin{with}."],
-    },
-  },
-  plural: {
-    event: "Scenes", win: "Triumphs", setback: "Dark Chapters", oops: "Comic Relief", fight: "Conflicts",
-    change: "Turning Points", thought: "Inner Monologues", question: "Mysteries", curiosity: "Discoveries",
-    pattern: "Recurring Themes", meta: "Fourth Walls", decision: "Forks in the Road", note: "Footnotes",
-  },
-  reply: {
-    empty: "Page 0. Every kissa starts blank. This one starts with you.",
-    pages: ["Page {n}. I've read every one of them.", "{n} pages so far. The story is getting good."],
-    mysteriesOpen: ["You've asked {asked} mysteries and answered {answered}. Maybe the answers are in your Discoveries?"],
-    mysteriesDone: ["Every mystery you've asked has an answer. Time for a stranger one?"],
-    conflicts: ["{open} conflicts are still waiting for an ending. Endings can be small."],
-    forks: ["You've looked back on {reviewed} of your {total} forks in the road. Hindsight makes a good co-author."],
-    lighter: ["Lately the pages feel lighter. I noticed."],
-    heavier: ["Lately the pages feel heavy. I'm still here, turning them with you."],
-    themes: ["You've named {n} recurring themes. You notice more than you think."],
-    character: ["{name} shows up on {n} pages. A main character, it seems."],
-  },
-  chapter: { major: "The one with “{title}”", kind: "The Month of {plural}", empty: "A Quiet Month" },
-  volume: { major: "Volume {year}: the year of “{title}”", kind: "Volume {year}: the Year of {plural}", empty: "Volume {year}" },
-};
+export const EN = en.narrator;
 
 // ---------- helpers ----------
 
@@ -94,7 +29,8 @@ function say(tpl, path, vars, seed) {
 }
 /** Replace {key} placeholders with values (unknown keys become ""). */
 function fill(str, vars = {}) {
-  return str.replace(/\{(\w+)\}/g, (_, k) => (vars[k] === undefined || vars[k] === null ? "" : String(vars[k])));
+  const rtl = isRtl(); // isolate user text (titles, names) so Latin words never scramble RTL sentences
+  return str.replace(/\{(\w+)\}/g, (_, k) => (vars[k] === undefined || vars[k] === null ? "" : rtl && typeof vars[k] === "string" && vars[k] ? isolate(vars[k]) : String(vars[k])));
 }
 /** A title cut to `max` code points with "…". */
 function short(title, max = 60) {
@@ -123,7 +59,7 @@ function topKind(entries) {
  * A TV-style recap of the last 14 days: 2–4 lines, an intro then up to 3 pages (major pages, open conflicts and
  * decisions first, then newest). With nothing in the window: intro + a quiet line. Stable for the day.
  */
-export function previouslyOn(entries, cast, today, tpl = EN) {
+export function previouslyOn(entries, cast, today, tpl = narratorTable()) {
   const from = addDays(today, -13);
   const score = (e) => (e.size === "major" ? 3 : 0) + (e.kind === "fight" && !(e.fight && e.fight.resolved) ? 2 : 0) + (e.kind === "decision" ? 2 : 0);
   const recent = sortEntries((entries || []).filter((e) => e.date >= from && e.date <= today && (!e.status || e.status === "happened")));
@@ -140,7 +76,7 @@ export function previouslyOn(entries, cast, today, tpl = EN) {
 }
 
 /** A cliffhanger teaser from openLoops() output: one open loop picked by the date, or a "blank page" line. */
-export function nextTime(loops, today = "", tpl = EN) {
+export function nextTime(loops, today = "", tpl = narratorTable()) {
   const l = loops || {};
   const items = [
     ...(l.dueReviews || []).map((e) => ["review", e]),
@@ -153,7 +89,7 @@ export function nextTime(loops, today = "", tpl = EN) {
 }
 
 /** A one-line third-person caption for a page ("In which our hero…"), stable per entry (seeded by its id). */
-export function narrate(entry, cast, tpl = EN) {
+export function narrate(entry, cast, tpl = narratorTable()) {
   if (!entry) return "";
   const names = namesOf(entry, cast, tpl);
   const withPart = names ? fill(String(get(tpl, "narrate.with")), { names }) : "";
@@ -163,7 +99,7 @@ export function narrate(entry, cast, tpl = EN) {
 }
 
 /** A title for one month's chapter: from its newest major page, else its most common kind, else a quiet title. */
-export function chapterTitle(monthEntries, tpl = EN) {
+export function chapterTitle(monthEntries, tpl = narratorTable()) {
   const list = sortEntries(monthEntries || []);
   const major = list.find((e) => e.size === "major");
   if (major) return say(tpl, "chapter.major", { title: short(major.title) }, "");
@@ -172,7 +108,7 @@ export function chapterTitle(monthEntries, tpl = EN) {
 }
 
 /** A title for a year's volume (only that year's entries are used): newest major page, else most common kind. */
-export function volumeTitle(year, entries, tpl = EN) {
+export function volumeTitle(year, entries, tpl = narratorTable()) {
   const y = String(year);
   const list = sortEntries((entries || []).filter((e) => typeof e.date === "string" && e.date.startsWith(`${y}-`)));
   const major = list.find((e) => e.size === "major");
@@ -185,7 +121,7 @@ export function volumeTitle(year, entries, tpl = EN) {
  * The narrator's reply to a page addressed "to the narrator": one reflective line from the user's own numbers,
  * chosen by a seed from the date and page count (so a new page can get a new line). Templates in `tpl.reply`.
  */
-export function narratorReply(entries, cast, today, tpl = EN) {
+export function narratorReply(entries, cast, today, tpl = narratorTable()) {
   const all = entries || [];
   if (!all.length) return say(tpl, "reply.empty", {}, "");
   const seed = `${today}:reply:${all.length}`;

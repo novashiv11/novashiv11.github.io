@@ -2,7 +2,6 @@ import * as M from "../model.js";
 import * as G from "../game.js";
 import * as db from "../db.js";
 import { previouslyOn, nextTime, narrate } from "../narrator.js";
-import { PROMPTS } from "../prompts.js";
 import { h, svg, sheet } from "../ui.js";
 import { t } from "../i18n.js";
 import { term } from "../term.js";
@@ -204,7 +203,7 @@ export default async function today() {
     }
     out.push(card);
     // opening line
-    const p = G.promptOfDay(d, PROMPTS);
+    const p = G.promptOfDay(d);
     out.push(h("section", { class: "card prompt" }, h("p", { class: "eyebrow" }, t("prompt.title")),
       promptDoneOn === d ? h("p", { class: "muted" }, t("prompt.done")) : [h("p", { class: "text" }, p.text),
         h("a", { class: "btn", href: `#/new?kind=${p.kind}&prompt=today` }, t("prompt.cta"))]));

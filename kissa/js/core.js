@@ -3,7 +3,7 @@ import * as db from "./db.js";
 import * as M from "./model.js";
 import * as G from "./game.js";
 import { narrate } from "./narrator.js";
-import { t } from "./i18n.js";
+import { t, dateLocale } from "./i18n.js";
 import { h, sheet } from "./ui.js";
 import { haptic, reduced } from "./motion.js";
 
@@ -35,12 +35,12 @@ export const castById = (id) => store.cast.find((c) => c.id === id) || null;
 export function fmtDate(d) {
   const v = M.validDate(d); if (!v) return "";
   const [y, m, day] = v.split("-").map(Number);
-  return new Date(y, m - 1, day).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(y, m - 1, day).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" });
 }
 export function fmtShort(d) {
   const v = M.validDate(d); if (!v) return "";
   const [y, m, day] = v.split("-").map(Number);
-  return new Date(y, m - 1, day).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return new Date(y, m - 1, day).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" });
 }
 export function addMonths(date, n) {
   const [y, m, d] = date.split("-").map(Number);
