@@ -2,80 +2,70 @@
 // Every row that reaches the database goes through normalizeEntry / normalizeCast / normalizeSetting.
 // Functions that depend on the date take `today` ("YYYY-MM-DD") or `now` (Date | ISO string | ms) so tests are deterministic.
 
+
+import { t, tl, dateLocale } from "./i18n.js";
+
 export const LIMITS = { title: 140, name: 80, text: 4000, answer: 10000, reframe: 1000, short: 80, tag: 40, tags: 20, item: 200, items: 20, castIds: 50, id: 100 };
 
 // Story wording (BRIEF v4): `label` is the story label shown in the UI; `plain` keeps the everyday word. Ids never change.
+// All words live in i18n/*.js; the objects below read them lazily (getters), so they follow the active language.
+const words = (o, prefix, fields) => {
+  for (const f of fields) Object.defineProperty(o, f, { get: () => t(`${prefix}.${f}`), enumerable: true });
+  return o;
+};
+const wordsById = (list, prefix, fields) => list.map((o) => words(o, `${prefix}.${o.id}`, fields));
 
 /** Groups of kinds, in picker order. */
-export const KIND_GROUPS = [
-  { id: "happened", label: "What happened", plain: "Happened" },
-  { id: "mind", label: "In your head", plain: "Mind" },
-  { id: "choices", label: "Forks", plain: "Choices" },
-];
+export const KIND_GROUPS = wordsById([{ id: "happened" }, { id: "mind" }, { id: "choices" }], "kindgroup", ["label", "plain"]);
 
 /** Kinds of entry, in picker order, each with its group. */
-export const KINDS = [
-  { id: "event", group: "happened", label: "Scene", plain: "Event", emoji: "📍", hint: "Something that happened." },
-  { id: "win", group: "happened", label: "Triumph", plain: "Win", emoji: "🏆", hint: "Something went right." },
-  { id: "setback", group: "happened", label: "Dark chapter", plain: "Bad day", emoji: "🌧️", hint: "Something went wrong, or got worse." },
-  { id: "oops", group: "happened", label: "Comic relief", plain: "Oops", emoji: "🤦", hint: "A dumb moment. Laugh, learn, move on." },
-  { id: "fight", group: "happened", label: "Conflict", plain: "Fight", emoji: "⚡", hint: "A clash with someone." },
-  { id: "change", group: "happened", label: "Turning point", plain: "Change", emoji: "🔁", hint: "Moved, new job, started or ended something." },
-  { id: "thought", group: "mind", label: "Inner monologue", plain: "Thought", emoji: "💭", hint: "Something on your mind." },
-  { id: "question", group: "mind", label: "Mystery", plain: "Weird question", emoji: "❓", hint: "Ask it now. Answer it whenever." },
-  { id: "curiosity", group: "mind", label: "Discovery", plain: "Curious find", emoji: "🔍", hint: "A rabbit hole, a fact, something you learned." },
-  { id: "pattern", group: "mind", label: "Recurring theme", plain: "Pattern", emoji: "🔄", hint: "Something you keep noticing in your life." },
-  { id: "meta", group: "mind", label: "Fourth wall", plain: "Meta", emoji: "🪞", hint: "Thinking about your thinking." },
-  { id: "decision", group: "choices", label: "Fork in the road", plain: "Decision", emoji: "🔀", hint: "A choice. Weigh it, then see how it went." },
-  { id: "note", group: "choices", label: "Footnote", plain: "Note", emoji: "📝", hint: "Anything else." },
-];
+export const KINDS = wordsById([
+  { id: "event", group: "happened", emoji: "📍" },
+  { id: "win", group: "happened", emoji: "🏆" },
+  { id: "setback", group: "happened", emoji: "🌧️" },
+  { id: "oops", group: "happened", emoji: "🤦" },
+  { id: "fight", group: "happened", emoji: "⚡" },
+  { id: "change", group: "happened", emoji: "🔁" },
+  { id: "thought", group: "mind", emoji: "💭" },
+  { id: "question", group: "mind", emoji: "❓" },
+  { id: "curiosity", group: "mind", emoji: "🔍" },
+  { id: "pattern", group: "mind", emoji: "🔄" },
+  { id: "meta", group: "mind", emoji: "🪞" },
+  { id: "decision", group: "choices", emoji: "🔀" },
+  { id: "note", group: "choices", emoji: "📝" },
+], "kind", ["label", "plain", "hint"]);
 
 /** Life areas an entry can belong to. */
-export const AREAS = [
-  { id: "people", label: "People", emoji: "👥" },
-  { id: "family", label: "Family", emoji: "🏡" },
-  { id: "love", label: "Love", emoji: "❤️" },
-  { id: "home", label: "Home", emoji: "🏠" },
-  { id: "work", label: "Work", emoji: "💼" },
-  { id: "money", label: "Money", emoji: "💰" },
-  { id: "health", label: "Health", emoji: "🩺" },
-  { id: "pets", label: "Pets", emoji: "🐾" },
-  { id: "growth", label: "Growth", emoji: "🌱" },
-  { id: "fun", label: "Fun", emoji: "🎉" },
-  { id: "admin", label: "Admin", emoji: "🗂️" },
-];
+export const AREAS = [["people", "👥"], ["family", "🏡"], ["love", "❤️"], ["home", "🏠"], ["work", "💼"], ["money", "💰"], ["health", "🩺"],
+  ["pets", "🐾"], ["growth", "🌱"], ["fun", "🎉"], ["admin", "🗂️"]].map(([id, emoji]) => {
+  const a = { id, emoji };
+  Object.defineProperty(a, "label", { get: () => t(`area.${id}`), enumerable: true });
+  return a;
+});
 
 /**
  * Types of cast member, in list order. `label`/`group` are the story words (singular/plural heading);
  * `plain`/`plainGroup` the everyday ones; `relations` are suggestions for the free-text relation field.
  */
-export const CAST_TYPES = [
-  { id: "person", label: "Character", group: "Characters", plain: "Person", plainGroup: "People", emoji: "🧑",
-    relations: ["friend", "family", "partner", "ex", "neighbour", "colleague", "boss", "landlord"] },
-  { id: "pet", label: "Character", group: "Characters", plain: "Pet", plainGroup: "Pets", emoji: "🐾", relations: ["our cat", "our dog", "family pet"] },
-  { id: "interest", label: "Subplot", group: "Subplots", plain: "Interest", plainGroup: "Interests", emoji: "🎯", relations: ["hobby", "topic", "obsession", "side quest", "skill"] },
-  { id: "job", label: "Plot", group: "Plots", plain: "Job", plainGroup: "Jobs", emoji: "💼", relations: ["full-time", "part-time", "freelance", "side project"] },
-  { id: "place", label: "Setting", group: "Settings", plain: "Place", plainGroup: "Places", emoji: "📍", relations: ["home", "old home", "office", "city"] },
-  { id: "group", label: "Ensemble", group: "Ensembles", plain: "Group", plainGroup: "Groups", emoji: "👥", relations: ["friends", "team", "club"] },
-  { id: "other", label: "Other", group: "Other", plain: "Other", plainGroup: "Other", emoji: "✨", relations: [] },
-];
+export const CAST_TYPES = [["person", "🧑"], ["pet", "🐾"], ["interest", "🎯"], ["job", "💼"], ["place", "📍"], ["group", "👥"], ["other", "✨"]].map(([id, emoji]) => {
+  const c = words({ id, emoji }, `castType.${id}`, ["label", "group", "plain", "plainGroup"]);
+  Object.defineProperty(c, "relations", { get: () => tl(`castType.${id}.relations`), enumerable: true });
+  return c;
+});
 
 /** Review results: how a thing went. */
-export const RESULTS = [
-  { id: "better", label: "Better than expected", emoji: "🌟" },
-  { id: "as-expected", label: "As expected", emoji: "👍" },
-  { id: "mixed", label: "Mixed", emoji: "🤷" },
-  { id: "worse", label: "Worse than expected", emoji: "👎" },
-];
+export const RESULTS = [["better", "🌟"], ["as-expected", "👍"], ["mixed", "🤷"], ["worse", "👎"]].map(([id, emoji]) => {
+  const r = { id, emoji };
+  Object.defineProperty(r, "label", { get: () => t(`result.${id}`), enumerable: true });
+  return r;
+});
 
 /** Feelings scale, -2 (awful) to 2 (great). */
-export const FEELS = [
-  { value: -2, emoji: "😣", label: "Awful" },
-  { value: -1, emoji: "🙁", label: "Bad" },
-  { value: 0, emoji: "😐", label: "Okay" },
-  { value: 1, emoji: "🙂", label: "Good" },
-  { value: 2, emoji: "😄", label: "Great" },
-];
+export const FEELS = [[-2, "😣"], [-1, "🙁"], [0, "😐"], [1, "🙂"], [2, "😄"]].map(([value, emoji]) => {
+  const f = { value, emoji };
+  Object.defineProperty(f, "label", { get: () => t(`feel.${value}`), enumerable: true });
+  return f;
+});
 
 /** Kinds that may hold a `reframe` ("Another way to see it"). */
 export const REFRAME_KINDS = ["setback", "oops", "thought", "fight"];
@@ -205,7 +195,7 @@ export function newId() {
 }
 
 /** A month label for "YYYY-MM" via Intl ("December 2026" in "en"); the default month formatter. Bad input is returned as is. */
-export function monthLabel(month, locale = "en") {
+export function monthLabel(month, locale = dateLocale()) {
   const [y, m] = String(month).split("-").map(Number);
   if (!(y >= 1 && m >= 1 && m <= 12)) return String(month);
   try {
@@ -252,11 +242,12 @@ export function guessKind(input) {
   const t = typeof input === "string" ? input.trim().toLocaleLowerCase() : "";
   if (!t) return "event";
   // A choice beats a question: "Should I X or Y?" is a fork in the road, not a mystery.
-  if (/\b(should|shall) (i|we)\b|\bdecided\b|\bdeciding\b| vs\.? |\bor not\b/.test(t)) return "decision";
-  if (t.endsWith("?") && /\s(or|ya)\s/.test(t)) return "decision";
-  if (t.endsWith("?")) return "question";
+  if (/\b(should|shall) (i|we)\b|\bdecided\b|\bdeciding\b| vs\.? |\bor not\b|\bkya (main|mujhe|hum)\b|\b(debo|deber[ií]a|decid[ií])\b|क्या मुझे|तय किया|هل (علي|أ|ينبغي)|قررت/.test(t)) return "decision";
+  const asks = t.endsWith("?") || t.endsWith("؟") || t.endsWith("？");
+  if (asks && /\s(or|ya|o|या|أم|أو)\s/.test(t)) return "decision";
+  if (asks) return "question";
   if (/^(oops|ugh|so dumb|idiot)/.test(t)) return "oops";
-  if (/\bfight|\bargued\b|\bargument/.test(t)) return "fight";
+  if (/\bfight|\bargued\b|\bargument|\bjhagda|\bladai\b|\bpelea|\bdiscut[ií]|झगड़|लड़ाई|شجار|خناق|تخاصم/.test(t)) return "fight";
   if (/\bi noticed\b|\bagain\b|\balways\b|\bevery time\b/.test(t)) return "pattern";
   if (/\bi think\b|\bthinking\b/.test(t)) return "thought";
   if (/^til\b|\btil:|\btoday i learned\b|\bdid you know\b/.test(t)) return "curiosity";
@@ -602,13 +593,13 @@ export function parseBackup(obj, now) {
 
 /** Friendly error copy (exact strings from company/SPEC.md). */
 export const MESSAGES = {
-  quota: "Your phone is out of space. Free some up, then try again.",
-  noDb: "Kissa can't save here. Private browsing may be blocking it.",
-  blocked: "Kissa is open in another tab. Close it and try again.",
-  notKissa: "That file isn't a Kissa backup. Nothing was changed.",
-  newerSchema: "That backup is from a newer Kissa. Update the app first. Nothing was changed.",
-  save: "Something went wrong. Your last change wasn't saved.",
-  read: "Something went wrong. Couldn't read your data.",
+  get quota() { return t("msg.quota"); },
+  get noDb() { return t("msg.noDb"); },
+  get blocked() { return t("msg.blocked"); },
+  get notKissa() { return t("msg.notKissa"); },
+  get newerSchema() { return t("msg.newerSchema"); },
+  get save() { return t("msg.save"); },
+  get read() { return t("msg.read"); },
 };
 
 /** True for "the device is out of space" errors (each browser names it differently). */

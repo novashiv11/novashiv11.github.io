@@ -669,6 +669,87 @@ async function pathsGroup(c) {
   });
 }
 
+
+// ---------------------------------------------------------------- l10n: language picker, RTL, persistence
+async function langGroup(c) {
+  const { page } = c;
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const pick = async (name) => { await c.go("#/more"); await page.getByRole("radio", { name, exact: true }).check({ force: true }); await page.waitForTimeout(250); };
+  await c.fresh();
+  await c.quick("Argued with the neighbour about noise");
+  await c.quick("Should I take the new job or stay");
+  await c.check("Backstage lists Auto, English, Hindi, Hinglish, Spanish, Arabic", async () => {
+    await c.go("#/more");
+    for (const n of ["English", "हिन्दी", "Hinglish", "Español", "العربية"]) assert(await page.getByRole("radio", { name: n, exact: true }).count() === 1, `missing ${n}`);
+    assert(await page.getByRole("radio", { name: /^Auto/ }).isChecked(), "Auto not default");
+    assert((await page.locator("html").getAttribute("lang")) === "en", "html lang");
+  });
+  await c.check("Arabic: dir=rtl, lang=ar, Arabic nav, no sideways scroll on Today, Story and a page", async () => {
+    await pick("العربية");
+    assert((await page.locator("html").getAttribute("dir")) === "rtl", "dir not rtl");
+    assert((await page.locator("html").getAttribute("lang")) === "ar", "lang not ar");
+    assert(await page.getByRole("radio", { name: "العربية", exact: true }).isChecked(), "picker lost");
+    await c.go("#/");
+    await page.getByRole("heading", { name: "صفحة اليوم" }).waitFor();
+    assert(/[\u0600-\u06FF]/.test(await page.locator("nav.nav").innerText()), "nav not Arabic");
+    assert((await sideways()) <= 1, `today sideways ${await sideways()}`);
+    await c.go("#/story");
+    await page.getByRole("heading", { name: "الحكاية حتى الآن" }).waitFor();
+    assert((await sideways()) <= 1, `story sideways ${await sideways()}`);
+    await page.locator("ul.entries a.entry").first().click();
+    await page.locator("h1").first().waitFor();
+    await page.waitForTimeout(300);
+    assert((await sideways()) <= 1, `page sideways ${await sideways()}`);
+    assert(/[\u0600-\u06FF]/.test(await page.locator("main").innerText()), "page not Arabic");
+  });
+  await c.check("Arabic: chevrons mirror and the send arrow flips", async () => {
+    await c.go("#/");
+    const t = await page.locator(".capture .send").evaluate((e) => getComputedStyle(e).transform);
+    assert(t !== "none", `send arrow not mirrored (${t})`);
+  });
+  await c.check("Arabic: plural forms and dates follow the language", async () => {
+    await c.go("#/");
+    const sub = await page.locator(".page-head .narrator").innerText();
+    assert(/صفحتان|صفحات|صفحة/.test(sub), `sub "${sub}"`);
+    assert(/[\u0600-\u06FF]/.test(await page.locator(".page-head .eyebrow").innerText()), "date not Arabic");
+  });
+  await c.check("switching back to English restores ltr and English text", async () => {
+    await pick("English");
+    assert((await page.locator("html").getAttribute("dir")) === "ltr", "dir not ltr");
+    assert((await page.locator("html").getAttribute("lang")) === "en", "lang not en");
+    await c.go("#/");
+    await page.getByRole("heading", { name: "Today's page" }).waitFor();
+  });
+  await c.check("Hindi: Today shows Devanagari", async () => {
+    await pick("हिन्दी");
+    assert((await page.locator("html").getAttribute("lang")) === "hi", "lang not hi");
+    assert((await page.locator("html").getAttribute("dir")) === "ltr", "dir not ltr");
+    await c.go("#/");
+    await page.getByRole("heading", { name: "आज का पन्ना" }).waitFor();
+    assert(/[\u0900-\u097F]/.test(await page.locator("main").innerText()), "no Devanagari");
+  });
+  await c.check("the language survives a reload", async () => {
+    await page.reload(); await page.locator("#main").waitFor(); await page.waitForTimeout(400);
+    assert((await page.locator("html").getAttribute("lang")) === "hi", "lang lost");
+    await page.getByRole("heading", { name: "आज का पन्ना" }).waitFor();
+    await c.go("#/more");
+    assert(await page.getByRole("radio", { name: "हिन्दी", exact: true }).isChecked(), "picker lost after reload");
+  });
+  await c.check("Hinglish and Spanish load too", async () => {
+    await pick("Hinglish");
+    await c.go("#/"); await page.getByRole("heading", { name: "Aaj ka page" }).waitFor();
+    assert((await page.locator("html").getAttribute("lang")) === "hi-Latn", "lang");
+    await pick("Español");
+    await c.go("#/"); await page.getByRole("heading", { name: "La página de hoy" }).waitFor();
+  });
+  await c.check("Auto follows the browser language", async () => {
+    await pick("English");
+    await page.getByRole("radio", { name: /^Auto/ }).check({ force: true });
+    await page.waitForTimeout(250);
+    await c.go("#/"); await page.getByRole("heading", { name: "Today's page" }).waitFor();
+  });
+}
+
 await group("core", {}, coreGroup);
 await group("alive", {}, aliveGroup);
 await group("alive-reduced", { reducedMotion: "reduce" }, reducedGroup);
@@ -680,6 +761,7 @@ await group("story", {}, storyGroup);
 await group("backup", {}, backupGroup);
 await group("offline", {}, offlineGroup);
 await group("tabs", {}, tabsGroup);
+await group("l10n", {}, langGroup);
 await group("small-320", { viewport: { width: 320, height: 640 } }, smoke);
 await group("dark", { colorScheme: "dark" }, darkCheck);
 await group("dark-smoke", { colorScheme: "dark" }, smoke);

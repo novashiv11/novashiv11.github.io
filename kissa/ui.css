@@ -310,3 +310,7 @@ button.road:active { transform: scale(.985); }
 .btn.primary, .capture .send, .fab { color: var(--btn-ink, var(--accent-ink)); }
 .ink-rise { background: var(--xp-hi); color: var(--xp-ink); }
 .btn.primary:hover, .btn.primary:hover:not(:disabled) { background: var(--btn-grad); filter: brightness(1.08); }
+
+/* Language picker: six options wrap into two rows of three */
+.seg.lang .opts { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seg.lang label > span { min-height: var(--tap); }

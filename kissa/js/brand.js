@@ -8,7 +8,7 @@ import { reduced, play } from "./motion.js";
 export function brandButton() {
   const word = t("brand.name");
   const letters = [...word].map((ch) => h("span", { class: "ltr", "aria-hidden": "true" }, ch));
-  const btn = h("button", { type: "button", class: "brand brand-btn", "aria-expanded": "false", "aria-label": t("brand.tap.label", { name: word }) }, letters);
+  const btn = h("button", { type: "button", class: "brand brand-btn", dir: "ltr", "aria-expanded": "false", "aria-label": t("brand.tap.label", { name: word }) }, letters);
   let pop = null, timers = [], press = null, longDone = false;
 
   const stop = () => { timers.forEach(clearTimeout); timers = []; };
