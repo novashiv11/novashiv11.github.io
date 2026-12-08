@@ -26,7 +26,7 @@ const endingKey = { better: "better", "as-expected": "steady", mixed: "mixed", w
 /** "Honest ending: +3 🌱 Resilience" for an epilogue. */
 export function epilogueChip(result, hasMoral) {
   const delta = P.traitDeltaForReview(result, hasMoral);
-  return h("p", { class: "ending" }, h("span", { class: "eyebrow" }, `${t(`ending.${endingKey[result] || "steady"}`)}: `), traitChips(delta));
+  return h("p", { class: "ending" }, h("span", { class: "ending-label" }, `${t(`ending.${endingKey[result] || "steady"}`)}: `), traitChips(delta));
 }
 
 function whyOf(road) {
@@ -130,7 +130,8 @@ export async function playIt({ params }) {
       state.chosenId = road.id; haptic([12, 40, 12]);
       draw(true);
       reward(before, { path: true });
-      setTimeout(() => nextSheet(row), reduced() ? 0 : 700);
+      const open = () => { if (document.querySelector(".levelup")) setTimeout(open, 300); else if (location.hash.endsWith("/paths")) nextSheet(entryById(row.id)); };
+      setTimeout(open, reduced() ? 0 : 700);
     } catch (err) { toast(M.storageErrorMessage(err)); }
   }
   draw();

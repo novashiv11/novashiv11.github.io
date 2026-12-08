@@ -336,3 +336,13 @@ test("seededRandom is deterministic", () => {
   assert.equal(a(), b());
   assert.notEqual(M.seededRandom("x")(), M.seededRandom("y")());
 });
+
+import { guessKind as gk } from "../js/model.js";
+import { test as t2 } from "node:test";
+import assert2 from "node:assert/strict";
+t2("guessKind: a choice beats a question", () => {
+  assert2.equal(gk("Should I take the new job or stay where I am?"), "decision");
+  assert2.equal(gk("Tea or coffee?"), "decision");
+  assert2.equal(gk("Naukri chhodun ya rukun?"), "decision");
+  assert2.equal(gk("Why is the sky blue?"), "question");
+});

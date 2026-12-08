@@ -44,7 +44,7 @@ async function render() {
   main.replaceChildren(node);
   main.className = navigated++ ? "page-turn" : "";
   for (const a of nav.querySelectorAll("a")) { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
-  fab.hidden = FORMS.test(path);
+  fab.hidden = FORMS.test(path) || /^e\/[^/]+/.test(path); // page views have their own primary buttons
   document.title = `${t("brand.name")}`;
   window.scrollTo(0, 0);
   stagger(main);

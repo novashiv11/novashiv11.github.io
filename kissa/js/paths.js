@@ -42,7 +42,7 @@ export function splitOptions(text) {
   for (const piece of raw.split(SPLIT)) {
     const p = tidy(piece);
     const k = fold(p);
-    if (p.length >= 2 && !seen.has(k)) { seen.add(k); parts.push(p); }
+    if (p.length >= 1 && !seen.has(k)) { seen.add(k); parts.push(p); }
   }
   if (parts.length >= 2) return parts.slice(0, 4);
   const m = /^\s*(?:should|shall)\s+i\s+(.+?)[?!.\s]*$/i.exec(raw);
@@ -107,7 +107,8 @@ export function pathsFor(entry, entries, cast, today) {
   for (const src of [entry.title, entry.decision && entry.decision.options]) for (const o of splitOptions(src)) {
     if (!seen.has(fold(o))) { seen.add(fold(o)); own.push(o); }
   }
-  const ownPaths = own.slice(0, 3).map((text, i) => ({ id: `own-${i + 1}`, text, type: "own", traits: optionTraits(text, entry, i) }));
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const ownPaths = own.slice(0, 3).map((text, i) => ({ id: `own-${i + 1}`, text: cap(text), type: "own", traits: optionTraits(text, entry, i) }));
   const out = [];
   const past = pastFork(entry, entries, rand);
   if (past) {

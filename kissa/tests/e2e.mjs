@@ -46,6 +46,7 @@ async function a11yNames(page) {
 
 /** Runs one group of checks in a fresh context. `fn(ctx)` where ctx has page, check(name, fn), guards(). */
 async function group(name, { viewport = { width: 390, height: 844 }, colorScheme = "light", offlineOk = false, reducedMotion = "no-preference" } = {}, fn) {
+  if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
   console.log(`\n# ${name}`);
   const context = await browser.newContext({ viewport, colorScheme, reducedMotion, acceptDownloads: true, serviceWorkers: "allow" });
   context.setDefaultTimeout(5000);
@@ -177,7 +178,7 @@ async function forkGroup(c) {
     await page.getByRole("radio", { name: /Better than expected/ }).check({ force: true });
     await page.getByLabel("What happened?").fill("It was the right call");
     await page.getByLabel("Moral of the story").fill("Trust the gut");
-    await page.getByRole("radio", { name: "Yes" }).check({ force: true });
+    await press(page.getByRole("radio", { name: "Yes" }), page);
     await page.getByRole("button", { name: "Save" }).click();
     await page.getByText("Epilogue: what happened next").waitFor();
     assert(await page.getByText("Trust the gut").isVisible(), "moral missing");
@@ -544,10 +545,86 @@ async function reducedGroup(c) {
   });
 }
 
+// ---------------------------------------------------------------- 1.3 Paths
+async function pathsGroup(c) {
+  const { page } = c;
+  await c.fresh();
+  await c.quick("Should I move cities or stay");
+  await c.go("#/story");
+  await page.locator("a.entry", { hasText: "Should I move cities or stay" }).click();
+  await page.getByRole("heading", { name: "Should I move cities or stay" }).waitFor();
+  let forkHref = "";
+  await c.check("a fork offers Play it out as the main button; roads show text, why and trait chips", async () => {
+    forkHref = await page.evaluate(() => location.hash);
+    const play = page.locator("a.btn.primary", { hasText: "Play it out" });
+    await play.waitFor();
+    await play.click();
+    await page.getByText("Our hero stands at a fork: Should I move cities or stay").waitFor();
+    const n = await page.locator("button.road").count();
+    assert(n >= 3 && n <= 4, `roads: ${n}`);
+    assert(await page.locator("button.road .why").first().isVisible(), "no why line");
+    assert(await page.locator("button.road .tchip").count() >= 3, "no trait chips");
+    assert(await page.getByText("Wait 30 days, then decide").isVisible(), "no patient road");
+    assert(await page.locator("svg.roadmap").isVisible(), "no road map");
+  });
+  await c.check("choosing a road: confirm, gold road, others become roads not taken, +10 ink", async () => {
+    await page.locator("button.road", { hasText: /move cities/i }).first().click();
+    await page.getByRole("button", { name: "Take this road" }).click();
+    await page.locator('.road[data-state="chosen"]').waitFor();
+    assert((await page.locator('.road[data-state="left"]').count()) >= 2, "others not left");
+    await page.getByText(/You chose a path/).first().waitFor();
+    await settle(page);
+    await page.getByRole("heading", { name: "Next scene?" }).waitFor();
+  });
+  await c.check("next scene: write the first step makes a planned child page", async () => {
+    await press(page.getByRole("button", { name: "Write the first step" }), page);
+    await page.getByLabel("What happened?").waitFor();
+    assert((await page.getByLabel("What happened?").inputValue()).length > 2, "title not prefilled");
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByText("A planned scene").waitFor();
+    await c.go("#/");
+    await page.getByText("A road you chose is waiting").waitFor();
+  });
+  await c.check("planned scene: dotted in The story so far, Did it happen? -> It happened", async () => {
+    await c.go("#/story");
+    assert((await page.locator("li.road-planned").count()) === 1, "no planned row");
+    await page.locator("li.road-planned").getByText("Did it happen?").waitFor();
+    await press(page.getByRole("button", { name: "It happened" }), page);
+    await page.waitForFunction(() => !document.querySelector("li.road-planned"));
+  });
+  await c.check("the Kissa tree renders on the fork, with a gold road, the child and roads not taken", async () => {
+    await c.go(forkHref);
+    const tr = page.locator("svg.kissa-tree");
+    await tr.waitFor();
+    assert((await tr.locator(".tr-node.road.chosen").count()) === 1, "no chosen road");
+    assert((await tr.locator(".tr-node.road.left").count()) >= 2, "no twigs");
+    assert((await tr.locator(".tr-node.kid").count()) === 1, "no child page");
+  });
+  await c.check("a road not taken can be looked at; the protagonist shows Your branches", async () => {
+    await page.locator(".tr-node.road.left").first().click();
+    await page.getByText("Road not taken").first().waitFor();
+    await page.keyboard.press("Escape");
+    await tab(page, "The protagonist");
+    await page.getByRole("heading", { name: "Your branches" }).waitFor();
+    assert(/Forks played\s*\n?\s*1|1\s*\n?\s*Forks played/.test(await page.locator(".branches").innerText()), "forks played not 1");
+  });
+  await c.check("epilogue shows the trait change it gives", async () => {
+    await c.go(forkHref.replace(/^#\/?/, "#/") + "/review");
+    await press(page.getByRole("radio", { name: /Worse than expected/ }), page);
+    await page.getByLabel("Moral of the story").fill("Boxes first next time");
+    await page.getByText(/Honest ending:/i).waitFor();
+    assert(/\+3/.test(await page.locator(".ending-host").innerText()), "no +3");
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByText("Epilogue: what happened next").waitFor();
+    assert(/Honest ending:\s*\+3/i.test(await page.locator("main").innerText()), "no chip on page");
+  });
+}
+
 await group("core", {}, coreGroup);
 await group("alive", {}, aliveGroup);
 await group("alive-reduced", { reducedMotion: "reduce" }, reducedGroup);
 await group("fork-loop", {}, forkGroup);
+await group("paths", {}, pathsGroup);
 await group("cast", {}, castGroup);
 await group("mystery", {}, mysteryGroup);
 await group("story", {}, storyGroup);

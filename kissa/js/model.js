@@ -245,9 +245,11 @@ export function kindOf(id) {
 export function guessKind(input) {
   const t = typeof input === "string" ? input.trim().toLocaleLowerCase() : "";
   if (!t) return "event";
+  // A choice beats a question: "Should I X or Y?" is a fork in the road, not a mystery.
+  if (/\b(should|shall) (i|we)\b|\bdecided\b|\bdeciding\b| vs\.? |\bor not\b/.test(t)) return "decision";
+  if (t.endsWith("?") && /\s(or|ya)\s/.test(t)) return "decision";
   if (t.endsWith("?")) return "question";
   if (/^(oops|ugh|so dumb|idiot)/.test(t)) return "oops";
-  if (/\bshould i\b|\bdecided\b| vs\.? /.test(t)) return "decision";
   if (/\bfight|\bargued\b|\bargument/.test(t)) return "fight";
   if (/\bi noticed\b|\bagain\b|\balways\b|\bevery time\b/.test(t)) return "pattern";
   if (/\bi think\b|\bthinking\b/.test(t)) return "thought";

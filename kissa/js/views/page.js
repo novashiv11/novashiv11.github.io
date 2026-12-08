@@ -48,7 +48,7 @@ export async function view({ params }) {
   const treeEl = tree(e);
   if (treeEl) root.append(treeEl);
   const fork = e.kind === "decision", played = !!(e.paths && e.paths.chosenId);
-  const acts = h("div", { class: "actions" }, e.status === "skipped" ? null : h("a", { class: fork && !played && !e.review ? "btn primary" : "btn", href: `#/e/${e.id}/paths` }, played ? t("road.see") : fork ? t("road.play") : t("road.next")), h("a", { class: "btn", href: `#/e/${e.id}/edit` }, t("page.revise")));
+  const acts = h("div", { class: "actions" }, e.status === "skipped" ? null : h("a", { class: `wide ${fork && !played && !e.review ? "btn primary" : "btn"}`, href: `#/e/${e.id}/paths` }, played ? t("road.see") : fork ? t("road.play") : t("road.next")), h("a", { class: "btn", href: `#/e/${e.id}/edit` }, t("page.revise")));
   if (e.kind === "question") acts.append(h("a", { class: "btn primary", href: `#/e/${e.id}/answer` }, e.answer ? t("page.reanswer") : t("page.solve")));
   else acts.append(h("a", { class: e.review || (fork && !played) ? "btn" : "btn primary", href: `#/e/${e.id}/review` }, e.review ? t("page.reviewAgain") : t("loops.review")));
   acts.append(h("button", { type: "button", class: "btn danger ghost", onclick: async () => {
