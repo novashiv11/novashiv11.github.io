@@ -1,5 +1,5 @@
 
-const CACHE = "bt-mxdra79m";
+const CACHE = "bt-mxdrojwe";
 const BASE = "/biketheory-ie";
 const PRECACHE = ["/biketheory-ie/","/biketheory-ie/practice/","/biketheory-ie/quick/","/biketheory-ie/mock/","/biketheory-ie/review/","/biketheory-ie/progress/","/biketheory-ie/pricing/","/biketheory-ie/account/","/biketheory-ie/results/","/biketheory-ie/practice/learner-rules/","/biketheory-ie/practice/alcohol-drugs-fatigue/","/biketheory-ie/practice/law-penalties/","/biketheory-ie/practice/speed-distance/","/biketheory-ie/practice/road-signs/","/biketheory-ie/practice/markings-junctions/","/biketheory-ie/practice/bike-control/","/biketheory-ie/practice/surfaces-weather/","/biketheory-ie/practice/hazard-awareness/","/biketheory-ie/practice/gear-checks/","/biketheory-ie/practice/emergencies/","/biketheory-ie/practice/eco-riding/"];
 

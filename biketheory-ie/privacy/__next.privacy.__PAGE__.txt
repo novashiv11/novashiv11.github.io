@@ -1,65 +1,68 @@
 1:"$Sreact.fragment"
-2:"/biketheory-ie/_next/static/chunks/3tfffp1_4cfaf.js"
-3:"/biketheory-ie/_next/static/chunks/1uzy-h97yodte.js"
+2:"/biketheory-ie/_next/static/chunks/12zzghlqdi8c5.js"
+3:"/biketheory-ie/_next/static/chunks/105-sh8qros0y.js"
 4:"/biketheory-ie/_next/static/chunks/1uld9fghtp18t.js"
-5:I[11414,["$2","$3","$4"],"default"]
-6:I[22016,["$2","$3","$4"],""]
-7:I[23158,["$2","$3","$4"],"default"]
-8:I[94257,["$2","$3","$4"],"default"]
-9:I[39756,["$2","$3","$4"],"default"]
-a:I[37457,["$2","$3","$4"],"default"]
-20:"ViewportBoundary"
-21:I[97367,["$2","$3","$4"],"$20"]
-22:"MetadataBoundary"
-23:I[97367,["$2","$3","$4"],"$22"]
-24:"$Sreact.suspense"
-:HL["/biketheory-ie/_next/static/chunks/1g8uwmi6036qt.css","style"]
-c:X
-f:X
-f:C
-10:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"space-y-4 leading-relaxed [&_a]:underline [&_h1]:text-2xl [&_h1]:font-extrabold [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-bold [&_li]:ml-5 [&_li]:list-disc","children":[["$","h1",null,{"children":"Privacy policy"}],["$","p",null,{"className":"text-sm text-muted","children":"Last updated: December 2026"}],["$","p",null,{"children":["This policy explains what ","BikeTheory IE"," (\"we\") stores about you and why. We collect as little as possible. Contact:"," ",["$","a",null,{"href":"mailto:hello@example.com","children":"hello@example.com"}],"."]}],["$","h2",null,{"children":"If you don't sign in"}],["$","p",null,{"children":"Your answers, mock test results and review deck are saved only in your browser's local storage, on your device. We can't see them. We don't use cookies for tracking or advertising."}],["$","h2",null,{"children":"If you create an account"}],["$","ul",null,{"children":[["$","li",null,{"children":[["$","b",null,{"children":"Your email address"}]," (and your Google account ID if you sign in with Google), so you can log in."]}],"$L11","$L12"]}],"$L13","$L14","$L15","$L16","$L17","$L18","$L19","$L1a","$L1b","$L1c","$L1d"]}],null,"$L1e"]}],"p":"$@1f","v":null,"s":"$c"}}]]
-d:[["children",{"s":"privacy","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L9",null,{"parallelRouterKey":"children","template":["$","$La",null,{}]}]]}],"p":"$@e","v":"$f","s":"$c"},"c":"$Q10"}]]
-0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/biketheory-ie/_next/static/chunks/1g8uwmi6036qt.css","precedence":"next"}],["$","script","script-0",{"src":"/biketheory-ie/_next/static/chunks/3tfffp1_4cfaf.js","async":true}],["$","script","script-1",{"src":"/biketheory-ie/_next/static/chunks/1uzy-h97yodte.js","async":true}],["$","script","script-2",{"src":"/biketheory-ie/_next/static/chunks/1uld9fghtp18t.js","async":true}]],["$","html",null,{"lang":"en-IE","className":"h-full antialiased","children":["$","body",null,{"className":"flex min-h-full flex-col","children":[["$","$L5",null,{"children":[["$","header",null,{"className":"sticky top-0 z-10 border-b border-line bg-bg/95 backdrop-blur","children":["$","div",null,{"className":"mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2","children":[["$","$L6",null,{"href":"/","className":"py-2 text-lg font-extrabold tracking-tight","children":["Bike",["$","span",null,{"className":"text-accent-ink","children":"Theory"}]," IE"]}],["$","$L7",null,{"placement":"top"}],["$","$L6",null,{"href":"/account","className":"rounded-lg px-3 py-3 text-sm font-medium hover:bg-card sm:hidden","children":"Account"}]]}]}],["$","$L7",null,{"placement":"bottom"}],["$","$L8",null,{}],["$","main",null,{"className":"mx-auto w-full max-w-2xl flex-1 px-4 py-6","children":["$","$L9",null,{"parallelRouterKey":"children","template":["$","$La",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}],["$","footer",null,{"className":"border-t border-line px-4 pt-6 pb-24 sm:pb-6 text-center text-sm text-muted","children":[["$","p",null,{"className":"font-medium","children":"Independent practice app. Not affiliated with or endorsed by the Road Safety Authority."}],["$","p",null,{"className":"mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1","children":[["$","$L6",null,{"href":"/pricing","children":"Pricing"}],["$","$L6",null,{"href":"/about","children":"About"}],["$","$L6",null,{"href":"/privacy","children":"Privacy"}],["$","$L6",null,{"href":"/terms","children":"Terms"}],["$","$L6",null,{"href":"/account","children":"Account"}]]}]]}]]}],"$undefined"]}]}]]}],"p":"$@b","v":null,"s":"$c"},"c":"$Qd"},"h":{"r":["$","$1","h",{"children":[null,["$","$L21",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#ffffff","media":"(prefers-color-scheme: light)"}],["$","meta","3",{"name":"theme-color","content":"#0b0f17","media":"(prefers-color-scheme: dark)"}]]}],["$","$L23",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$24",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Privacy policy · BikeTheory IE"}],["$","meta","1",{"name":"description","content":"Practise for the Irish motorcycle and moped (category AM) driver theory test. Original questions, timed 40-question mock tests and weak-topic tracking."}],["$","meta","2",{"name":"application-name","content":"BikeTheory IE"}],["$","link","3",{"rel":"manifest","href":"/biketheory-ie/manifest.webmanifest"}],["$","meta","4",{"name":"keywords","content":"motorcycle theory test Ireland,moped theory test,AM theory test practice,driver theory test motorcycle,Irish theory test practice"}],["$","meta","5",{"name":"mobile-web-app-capable","content":"yes"}],["$","meta","6",{"name":"apple-mobile-web-app-title","content":"BikeTheory"}],"$L25","$L26","$L27","$L28","$L29","$L2a","$L2b","$L2c","$L2d","$L2e","$L2f","$L30","$L31","$L32","$L33","$L34","$L35","$L36","$L37"]}]}],null]}],null]}],"p":"$@38","v":null,"s":"$c"}},"u":"$@39","b":"P4i_1hzFBSbeOIKbmP7zl"}
-3a:I[97367,["$2","$3","$4"],"OutletBoundary"]
-3c:I[27201,["$2","$3","$4"],"IconMark"]
-11:["$","li",null,{"children":[["$","b",null,{"children":"Your practice progress"}],": which questions you answered and whether you got them right, your mock test scores, and your review deck. This lets you use the app on more than one device."]}]
-12:["$","li",null,{"children":[["$","b",null,{"children":"Whether you have Pro"}],", and the Stripe payment reference."]}]
-13:["$","p",null,{"children":"We use this data only to provide the service (legal basis: performance of a contract, GDPR Article 6(1)(b)). Accounts and progress are stored with Supabase, and the website is hosted on GitHub Pages (GitHub, Inc.). Supabase acts as our data processor."}]
-14:["$","h2",null,{"children":"Payments"}]
-15:["$","p",null,{"children":["Payments are handled entirely by ",["$","b",null,{"children":"Stripe"}],". We never see or store your card details. Stripe processes your payment details under its own privacy policy, and tells us only that the payment succeeded."]}]
-16:["$","h2",null,{"children":"Analytics"}]
-17:["$","p",null,{"children":"We use privacy-friendly, cookieless analytics (Cloudflare Web Analytics) to count page views. It doesn't use cookies, doesn't track you across sites, and doesn't identify individual visitors."}]
-18:["$","h2",null,{"children":"No ads, no selling"}]
-19:["$","p",null,{"children":"We don't show ads and we never sell or share your data with advertisers."}]
-1a:["$","h2",null,{"children":"How long we keep it"}]
-1b:["$","p",null,{"children":"We keep your account data until you delete your account. Payment records may be kept by Stripe as required by law."}]
-1c:["$","h2",null,{"children":"Your rights and how to delete your account"}]
-1d:["$","p",null,{"children":["You can access, correct, export or delete your data. To delete everything, go to"," ",["$","$L6",null,{"href":"/account","children":"Account"}]," and tap ",["$","b",null,{"children":"Delete my account and data"}],". This permanently removes your account and all progress from our database straight away. To clear data stored on your device, use ",["$","b",null,{"children":"Clear progress on this device"}]," ","on the same page. For anything else, email us. You also have the right to complain to the Data Protection Commission (dataprotection.ie)."]}]
-1e:["$","$L3a",null,{"children":["$","$24",null,{"name":"Next.MetadataOutlet","children":"$@3b"}]}]
-25:["$","meta","7",{"name":"apple-mobile-web-app-status-bar-style","content":"default"}]
-26:["$","meta","8",{"property":"og:title","content":"Privacy policy · BikeTheory IE"}]
-27:["$","meta","9",{"property":"og:description","content":"Practise for the Irish motorcycle and moped (category AM) driver theory test. Original questions, timed 40-question mock tests and weak-topic tracking."}]
-28:["$","meta","10",{"property":"og:site_name","content":"BikeTheory IE"}]
-29:["$","meta","11",{"property":"og:locale","content":"en_IE"}]
-2a:["$","meta","12",{"property":"og:image","content":"https://novashiv11.github.io/biketheory-ie/og/home.png"}]
-2b:["$","meta","13",{"property":"og:image:width","content":"1200"}]
-2c:["$","meta","14",{"property":"og:image:height","content":"630"}]
-2d:["$","meta","15",{"property":"og:type","content":"website"}]
-2e:["$","meta","16",{"name":"twitter:card","content":"summary_large_image"}]
-2f:["$","meta","17",{"name":"twitter:title","content":"Privacy policy · BikeTheory IE"}]
-30:["$","meta","18",{"name":"twitter:description","content":"Practise for the Irish motorcycle and moped (category AM) driver theory test. Original questions, timed 40-question mock tests and weak-topic tracking."}]
-31:["$","meta","19",{"name":"twitter:image","content":"https://novashiv11.github.io/biketheory-ie/og/home.png"}]
-32:["$","meta","20",{"name":"twitter:image:width","content":"1200"}]
-33:["$","meta","21",{"name":"twitter:image:height","content":"630"}]
-34:["$","link","22",{"rel":"icon","href":"/biketheory-ie/favicon.ico?favicon.0z0bejztw8anp.ico","sizes":"64x64","type":"image/x-icon"}]
-35:["$","link","23",{"rel":"icon","href":"/biketheory-ie/icon.png?icon.43f4d2pkwf7rp.png","sizes":"64x64","type":"image/png"}]
-36:["$","link","24",{"rel":"apple-touch-icon","href":"/biketheory-ie/apple-icon.png?apple-icon.0ab3j8v3s72p5.png","sizes":"180x180","type":"image/png"}]
-37:["$","$L3c","25",{}]
-c:300
-3b:null
-39:true
-c:C
-e:"$undefined"
-b:"$undefined"
-38:"$undefined"
-1f:"$undefined"
+5:"/biketheory-ie/_next/static/chunks/1uzy-h97yodte.js"
+6:I[11414,["$2","$3","$4","$5"],"default"]
+7:I[22016,["$2","$3","$4","$5"],""]
+8:I[23158,["$2","$3","$4","$5"],"default"]
+9:I[94257,["$2","$3","$4","$5"],"default"]
+a:I[39756,["$2","$3","$4","$5"],"default"]
+b:I[37457,["$2","$3","$4","$5"],"default"]
+21:"ViewportBoundary"
+22:I[97367,["$2","$3","$4","$5"],"$21"]
+23:"MetadataBoundary"
+24:I[97367,["$2","$3","$4","$5"],"$23"]
+25:"$Sreact.suspense"
+:HL["/biketheory-ie/_next/static/chunks/1fu1oyz13qmq0.css","style"]
+d:X
+10:X
+10:C
+11:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"space-y-4 leading-relaxed [&_a]:underline [&_h1]:text-2xl [&_h1]:font-extrabold [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-bold [&_li]:ml-5 [&_li]:list-disc","children":[["$","h1",null,{"children":"Privacy policy"}],["$","p",null,{"className":"text-sm text-muted","children":"Last updated: December 2026"}],["$","p",null,{"children":["This policy explains what ","BikeTheory IE"," (\"we\") stores about you and why. We collect as little as possible. Contact:"," ",["$","a",null,{"href":"mailto:hello@example.com","children":"hello@example.com"}],"."]}],["$","h2",null,{"children":"If you don't sign in"}],["$","p",null,{"children":"Your answers, mock test results and review deck are saved only in your browser's local storage, on your device. We can't see them. We don't use cookies for tracking or advertising."}],"$L12","$L13","$L14","$L15","$L16","$L17","$L18","$L19","$L1a","$L1b","$L1c","$L1d","$L1e"]}],null,"$L1f"]}],"p":"$@20","v":null,"s":"$d"}}]]
+e:[["children",{"s":"privacy","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$La",null,{"parallelRouterKey":"children","template":["$","$Lb",null,{}]}]]}],"p":"$@f","v":"$10","s":"$d"},"c":"$Q11"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/biketheory-ie/_next/static/chunks/1fu1oyz13qmq0.css","precedence":"next"}],["$","script","script-0",{"src":"/biketheory-ie/_next/static/chunks/12zzghlqdi8c5.js","async":true}],["$","script","script-1",{"src":"/biketheory-ie/_next/static/chunks/105-sh8qros0y.js","async":true}],["$","script","script-2",{"src":"/biketheory-ie/_next/static/chunks/1uld9fghtp18t.js","async":true}],["$","script","script-3",{"src":"/biketheory-ie/_next/static/chunks/1uzy-h97yodte.js","async":true}]],["$","html",null,{"lang":"en-IE","className":"h-full antialiased","children":["$","body",null,{"className":"flex min-h-full flex-col","children":[["$","$L6",null,{"children":[["$","header",null,{"className":"site-chrome sticky top-0 z-10 border-b border-line bg-bg/95 backdrop-blur","children":["$","div",null,{"className":"mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2","children":[["$","$L7",null,{"href":"/","className":"py-2 text-lg font-extrabold tracking-tight","children":["Bike",["$","span",null,{"className":"text-accent-ink","children":"Theory"}]," IE"]}],["$","$L8",null,{"placement":"top"}],["$","$L7",null,{"href":"/account","className":"rounded-lg px-3 py-3 text-sm font-medium hover:bg-card sm:hidden","children":"Account"}]]}]}],["$","$L8",null,{"placement":"bottom"}],["$","$L9",null,{}],["$","main",null,{"className":"mx-auto w-full max-w-2xl flex-1 px-4 py-6","children":["$","$La",null,{"parallelRouterKey":"children","template":["$","$Lb",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}],["$","footer",null,{"className":"site-chrome border-t border-line px-4 pt-6 pb-24 sm:pb-6 text-center text-sm text-muted","children":[["$","p",null,{"className":"font-medium","children":"Independent practice app. Not affiliated with or endorsed by the Road Safety Authority."}],["$","p",null,{"className":"mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1","children":[["$","$L7",null,{"href":"/pricing","children":"Pricing"}],["$","$L7",null,{"href":"/about","children":"About"}],["$","$L7",null,{"href":"/privacy","children":"Privacy"}],["$","$L7",null,{"href":"/terms","children":"Terms"}],["$","$L7",null,{"href":"/account","children":"Account"}]]}]]}]]}],"$undefined"]}]}]]}],"p":"$@c","v":null,"s":"$d"},"c":"$Qe"},"h":{"r":["$","$1","h",{"children":[null,["$","$L22",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#ffffff","media":"(prefers-color-scheme: light)"}],["$","meta","3",{"name":"theme-color","content":"#0b0f17","media":"(prefers-color-scheme: dark)"}]]}],["$","$L24",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$25",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Privacy policy · BikeTheory IE"}],["$","meta","1",{"name":"description","content":"Practise for the Irish motorcycle and moped (category AM) driver theory test. Original questions, timed 40-question mock tests and weak-topic tracking."}],["$","meta","2",{"name":"application-name","content":"BikeTheory IE"}],["$","link","3",{"rel":"manifest","href":"/biketheory-ie/manifest.webmanifest"}],["$","meta","4",{"name":"keywords","content":"motorcycle theory test Ireland,moped theory test,AM theory test practice,driver theory test motorcycle,Irish theory test practice"}],"$L26","$L27","$L28","$L29","$L2a","$L2b","$L2c","$L2d","$L2e","$L2f","$L30","$L31","$L32","$L33","$L34","$L35","$L36","$L37","$L38","$L39","$L3a"]}]}],null]}],null]}],"p":"$@3b","v":null,"s":"$d"}},"u":"$@3c","b":"EUnSkdrwekuTjj9MnJwD-"}
+3d:I[97367,["$2","$3","$4","$5"],"OutletBoundary"]
+3f:I[27201,["$2","$3","$4","$5"],"IconMark"]
+12:["$","h2",null,{"children":"If you create an account"}]
+13:["$","ul",null,{"children":[["$","li",null,{"children":[["$","b",null,{"children":"Your email address"}]," (and your Google account ID if you sign in with Google), so you can log in."]}],["$","li",null,{"children":[["$","b",null,{"children":"Your practice progress"}],": which questions you answered and whether you got them right, your mock test scores, and your review deck. This lets you use the app on more than one device."]}],["$","li",null,{"children":[["$","b",null,{"children":"Whether you have Pro"}],", and the Stripe payment reference."]}]]}]
+14:["$","p",null,{"children":"We use this data only to provide the service (legal basis: performance of a contract, GDPR Article 6(1)(b)). Accounts and progress are stored with Supabase, and the website is hosted on GitHub Pages (GitHub, Inc.). Supabase acts as our data processor."}]
+15:["$","h2",null,{"children":"Payments"}]
+16:["$","p",null,{"children":["Payments are handled entirely by ",["$","b",null,{"children":"Stripe"}],". We never see or store your card details. Stripe processes your payment details under its own privacy policy, and tells us only that the payment succeeded."]}]
+17:["$","h2",null,{"children":"Analytics"}]
+18:["$","p",null,{"children":"We use privacy-friendly, cookieless analytics (Cloudflare Web Analytics) to count page views. It doesn't use cookies, doesn't track you across sites, and doesn't identify individual visitors."}]
+19:["$","h2",null,{"children":"No ads, no selling"}]
+1a:["$","p",null,{"children":"We don't show ads and we never sell or share your data with advertisers."}]
+1b:["$","h2",null,{"children":"How long we keep it"}]
+1c:["$","p",null,{"children":"We keep your account data until you delete your account. Payment records may be kept by Stripe as required by law."}]
+1d:["$","h2",null,{"children":"Your rights and how to delete your account"}]
+1e:["$","p",null,{"children":["You can access, correct, export or delete your data. To delete everything, go to"," ",["$","$L7",null,{"href":"/account","children":"Account"}]," and tap ",["$","b",null,{"children":"Delete my account and data"}],". This permanently removes your account and all progress from our database straight away. To clear data stored on your device, use ",["$","b",null,{"children":"Clear progress on this device"}]," ","on the same page. For anything else, email us. You also have the right to complain to the Data Protection Commission (dataprotection.ie)."]}]
+1f:["$","$L3d",null,{"children":["$","$25",null,{"name":"Next.MetadataOutlet","children":"$@3e"}]}]
+26:["$","meta","5",{"name":"mobile-web-app-capable","content":"yes"}]
+27:["$","meta","6",{"name":"apple-mobile-web-app-title","content":"BikeTheory"}]
+28:["$","meta","7",{"name":"apple-mobile-web-app-status-bar-style","content":"default"}]
+29:["$","meta","8",{"property":"og:title","content":"Privacy policy · BikeTheory IE"}]
+2a:["$","meta","9",{"property":"og:description","content":"Practise for the Irish motorcycle and moped (category AM) driver theory test. Original questions, timed 40-question mock tests and weak-topic tracking."}]
+2b:["$","meta","10",{"property":"og:site_name","content":"BikeTheory IE"}]
+2c:["$","meta","11",{"property":"og:locale","content":"en_IE"}]
+2d:["$","meta","12",{"property":"og:image","content":"https://novashiv11.github.io/biketheory-ie/og/home.png"}]
+2e:["$","meta","13",{"property":"og:image:width","content":"1200"}]
+2f:["$","meta","14",{"property":"og:image:height","content":"630"}]
+30:["$","meta","15",{"property":"og:type","content":"website"}]
+31:["$","meta","16",{"name":"twitter:card","content":"summary_large_image"}]
+32:["$","meta","17",{"name":"twitter:title","content":"Privacy policy · BikeTheory IE"}]
+33:["$","meta","18",{"name":"twitter:description","content":"Practise for the Irish motorcycle and moped (category AM) driver theory test. Original questions, timed 40-question mock tests and weak-topic tracking."}]
+34:["$","meta","19",{"name":"twitter:image","content":"https://novashiv11.github.io/biketheory-ie/og/home.png"}]
+35:["$","meta","20",{"name":"twitter:image:width","content":"1200"}]
+36:["$","meta","21",{"name":"twitter:image:height","content":"630"}]
+37:["$","link","22",{"rel":"icon","href":"/biketheory-ie/favicon.ico?favicon.0z0bejztw8anp.ico","sizes":"64x64","type":"image/x-icon"}]
+38:["$","link","23",{"rel":"icon","href":"/biketheory-ie/icon.png?icon.43f4d2pkwf7rp.png","sizes":"64x64","type":"image/png"}]
+39:["$","link","24",{"rel":"apple-touch-icon","href":"/biketheory-ie/apple-icon.png?apple-icon.0ab3j8v3s72p5.png","sizes":"180x180","type":"image/png"}]
+3a:["$","$L3f","25",{}]
+d:300
+3e:null
+3c:true
+d:C
+f:"$undefined"
+c:"$undefined"
+3b:"$undefined"
+20:"$undefined"
