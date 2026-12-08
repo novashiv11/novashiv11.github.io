@@ -39,7 +39,8 @@ export default async function you() {
   drawTropes();
   root.append(h("h2", { class: "section-title" }, term("trope", t("you.tropes", { got, total: bs.length }))), tropeList, tropeBtn);
   // Newly earned tropes flip from silhouette to colour once.
-  const seen = new Set(await db.getSetting("seenTropes", []) || []);
+  const seenRaw = await db.getSetting("seenTropes", ""); // settings hold primitives only: ids joined by ","
+  const seen = new Set(typeof seenRaw === "string" ? seenRaw.split(",").filter(Boolean) : []);
   const fresh = bs.filter((b) => b.earned && !seen.has(b.id)).map((b) => b.id);
   if (fresh.length) {
     queueMicrotask(() => requestAnimationFrame(() => {
@@ -48,7 +49,7 @@ export default async function you() {
         if (b && fresh.includes(b.id)) play(li.querySelector(".sticker"), [{ transform: "rotateY(90deg) scale(.8)", filter: "grayscale(1)" }, { transform: "rotateY(0) scale(1.12)", filter: "grayscale(0)", offset: .7 }, { transform: "rotateY(0) scale(1)" }], 350, { delay: i * 30 });
       });
     }));
-    db.setSetting("seenTropes", [...new Set([...seen, ...fresh])]).catch(() => {});
+    db.setSetting("seenTropes", [...new Set([...seen, ...fresh])].join(",")).catch(() => {});
   }
   if (!entries.length) { root.append(h("p", { class: "muted" }, t("you.empty"))); return root; }
   root.append(h("h2", { class: "section-title" }, t("you.insights")));
