@@ -2379,3 +2379,14 @@ h1, .display { font-family: var(--font-display); letter-spacing: 0.005em; }
 .stats .stat { min-inline-size: 5.5rem; }
 .stat .label { overflow-wrap: anywhere; }
 .actions .btn { white-space: normal; text-align: center; }
+
+/* ui-engineer 1.5.1 */
+.ask-open { margin-block: var(--s-3); }
+.finale .eyebrow { color: var(--accent); }
+.finale-facts li:first-child { font-family: var(--font-serif); font-size: var(--fs-xl); font-weight: 600; line-height: 1.2; }
+.seg > .hint { margin-block-start: .6rem; }
+.page-head + .narrator, form > .narrator { margin-block-end: var(--s-3); }
+.legend { margin-block: calc(var(--s-2) * -1) var(--s-3); }
+body:has(.actions.sticky) .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 7.5rem); }
+.app .main { padding-block-end: 6rem; }
+.field input[aria-invalid="true"], .field input[aria-invalid="true"]:focus-visible { border-color: var(--danger, #b5402a); outline-color: var(--danger, #b5402a); }

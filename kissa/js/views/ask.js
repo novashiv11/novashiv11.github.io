@@ -6,6 +6,13 @@ import { h, sheet } from "../ui.js";
 import { t, dateLocale } from "../i18n.js";
 import { store } from "../core.js";
 
+// What is missing, in the words of each question (not a generic page count).
+const NEED = {
+  recurring: (n) => t("ask.need", { n }), bestCompany: (n) => t("ask.needFelt", { n }), happiest: (n) => t("ask.needFelt", { n }),
+  forks: () => t("ask.needFork"), fights: () => t("ask.needFight"), lessons: () => t("ask.needMoral"),
+};
+/** The kind "Write about this" opens with: the one that unlocks the answer, else the Fourth wall. */
+export const WRITE_KIND = { forks: "decision", fights: "fight" };
 const pagesOf = (n) => t("ask.pages", { n });
 const weekday = (wd) => new Date(Date.UTC(2023, 0, 1 + wd, 12)).toLocaleDateString(dateLocale(), { weekday: "long", timeZone: "UTC" }); // 2023-01-01 was a Sunday
 // The mood as the nearest feeling word with its face (no signed numbers: they scramble inside right-to-left sentences).
@@ -15,7 +22,7 @@ const list = (rows) => h("ul", { class: "ask-items" }, rows);
 
 /** The answer's body: an intro line and the items, all narrator prose. */
 export function answerBody(a) {
-  if (!a.ready) return [h("p", { class: "narrator ask-need" }, t("ask.need", { n: a.need }))];
+  if (!a.ready) return [h("p", { class: "narrator ask-need" }, NEED[a.id](a.need))];
   const intro = (key, vars) => h("p", { class: "narrator" }, t(key, vars));
   const none = (key) => h("p", { class: "narrator" }, t(key));
   switch (a.id) {
@@ -28,7 +35,7 @@ export function answerBody(a) {
       return [intro("ask.fi.intro", { n: a.total, resolved: a.resolved }), a.items.length ? list(a.items.map((i) => line(i.type === "cast"
         ? t("ask.fi.cast", { name: i.name, pages: pagesOf(i.count), resolved: i.resolved }) : t("ask.fi.word", { word: i.key, pages: pagesOf(i.count) })))) : none("ask.fi.none")];
     case "forks":
-      return [intro("ask.fk.intro", { n: a.total }), list(a.items.map((i) => line(i.type === "result" ? t("ask.fk.result", { result: M.RESULTS.find((r) => r.id === i.key).label, pages: pagesOf(i.count) })
+      return [intro("ask.fk.intro", { n: a.total }), a.total < 5 ? h("p", { class: "muted small" }, t("ask.fk.few")) : null, list(a.items.map((i) => line(i.type === "result" ? t("ask.fk.result", { result: M.RESULTS.find((r) => r.id === i.key).label, pages: pagesOf(i.count) })
         : i.type === "again" ? t("ask.fk.again", { answer: t(`review.again.${i.key}`), pages: pagesOf(i.count) })
         : t(i.type === "best" ? "ask.fk.best" : "ask.fk.worst", { road: t(`ask.road.${i.key}`) }))))];
     case "happiest": {
@@ -65,20 +72,17 @@ export function openAsk(today = M.today()) {
     const showAnswer = (a) => {
       const hd = heading(t(`ask.q.${a.id}`));
       view.replaceChildren(hd, h("div", { class: "ask-answer", "data-ask": a.id, "data-ready": a.ready ? "true" : "false" }, answerBody(a)),
-        h("a", { class: "btn primary block", href: `#/new?kind=meta&ask=${a.id}` }, t("ask.write")),
+        h("a", { class: "btn primary block", href: `#/new?kind=${a.ready ? "meta" : WRITE_KIND[a.id] || "meta"}&ask=${a.id}` }, t("ask.write")),
         h("button", { type: "button", class: "btn ghost block", onclick: () => showList(true) }, t("ask.back")));
       hd.focus({ preventScroll: true });
     };
     showList(false);
     return view;
   }, { label: t("ask.title") });
-  const away = () => s.close();
-  window.addEventListener("hashchange", away);
-  s.dlg.addEventListener("close", () => window.removeEventListener("hashchange", away));
   return s;
 }
 
 /** The button that opens the sheet (Today under "Previously on", and You). */
-export function askButton() {
-  return h("button", { type: "button", class: "btn block ask-open", onclick: () => openAsk() }, h("span", { "aria-hidden": "true" }, "🪶 "), t("ask.open"));
+export function askButton({ light = false } = {}) {
+  return h("button", { type: "button", class: `btn block ask-open${light ? " ghost" : ""}`, onclick: () => openAsk() }, h("span", { "aria-hidden": "true" }, "🪶 "), t("ask.open"));
 }

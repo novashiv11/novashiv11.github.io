@@ -59,7 +59,10 @@ export function sheet(build, { label } = {}) {
   const dlg = h("dialog", { class: "sheet", "aria-label": label || null });
   const prev = document.activeElement;
   const close = () => { if (dlg.open) dlg.close(); };
-  dlg.addEventListener("close", () => { dlg.remove(); if (prev && prev.focus && document.contains(prev)) prev.focus(); });
+  // Going Back (or any route change) closes every sheet, so a confirm never outlives the screen it was about.
+  const away = () => close();
+  window.addEventListener("hashchange", away); window.addEventListener("popstate", away);
+  dlg.addEventListener("close", () => { window.removeEventListener("hashchange", away); window.removeEventListener("popstate", away); dlg.remove(); if (prev && prev.focus && document.contains(prev)) prev.focus(); });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) close(); });
   dlg.append(h("div", { class: "inner" }, h("div", { class: "grab", "aria-hidden": "true" }), build(close)));
   document.body.append(dlg);

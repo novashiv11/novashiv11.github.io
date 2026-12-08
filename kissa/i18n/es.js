@@ -8,12 +8,12 @@ export default {
  "nav.today": "Hoy",
  "nav.story": "Historia",
  "nav.cast": "Personajes",
- "nav.you": "Protagonista",
- "nav.more": "Entre bambalinas",
+ "nav.you": "Tú",
+ "nav.more": "Bambalinas",
  "nav.todayLabel": "La página de hoy",
  "nav.storyLabel": "La historia hasta ahora",
  "nav.castLabel": "Personajes",
- "nav.youLabel": "El protagonista",
+ "nav.youLabel": "Protagonista",
  "nav.moreLabel": "Entre bambalinas",
  "nav.write": "Escribir una página",
  "common.save": "Guardar",
@@ -64,7 +64,7 @@ export default {
  "level.label": "Nuevo capítulo",
  "level.line": "El narrador pasa la página.",
  "trope.new": "{emoji} Insignia desbloqueada: {name}",
- "trope.more": "{n} insignias más en El protagonista",
+ "trope.more": "{n} insignias más en Protagonista",
  "hooks.title": "Los giros de hoy",
  "hooks.done": "Hecho",
  "hooks.allDone": "Los tres giros cumplidos. Mañana hay nuevos.",
@@ -247,7 +247,7 @@ export default {
  "cast.note": "Nota",
  "cast.archive": "Fuera de escena (ocultar en las listas)",
  "cast.saved": "Guardado.",
- "you.title": "El protagonista",
+ "you.title": "Protagonista",
  "you.arc": "El arco de tu personaje",
  "you.tropes": "Insignias ({got} de {total})",
  "you.empty": "Escribe una página y tu historia empezará a verse aquí.",
@@ -473,8 +473,8 @@ export default {
  "road.eyebrow": "Caminos",
  "road.title": "Míralo en marcha",
  "road.titleNext": "¿Qué podría pasar después?",
- "road.scene": "Nuestro héroe llega a una encrucijada: {title}",
- "road.sceneNext": "Nuestro héroe termina la página “{title}”. ¿Qué pasa en la siguiente escena?",
+ "road.scene": "Aquí hay una encrucijada: {title}",
+ "road.sceneNext": "Termina la página “{title}”. ¿Qué pasa en la siguiente escena?",
  "road.hint": "Toca un camino para elegirlo. Nada es definitivo hasta que confirmes.",
  "road.confirm": "¿Tomar este camino?",
  "road.take": "Tomar este camino",
@@ -506,7 +506,7 @@ export default {
  "next.sub": "Tu camino puede seguir. Elige lo que te ayude.",
  "next.write": "Escribir el primer paso",
  "next.ask": "Pregúntame cómo me fue el…",
- "next.askDate": "Pregúntame el",
+ "next.askDate": "Recuérdame mirar atrás el",
  "next.asked": "Kissa te preguntará el {date}.",
  "next.later": "Luego",
  "tree.title": "Árbol de Kissa",
@@ -574,7 +574,7 @@ export default {
  "road.confirmText": "Puedes cambiarlo después. +10 de tinta.",
  "road.firstStep": "Primer paso",
  "road.firstStepSub": "No se guarda nada hasta que toques Guardar.",
- "form.askOn": "Pregúntame el",
+ "form.askOn": "Recuérdame mirar atrás el",
  "page.howDid": "¿Cómo te fue?",
  "page.backBtn": "Atrás",
  "page.planned": "Planeado",
@@ -832,7 +832,7 @@ export default {
  "ask.rc.none": "Nada se repite todavía. Una segunda página sobre lo mismo aparecerá aquí.",
  "ask.bc.intro": "Estas personas acompañan tus mejores páginas:",
  "ask.bc.row": "{name}: ánimo {avg}, en {pages}.",
- "ask.bc.none": "Ningún personaje está unido a esas páginas todavía. Añade quién estaba y me daré cuenta.",
+ "ask.bc.none": "Aún no hay un favorito claro. Une personas a tus páginas y veré quién las ilumina.",
  "ask.fi.intro.one": "Llevas {n} conflicto; resueltos: {resolved}.",
  "ask.fi.intro.many": "Llevas {n} conflictos; resueltos: {resolved}.",
  "ask.fi.intro.other": "Llevas {n} conflictos; resueltos: {resolved}.",
@@ -843,7 +843,7 @@ export default {
  "ask.fk.intro.many": "He leído {n} encrucijadas a las que miraste atrás.",
  "ask.fk.intro.other": "He leído {n} encrucijadas a las que miraste atrás.",
  "ask.fk.result": "{result}: {pages}.",
- "ask.fk.again": "¿El mismo camino otra vez? {answer}: {pages}.",
+ "ask.fk.again": "Dijiste “{answer}” a tomar el mismo camino otra vez: {pages}.",
  "ask.fk.best": "El camino que mejor te sirvió: {road}.",
  "ask.fk.worst": "El camino que menos te sirvió: {road}.",
  "ask.road.own": "tus propias opciones",
@@ -876,74 +876,354 @@ export default {
  "more.howMade": "Cómo se hizo",
  "about.credit": "Lo hizo un equipo pequeño, y algunos de sus ayudantes eran de IA.",
  "form.leaveText": "Tus cambios todavía no están guardados.",
+ "road.scene.he": "Nuestro héroe llega a una encrucijada: {title}",
+ "road.sceneNext.he": "Nuestro héroe termina la página “{title}”. ¿Qué pasa en la siguiente escena?",
+ "road.scene.she": "Nuestra heroína llega a una encrucijada: {title}",
+ "road.sceneNext.she": "Nuestra heroína termina la página “{title}”. ¿Qué pasa en la siguiente escena?",
+ "ask.needFelt.one": "Una página más con ánimo marcado y veré un patrón.",
+ "ask.needFelt.many": "{n} páginas más con ánimo marcado y veré un patrón.",
+ "ask.needFelt.other": "{n} páginas más con ánimo marcado y veré un patrón.",
+ "ask.needFork": "Una encrucijada con final lo desbloquea: escribe una y mira atrás.",
+ "ask.needFight": "Escribe un conflicto y empezaré a ver con quién y por qué.",
+ "ask.needMoral": "Añade una moraleja a cualquier página, o resuelve un misterio, y reuniré lo que aprendiste.",
+ "ask.fk.few": "Todavía son pocas encrucijadas, así que tómalo con calma.",
+ "more.genderTitle": "Cómo te llama el narrador",
+ "more.genderNeutral": "Neutro",
+ "more.genderHe": "Él",
+ "more.genderShe": "Ella",
+ "more.genderHelp": "Cómo habla el narrador de ti en las historias. Neutro sirve para todos.",
+ "more.tooBig": "Ese archivo es demasiado grande para ser una copia encuadernada. No se cambió nada.",
+ "you.legend": "Cada página suma un poco a estas cualidades. Una barra llena es un nivel.",
+ "quest.how.weird-question": "Escribe tu pregunta como título. El tipo ya está elegido.",
+ "quest.how.close-loop": "Termina esta página: cuenta qué pasó después, o marca “¿Se resolvió?”.",
+ "quest.how.small-win": "Escribe tu pequeño triunfo como título. El tipo ya está elegido.",
+ "quest.how.name-pattern": "Nombra el patrón como título. El tipo ya está elegido.",
+ "quest.how.pros-cons": "Para completar el giro: añade al menos un “A favor” y un “En contra”.",
+ "quest.how.cast-page": "Para completar el giro: elige en “Con” de quién trata.",
+ "quest.how.oops-lesson": "Para completar el giro: añade lo que aprendiste en el cuadro de la historia.",
+ "quest.how.curious-find": "Escribe lo que encontraste como título. El tipo ya está elegido.",
+ "quest.how.meta": "Escribe lo que notas de tu forma de pensar. El tipo ya está elegido.",
+ "quest.how.thought": "Escribe tu pensamiento como título. El tipo ya está elegido.",
+ "quest.how.today": "Escribe lo que pasó hoy. La fecha ya es la de hoy.",
+ "quest.how.old-change": "Escribe el cambio. La fecha está puesta hace más de un año.",
+ "quest.how.bad-day": "Cuenta cómo fue como título. El tipo ya está elegido.",
+ "quest.how.answer": "Escribe tu respuesta a este viejo misterio.",
+ "quest.how.feel": "Para completar el giro: elige cómo te sentiste en “Añadir detalles”.",
+ "quest.how.lesson": "Para completar el giro: añade lo que aprendiste en “Moraleja de la historia”.",
+ "quest.how.future-note": "Escribe tu nota como título. El tipo ya está elegido.",
+ "quest.how.long-ago": "Para completar el giro: pon la fecha al menos un año atrás.",
+ "quest.how.interest-find": "Para completar el giro: elige el interés en “Con”.",
+ "quest.how.major": "El tamaño ya es Importante. Escribe ese gran momento.",
+ "quest.missing": "Eso todavía no completa el giro. {how}",
+ "quest.addIt": "Añadirlo",
+ "quest.hintOld": "Al menos hace un año.",
  "narrator": {
-  "and": " y ",
-  "previously": {
-   "intro": ["Anteriormente, en tu kissa…", "La vez pasada, en tu historia…", "La historia hasta ahora…"],
-   "quiet": ["Dos semanas tranquilas. La próxima página es tuya.", "Las últimas dos semanas guardaron sus secretos. Escribe la siguiente escena."],
-   "conflictOpen": ["{names} y tú tuvieron un conflicto. Sigue sin resolverse.", "Tensión con {names}. Todavía sin final."],
-   "conflictSorted": ["{names} y tú tuvieron un conflicto. Ya quedó resuelto."],
-   "kind": {
-    "event": ["Una escena: “{title}”.", "Por ahí en medio: “{title}”."],
-    "win": ["Un triunfo: “{title}”.", "Nuestro héroe se anotó una: “{title}”."],
-    "setback": ["Un capítulo oscuro: “{title}”.", "Una mala racha: “{title}”."],
-    "oops": ["Alivio cómico: “{title}”.", "Una escena para los bloopers: “{title}”."],
-    "fight": ["Un conflicto: “{title}”."],
-    "change": ["Un punto de giro: “{title}”.", "Las cosas cambiaron: “{title}”."],
-    "thought": ["Un monólogo interno: “{title}”."],
-    "question": ["Apareció un misterio: “{title}”.", "Alguien preguntó: “{title}”."],
-    "curiosity": ["Un descubrimiento: “{title}”.", "Madriguera adentro: “{title}”."],
-    "pattern": ["Un tema recurrente: “{title}”."],
-    "meta": ["La cuarta pared se resquebrajó: “{title}”."],
-    "decision": ["Una encrucijada: “{title}”.", "Se tomó una decisión: “{title}”."],
-    "note": ["Una nota al pie: “{title}”."]
-   }
-  },
-  "nextTime": {
-   "review": ["La próxima vez: ¿“{title}” saldrá mejor de lo que esperabas?", "La próxima vez: ¿qué pasó después de “{title}”?"],
-   "question": ["La próxima vez: el misterio de “{title}”. ¿Se resolverá?"],
-   "fight": ["La próxima vez: ¿se podrá arreglar “{title}”?"],
-   "none": ["La próxima vez: una página en blanco, y lo que tú le pongas.", "La próxima vez: ¿quién sabe? Tú lo escribes."]
-  },
-  "narrate": {
-   "with": " con {names}",
-   "planned": ["En la que nuestro héroe planea una escena{with}."],
-   "kind": {
-    "event": ["En la que nuestro héroe vive una escena{with}.", "En la que algo pasa{with}."],
-    "win": ["En la que nuestro héroe triunfa{with}.", "En la que todo sale bien{with}."],
-    "setback": ["En la que nuestro héroe tiene un día duro{with}.", "En la que se nubla el cielo{with}."],
-    "oops": ["En la que nuestro héroe pone el toque cómico{with}.", "En la que nadie es perfecto{with}."],
-    "fight": ["En la que nuestro héroe choca{with}.", "En la que suben los ánimos{with}."],
-    "change": ["En la que la historia da un giro{with}.", "En la que nada sigue igual{with}."],
-    "thought": ["En la que nuestro héroe piensa en voz alta.", "En la que un pensamiento pasa de paseo."],
-    "question": ["En la que nuestro héroe se pregunta algo.", "En la que nace un misterio."],
-    "curiosity": ["En la que nuestro héroe descubre algo{with}.", "En la que se abre una madriguera{with}."],
-    "pattern": ["En la que nuestro héroe detecta un patrón.", "En la que vuelve un tema."],
-    "meta": ["En la que nuestro héroe mira la historia misma.", "En la que alguien nota al narrador."],
-    "decision": ["En la que nuestro héroe elige un camino{with}.", "En la que el camino se bifurca{with}."],
-    "note": ["En la que queda una nota al margen{with}."]
-   }
-  },
-  "plural": {
-   "event": "Escenas", "win": "Triunfos", "setback": "Capítulos oscuros", "oops": "Alivios cómicos", "fight": "Conflictos",
-   "change": "Puntos de giro", "thought": "Monólogos internos", "question": "Misterios", "curiosity": "Descubrimientos",
-   "pattern": "Temas recurrentes", "meta": "Cuartas paredes", "decision": "Encrucijadas", "note": "Notas al pie"
-  },
-  "reply": {
-   "empty": "Página 0. Todo kissa empieza en blanco. Este empieza contigo.",
-   "pages": ["Página {n}. Las he leído todas.", "{n} páginas hasta ahora. La historia se está poniendo buena."],
-   "mysteriesOpen": ["Has planteado {asked} misterios y resuelto {answered}. ¿Y si las respuestas están en tus Descubrimientos?"],
-   "mysteriesDone": ["Todos los misterios que planteaste tienen respuesta. ¿Toca uno más raro?"],
-   "conflicts": ["{open} conflictos siguen esperando un final. Los finales pueden ser pequeños."],
-   "forks": ["Has mirado atrás en {reviewed} de tus {total} encrucijadas. El tiempo es buen coautor."],
-   "lighter": ["Últimamente las páginas se sienten más ligeras. Lo noté."],
-   "heavier": ["Últimamente las páginas pesan. Sigo aquí, pasándolas contigo."],
-   "themes": ["Has nombrado {n} temas recurrentes. Notas más de lo que crees."],
-   "character": ["{name} aparece en {n} páginas. Parece un personaje principal."]
-  },
-  "chapter": { "major": "El de “{title}”", "kind": "El mes de {plural}", "empty": "Un mes tranquilo" },
-  "volume": { "major": "El año de “{title}”", "kind": "El año de {plural}", "empty": "Un año tranquilo" }
+ "and": " y ",
+ "previously": {
+  "intro": [
+   "Anteriormente, en tu kissa…",
+   "La vez pasada, en tu historia…",
+   "La historia hasta ahora…"
+  ],
+  "quiet": [
+   "Dos semanas tranquilas. La próxima página es tuya.",
+   "Las últimas dos semanas guardaron sus secretos. Escribe la siguiente escena."
+  ],
+  "conflictOpen": [
+   "{names} y tú tuvieron un conflicto. Sigue sin resolverse.",
+   "Tensión con {names}. Todavía sin final."
+  ],
+  "conflictSorted": [
+   "{names} y tú tuvieron un conflicto. Ya quedó resuelto."
+  ],
+  "kind": {
+   "event": [
+    "Una escena: “{title}”.",
+    "Por ahí en medio: “{title}”."
+   ],
+   "win": [
+    "Un triunfo: “{title}”.",
+    "Una victoria más: “{title}”."
+   ],
+   "setback": [
+    "Un capítulo oscuro: “{title}”.",
+    "Una mala racha: “{title}”."
+   ],
+   "oops": [
+    "Alivio cómico: “{title}”.",
+    "Una escena para los bloopers: “{title}”."
+   ],
+   "fight": [
+    "Un conflicto: “{title}”."
+   ],
+   "change": [
+    "Un punto de giro: “{title}”.",
+    "Las cosas cambiaron: “{title}”."
+   ],
+   "thought": [
+    "Un monólogo interno: “{title}”."
+   ],
+   "question": [
+    "Apareció un misterio: “{title}”.",
+    "Alguien preguntó: “{title}”."
+   ],
+   "curiosity": [
+    "Un descubrimiento: “{title}”.",
+    "Madriguera adentro: “{title}”."
+   ],
+   "pattern": [
+    "Un tema recurrente: “{title}”."
+   ],
+   "meta": [
+    "La cuarta pared se resquebrajó: “{title}”."
+   ],
+   "decision": [
+    "Una encrucijada: “{title}”.",
+    "Se tomó una decisión: “{title}”."
+   ],
+   "note": [
+    "Una nota al pie: “{title}”."
+   ]
+  }
  },
+ "nextTime": {
+  "review": [
+   "La próxima vez: ¿“{title}” saldrá mejor de lo que esperabas?",
+   "La próxima vez: ¿qué pasó después de “{title}”?"
+  ],
+  "question": [
+   "La próxima vez: el misterio de “{title}”. ¿Se resolverá?"
+  ],
+  "fight": [
+   "La próxima vez: ¿se podrá arreglar “{title}”?"
+  ],
+  "none": [
+   "La próxima vez: una página en blanco, y lo que tú le pongas.",
+   "La próxima vez: ¿quién sabe? Tú lo escribes."
+  ]
+ },
+ "narrate": {
+  "with": " con {names}",
+  "planned": [
+   "En la que se planea una escena{with}."
+  ],
+  "kind": {
+   "event": [
+    "En la que se vive una escena{with}.",
+    "En la que algo pasa{with}."
+   ],
+   "win": [
+    "En la que se triunfa{with}.",
+    "En la que todo sale bien{with}."
+   ],
+   "setback": [
+    "En la que llega un día duro{with}.",
+    "En la que se nubla el cielo{with}."
+   ],
+   "oops": [
+    "En la que aparece el toque cómico{with}.",
+    "En la que nadie es perfecto{with}."
+   ],
+   "fight": [
+    "En la que hay un choque{with}.",
+    "En la que suben los ánimos{with}."
+   ],
+   "change": [
+    "En la que la historia da un giro{with}.",
+    "En la que nada sigue igual{with}."
+   ],
+   "thought": [
+    "En la que se piensa en voz alta.",
+    "En la que un pensamiento pasa de paseo."
+   ],
+   "question": [
+    "En la que surge una pregunta.",
+    "En la que nace un misterio."
+   ],
+   "curiosity": [
+    "En la que se descubre algo{with}.",
+    "En la que se abre una madriguera{with}."
+   ],
+   "pattern": [
+    "En la que aparece un patrón.",
+    "En la que vuelve un tema."
+   ],
+   "meta": [
+    "En la que se mira la historia misma.",
+    "En la que alguien nota al narrador."
+   ],
+   "decision": [
+    "En la que se elige un camino{with}.",
+    "En la que el camino se bifurca{with}."
+   ],
+   "note": [
+    "En la que queda una nota al margen{with}."
+   ]
+  }
+ },
+ "plural": {
+  "event": "Escenas",
+  "win": "Triunfos",
+  "setback": "Capítulos oscuros",
+  "oops": "Alivios cómicos",
+  "fight": "Conflictos",
+  "change": "Puntos de giro",
+  "thought": "Monólogos internos",
+  "question": "Misterios",
+  "curiosity": "Descubrimientos",
+  "pattern": "Temas recurrentes",
+  "meta": "Cuartas paredes",
+  "decision": "Encrucijadas",
+  "note": "Notas al pie"
+ },
+ "reply": {
+  "empty": "Página 0. Todo kissa empieza en blanco. Este empieza contigo.",
+  "pages": [
+   "Página {n}. Las he leído todas.",
+   "{n} páginas hasta ahora. La historia se está poniendo buena."
+  ],
+  "mysteriesOpen": [
+   "Has planteado {asked} misterios y resuelto {answered}. ¿Y si las respuestas están en tus Descubrimientos?"
+  ],
+  "mysteriesDone": [
+   "Todos los misterios que planteaste tienen respuesta. ¿Toca uno más raro?"
+  ],
+  "conflicts": [
+   "{open} conflictos siguen esperando un final. Los finales pueden ser pequeños."
+  ],
+  "forks": [
+   "Has mirado atrás en {reviewed} de tus {total} encrucijadas. El tiempo es buen coautor."
+  ],
+  "lighter": [
+   "Últimamente las páginas se sienten más ligeras. Lo noté."
+  ],
+  "heavier": [
+   "Últimamente las páginas pesan. Sigo aquí, pasándolas contigo."
+  ],
+  "themes": [
+   "Has nombrado {n} temas recurrentes. Notas más de lo que crees."
+  ],
+  "character": [
+   "{name} aparece en {n} páginas. Parece un personaje principal."
+  ]
+ },
+ "chapter": {
+  "major": "El de “{title}”",
+  "kind": "El mes de {plural}",
+  "empty": "Un mes tranquilo"
+ },
+ "volume": {
+  "major": "El año de “{title}”",
+  "kind": "El año de {plural}",
+  "empty": "Un año tranquilo"
+ },
+ "he": {
+  "narrate": {
+   "planned": [
+    "En la que nuestro héroe planea una escena{with}."
+   ],
+   "kind": {
+    "event": [
+     "En la que nuestro héroe vive una escena{with}.",
+     "En la que algo pasa{with}."
+    ],
+    "win": [
+     "En la que nuestro héroe triunfa{with}.",
+     "En la que todo sale bien{with}."
+    ],
+    "setback": [
+     "En la que nuestro héroe tiene un día duro{with}.",
+     "En la que se nubla el cielo{with}."
+    ],
+    "oops": [
+     "En la que nuestro héroe pone el toque cómico{with}.",
+     "En la que nadie es perfecto{with}."
+    ],
+    "fight": [
+     "En la que nuestro héroe choca{with}.",
+     "En la que suben los ánimos{with}."
+    ],
+    "thought": [
+     "En la que nuestro héroe piensa en voz alta.",
+     "En la que un pensamiento pasa de paseo."
+    ],
+    "question": [
+     "En la que nuestro héroe se pregunta algo.",
+     "En la que nace un misterio."
+    ],
+    "curiosity": [
+     "En la que nuestro héroe descubre algo{with}.",
+     "En la que se abre una madriguera{with}."
+    ],
+    "pattern": [
+     "En la que nuestro héroe detecta un patrón.",
+     "En la que vuelve un tema."
+    ],
+    "meta": [
+     "En la que nuestro héroe mira la historia misma.",
+     "En la que alguien nota al narrador."
+    ],
+    "decision": [
+     "En la que nuestro héroe elige un camino{with}.",
+     "En la que el camino se bifurca{with}."
+    ]
+   }
+  }
+ },
+ "she": {
+  "narrate": {
+   "planned": [
+    "En la que nuestra heroína planea una escena{with}."
+   ],
+   "kind": {
+    "event": [
+     "En la que nuestra heroína vive una escena{with}.",
+     "En la que algo pasa{with}."
+    ],
+    "win": [
+     "En la que nuestra heroína triunfa{with}.",
+     "En la que todo sale bien{with}."
+    ],
+    "setback": [
+     "En la que nuestra heroína tiene un día duro{with}.",
+     "En la que se nubla el cielo{with}."
+    ],
+    "oops": [
+     "En la que nuestra heroína pone el toque cómico{with}.",
+     "En la que nadie es perfecto{with}."
+    ],
+    "fight": [
+     "En la que nuestra heroína choca{with}.",
+     "En la que suben los ánimos{with}."
+    ],
+    "thought": [
+     "En la que nuestra heroína piensa en voz alta.",
+     "En la que un pensamiento pasa de paseo."
+    ],
+    "question": [
+     "En la que nuestra heroína se pregunta algo.",
+     "En la que nace un misterio."
+    ],
+    "curiosity": [
+     "En la que nuestra heroína descubre algo{with}.",
+     "En la que se abre una madriguera{with}."
+    ],
+    "pattern": [
+     "En la que nuestra heroína detecta un patrón.",
+     "En la que vuelve un tema."
+    ],
+    "meta": [
+     "En la que nuestra heroína mira la historia misma.",
+     "En la que alguien nota al narrador."
+    ],
+    "decision": [
+     "En la que nuestra heroína elige un camino{with}.",
+     "En la que el camino se bifurca{with}."
+    ]
+   }
+  }
+ }
+},
  "prompts": [
   { "kind": "event", "text": "¿Qué pasó hoy que te gustaría recordar?" },
   { "kind": "event", "text": "¿Cuál fue el momento bueno más normalito de tu semana?" },

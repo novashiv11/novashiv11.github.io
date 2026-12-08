@@ -17,6 +17,7 @@ function leaves(v, path = "", out = []) {
   return out;
 }
 const base = (k) => k.replace(/\.(zero|one|two|few|many|other)$/, "");
+const isVariant = (k) => /\.(he|she)$/.test(k) && k.slice(0, k.lastIndexOf(".")) in en; // optional gender variants of an English key
 const isPluralKey = (k) => /\.(one|other)$/.test(k) && !!en[`${base(k)}.other`];
 const plurals = new Set(Object.keys(en).filter(isPluralKey).map(base));
 
@@ -46,7 +47,7 @@ for (const id of LOCALES) {
   });
 
   test(`${id}: no extra keys`, () => {
-    const extra = Object.keys(d).filter((k) => !(k in en) && !(isPluralKey(`${base(k)}.one`) && plurals.has(base(k))));
+    const extra = Object.keys(d).filter((k) => !(k in en) && !isVariant(k) && !(isPluralKey(`${base(k)}.one`) && plurals.has(base(k))));
     assert.deepEqual(extra, []);
   });
 
@@ -54,6 +55,7 @@ for (const id of LOCALES) {
     const bad = [];
     for (const [k, v] of Object.entries(d)) {
       if (typeof v !== "string") continue;
+      if (isVariant(k)) { const o = en[k.slice(0, k.lastIndexOf("."))]; if (typeof o === "string" && ph(v) !== ph(o)) bad.push(`${k}: ${ph(v)} != ${ph(o)}`); continue; }
       const b = base(k);
       if (plurals.has(b)) {
         const union = new Set(Object.keys(en).filter((x) => base(x) === b).flatMap((x) => ph(en[x]).split(",").filter(Boolean)));
@@ -89,6 +91,10 @@ for (const id of LOCALES) {
       } else for (const k of Object.keys(e)) { if (!l || !(k in l)) bad.push(`${path}.${k}: missing`); else walk(e[k], l[k], `${path}.${k}`); }
     };
     walk(en.narrator, d.narrator, "narrator");
+    for (const g of ["he", "she"]) if (d.narrator[g]) { // optional overlays: same shape as a part of the table, same placeholders
+      const over = (o, e, path) => { if (typeof o === "object" && !Array.isArray(o)) for (const k of Object.keys(o)) { if (!(k in e)) bad.push(`${path}.${k}: not in English`); else over(o[k], e[k], `${path}.${k}`); } else walk(e, o, path); };
+      over(d.narrator[g], en.narrator, `narrator.${g}`);
+    }
     assert.deepEqual(bad, []);
   });
 
@@ -118,4 +124,31 @@ test("RTL only for Arabic; Hinglish plural rules use Hindi", () => {
   assert.equal(dicts.ar.meta.dir, "rtl");
   assert.equal(dicts.hinglish.meta.plural, "hi");
   assert.equal(en.meta.dir, "ltr");
+});
+
+test("gender: neutral by default, he/she pick key.he / key.she, otherwise the plain key", () => {
+  const d = { ...dicts.es };
+  I.setLocale(d, "es");
+  try {
+    I.setGender("neutral");
+    const plain = I.t("road.scene", { title: "X" });
+    assert.ok(!/héroe|heroína/.test(plain), plain);
+    I.setGender("he"); assert.match(I.t("road.scene", { title: "X" }), /héroe/);
+    I.setGender("she"); assert.match(I.t("road.scene", { title: "X" }), /heroína/);
+    assert.equal(I.t("today.title"), dicts.es["today.title"], "keys without variants stay plain");
+    assert.match(I.narratorTable().narrate.kind.win[0], /heroína/);
+    I.setGender("neutral");
+    assert.ok(!/héroe|heroína/.test(I.narratorTable().narrate.kind.win[0]));
+  } finally { I.setGender("neutral"); I.setLocale(en, "en"); }
+});
+
+test("neutral defaults carry no gendered hero words in hi, hinglish, es, ar", () => {
+  const bad = [];
+  const words = { hi: /हीरो|नायक|नायिका/, hinglish: /hero|heroine/i, es: /héroe|heroína/, ar: /بطلنا|بطلتنا/ };
+  for (const id of LOCALES) {
+    const n = JSON.parse(JSON.stringify(dicts[id].narrator)); delete n.he; delete n.she;
+    for (const [p, v] of leaves(n)) if (words[id].test(v)) bad.push(`${id} ${p}: ${v}`);
+    for (const k of ["road.scene", "road.sceneNext"]) if (words[id].test(dicts[id][k])) bad.push(`${id} ${k}`);
+  }
+  assert.deepEqual(bad, []);
 });

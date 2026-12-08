@@ -2,7 +2,7 @@
 // Deterministic given `today` ("YYYY-MM-DD"); "random" daily picks are seeded from the date string.
 // Nothing here punishes absence: no streaks, no decay, no "lost" anything.
 
-import { KINDS, today as dayOf, addDays, daysBetween, seededRandom } from "./model.js";
+import { KINDS, today as dayOf, addDays, daysBetween, seededRandom, openLoops } from "./model.js";
 import { t, promptList } from "./i18n.js";
 
 export const DAILY_CAP = 150;   // entry XP per calendar day (anti-spam); review/answer XP is not capped
@@ -87,7 +87,7 @@ export function totalXp(entries, cast) {
   }
   for (const xp of perDay.values()) total += Math.min(DAILY_CAP, xp);
   const idx = dayIndex(all), types = typesOf(cast);
-  for (const d of idx.keys()) total += questsFrom(idx, d, types).filter((q) => q.done).length * QUEST_XP;
+  for (const d of idx.keys()) total += questsFrom(idx, d, types, hookTargets(all, d, cast)).filter((q) => q.done).length * QUEST_XP;
   return total;
 }
 
@@ -315,19 +315,51 @@ export const QUEST_LIST = QUESTS.map(({ id, kind }) => {
 });
 const EMPTY_DAY = { created: [], touched: [], reviewed: [], answered: [], recalled: [] };
 
-/** The 3 quests for day `d` from a prebuilt day index. */
-function questsFrom(idx, d, types) {
+/**
+ * What a hook can point at today: the oldest open loop (`loop`: {type: "review"|"answer"|"fight", entry}), the oldest
+ * unanswered mystery (`question`) and the oldest fork still without a lesson (`fork`). Each is null when there is none.
+ */
+export function hookTargets(entries, today, cast) {
+  const all = (entries || []).filter((e) => !e.status || e.status === "happened");
+  const loops = openLoops(all, today);
+  const items = [...loops.dueReviews.map((entry) => ({ type: "review", entry })), ...loops.openQuestions.map((entry) => ({ type: "answer", entry })), ...loops.unresolvedFights.map((entry) => ({ type: "fight", entry }))]
+    .sort((x, y) => (x.entry.date < y.entry.date ? -1 : x.entry.date > y.entry.date ? 1 : 0));
+  const fork = all.filter((e) => e.kind === "decision" && !hasLesson(e)).sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0))[0] || null;
+  return { loop: items[0] || null, question: loops.openQuestions[0] || null, fork, cast: (cast || []).filter((c) => !c.archived) };
+}
+// A hook is only offered when it can be finished today (it still counts if it was done earlier today).
+const AVAILABLE = {
+  "close-loop": (g) => !!g.loop,
+  answer: (g) => !!g.question,
+  lesson: (g) => !!g.fork,
+  "cast-page": (g) => g.cast.length > 0,
+  "interest-find": (g) => g.cast.some((c) => c.type === "interest"),
+};
+
+/** The 3 quests for day `d` from a prebuilt day index: the date shuffles the whole pool, the first 3 that can be done are kept. */
+function questsFrom(idx, d, types, targets) {
   const c = idx.get(d) || EMPTY_DAY;
-  return pick(QUESTS, 3, `${d}:quests`).map((q) => {
-    const out = { id: q.id, text: t(`quest.${q.id}`), done: !!q.done(c, d, types), xp: QUEST_XP };
-    if (q.kind) out.kind = q.kind;
-    return out;
-  });
+  const out = [];
+  for (const q of pick(QUESTS, QUESTS.length, `${d}:quests`)) {
+    const done = !!q.done(c, d, types);
+    if (!done && targets && AVAILABLE[q.id] && !AVAILABLE[q.id](targets)) continue;
+    const o = { id: q.id, text: t(`quest.${q.id}`), done, xp: QUEST_XP };
+    if (q.kind) o.kind = q.kind;
+    out.push(o);
+    if (out.length === 3) break;
+  }
+  return out;
+}
+
+/** Whether hook `id` is done on day `today` (whether or not it is one of today's three). */
+export function hookDone(id, entries, today, cast) {
+  const q = QUESTS.find((x) => x.id === id);
+  return !!q && !!q.done(dayIndex(entries).get(today) || EMPTY_DAY, today, typesOf(cast));
 }
 
 /** Today's 3 quests (same all day, chosen from the date), each {id, text, kind?, done, xp}. `cast` is optional. */
 export function quests(entries, today, cast) {
-  return questsFrom(dayIndex(entries), today, typesOf(cast));
+  return questsFrom(dayIndex(entries), today, typesOf(cast), hookTargets(entries, today, cast));
 }
 
 const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;

@@ -73,7 +73,7 @@ svg.cover { inline-size: min(52%, 190px); border-radius: 12px; box-shadow: 0 18p
   --bg: #f6f0e4; --surface: #fffbf4; --surface-2: #ece3d3; --line: #e0d5c2; --line-strong: #8c8297;
   --ink: #1d1a2b; --ink-2: #5b5470;
   --accent: #3d3a8c; --accent-ink: #fffbf4; --accent-soft: #e4e2f4;
-  --ribbon: #b5402a; --focus: #b5402a;
+  --ribbon: #b5402a; --focus: #3b378f;
   --lamp: rgb(255 246 222 / .7); --vignette: rgb(120 90 60 / .10);
   --btn-grad: linear-gradient(180deg, #4b48a3, #34317c);
 }

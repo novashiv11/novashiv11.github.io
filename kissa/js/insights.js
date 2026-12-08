@@ -39,7 +39,7 @@ export function recurring(entries, cast, today) {
   for (const e of mine) {
     for (const w of wordsOf(`${e.title || ""} ${e.body || ""}`)) bump(tally.word, w);
     for (const id of new Set(e.castIds || [])) if (live.has(id)) bump(tally.cast, id);
-    if (e.kind) bump(tally.kind, e.kind);
+    if (e.kind && e.kind !== "event") bump(tally.kind, e.kind); // "Scene" is just the default: it says nothing
   }
   const rows = [];
   for (const [type, m] of Object.entries(tally)) {
@@ -50,7 +50,7 @@ export function recurring(entries, cast, today) {
   return answer("recurring", mine.length, 3, rows.slice(0, 3));
 }
 
-/** Q2: the characters linked to the highest-feel pages (needs 3 pages with a feel). */
+/** Q2: characters whose pages average above neutral, best first (needs 3 pages with a feel). */
 export function bestCompany(entries, cast) {
   const live = cleanCast(cast);
   const felt = withFeel(entries);
@@ -58,7 +58,7 @@ export function bestCompany(entries, cast) {
   for (const e of felt) for (const id of new Set(e.castIds || [])) if (live.has(id)) by.set(id, [...(by.get(id) || []), e.feel]);
   const rows = [...by].map(([castId, f]) => ({ castId, name: live.get(castId).name, avg: avg1(f), count: f.length }))
     .sort((a, b) => b.avg - a.avg || b.count - a.count || a.name.localeCompare(b.name) || a.castId.localeCompare(b.castId));
-  return answer("bestCompany", felt.length, 3, rows.slice(0, 3));
+  return answer("bestCompany", felt.length, 3, rows.filter((r) => r.avg > 0).slice(0, 3)); // only people who really brighten the pages
 }
 
 /** Q3: conflict pages grouped by character (or by repeated words when none), with how many are resolved. */

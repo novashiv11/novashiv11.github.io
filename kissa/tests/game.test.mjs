@@ -231,3 +231,47 @@ test("game works on normalized entries end to end", () => {
   assert.equal(G.xpFor(e), 10 + 10 + 5);
   assert.ok(G.totalXp([e]) >= 35);
 });
+
+// ---------- plot hooks: only hooks that can be finished are offered ----------
+const everyDay = (list, cast, from = "2026-01-01", days = 200) => {
+  const seen = new Set();
+  const d0 = new Date(`${from}T12:00:00Z`);
+  for (let i = 0; i < days; i++) {
+    const d = new Date(d0.getTime() + i * 86400000).toISOString().slice(0, 10);
+    for (const q of G.quests(list, d, cast)) seen.add(q.id);
+  }
+  return seen;
+};
+test("hooks: no close-loop, answer, lesson, cast-page or interest-find without something to act on", () => {
+  const plain = [P("2026-12-01"), P("2026-12-02", { kind: "win" })];
+  const seen = everyDay(plain, []);
+  for (const id of ["close-loop", "answer", "lesson", "cast-page", "interest-find"]) assert.ok(!seen.has(id), id);
+  assert.ok(seen.has("small-win"));
+  for (const d of ["2026-12-08", "2026-12-09", "2026-12-10"]) assert.equal(G.quests(plain, d, []).length, 3);
+});
+test("hooks: each becomes available when its target exists", () => {
+  const cast = [{ id: "c1", name: "Sam", type: "person" }, { id: "c2", name: "Chess", type: "interest" }];
+  assert.ok(everyDay([P("2026-12-01")], cast).has("cast-page"));
+  assert.ok(everyDay([P("2026-12-01")], cast).has("interest-find"));
+  assert.ok(!everyDay([P("2026-12-01")], [cast[0]]).has("interest-find"));
+  assert.ok(everyDay([P("2026-12-01", { kind: "question" })], []).has("answer"));
+  assert.ok(everyDay([P("2026-12-01", { kind: "fight", fight: { about: "x", resolved: false } })], []).has("close-loop"));
+  assert.ok(everyDay([P("2026-12-01", { kind: "decision", decision: { reviewBy: "2026-12-02" } })], []).has("lesson"));
+  assert.ok(!everyDay([P("2026-12-01", { kind: "decision", review: { at: noon("2026-12-02"), result: "better", lesson: "ok" } })], []).has("lesson"));
+});
+test("hooks: deterministic, and a hook finished today stays on the list", () => {
+  const list = [P("2026-12-01", { kind: "question" })];
+  assert.deepEqual(G.quests(list, "2026-12-08", []), G.quests(list, "2026-12-08", []));
+  const day = [...Array(40)].map((_, i) => `2026-12-${String(i % 28 + 1).padStart(2, "0")}`).find((d) => G.quests(list, d, []).some((q) => q.id === "answer"));
+  assert.ok(day);
+  const answered = [{ ...list[0], answer: { text: "yes", at: noon(day) }, updatedAt: noon(day) }];
+  assert.ok(G.quests(answered, day, []).some((q) => q.id === "answer" && q.done), "answered hook disappeared");
+});
+test("hookTargets: oldest open loop, oldest unanswered mystery, oldest fork without a lesson", () => {
+  const q1 = P("2026-11-02", { kind: "question" }), f1 = P("2026-11-01", { kind: "fight", fight: { about: "x", resolved: false } }), d1 = P("2026-10-01", { kind: "decision", decision: { reviewBy: "2026-12-30" } });
+  const g = G.hookTargets([q1, f1, d1], "2026-12-08", []);
+  assert.equal(g.loop.entry.id, f1.id); assert.equal(g.loop.type, "fight");
+  assert.equal(g.question.id, q1.id); assert.equal(g.fork.id, d1.id);
+  const none = G.hookTargets([P("2026-12-01")], "2026-12-08", []);
+  assert.equal(none.loop, null); assert.equal(none.question, null); assert.equal(none.fork, null);
+});
