@@ -20,6 +20,9 @@ function pick(arr, k, seed) {
 
 // ---------- helpers ----------
 
+export const PATH_XP = 10;      // "You chose a path"
+/** Planned and skipped pages are not things that happened: no ink, no stats. */
+const happened = (e) => !e.status || e.status === "happened";
 const len = (s) => (typeof s === "string" ? Array.from(s).length : 0);
 const hasLesson = (e) => !!(e.review && e.review.lesson);
 const isAnswered = (e) => !!(e.answer && e.answer.text);
@@ -40,6 +43,7 @@ export function weekStart(date, firstDay = 1) {
 
 /** XP that counts toward the daily cap: writing the entry itself (plus reframe). */
 function entryXp(e) {
+  if (!happened(e)) return 0;
   let xp = 10;
   if (e.size === "major") xp += 10;
   if (len(e.body) >= 60) xp += 5;
@@ -50,7 +54,9 @@ function entryXp(e) {
 }
 /** XP for closing loops (never capped): reviews, lessons, answers and the honesty bonus. */
 function loopXp(e) {
+  if (!happened(e)) return 0;
   let xp = 0;
+  if (e.paths && e.paths.chosenId) xp += PATH_XP;
   if (e.review) xp += 20;
   if (hasLesson(e)) xp += 10;
   if (isAnswered(e)) xp += 15;
@@ -115,7 +121,7 @@ export const STATS = [
 
 /** Stat bars 0..100 from points: round((1 - e^(-points/40)) * 100). */
 export function stats(entries, cast) {
-  const all = entries || [];
+  const all = (entries || []).filter(happened);
   const types = typesOf(cast);
   const linkedTo = (e, ...ts) => (e.castIds || []).some((id) => ts.includes(types.get(id)));
   const n = (fn) => all.filter(fn).length;
@@ -129,7 +135,11 @@ export function stats(entries, cast) {
     resilience: 2 * k("setback") + 2 * k("oops") + 2 * resolved + 3 * n((e) => e.review && e.review.result === "worse") + 2 * n((e) => e.reframe),
     awareness: 2 * k("meta") + 2 * k("pattern") + n((e) => typeof e.feel === "number"),
   };
-  return STATS.map((s) => ({ ...s, value: Math.round((1 - Math.exp(-points[s.id] / 40)) * 100) }));
+  // Explicit trait points from chosen roads and epilogues, on top of the derived ones (never below 0).
+  for (const e of all) {
+    for (const [k, v] of Object.entries(e.traits || {})) { const id = k === "selfAwareness" ? "awareness" : k; if (id in points && Number.isFinite(v)) points[id] += v; }
+  }
+  return STATS.map((s) => ({ ...s, value: Math.max(0, Math.min(100, Math.round((1 - Math.exp(-points[s.id] / 40)) * 100))) }));
 }
 
 const ARCHETYPES = {
@@ -217,6 +227,9 @@ const BADGES = [
     for (const e of c.entries) for (let i = 0; i < Math.min(recalls(e), 10); i++) times.push(e.updatedAt || e.createdAt);
     return nth(times, 10);
   } },
+  { id: "choose-your-own-adventure", emoji: "🔀", name: "Choose Your Own Adventure", hint: "Play out 5 forks.", check: (c) => nth(c.entries.map((e) => e.paths && e.paths.chosenId && e.paths.at), 5) },
+  { id: "road-not-taken", emoji: "🍂", name: "Road Not Taken", hint: "Look at a road you did not take, 3 times.", check: (c) => nth(c.looks || [], 3) },
+  { id: "plot-armour", emoji: "🛡️", name: "Plot Armour", hint: "5 scenes that followed a road you chose, and happened.", check: (c) => nth(c.entries.map((e) => e.parentId && happened(e) && e.updatedAt), 5) },
   { id: "unfinished-masterpiece", emoji: "🖋️", name: "Unfinished Masterpiece", hint: "Write 365 pages. The ending is never written.", check: (c) => nth(c.entries.map((e) => e.createdAt), 365) },
 ];
 
@@ -227,9 +240,10 @@ export const BADGE_LIST = BADGES.map(({ id, emoji, name, hint }) => ({ id, emoji
  * Every badge, in sticker-book order: {id, emoji, name, hint, earned, earnedAt (ISO|null), progress 0..1, have, need}.
  * Derived each time, so deleting pages quietly un-earns a badge. `today` is accepted for symmetry; badges never expire.
  */
-export function badges(entries, cast, today) { // eslint-disable-line no-unused-vars
+export function badges(entries, cast, today, extra = {}) { // eslint-disable-line no-unused-vars
   const all = entries || [];
-  const c = { entries: all, cast: cast || [], types: typesOf(cast), kind: (k) => all.map((e) => e.kind === k && e.createdAt) };
+  const looks = Array.from({ length: Math.max(0, Math.min(1000, Math.floor(Number(extra.looks) || 0))) }, (_, i) => `look-${String(i).padStart(4, "0")}`);
+  const c = { entries: all, looks, cast: cast || [], types: typesOf(cast), kind: (k) => all.map((e) => e.kind === k && e.createdAt) };
   return BADGES.map(({ id, emoji, name, hint, check }) => {
     const r = check(c);
     const earned = r.have >= r.need;

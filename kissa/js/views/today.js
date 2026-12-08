@@ -7,6 +7,7 @@ import { h, svg, sheet } from "../ui.js";
 import { t } from "../i18n.js";
 import { term } from "../term.js";
 import { flyToCover, inkRise, tick, play, reduced } from "../motion.js";
+import { dueRoads } from "./paths.js";
 import { store, saveEntry, snapshot, reward, toast, kindPicker, fmtDate, fmtShort, addMonths, monthsAgo, entryRow, entryById } from "../core.js";
 
 export function coverSvg(c) {
@@ -180,6 +181,10 @@ export default async function today() {
           h("span", { class: "reward" }, q.done ? h("span", { class: "sr-only" }, t("hooks.done")) : null, t("ink.gain", { n: q.xp }))));
       })),
       hooks.every((q) => q.done) ? h("p", { class: "muted small" }, t("hooks.allDone")) : null));
+    // roads you chose that are waiting
+    const waiting = dueRoads(entries, d);
+    if (waiting.length) out.push(h("section", { class: "card road-waiting" }, h("h2", { class: "section-title" }, t("road.waiting")),
+      h("ul", { class: "list" }, waiting.slice(0, 3).map((e) => h("li", {}, h("a", { href: `#/e/${e.id}` }, h("span", { class: "grow" }, e.title), h("span", { class: "go dir-icon" }, "›")))))));
     // cliffhangers
     const loops = M.openLoops(entries, d);
     const items = [...loops.dueReviews.map((e) => ["review", e]), ...loops.openQuestions.map((e) => ["answer", e]), ...loops.unresolvedFights.map((e) => ["fight", e])];
