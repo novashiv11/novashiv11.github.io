@@ -4,7 +4,7 @@ import * as db from "../db.js";
 import { h, field } from "../ui.js";
 import { t } from "../i18n.js";
 import { roadLabel } from "./paths.js";
-import { store, goReplace, saveEntry, saveCast, entryById, snapshot, reward, toast, kindPicker, confirmSheet, addMonths } from "../core.js";
+import { store, guard, goReplace, saveEntry, saveCast, entryById, snapshot, reward, toast, kindPicker, addMonths } from "../core.js";
 
 const DRAFT = () => ({ kind: "event", title: "", date: M.today(), size: "minor", feel: null, area: null, castIds: [], body: "", tags: [], pros: [], cons: [], reframe: "" });
 
@@ -33,9 +33,12 @@ export default async function form({ params, query }) {
 
   const root = h("form", { class: "stack", novalidate: true, "aria-label": editing ? t("form.edit") : t("form.new") });
   root.addEventListener("input", markDirty);
+  guard.dirty = () => dirty;
   root.append(h("header", { class: "page-head" }, h("h1", {}, planned ? t("road.firstStep") : editing ? t("form.edit") : t("form.new")), planned ? h("p", { class: "narrator" }, t("road.firstStepSub")) : null));
   const hook = G.QUEST_LIST.find((q) => q.id === query.get("quest"));
   if (hook) root.append(h("p", { class: "narrator" }, t("form.hook", { text: hook.text })));
+  const ask = query.get("ask");
+  if (!editing && ["recurring", "bestCompany", "fights", "forks", "happiest", "lessons"].includes(ask)) { s.kind = "meta"; root.append(h("p", { class: "narrator" }, t("form.opening", { text: t(`ask.q.${ask}`) }))); }
   let prompt = null;
   if (query.get("prompt") === "today") { prompt = G.promptOfDay(M.today()); root.append(h("p", { class: "narrator" }, t("form.opening", { text: prompt.text }))); }
 
@@ -152,9 +155,7 @@ export default async function form({ params, query }) {
   kindChanged();
 
   root.append(h("div", { class: "actions sticky" },
-    h("button", { type: "button", class: "btn ghost", onclick: async () => {
-      if (!dirty || await confirmSheet({ title: t("form.leave"), ok: t("form.leaveOk"), cancel: t("form.keep") })) editing ? (location.hash = `#/e/${params.id}`) : (location.hash = s.parentId ? `#/e/${s.parentId}` : "#/");
-    } }, t("common.cancel")),
+    h("a", { class: "btn ghost", href: editing ? `#/e/${params.id}` : s.parentId ? `#/e/${s.parentId}` : "#/" }, t("common.cancel")),
     h("button", { type: "submit", class: "btn primary" }, t("common.save"))));
 
   root.addEventListener("submit", async (ev) => {

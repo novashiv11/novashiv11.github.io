@@ -98,10 +98,14 @@ export function narrate(entry, cast, tpl = narratorTable()) {
   return say(tpl, `narrate.kind.${kind}`, { with: withPart, names, title: short(entry.title) }, `narrate:${entry.id}`);
 }
 
+/** A major page may headline a chapter or volume unless it is a fork still undecided (nothing chosen, no review) or not a page yet. */
+const headline = (e) => e.size === "major" && (!e.status || e.status === "happened")
+  && !(e.kind === "decision" && !e.review && !(e.paths && e.paths.chosenId) && !(e.decision && e.decision.chose));
+
 /** A title for one month's chapter: from its newest major page, else its most common kind, else a quiet title. */
 export function chapterTitle(monthEntries, tpl = narratorTable()) {
   const list = sortEntries(monthEntries || []);
-  const major = list.find((e) => e.size === "major");
+  const major = list.find(headline);
   if (major) return say(tpl, "chapter.major", { title: short(major.title) }, "");
   const k = topKind(list);
   return k ? say(tpl, "chapter.kind", { plural: get(tpl, `plural.${k}`) }, "") : say(tpl, "chapter.empty", {}, "");
@@ -111,7 +115,7 @@ export function chapterTitle(monthEntries, tpl = narratorTable()) {
 export function volumeTitle(year, entries, tpl = narratorTable()) {
   const y = String(year);
   const list = sortEntries((entries || []).filter((e) => typeof e.date === "string" && e.date.startsWith(`${y}-`)));
-  const major = list.find((e) => e.size === "major");
+  const major = list.find(headline);
   if (major) return say(tpl, "volume.major", { year: y, title: short(major.title) }, "");
   const k = topKind(list);
   return k ? say(tpl, "volume.kind", { year: y, plural: get(tpl, `plural.${k}`) }, "") : say(tpl, "volume.empty", { year: y }, "");

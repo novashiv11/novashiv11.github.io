@@ -6,7 +6,9 @@ import { h, svg, sheet } from "../ui.js";
 import { t } from "../i18n.js";
 import { term } from "../term.js";
 import { flyToCover, inkRise, tick, play, reduced } from "../motion.js";
-import { dueRoads } from "./paths.js";
+import { dueRoads, roadLabel } from "./paths.js";
+import { askButton } from "./ask.js";
+import * as I from "../insights.js";
 import { pageCount, happened, store, saveEntry, snapshot, reward, toast, kindPicker, fmtDate, fmtShort, addMonths, monthsAgo, entryRow, entryById } from "../core.js";
 
 export function coverSvg(c) {
@@ -129,6 +131,12 @@ export default async function today() {
   const below = h("div", { class: "stack" });
   root.append(below);
   const promptDone = await db.getSetting("promptDone", null);
+  // Season finale: shown once per new week (remembered the moment it is shown), never for a quiet week.
+  let fin = null;
+  try {
+    fin = I.finale(store.entries, store.cast, d, await db.getSetting("finaleSeen", null));
+    if (fin) await db.setSetting("finaleSeen", fin.weekId);
+  } catch { fin = null; }
   let shown = null; // ink well values on screen, so a save can count up
   function refreshBelow(before) {
     justDone = before && !reduced() ? before.hooks : null;
@@ -142,6 +150,7 @@ export default async function today() {
   function buildBelow(promptDoneOn) {
     const out = [];
     const { entries, cast } = store;
+    if (fin) out.push(finaleCard());
     const xp = G.totalXp(entries, cast), lv = G.level(xp);
     if (!entries.length) {
       out.push(h("p", { class: "first-line" }, t("welcome.hint")));
@@ -150,6 +159,7 @@ export default async function today() {
       out.push(h("section", { class: "card recap" }, h("p", { class: "eyebrow" }, recap[0]),
         h("ul", {}, recap.slice(1).map((l) => h("li", {}, l))), h("p", { class: "next" }, next)));
     }
+    out.push(askButton());
     // ink well
     const label = lv.level >= 10 ? t("ink.chapterLegend", { n: lv.level }) : t("ink.chapter", { n: lv.level, title: lv.title });
     const prevShown = shown; shown = { toNext: lv.toNext, progress: lv.progress, level: lv.level };
@@ -232,6 +242,16 @@ export default async function today() {
         h("span", { class: "sr-only" }, t("weeks.dot", { date: fmtShort(w.weekStart), n: w.count }))))),
       h("p", { class: "weeks-legend muted small" }, t("weeks.help"))));
     return out;
+  }
+
+  function finaleCard() {
+    const road = fin.road ? (fin.road.chosen ? roadLabel(fin.road.chosen) : fin.road.title) : null;
+    const card = h("section", { class: "card finale", "aria-label": t("finale.eyebrow") }, h("p", { class: "eyebrow" }, t("finale.eyebrow")),
+      h("ul", { class: "finale-facts" }, h("li", {}, t("finale.pages", { n: fin.pages })), fin.ink ? h("li", {}, t("finale.ink", { n: fin.ink })) : null,
+        road ? h("li", {}, t("finale.road", { road })) : null, fin.closed ? h("li", {}, t("finale.closed", { title: fin.closed.title })) : null),
+      h("p", { class: "narrator" }, t(`finale.line.${fin.line}`)),
+      h("button", { type: "button", class: "btn sm", onclick: () => { fin = null; card.remove(); } }, t("finale.done")));
+    return card;
   }
 
   function moralsCard(lessons) {

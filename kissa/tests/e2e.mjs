@@ -213,7 +213,7 @@ async function castGroup(c) {
     assert(await page.getByText("Friend").first().isVisible(), "relation missing");
   });
   await c.check("link a conflict to the character; stats update", async () => {
-    await page.getByRole("link", { name: "Write a page with them" }).click();
+    await page.getByRole("link", { name: "Write about them" }).click();
     await page.getByRole("radio", { name: /Conflict/ }).check({ force: true });
     await page.getByLabel("What happened?").fill("Argued about plans");
     assert(await page.getByRole("checkbox", { name: "Robin" }).isChecked(), "Robin not pre-featured");
@@ -584,7 +584,7 @@ async function pathsGroup(c) {
     await page.getByRole("heading", { name: "First step" }).waitFor();
     assert(await page.getByLabel("What happened?").isVisible(), "title field not on screen");
     assert((await page.getByLabel("What happened?").inputValue()).length > 2, "title not prefilled");
-    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("link", { name: "Cancel" }).click();
     await page.getByRole("heading", { name: "Should I move cities or stay" }).waitFor();
     const n = await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); return (await db.all("entries")).length; });
     assert(n === 1, `pages after cancel: ${n}`);
@@ -750,6 +750,252 @@ async function langGroup(c) {
   });
 }
 
+
+// ---------------------------------------------------------------- 1.5 Ask the narrator, season finale, unsaved guard
+const SEED_CAST = [{ key: "sam", name: "Sam" }, { key: "alex", name: "Alex" }];
+const XSS = "<script>alert(1)</script> garden";
+const SEED_ROWS = [
+  { ago: 2, title: "Garden walk with Sam", kind: "win", feel: 2, who: ["sam"], body: "garden" },
+  { ago: 3, title: "Garden plans", kind: "event", feel: 1, who: ["sam"] },
+  { ago: 4, title: XSS, kind: "event", feel: 0, who: ["sam", "alex"] },
+  { ago: 5, title: "Argued about the bins", kind: "fight", feel: -1, who: ["alex"], fight: { about: "bins", myPart: "", resolved: true, howResolved: "swapped weeks" } },
+  { ago: 6, title: "Argued about money", kind: "fight", feel: -2, who: ["alex"], fight: { about: "money", myPart: "", resolved: false, howResolved: "" } },
+  { ago: 9, title: "Should I wait or go", kind: "decision", feel: 1, who: [], paths: { offered: [{ id: "a", text: "Wait", type: "patient" }, { id: "b", text: "Go now", type: "own" }], chosenId: "a" }, review: { at: new Date().toISOString(), result: "better", what: "It worked", lesson: "Waiting is a plan too", again: "yes" } },
+  { ago: 10, title: "Should I move", kind: "decision", feel: 0, who: [], paths: { offered: [{ id: "a", text: "Stay", type: "small" }, { id: "b", text: "Move", type: "own" }], chosenId: "b" }, review: { at: new Date().toISOString(), result: "worse", what: "", lesson: "", again: "no" } },
+  { ago: 11, title: "Why do cats purr?", kind: "question", feel: 1, who: [], answer: { text: "To heal and to talk", at: new Date().toISOString() } },
+];
+async function seed(page, rows = SEED_ROWS, cast = SEED_CAST) {
+  await page.evaluate(async ({ rows, cast }) => {
+    const db = await import("/kissa/js/db.js"), M = await import("/kissa/js/model.js");
+    const ids = {};
+    for (const c of cast) ids[c.key] = (await db.put("cast", { name: c.name, type: "person" })).id;
+    for (const r of rows) {
+      const e = { ...r, date: r.date || M.addDays(M.today(), -r.ago), castIds: (r.who || []).map((k) => ids[k]) };
+      delete e.ago; delete e.who;
+      await db.put("entries", e);
+    }
+  }, { rows, cast });
+  await page.reload(); await page.locator("#main h1").first().waitFor(); await page.waitForTimeout(250);
+}
+const QS = ["What do I keep coming back to?", "Who is in my best chapters?", "What do I fight about?", "Do my forks work out?", "When am I happiest?", "What did I learn?"];
+const openAskSheet = async (page) => { await page.getByRole("button", { name: "Ask the narrator" }).first().click(); await page.getByRole("dialog").waitFor(); };
+
+async function askEmptyGroup(c) {
+  const { page } = c;
+  await c.fresh();
+  await c.check("Ask the narrator with no data: six questions, each says how many more pages", async () => {
+    await c.go("#/");
+    await openAskSheet(page);
+    const dlg = page.getByRole("dialog");
+    assert((await dlg.locator(".ask-q").count()) === 6, "not six questions");
+    for (const q of QS) {
+      await dlg.getByRole("button", { name: q }).click();
+      const body = await dlg.locator(".ask-answer").innerText();
+      assert(/more pages? and I'll see a pattern/.test(body), `no "more pages" line for "${q}": ${body}`);
+      assert(await dlg.getByRole("link", { name: "Write about this" }).isVisible(), "no Write about this");
+      await dlg.getByRole("button", { name: "All questions" }).click();
+    }
+    await dlg.getByRole("button", { name: "Close" }).click();
+  });
+  await c.check("Write about this opens a Fourth wall page with the question as the prompt", async () => {
+    await openAskSheet(page);
+    await page.getByRole("dialog").getByRole("button", { name: "When am I happiest?" }).click();
+    await page.getByRole("dialog").getByRole("link", { name: "Write about this" }).click();
+    await page.getByRole("heading", { name: "Write a page" }).waitFor();
+    assert((await page.getByRole("dialog").count()) === 0, "sheet stayed open");
+    assert(await page.getByText("Opening line: When am I happiest?").isVisible(), "prompt line missing");
+    assert(await page.getByRole("radio", { name: /Fourth wall/ }).isChecked(), "Fourth wall not selected");
+    await c.go("#/");
+  });
+  await c.check("Protagonist also has Ask the narrator", async () => {
+    await tab(page, "The protagonist");
+    await openAskSheet(page);
+    assert((await page.getByRole("dialog").locator(".ask-q").count()) === 6, "not six");
+    await page.keyboard.press("Escape");
+  });
+}
+
+async function askSeededGroup(c) {
+  const { page } = c;
+  await c.fresh();
+  await seed(page);
+  await c.check("Ask the narrator with data: every question answers in prose, names stay text", async () => {
+    await c.go("#/");
+    await openAskSheet(page);
+    const dlg = page.getByRole("dialog");
+    const expect = [/Sam, on \d+ pages?/, /Sam: mood/, /conflicts? so far, 1 sorted/, /Same road again\? Yes/, /Your brightest day/, /A moral, from/];
+    for (let i = 0; i < 6; i++) {
+      await dlg.getByRole("button", { name: QS[i] }).click();
+      const body = await dlg.locator(".ask-answer").innerText();
+      assert(dlg.locator('.ask-answer[data-ready="true"]'), "not ready");
+      assert(expect[i].test(body), `"${QS[i]}" answered "${body.slice(0, 160)}"`);
+      assert(!/more pages? and I'll see/.test(body), `still says more pages: ${QS[i]}`);
+      await dlg.getByRole("button", { name: "All questions" }).click();
+    }
+    await dlg.getByRole("button", { name: QS[0] }).click();
+    assert(/garden/i.test(await dlg.locator(".ask-answer").innerText()), "no recurring word");
+    assert((await page.locator("script:not([src])").count()) === 0, "inline script appeared");
+    await page.keyboard.press("Escape");
+  });
+  await c.check("Ask the narrator: a link in an answer closes the sheet and opens the page", async () => {
+    await openAskSheet(page);
+    const dlg = page.getByRole("dialog");
+    await dlg.getByRole("button", { name: "What did I learn?" }).click();
+    await dlg.locator("a.ask-link").first().click();
+    await page.waitForURL(/#\/e\//);
+    await page.waitForTimeout(250);
+    assert((await page.getByRole("dialog").count()) === 0, "sheet stayed open");
+    assert(/#\/e\//.test(page.url()), page.url());
+    await c.go("#/");
+  });
+  await c.check("Protagonist: Your branches comes before tropes; tropes collapse and Show all expands", async () => {
+    await tab(page, "The protagonist");
+    await page.locator("ul.badges").waitFor();
+    const order = await page.evaluate(() => { const b = document.querySelector(".branches"), tr = document.querySelector("ul.badges"); return !!b && !!tr && !!(b.compareDocumentPosition(tr) & Node.DOCUMENT_POSITION_FOLLOWING); });
+    assert(order, "branches not before tropes");
+    const few = await page.locator("ul.badges li").count();
+    await page.getByRole("button", { name: /^Show all \d+/ }).click();
+    const all = await page.locator("ul.badges li").count();
+    assert(all > few && all >= 20, `few ${few} all ${all}`);
+    await page.getByRole("button", { name: "Show fewer" }).click();
+  });
+}
+
+async function finaleGroup(c) {
+  const { page } = c;
+  await page.clock.setFixedTime(new Date("2026-12-14T10:00:00")); // a Monday
+  await c.fresh();
+  const rows = ["2026-12-07", "2026-12-09", "2026-12-12"].map((date, i) => ({ date, title: `Week page ${i + 1}`, kind: i === 0 ? "win" : "event" }));
+  await seed(page, rows, []);
+  await c.check("season finale: shown on the first open of a new week, with the facts", async () => {
+    await page.locator(".finale").waitFor();
+    const txt = await page.locator(".finale").innerText();
+    assert(/Last week, on your kissa/i.test(txt), txt);
+    assert(/3 pages written/.test(txt), txt);
+    assert(/ink earned/.test(txt), txt);
+    assert(await page.getByRole("button", { name: "Turn the page" }).isVisible(), "no dismiss");
+    assert((await page.evaluate(async () => (await import("/kissa/js/db.js")).getSetting("finaleSeen"))) === "2026-W51", "finaleSeen not saved");
+  });
+  await c.check("season finale: never shows again after it was shown", async () => {
+    await page.reload(); await page.locator("#main h1").first().waitFor(); await page.waitForTimeout(300);
+    assert((await page.locator(".finale").count()) === 0, "finale came back");
+    await c.go("#/story"); await c.go("#/");
+    assert((await page.locator(".finale").count()) === 0, "finale came back after navigating");
+  });
+  await c.check("season finale: dismiss removes it; a quiet week shows nothing", async () => {
+    await page.evaluate(async () => (await import("/kissa/js/db.js")).setSetting("finaleSeen", "2026-W40"));
+    await page.reload(); await page.locator(".finale").waitFor();
+    await page.getByRole("button", { name: "Turn the page" }).click();
+    assert((await page.locator(".finale").count()) === 0, "not dismissed");
+    await page.clock.setFixedTime(new Date("2026-12-28T10:00:00"));
+    await page.reload(); await page.locator("#main h1").first().waitFor(); await page.waitForTimeout(300);
+    assert((await page.locator(".finale").count()) === 0, "finale shown for an empty week");
+  });
+}
+
+async function guardGroup(c) {
+  const { page } = c;
+  await c.fresh();
+  await c.quick("Seed page");
+  const leaveDialog = () => page.getByRole("dialog", { name: "Leave this page unfinished?" });
+  await c.check("unsaved guard: a clean form leaves without asking", async () => {
+    await c.go("#/new");
+    await page.getByRole("heading", { name: "Write a page" }).waitFor();
+    await tab(page, "The story so far");
+    await page.getByRole("heading", { name: "The story so far" }).waitFor();
+    assert((await leaveDialog().count()) === 0, "asked on a clean form");
+  });
+  await c.check("unsaved guard: a dirty form asks on nav; Keep writing stays with the text", async () => {
+    await c.go("#/new");
+    await page.getByLabel("What happened?").fill("Half a thought");
+    await page.locator('nav a[aria-label="The story so far"]').click();
+    await leaveDialog().waitFor();
+    await page.getByRole("button", { name: "Keep writing" }).click();
+    assert((await page.getByLabel("What happened?").inputValue()) === "Half a thought", "text lost");
+    assert(page.url().endsWith("#/new"), page.url());
+  });
+  await c.check("unsaved guard: Leave goes where the reader was headed", async () => {
+    await page.locator('nav a[aria-label="Characters"]').click();
+    await leaveDialog().waitFor();
+    await page.getByRole("button", { name: "Leave", exact: true }).click();
+    await page.getByRole("heading", { name: "Characters" }).first().waitFor();
+    assert(page.url().endsWith("#/cast"), page.url());
+  });
+  await c.check("unsaved guard: browser Back from a dirty form asks too", async () => {
+    await c.go("#/");
+    await c.go("#/new");
+    await page.getByLabel("What happened?").fill("Another half thought");
+    await page.goBack();
+    await leaveDialog().waitFor();
+    await page.getByRole("button", { name: "Keep writing" }).click();
+    assert(page.url().endsWith("#/new"), page.url());
+    assert((await page.getByLabel("What happened?").inputValue()) === "Another half thought", "text lost");
+  });
+  await c.check("unsaved guard: none after Save, and Cancel on a dirty form asks once", async () => {
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("heading", { name: "Today's page" }).waitFor();
+    assert((await leaveDialog().count()) === 0, "asked after save");
+    await tab(page, "The story so far");
+    assert((await leaveDialog().count()) === 0, "asked on nav after save");
+    await c.go("#/new");
+    await page.getByLabel("What happened?").fill("Never mind");
+    await page.getByRole("link", { name: "Cancel" }).click();
+    await leaveDialog().waitFor();
+    await page.getByRole("button", { name: "Leave", exact: true }).click();
+    await page.getByRole("heading", { name: "Today's page" }).waitFor();
+  });
+  await c.check("restore shows only the Restored toast (no reward toasts)", async () => {
+    await tab(page, "Backstage");
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Bind a copy of your book" }).click()]);
+    const f = path.join(tmp, "guard-backup.json"); await dl.saveAs(f);
+    await page.locator("#restore-file").setInputFiles(f);
+    await page.getByRole("dialog").getByRole("button", { name: "Add to this book" }).click();
+    await page.getByText(/Restored \d+ pages/).waitFor();
+    await page.waitForTimeout(600);
+    const toasts = await page.locator(".toast").allInnerTexts();
+    assert(toasts.every((x) => /Restored|bound/i.test(x)), `toasts: ${toasts.join(" | ")}`);
+  });
+}
+
+async function askArabicGroup(c) {
+  const { page } = c;
+  await c.fresh();
+  await seed(page);
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  await c.go("#/more");
+  await page.getByRole("radio", { name: "العربية", exact: true }).check({ force: true });
+  await page.waitForTimeout(300);
+  await c.check("Arabic: Ask the narrator opens in Arabic, every answer fits 390px with no sideways scroll", async () => {
+    await c.go("#/");
+    await page.getByRole("button", { name: "اسأل الراوي" }).first().click();
+    const dlg = page.getByRole("dialog");
+    await dlg.waitFor();
+    assert((await dlg.locator(".ask-q").count()) === 6, "not six questions");
+    assert((await page.locator("html").getAttribute("dir")) === "rtl", "not rtl");
+    const fit = async (what) => {
+      const w = await dlg.evaluate((d) => [d.scrollWidth, d.clientWidth]);
+      assert(w[0] <= w[1] + 1, `${what}: dialog scrolls sideways ${w}`);
+      assert((await sideways()) <= 1, `${what}: page scrolls sideways`);
+    };
+    await fit("list");
+    for (let i = 0; i < 6; i++) {
+      await dlg.locator(".ask-q").nth(i).click();
+      const body = await dlg.locator(".ask-answer").innerText();
+      assert(/[؀-ۿ]/.test(body), `answer ${i} not Arabic: ${body.slice(0, 60)}`);
+      assert(!/\{\w+\}/.test(body), `placeholder leaked: ${body}`);
+      await fit(`answer ${i}`);
+      await dlg.getByRole("button", { name: "كل الأسئلة" }).click();
+    }
+    await dlg.locator(".ask-q").nth(2).click();
+    assert(await dlg.getByRole("link", { name: "اكتب عن هذا" }).isVisible(), "no Arabic Write about this");
+    await page.keyboard.press("Escape");
+  });
+  await c.check("Arabic: no sideways scroll on Today (finale/ask button) or Protagonist", async () => {
+    await c.go("#/"); assert((await sideways()) <= 1, "today");
+    await c.go("#/you"); assert((await sideways()) <= 1, "you");
+  });
+}
+
 await group("core", {}, coreGroup);
 await group("alive", {}, aliveGroup);
 await group("alive-reduced", { reducedMotion: "reduce" }, reducedGroup);
@@ -763,6 +1009,11 @@ await group("offline", {}, offlineGroup);
 await group("tabs", {}, tabsGroup);
 await group("l10n", {}, langGroup);
 await group("small-320", { viewport: { width: 320, height: 640 } }, smoke);
+await group("ask-empty", {}, askEmptyGroup);
+await group("ask-seeded", {}, askSeededGroup);
+await group("finale", {}, finaleGroup);
+await group("unsaved-guard", {}, guardGroup);
+await group("ask-arabic", {}, askArabicGroup);
 await group("dark", { colorScheme: "dark" }, darkCheck);
 await group("dark-smoke", { colorScheme: "dark" }, smoke);
 

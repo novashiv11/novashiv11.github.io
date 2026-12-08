@@ -6,7 +6,7 @@ import { h, field } from "../ui.js";
 import { t } from "../i18n.js";
 import { tree, plannedBlock, epilogueChip } from "./paths.js";
 import { changeRoad } from "./paths.js";
-import { store, nav, goReplace, entryById, castById, saveEntry, snapshot, reward, toast, confirmSheet, feelEl, fmtDate, pageNo, putLocal } from "../core.js";
+import { store, nav, trackDirty, goReplace, entryById, castById, saveEntry, snapshot, reward, toast, confirmSheet, feelEl, fmtDate, pageNo, putLocal } from "../core.js";
 
 const kv = (label, v) => (v ? h("div", {}, h("dt", {}, label), h("dd", {}, v)) : null);
 const block = (label, v) => (v ? h("section", { class: "card flat" }, h("p", { class: "eyebrow" }, label), h("p", { class: "prose" }, v)) : null);
@@ -49,7 +49,7 @@ export async function view({ params }) {
   const treeEl = tree(e);
   if (treeEl) root.append(treeEl);
   const fork = e.kind === "decision", played = !!(e.paths && e.paths.chosenId);
-  const acts = h("div", { class: "actions" }, e.status === "skipped" ? null : h("a", { class: `wide ${fork && !played && !e.review ? "btn primary" : "btn"}`, href: `#/e/${e.id}/paths` }, played ? t("road.see") : fork ? t("road.play") : t("road.next")),
+  const acts = h("div", { class: "actions" }, e.status === "skipped" || (e.status === "planned" && e.parentId) ? null : h("a", { class: `wide ${fork && !played && !e.review ? "btn primary" : "btn"}`, href: `#/e/${e.id}/paths` }, played ? t("road.see") : fork ? t("road.play") : t("road.next")),
     fork && played ? h("button", { type: "button", class: "btn ghost sm wide", onclick: () => changeRoad(e) }, t("road.change")) : null, h("a", { class: "btn", href: `#/e/${e.id}/edit` }, t("page.revise")));
   if (e.kind === "question") acts.append(h("a", { class: "btn primary", href: `#/e/${e.id}/answer` }, e.answer ? t("page.reanswer") : t("page.solve")));
   else acts.append(h("a", { class: e.review || (fork && !played) ? "btn" : "btn primary", href: `#/e/${e.id}/review` }, e.review ? t("page.reviewAgain") : t("page.howDid")));
@@ -79,6 +79,7 @@ export async function review({ params }) {
   root.append(res, field(t("review.what"), what).el, field(t("review.moral"), lesson).el, chipHost, again,
     h("div", { class: "actions sticky" }, h("a", { class: "btn ghost", href: `#/e/${e.id}` }, t("common.cancel")), h("button", { type: "submit", class: "btn primary" }, t("common.save"))));
   let saving = false;
+  const dirt = trackDirty(root);
   root.addEventListener("submit", async (ev) => {
     ev.preventDefault(); if (saving) return; saving = true;
     try {
@@ -86,6 +87,7 @@ export async function review({ params }) {
       const review = { ...s, at: e.review ? e.review.at : new Date().toISOString() };
       const row = await saveEntry({ ...e, review, traits: traitsFor({ ...e, review }) });
       reward(before, { honesty: ["oops", "setback"].includes(row.kind) && !!s.lesson });
+      dirt.clear();
       goReplace(`#/e/${row.id}`);
     } catch (err) { toast(M.storageErrorMessage(err)); }
     saving = false;
@@ -104,6 +106,7 @@ export async function answer({ params }) {
     field(t("answer.label"), ta).el, err,
     h("div", { class: "actions sticky" }, h("a", { class: "btn ghost", href: `#/e/${e.id}` }, t("common.cancel")), h("button", { type: "submit", class: "btn primary" }, t("common.save"))));
   let saving = false;
+  const dirt = trackDirty(root);
   root.addEventListener("submit", async (ev) => {
     ev.preventDefault(); if (saving) return;
     if (!ta.value.trim()) { err.hidden = false; ta.focus(); return; }
@@ -111,7 +114,7 @@ export async function answer({ params }) {
     try {
       const before = snapshot();
       const row = await saveEntry({ ...e, answer: { text: ta.value, at: e.answer ? e.answer.at : new Date().toISOString() } });
-      reward(before); goReplace(`#/e/${row.id}`);
+      reward(before); dirt.clear(); goReplace(`#/e/${row.id}`);
     } catch (x) { toast(M.storageErrorMessage(x)); }
     saving = false;
   });

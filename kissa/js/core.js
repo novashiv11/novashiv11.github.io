@@ -12,6 +12,16 @@ export const store = { entries: [], cast: [], looks: 0 };
 export const nav = { n: 0 };
 /** Leave a form after saving without leaving the form in history, so Back does not reopen it. */
 export function goReplace(hash) { location.replace(`${location.pathname}${location.search}${hash}`); }
+/** Unsaved-changes guard: a form sets `guard.dirty = () => bool`; app.js asks before leaving a dirty form (Back, tabs, links). */
+export const guard = { dirty: null, asking: false };
+/** Track edits on a form element; returns { clear() } to call once saved. Registers itself as the guard. */
+export function trackDirty(form) {
+  let dirty = false;
+  const mark = () => { dirty = true; };
+  form.addEventListener("input", mark); form.addEventListener("change", mark);
+  guard.dirty = () => dirty;
+  return { clear() { dirty = false; } };
+}
 /** Pages that happened (planned and skipped scenes are not pages yet). */
 export const happened = (e) => !e.status || e.status === "happened";
 export const pageCount = () => store.entries.filter(happened).length;

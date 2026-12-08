@@ -3,7 +3,7 @@ import * as db from "./db.js";
 import * as M from "./model.js";
 import { h } from "./ui.js";
 import { t } from "./i18n.js";
-import { load, store, setLight, toast, nav as navState } from "./core.js";
+import { load, store, setLight, toast, nav as navState, confirmSheet, guard } from "./core.js";
 import today from "./views/today.js";
 import story from "./views/story.js";
 import form from "./views/form.js";
@@ -47,6 +47,7 @@ async function render(keepScroll = false) {
     if (m) { view = fn; tab = tb; if (m[1]) params = { id: decodeURIComponent(m[1]) }; break; }
   }
   let node = null;
+  guard.dirty = null;
   try { if (view) node = await view({ params, query }); } catch (err) { console.warn("view failed", err && err.message); toast(M.storageErrorMessage(err, t("err.generic"))); }
   if (!node) node = notFound(/^cast/.test(path));
   main.replaceChildren(node);
@@ -67,7 +68,21 @@ async function boot() {
   appEl = h("div", { class: "app" }, shell());
   document.body.prepend(appEl);
   setLight();
-  window.addEventListener("hashchange", () => render());
+  let shown = location.hash;
+  window.addEventListener("hashchange", async () => {
+    if (guard.dirty && guard.dirty() && !guard.asking) {
+      // A form has unsaved changes: put the address back, ask, and only then go where the reader was headed.
+      const to = location.hash;
+      history.replaceState(history.state, "", `${location.pathname}${location.search}${shown}`);
+      guard.asking = true;
+      const leave = await confirmSheet({ title: t("form.leave"), text: t("form.leaveText"), ok: t("form.leaveOk"), cancel: t("form.keep") });
+      guard.asking = false;
+      if (leave) { guard.dirty = null; location.replace(`${location.pathname}${location.search}${to}`); }
+      return;
+    }
+    shown = location.hash;
+    render();
+  });
   window.addEventListener("kissa-lang", async () => {
     const y = window.scrollY;
     appEl.replaceChildren(...shell());

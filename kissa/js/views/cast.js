@@ -3,7 +3,7 @@ import * as db from "../db.js";
 import { h, field } from "../ui.js";
 import { t } from "../i18n.js";
 import { term } from "../term.js";
-import { goReplace, store, load, castById, saveCast, toast, confirmSheet, entryRow, fmtDate, feelEl } from "../core.js";
+import { goReplace, trackDirty, store, load, castById, saveCast, toast, confirmSheet, entryRow, fmtDate, feelEl } from "../core.js";
 
 const typeOf = (id) => M.CAST_TYPES.find((x) => x.id === id) || M.CAST_TYPES[0];
 const avatar = (c, cls = "") => h("span", { class: `avatar ${cls}`.trim(), "data-type": c.type, "aria-hidden": "true" }, typeOf(c.type).emoji);
@@ -75,11 +75,12 @@ export async function edit({ params }) {
     h("div", { class: "field check" }, h("label", {}, h("input", { type: "checkbox", checked: s.archived, onchange: (e) => { s.archived = e.target.checked; } }), " ", t("cast.archive"))),
     h("div", { class: "actions sticky" }, h("a", { class: "btn ghost", href: editing ? `#/cast/${params.id}` : "#/cast" }, t("common.cancel")), h("button", { type: "submit", class: "btn primary" }, t("common.save"))));
   let saving = false;
+  const dirt = trackDirty(root);
   root.addEventListener("submit", async (ev) => {
     ev.preventDefault(); if (saving) return;
     if (!s.name.trim()) { err.hidden = false; name.focus(); return; }
     saving = true;
-    try { const row = await saveCast(s); toast(t("cast.saved")); goReplace(`#/cast/${row.id}`); } catch (x) { toast(M.storageErrorMessage(x)); }
+    try { const row = await saveCast(s); toast(t("cast.saved")); dirt.clear(); goReplace(`#/cast/${row.id}`); } catch (x) { toast(M.storageErrorMessage(x)); }
     saving = false;
   });
   setTimeout(() => name.focus(), 0);
