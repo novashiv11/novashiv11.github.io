@@ -158,7 +158,7 @@ export async function privacyCard({ backup }) {
     const on = lockOn();
     if (on) watchLock();
     const row = (text, ...btns) => h("div", { class: "stack priv-row" }, h("p", {}, text), ...btns);
-    card.replaceChildren(h("h2", { class: "section-title" }, t("privacy.title")), h("p", { class: "muted" }, t("privacy.honest")),
+    card.replaceChildren(h("p", { class: "muted" }, t("privacy.honest")),
       h("p", { class: "priv-status", role: "status" }, on ? t("privacy.on") : t("privacy.off")),
       on ? null : h("button", { type: "button", class: "btn ghost sm", onclick: backup }, t("privacy.backupFirst")),
       phoneOk ? (S.key ? row(t("privacy.phoneOn"), h("button", { type: "button", class: "btn ghost sm", onclick: () => remove("lockKey") }, t("privacy.phoneOff")))

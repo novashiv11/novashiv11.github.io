@@ -134,7 +134,7 @@ export default async function today({ query } = {}) {
       const flying = flyToCover(title, input, stage.isConnected ? cv() : strip);
       input.value = ""; sync();
       showFeel(row);
-      reward(before, { newPage: true });
+      reward(before, { newPage: true, quiet: true });
       refreshBelow(before);
       const gain = snapshot().xp - before.xp;
       flying.then(() => {
