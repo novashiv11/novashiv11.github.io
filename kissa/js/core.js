@@ -10,6 +10,8 @@ import { haptic, reduced } from "./motion.js";
 export const store = { entries: [], cast: [], looks: 0 };
 /** Route counter (app.js bumps it): lets Back use history only when the previous screen is inside the app. */
 export const nav = { n: 0 };
+/** The browser's deferred "install" prompt (Chrome), kept for the home-screen card on Today. */
+export const install = { evt: null };
 /** Leave a form after saving without leaving the form in history, so Back does not reopen it. */
 export function goReplace(hash) { location.replace(`${location.pathname}${location.search}${hash}`); }
 /** Unsaved-changes guard: a form sets `guard.dirty = () => bool`; app.js asks before leaving a dirty form (Back, tabs, links). */

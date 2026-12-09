@@ -7,9 +7,9 @@ import { t } from "../i18n.js";
 import { term } from "../term.js";
 import { flyToCover, inkRise, tick, play, reduced } from "../motion.js";
 import { dueRoads, roadLabel } from "./paths.js";
-import { askButton } from "./ask.js";
+import { askButton, openAsk } from "./ask.js";
 import * as I from "../insights.js";
-import { pageCount, happened, store, saveEntry, snapshot, reward, toast, kindPicker, fmtDate, fmtShort, addMonths, monthsAgo, entryRow, entryById } from "../core.js";
+import { install, pageCount, happened, store, saveEntry, snapshot, reward, toast, kindPicker, fmtDate, fmtShort, addMonths, monthsAgo, entryRow, entryById } from "../core.js";
 
 export function coverSvg(c) {
   const r = M.seededRandom(`cover-draw:${c.seed}`);
@@ -41,10 +41,31 @@ export function coverSvg(c) {
     svg("text", { x: 163, y: 352, "text-anchor": "middle", "font-size": 11.5, fill: paper, opacity: 0.75 }, c.subtitle));
 }
 
-export default async function today() {
+const standalone = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch { return false; } };
+const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+/** "Keep Kissa on your home screen": after 3 pages, never when already installed, dismissible forever. Chrome uses the saved install prompt; iOS gets the Share steps. */
+function homeCard() {
+  const host = h("div", { class: "home-card-host" });
+  const draw = () => {
+    if (standalone()) { host.replaceChildren(); return; }
+    const ios = isIos() && !install.evt;
+    if (!install.evt && !ios) { host.replaceChildren(); return; }
+    host.replaceChildren(h("section", { class: "card stack home-card", id: "home-card" }, h("h2", { class: "section-title" }, t("home.title")), h("p", { class: "muted" }, ios ? t("home.ios") : t("home.text")),
+      h("div", { class: "actions" }, h("button", { type: "button", class: "btn ghost", id: "home-no", onclick: async () => { host.replaceChildren(); try { await db.setSetting("installDismissed", true); } catch { /* ignore */ } } }, t("home.no")),
+        ios ? null : h("button", { type: "button", class: "btn primary", id: "home-add", onclick: async () => { const e = install.evt; if (!e) return; try { await e.prompt(); await e.userChoice; } catch { /* ignore */ } install.evt = null; draw(); } }, t("home.add")))));
+  };
+  draw();
+  const again = () => { if (host.isConnected) draw(); else window.removeEventListener("kissa-install", again); };
+  window.addEventListener("kissa-install", again);
+  return host;
+}
+
+export default async function today({ query } = {}) {
   const d = M.today(), { entries, cast } = store;
   const root = h("div", { class: "stack" });
   const first = entries.length === 0;
+  const installDismissed = await db.getSetting("installDismissed", false);
+  if (query && query.get("ask") === "1" && !first) setTimeout(() => openAsk(), 0); // manifest shortcut: Ask the narrator
 
   // head
   let sub = t("today.page0");
@@ -160,6 +181,7 @@ export default async function today() {
         h("ul", {}, recap.slice(1).map((l) => h("li", {}, l))), h("p", { class: "next" }, next)));
     }
     out.push(askButton());
+    if (pageCount() >= 3 && !installDismissed) out.push(homeCard());
     // ink well
     const label = lv.level >= 10 ? t("ink.chapterLegend", { n: lv.level }) : t("ink.chapter", { n: lv.level, title: lv.title });
     const prevShown = shown; shown = { toNext: lv.toNext, progress: lv.progress, level: lv.level };

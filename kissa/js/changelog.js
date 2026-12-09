@@ -1,7 +1,16 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "1.6.0";
+export const VERSION = "1.7.0";
 
 export const CHANGELOG = [
+  {
+    v: "1.7.0",
+    date: "2026-12-09",
+    title: "Lock and key",
+    lines: [
+      "Backstage → Privacy can lock Kissa with your phone's own unlock (fingerprint, face or screen lock) and/or a Kissa PIN. The book opens locked and relocks after 1, 5 or 15 minutes away; nothing of your pages is drawn behind the lock, and the app switcher only sees a blurred cover. The lock keeps out someone holding your unlocked phone; your pages stay on this device either way.",
+      "Kissa now has home-screen shortcuts (New page, Ask the narrator, Story), and offers to sit on your home screen once you have written three pages.",
+    ],
+  },
   {
     v: "1.6.0",
     date: "2026-12-09",
