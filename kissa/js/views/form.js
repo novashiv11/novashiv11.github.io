@@ -78,7 +78,8 @@ export default async function form({ params, query }) {
   const dateIn = h("input", { type: "date", value: s.date, oninput: (e) => { if (e.target.value) s.date = e.target.value; } });
   if (!planned) body.append(field(t("form.when"), dateIn, { hint: questId === "long-ago" || questId === "old-change" ? t("quest.hintOld") : undefined }).el);
   body.append(seg(t("form.size"), "size", [["minor", t("common.minor")], ["major", t("common.major")]], () => s.size, (v) => { s.size = v; }, t("form.sizeHelp")));
-  body.append(seg(t("form.feel"), "feel", [["", "🚫", t("common.skip")], ...M.FEELS.map((f) => [String(f.value), f.emoji, f.label])], () => (s.feel === null ? "" : String(s.feel)), (v) => { s.feel = v === "" ? null : Number(v); }, null, true));
+  const feelSeg = seg(t("form.feel"), "feel", [["", "🚫", t("common.skip")], ...M.FEELS.map((f) => [String(f.value), f.emoji, f.label])], () => (s.feel === null ? "" : String(s.feel)), (v) => { s.feel = v === "" ? null : Number(v); }, null, true);
+  body.append(feelSeg);
   const area = h("select", { onchange: (e) => { s.area = e.target.value || null; } }, h("option", { value: "" }, t("common.none")), M.AREAS.map((a) => h("option", { value: a.id, selected: a.id === s.area }, `${a.emoji} ${a.label}`)));
   body.append(field(t("form.area"), area).el);
   // cast
@@ -95,11 +96,13 @@ export default async function form({ params, query }) {
     try { const c = await saveCast({ name, type: "person" }); s.castIds = [...s.castIds, c.id]; addName.value = ""; markDirty(); drawCast(); } catch (err) { toast(M.storageErrorMessage(err)); }
   };
   addName.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addCast(); } });
-  body.append(castHost, h("div", { class: "row" }, h("div", { class: "grow" }, field(t("form.addCharacter"), addName).el), h("button", { type: "button", class: "btn sm", onclick: addCast }, t("common.add"))));
+  const addRow = h("div", { class: "row" }, h("div", { class: "grow" }, field(t("form.addCharacter"), addName).el), h("button", { type: "button", class: "btn sm", onclick: addCast }, t("common.add")));
+  body.append(castHost, addRow);
   drawCast();
   const bodyIn = h("textarea", { rows: 5, maxlength: 4000, placeholder: t("form.storyPh"), oninput: (e) => { s.body = e.target.value; } });
   bodyIn.value = s.body;
-  body.append(field(t("form.story"), bodyIn).el, retellHost);
+  const storyF = field(t("form.story"), bodyIn).el;
+  body.append(storyF, retellHost);
   const tagsIn = h("input", { type: "text", value: s.tags.join(", "), placeholder: t("form.tagsPh"), oninput: (e) => { s.tags = e.target.value.split(","); } });
   body.append(field(t("form.tags"), tagsIn, { hint: t("form.tagsHelp") }).el);
   // for / against
@@ -121,6 +124,14 @@ export default async function form({ params, query }) {
     return sec;
   };
   body.append(pcHost, sectionHost);
+  let hookNeed = null;
+  // Opened from a hook: the one field it needs sits right under the title (moved out of the details), in view without scrolling.
+  const NEED_EL = { "cast-page": [castHost, addRow], "interest-find": [castHost, addRow], feel: [feelSeg], "pros-cons": [pcHost], "oops-lesson": [storyF] };
+  if (NEED_EL[questId]) {
+    const needHost = h("div", { class: "stack hook-need" }, ...NEED_EL[questId]);
+    titleF.el.after(needHost);
+    hookNeed = needHost;
+  }
   root.append(details);
 
   const bind = (obj, key, label, ph, area = false) => {
@@ -194,7 +205,7 @@ export default async function form({ params, query }) {
     } catch (err) { toast(M.storageErrorMessage(err)); }
     saving = false;
   });
-  setTimeout(() => titleIn.focus(), 0);
+  setTimeout(() => { titleIn.focus(); if (hookNeed) hookNeed.scrollIntoView({ block: "nearest" }); }, 0);
   return root;
 }
 

@@ -1,0 +1,73 @@
+// Print your kissa: a book layout for one year (cover, contents, chapters, entries). Screen shows it as paper; @media print keeps only the book.
+import * as M from "../model.js";
+import { narrate, chapterTitle, volumeTitle } from "../narrator.js";
+import { h } from "../ui.js";
+import { t } from "../i18n.js";
+import { roadLabel } from "./paths.js";
+import { store, happened, fmtDate, pageNo, castById, entryById } from "../core.js";
+
+const para = (text) => String(text || "").split(/\n+/).filter(Boolean).map((p) => h("p", {}, p));
+const kv = (label, v) => (v ? h("p", { class: "p-kv" }, h("span", { class: "p-label" }, `${label} `), v) : null);
+
+/** The Kissa tree of a page as an indented text list (a fork, its roads, what came next); null when the page has none. */
+function treeList(e) {
+  const kids = store.entries.filter((x) => x.parentId === e.id && x.status !== "skipped").sort((a, b) => a.date.localeCompare(b.date));
+  const parent = e.parentId ? entryById(e.parentId) : null;
+  const roads = e.paths ? e.paths.offered : [];
+  if (!parent && !kids.length && !roads.length) return null;
+  const chosen = e.paths && e.paths.chosenId;
+  const inner = h("ul", {},
+    ...roads.map((r) => h("li", {}, r.id === chosen ? t("print.tree.took", { text: roadLabel(r) }) : t("print.tree.left", { text: roadLabel(r) }))),
+    ...kids.map((k) => h("li", {}, t("print.tree.next", { title: k.title }))));
+  const here = h("li", { class: "here" }, t("print.tree.here"), inner.children.length ? inner : null);
+  return h("div", { class: "p-tree" }, h("p", { class: "p-label" }, t("tree.title")),
+    h("ul", {}, parent ? h("li", {}, t("print.tree.from", { title: parent.title }), h("ul", {}, here)) : here));
+}
+
+function entryEl(e) {
+  const k = M.kindOf(e.kind), cast = e.castIds.map(castById).filter(Boolean);
+  const el = h("article", { class: "p-entry", "data-kind": e.kind },
+    h("p", { class: "p-meta" }, `${t("page.no", { n: pageNo(e) })} · ${fmtDate(e.date)} · ${k.emoji} ${k.label}${e.size === "major" ? ` · ${t("common.major")}` : ""}`),
+    h("h3", { class: "p-title" }, e.title), h("p", { class: "p-narr" }, narrate(e, store.cast)),
+    cast.length ? h("p", { class: "p-cast" }, cast.map((c) => c.name).join(" · ")) : null,
+    e.body ? h("div", { class: "p-body" }, para(e.body)) : null);
+  if (e.pros.length || e.cons.length) el.append(h("div", { class: "p-pc" },
+    e.pros.length ? h("div", {}, h("p", { class: "p-label" }, t("form.pros")), h("ul", {}, e.pros.map((x) => h("li", {}, x)))) : null,
+    e.cons.length ? h("div", {}, h("p", { class: "p-label" }, t("form.cons")), h("ul", {}, e.cons.map((x) => h("li", {}, x)))) : null));
+  const d = e.decision;
+  if (d) el.append(kv(t("form.options"), d.options), kv(t("form.chose"), d.chose), kv(t("form.why"), d.why), kv(t("form.expect"), d.expect));
+  const f = e.fight;
+  if (f) el.append(kv(t("form.about"), f.about), kv(t("form.myPart"), f.myPart), kv(t("page.status"), f.resolved ? t("page.resolved") : t("page.unresolved")), kv(t("form.how"), f.howResolved));
+  if (e.reframe) el.append(kv(t("form.retell"), e.reframe));
+  if (e.review) {
+    const r = M.RESULTS.find((x) => x.id === e.review.result);
+    el.append(h("div", { class: "p-end" }, h("p", { class: "p-label" }, t("page.epilogue")), r ? h("p", {}, `${r.emoji} ${r.label}`) : null,
+      e.review.what ? h("p", {}, e.review.what) : null, e.review.lesson ? h("p", { class: "p-moral" }, `${t("page.moral")} ${e.review.lesson}`) : null));
+  }
+  if (e.answer) el.append(h("div", { class: "p-end" }, h("p", { class: "p-label" }, t("page.answer")), para(e.answer.text)));
+  el.append(treeList(e));
+  return el;
+}
+
+export default async function print({ params }) {
+  const year = params.id;
+  const list = store.entries.filter((e) => happened(e) && e.date.startsWith(`${year}-`));
+  const root = h("div", { class: "stack print-view" });
+  const bar = h("div", { class: "print-bar no-print stack" },
+    h("a", { class: "btn ghost sm", href: "#/more" }, h("span", { class: "dir-icon" }, "‹"), " ", t("page.backBtn")));
+  root.append(bar);
+  if (!list.length) { bar.append(h("p", { class: "muted empty" }, t("print.empty", { year }))); return root; }
+  bar.append(h("button", { type: "button", class: "btn primary", id: "print-now", onclick: () => window.print() }, t("print.now")), h("p", { class: "hint" }, t("print.hint")));
+  const groups = M.groupByMonth(list).reverse();
+  const book = h("div", { class: "p-book" });
+  book.append(h("section", { class: "p-cover" }, h("p", { class: "p-brand" }, t("brand.name")), h("h1", { class: "p-arc" }, volumeTitle(year, store.entries)),
+    h("p", { class: "p-vol" }, t("story.volume", { year })), h("p", { class: "p-count" }, t("print.pages", { n: list.length }))));
+  book.append(h("section", { class: "p-contents" }, h("h2", {}, t("print.contents")),
+    h("ol", {}, groups.map((g) => h("li", {}, h("span", { class: "p-ch" }, g.label), " ", h("span", { class: "p-chn" }, chapterTitle(g.entries)), " ", h("span", { class: "p-chc" }, t("story.count", { n: g.entries.length })))))));
+  for (const g of groups) {
+    book.append(h("section", { class: "p-chapter" }, h("header", {}, h("p", { class: "p-chno" }, g.label), h("h2", {}, chapterTitle(g.entries))),
+      [...g.entries].reverse().map(entryEl)));
+  }
+  root.append(book);
+  return root;
+}
