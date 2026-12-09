@@ -225,3 +225,9 @@ export function setLight(now = new Date()) {
   if (first) { const days = M.daysBetween(first, M.today()); age = days >= 730 ? 3 : days >= 365 ? 2 : days >= 90 ? 1 : 0; }
   document.documentElement.dataset.age = String(age);
 }
+
+/** Apply the saved theme: "light" / "dark" force one, anything else follows the phone. */
+export const applyTheme = (v) => {
+  if (v === "light" || v === "dark") document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem("kissa-theme", v); } catch { /* ignore */ }
+};

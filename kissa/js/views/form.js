@@ -96,7 +96,7 @@ export default async function form({ params, query }) {
     try { const c = await saveCast({ name, type: "person" }); s.castIds = [...s.castIds, c.id]; addName.value = ""; markDirty(); drawCast(); } catch (err) { toast(M.storageErrorMessage(err)); }
   };
   addName.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addCast(); } });
-  const addRow = h("div", { class: "row" }, h("div", { class: "grow" }, field(t("form.addCharacter"), addName).el), h("button", { type: "button", class: "btn sm", onclick: addCast }, t("common.add")));
+  const addRow = h("div", { class: "row" }, h("div", { class: "grow" }, field(t("form.addCharacter"), addName).el), h("button", { type: "button", class: "btn sm", "aria-label": t("form.addCharacter"), onclick: addCast }, t("common.add")));
   body.append(castHost, addRow);
   drawCast();
   const bodyIn = h("textarea", { rows: 5, maxlength: 4000, placeholder: t("form.storyPh"), oninput: (e) => { s.body = e.target.value; } });
@@ -110,7 +110,7 @@ export default async function form({ params, query }) {
   const pcOpen = () => s.kind === "decision" || s.pros.length || s.cons.length || pcForce;
   let pcForce = questId === "pros-cons";
   const drawPc = () => {
-    if (!pcOpen()) { pcHost.replaceChildren(h("button", { type: "button", class: "btn ghost sm", onclick: () => { pcForce = true; drawPc(); } }, t("form.pcToggle"))); return; }
+    if (!pcOpen()) { pcHost.replaceChildren(h("button", { type: "button", class: "btn ghost sm", "aria-label": t("form.pcToggle"), onclick: () => { pcForce = true; drawPc(); } }, t("form.pcToggle"))); return; }
     pcHost.replaceChildren(h("div", { class: "proscons" }, pcList("pros"), pcList("cons")));
   };
   const pcList = (key) => {
@@ -120,7 +120,7 @@ export default async function form({ params, query }) {
     const inp = h("input", { type: "text", maxlength: 200, placeholder: t(`form.${key}Ph`), "aria-label": t(`form.${key}Ph`), disabled: full });
     const add = () => { const v = inp.value.trim(); if (!v) return; s[key].push(v); markDirty(); drawPc(); };
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } });
-    sec.append(ul, h("div", { class: "row" }, h("div", { class: "grow" }, inp), h("button", { type: "button", class: "btn sm", disabled: full, onclick: add }, t("common.add"))), full ? h("p", { class: "hint" }, t("form.limit")) : null);
+    sec.append(ul, h("div", { class: "row" }, h("div", { class: "grow" }, inp), h("button", { type: "button", class: "btn sm", disabled: full, "aria-label": `${t("common.add")}: ${t(`form.${key}`)}`, onclick: add }, t("common.add"))), full ? h("p", { class: "hint" }, t("form.limit")) : null);
     return sec;
   };
   body.append(pcHost, sectionHost);

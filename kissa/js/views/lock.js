@@ -156,6 +156,7 @@ export async function privacyCard({ backup }) {
   const draw = async () => {
     await readCfg();
     const on = lockOn();
+    if (on) watchLock();
     const row = (text, ...btns) => h("div", { class: "stack priv-row" }, h("p", {}, text), ...btns);
     card.replaceChildren(h("h2", { class: "section-title" }, t("privacy.title")), h("p", { class: "muted" }, t("privacy.honest")),
       h("p", { class: "priv-status", role: "status" }, on ? t("privacy.on") : t("privacy.off")),

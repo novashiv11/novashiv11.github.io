@@ -1,7 +1,17 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "1.7.0";
+export const VERSION = "1.8.0";
 
 export const CHANGELOG = [
+  {
+    v: "1.8.0",
+    date: "2026-12-10",
+    title: "Less, clearer",
+    lines: [
+      "Today is calmer: the field to write in comes first, then at most two things for today. Plot hooks fold to one line, and everything else (recap, ink, season, memories) waits behind \"From your book\". After the first open of the day the cover shrinks to a slim strip.",
+      "The first card of the tour asks your language. Every screen has a plain one-line description, and themed words (ink, chapter, tropes, plot hooks, cliffhangers, forks) say what they mean the first time you meet them.",
+      "Backstage is four tidy groups, Story shows your latest two months first, taps are at least 44 pixels, and after you write a line Kissa just asks how it felt. It also understands more Hindi and Hinglish.",
+    ],
+  },
   {
     v: "1.7.0",
     date: "2026-12-09",

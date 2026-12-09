@@ -15,9 +15,7 @@
   --line-strong: #8f7f68;   /* input borders, 3:1 on surface */
   --ink: #2a2119;           /* body text */
   --ink-2: #5d4f40;         /* secondary text (meta, hints) */
-  --accent: #9a3b22;        /* ink-red: links, primary buttons, active nav */
-  --accent-ink: #fffaf1;    /* text on accent */
-  --accent-soft: #f3dfd3;   /* selected chip / segment bg */
+  /* --accent* live in ui.css (one source per theme) */
   --danger: #a12a22;
   --danger-ink: #fffaf1;
   --focus: #1f5f9e;
@@ -25,7 +23,7 @@
 
   /* One colour per entry kind (text-safe 4.5:1 on --bg, --surface; 3:1 on --surface-2) */
   /* Happened */
-  --k-event: #2c6390;
+  --k-event: #245782;
   --k-win: #7d5d00;
   --k-setback: #4d5e78;
   --k-oops: #a24a14;
@@ -155,9 +153,6 @@
     --line-strong: #8c7b63;
     --ink: #f1e6d0;
     --ink-2: #c2b298;
-    --accent: #eea582;
-    --accent-ink: #1c1206;
-    --accent-soft: #43291c;
     --danger: #f08a7e;
     --danger-ink: #1c0a07;
     --focus: #8cc0f5;
@@ -231,9 +226,6 @@
   --line-strong: #8c7b63;
   --ink: #f1e6d0;
   --ink-2: #c2b298;
-  --accent: #eea582;
-  --accent-ink: #1c1206;
-  --accent-soft: #43291c;
   --danger: #f08a7e;
   --danger-ink: #1c0a07;
   --focus: #8cc0f5;
@@ -1180,7 +1172,7 @@ details.more[open] > summary::before { content: "−"; }
   z-index: 50;
   inset-inline: 0;
   margin-inline: auto;
-  bottom: calc(var(--nav-h) + var(--safe-b) + var(--fab-h) + var(--s-5));
+  bottom: calc(var(--nav-h) + var(--safe-b) + var(--s-3));
   width: max-content;
   max-width: min(calc(100vw - 2 * var(--s-4)), 28rem);
   display: flex;

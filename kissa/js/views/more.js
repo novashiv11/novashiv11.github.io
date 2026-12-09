@@ -8,25 +8,31 @@ import { t, LANGS, localeId } from "../i18n.js";
 import { setLang, savedPref, setGender, savedGender } from "../lang.js";
 import { term, TERMS } from "../term.js";
 import { showTour } from "../tour.js";
-import { store, load, toast, confirmSheet, fmtDate, setLight } from "../core.js";
+import { store, load, toast, confirmSheet, fmtDate, setLight, applyTheme } from "../core.js";
 
-export const applyTheme = (v) => {
-  if (v === "light" || v === "dark") document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
-  try { localStorage.setItem("kissa-theme", v); } catch { /* ignore */ }
-};
+export { applyTheme };
 const mb = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
 
 export default async function more() {
   const d = M.today();
-  const root = h("div", { class: "stack" }, h("header", { class: "page-head" }, h("h1", {}, t("more.title"))));
+  const root = h("div", { class: "stack" }, h("header", { class: "page-head" }, h("h1", {}, t("more.title")), h("p", { class: "plain" }, t("head.more"))));
+  // Four collapsible groups; Privacy starts open, and each group remembers whether you left it open.
+  const openSet = new Set(String(await db.getSetting("moreOpen", "privacy")).split(",").filter(Boolean));
+  const G = {}, GROUPS = {};
+  for (const id of ["look", "privacy", "backup", "about"]) {
+    G[id] = h("div", { class: "group-body stack" });
+    const det = h("details", { class: "group", id: `g-${id}`, open: openSet.has(id) }, h("summary", {}, h("span", {}, t(`more.g.${id}`)), h("span", { class: "chev dir-icon", "aria-hidden": "true" }, "›")), G[id]);
+    det.addEventListener("toggle", () => { if (det.open) openSet.add(id); else openSet.delete(id); db.setSetting("moreOpen", [...openSet].join(",")).catch(() => {}); });
+    GROUPS[id] = det; root.append(det);
+  }
   // language (first, so anyone can find it in any language)
   const pref = await savedPref();
-  root.append(h("fieldset", { class: "seg lang" }, h("legend", {}, t("lang.title")), h("div", { class: "opts" }, [["auto", t("lang.auto")], ...LANGS.map((l) => [l.id, l.name])].map(([v, name]) =>
+  G.look.append(h("fieldset", { class: "seg lang" }, h("legend", {}, t("lang.title")), h("div", { class: "opts" }, [["auto", t("lang.auto")], ...LANGS.map((l) => [l.id, l.name])].map(([v, name]) =>
     h("label", {}, h("input", { type: "radio", name: "lang", value: v, checked: pref === v, onchange: async () => { try { await setLang(v); } catch (err) { toast(M.storageErrorMessage(err)); } } }), h("span", { lang: v === "auto" ? null : v === "hinglish" ? "hi-Latn" : v }, name)))),
     h("p", { class: "hint" }, t("lang.help"))));
   // how the narrator calls the reader
   const gender = await savedGender();
-  root.append(h("fieldset", { class: "seg gender" }, h("legend", {}, t("more.genderTitle")), h("div", { class: "opts" }, [["neutral", t("more.genderNeutral")], ["he", t("more.genderHe")], ["she", t("more.genderShe")]].map(([v, name]) =>
+  G.look.append(h("fieldset", { class: "seg gender" }, h("legend", {}, t("more.genderTitle")), h("div", { class: "opts" }, [["neutral", t("more.genderNeutral")], ["he", t("more.genderHe")], ["she", t("more.genderShe")]].map(([v, name]) =>
     h("label", {}, h("input", { type: "radio", name: "gender", value: v, checked: gender === v, onchange: async () => { try { await setGender(v); } catch (err) { toast(M.storageErrorMessage(err)); } } }), h("span", {}, name)))),
     h("p", { class: "hint" }, t("more.genderHelp"))));
   // bind / restore
@@ -122,18 +128,18 @@ export default async function more() {
       h("div", { class: "field check" }, toggle, h("label", { for: "seal-on" }, t("more.seal.on"))), h("p", { class: "muted small" }, t("more.seal.help")),
       sealBox, warn, h("div", { class: "actions" }, h("button", { type: "button", class: "btn ghost", onclick: close }, t("common.cancel")), go));
   }, { label: t("more.seal.title") });
-  root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.book")), h("p", { class: "muted" }, t("more.bookHelp")),
+  G.backup.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.book")), h("p", { class: "muted" }, t("more.bookHelp")),
     h("button", { type: "button", class: "btn primary", onclick: bindSheet }, t("more.bind")),
     h("button", { type: "button", class: "btn", onclick: () => file.click() }, t("more.restore")), file, lastLine));
   // print a volume as a book
   const years = [...new Set([M.today().slice(0, 4), ...store.entries.filter((e) => !e.status || e.status === "happened").map((e) => e.date.slice(0, 4))])].sort().reverse();
   const yearSel = h("select", { id: "print-year" }, years.map((y) => h("option", { value: y }, y)));
-  root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.print")), h("p", { class: "muted" }, t("more.printHelp")),
+  G.backup.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.print")), h("p", { class: "muted" }, t("more.printHelp")),
     field(t("more.printYear"), yearSel).el, h("button", { type: "button", class: "btn", onclick: () => { location.hash = `#/print/${yearSel.value}`; } }, t("more.printGo"))));
-  root.append(await privacyCard({ backup: bindSheet }));
+  G.privacy.append(await privacyCard({ backup: bindSheet }));
   // theme
   const theme = await db.getSetting("theme", "system");
-  root.append(h("fieldset", { class: "seg" }, h("legend", {}, t("more.theme")), h("div", { class: "opts" }, M.THEMES.map((v) =>
+  G.look.append(h("fieldset", { class: "seg" }, h("legend", {}, t("more.theme")), h("div", { class: "opts" }, M.THEMES.map((v) =>
     h("label", {}, h("input", { type: "radio", name: "theme", value: v, checked: theme === v, onchange: async () => { applyTheme(v); try { await db.setSetting("theme", v); } catch (err) { toast(M.storageErrorMessage(err)); } } }), h("span", {}, t(`more.theme.${v}`))))),
     h("p", { class: "hint" }, t("more.themeHelp"))));
   // storage
@@ -145,7 +151,7 @@ export default async function more() {
       est && est.quota ? h("p", { class: "muted small" }, t("more.usage", { used: mb(est.usage), quota: mb(est.quota) })) : null, note);
   };
   await drawStor();
-  root.append(stor);
+  G.backup.append(stor);
   // revisions
   const rev = h("section", { class: "card stack", id: "revisions", tabindex: "-1" });
   let all = false;
@@ -154,15 +160,15 @@ export default async function more() {
     ...(all ? CHANGELOG : CHANGELOG.slice(0, 3)).map((c) => h("div", {}, h("h3", {}, t("more.revision", { v: c.v, date: fmtDate(c.date) }), " · ", h("span", { dir: "auto" }, c.title)), c.lines.map((l) => h("p", { class: "narrator", lang: "en", dir: "ltr" }, l)))),
     !all && CHANGELOG.length > 3 ? h("button", { type: "button", class: "btn ghost sm", onclick: () => { all = true; drawRev(); } }, t("more.showAll")) : null);
   drawRev();
-  root.append(rev);
-  root.append(h("section", { class: "card stack glossary" }, h("h2", { class: "section-title" }, t("term.glossary")), h("p", { class: "muted small" }, t("term.glossaryHelp")),
+  G.about.append(rev);
+  G.about.append(h("section", { class: "card stack glossary" }, h("h2", { class: "section-title" }, t("term.glossary")), h("p", { class: "muted small" }, t("term.glossaryHelp")),
     h("ul", { class: "terms" }, TERMS.map((id) => h("li", {}, term(id)))),
     h("p", { class: "muted small" }, t("tour.replayHelp")), h("button", { type: "button", class: "btn", onclick: showTour }, t("tour.replay"))));
-  root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.privacy")), h("p", {}, t("more.privacy1")), h("p", {}, t("more.privacy2"))));
-  root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.about")), Array.from({ length: 12 }, (_, i) => h("p", { class: i === 11 ? "narrator" : "" }, t(`about.${i + 1}`))), h("p", { class: "muted small" }, t("about.credit"), " ", h("button", { type: "button", class: "linklike", onclick: () => { all = true; drawRev(); rev.scrollIntoView({ block: "start" }); rev.focus({ preventScroll: true }); } }, t("more.howMade"))),
+  G.privacy.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.privacy")), h("p", {}, t("more.privacy1")), h("p", {}, t("more.privacy2"))));
+  G.about.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.about")), Array.from({ length: 12 }, (_, i) => h("p", { class: i === 11 ? "narrator" : "" }, t(`about.${i + 1}`))), h("p", { class: "muted small" }, t("about.credit"), " ", h("button", { type: "button", class: "linklike", onclick: () => { GROUPS.about.open = true; all = true; drawRev(); rev.scrollIntoView({ block: "start" }); rev.focus({ preventScroll: true }); } }, t("more.howMade"))),
     h("p", { class: "muted small" }, t("more.version", { v: VERSION }))));
   // close the book
-  root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.close")), h("p", { class: "muted" }, t("more.closeHelp")),
+  G.privacy.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.close")), h("p", { class: "muted" }, t("more.closeHelp")),
     h("button", { type: "button", class: "btn danger ghost", onclick: () => {
       const inp = h("input", { type: "text", autocomplete: "off", autocapitalize: "off" });
       const ok = h("button", { type: "button", class: "btn danger", disabled: true }, t("more.closeOk"));
