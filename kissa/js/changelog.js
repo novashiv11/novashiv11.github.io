@@ -1,7 +1,17 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "1.5.1";
+export const VERSION = "1.6.0";
 
 export const CHANGELOG = [
+  {
+    v: "1.6.0",
+    date: "2026-12-09",
+    title: "Bound and sealed",
+    lines: [
+      "Bound copies are now sealed with a passphrase by default (AES-GCM, made on this phone), so a backup sitting in Downloads, Drive or WhatsApp stays private. Restore asks for the passphrase; plain copies from before still open.",
+      "Print this volume turns a year of your pages into a book: cover, contents, one chapter a month, every page with its narrator line. Save it as a PDF from the print window.",
+      "Plot hooks put the field they need right under the title, and Hindi and Hinglish now speak in one register each.",
+    ],
+  },
   {
     v: "1.5.1",
     date: "2026-12-08",

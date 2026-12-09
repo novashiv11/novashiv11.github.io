@@ -314,3 +314,66 @@ button.road:active { transform: scale(.985); }
 /* Language picker: six options wrap into two rows of three */
 .seg.lang .opts { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .seg.lang label > span { min-height: var(--tap); }
+
+/* 1.6.0 Bound and sealed */
+.seal-meter { min-block-size: 1.4em; margin: 0; }
+.seal-meter[data-level="1"] { color: var(--danger); }
+.seal-meter[data-level="3"] { color: var(--ok, var(--ink)); font-weight: 700; }
+.seal-warn { margin: 0; padding: var(--s-3); border-radius: var(--r-md, 12px); border: 1px solid var(--danger); color: var(--ink); font-weight: 600; }
+.sheet .field.check label { font-weight: 600; }
+.sheet .field.check { align-items: flex-start; }
+.sheet .field.check input { margin-block-start: .15rem; }
+.sheet .field .error { margin-block-start: var(--s-2); }
+.sheet .stack > .error { margin: 0; font-weight: 700; color: var(--danger); }
+
+/* Print view: shown as paper on screen, and the only thing printed */
+.p-book { background: #fff; color: #1b1b1b; font-family: var(--font-serif); border-radius: 6px; padding: 1.25rem 1rem; box-shadow: 0 1px 6px rgba(0, 0, 0, .18); }
+.p-book h1, .p-book h2, .p-book h3 { font-family: var(--font-serif); color: inherit; }
+.p-cover { text-align: center; padding-block: 3rem 2.5rem; border-block-end: 1px solid #ccc; margin-block-end: 1.5rem; }
+.p-brand { letter-spacing: .3em; text-transform: uppercase; font-size: .8rem; margin: 0 0 1.5rem; }
+.p-arc { font-size: 1.7rem; line-height: 1.25; margin: 0 0 1rem; overflow-wrap: anywhere; }
+.p-vol, .p-count { margin: .25rem 0; font-style: italic; }
+.p-contents h2 { font-size: 1.2rem; }
+.p-contents ol { list-style: none; margin: 0; padding: 0; }
+.p-contents li { padding-block: .2rem; border-block-end: 1px dotted #aaa; }
+.p-ch { font-weight: 700; }
+.p-chc { color: #555; font-size: .85em; }
+.p-chapter { margin-block-start: 2rem; }
+.p-chno { text-transform: uppercase; letter-spacing: .14em; font-size: .78rem; margin: 0; color: #555; }
+.p-chapter > header h2 { font-size: 1.35rem; margin: .2rem 0 1rem; }
+.p-entry { padding-block: .9rem; border-block-start: 1px solid #ddd; }
+.p-meta { font-size: .78rem; color: #555; margin: 0 0 .2rem; }
+.p-title { font-size: 1.1rem; margin: 0 0 .2rem; overflow-wrap: anywhere; }
+.p-narr { font-style: italic; margin: 0 0 .4rem; }
+.p-cast { font-size: .85rem; margin: 0 0 .4rem; }
+.p-body p, .p-end p, .p-kv { margin: 0 0 .5rem; line-height: 1.55; overflow-wrap: anywhere; }
+.p-label { font-weight: 700; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 .2rem; }
+.p-kv .p-label { display: inline; text-transform: none; letter-spacing: 0; font-size: inherit; }
+.p-moral { font-style: italic; }
+.p-pc { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-block-end: .5rem; }
+.p-pc ul, .p-tree ul { margin: 0; padding-inline-start: 1.1rem; }
+.p-tree ul ul { margin-block-start: .1rem; }
+.p-tree { margin-block-start: .5rem; font-size: .9rem; }
+.p-tree li.here { font-weight: 700; }
+.p-tree li.here li { font-weight: 400; }
+@media print {
+  @page { size: A5; margin: 14mm 12mm; }
+  :root, :root[data-theme] { color-scheme: light; }
+  html, body, .app, main, .print-view { background: #fff !important; color: #000 !important; }
+  body::before { display: none !important; }
+  .topbar, .nav, .fab, .toast, .toasts, .no-print, dialog, .levelup { display: none !important; }
+  main { padding: 0 !important; margin: 0 !important; max-inline-size: none !important; }
+  body { padding: 0 !important; }
+  .print-view { gap: 0 !important; display: block; }
+  .p-book { box-shadow: none; border-radius: 0; padding: 0; background: #fff; color: #000; font-size: 11pt; }
+  .p-cover { break-after: page; border: 0; margin: 0; padding-block: 40mm 0; }
+  .p-arc { font-size: 26pt; }
+  .p-contents { break-after: page; }
+  .p-chapter { break-before: page; margin: 0; }
+  .p-entry { break-inside: avoid; page-break-inside: avoid; border-color: #bbb; }
+  .p-chapter > header { break-after: avoid; }
+  .p-meta, .p-chno, .p-chc { color: #333; }
+  .p-title { break-after: avoid; }
+}
+.sheet .stack > .field.check, .sheet .stack > .stack > .field.check { margin: 0; }
+.sheet .field .seal-meter { margin-block-start: var(--s-2); }

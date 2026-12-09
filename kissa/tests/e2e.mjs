@@ -316,7 +316,9 @@ async function backupGroup(c) {
   await tab(page, "Backstage");
   let file;
   await c.check("bind a copy downloads valid JSON", async () => {
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Bind a copy of your book" }).click()]);
+    await page.getByRole("button", { name: "Bind a copy of your book" }).click();
+    await page.getByRole("dialog").getByLabel("Seal with a passphrase").uncheck();
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("dialog").getByRole("button", { name: "Save without a seal" }).click()]);
     assert(/^kissa-backup-\d{4}-\d{2}-\d{2}\.json$/.test(dl.suggestedFilename()), dl.suggestedFilename());
     file = path.join(tmp, "backup.json");
     await dl.saveAs(file);
@@ -351,6 +353,153 @@ async function backupGroup(c) {
     const bad = path.join(tmp, "bad.json"); fs.writeFileSync(bad, JSON.stringify({ hello: 1 }));
     await page.locator("#restore-file").setInputFiles(bad);
     await page.getByText("That file isn't a bound copy of Kissa.").waitFor({ timeout: 20000 });
+  });
+}
+
+
+// ---------------------------------------------------------------- v10: sealed backups, print, hook picker
+async function sealGroup(c) {
+  const { page } = c;
+  const PASS = "three little words 42";
+  await c.fresh();
+  await c.quick("Alpha page"); await c.quick("Beta page");
+  await tab(page, "Backstage");
+  let sealed, plain;
+  const dlg = () => page.getByRole("dialog");
+  await c.check("seal dialog: on by default, needs matching passphrases and the understood box", async () => {
+    await page.getByRole("button", { name: "Bind a copy of your book" }).click();
+    assert(await dlg().getByLabel("Seal with a passphrase").isChecked(), "seal not on by default");
+    const go = dlg().getByRole("button", { name: "Seal and save" });
+    assert(await go.isDisabled(), "enabled with nothing typed");
+    await dlg().locator("#seal-pass").fill(PASS);
+    await dlg().locator("#seal-pass2").fill("something else entirely");
+    await dlg().getByText("The two passphrases don't match.").waitFor();
+    await dlg().locator("#seal-sure").check();
+    assert(await go.isDisabled(), "enabled with mismatch");
+    await dlg().locator("#seal-pass2").fill(PASS);
+    assert(await go.isEnabled(), "still disabled");
+    await dlg().locator("#seal-sure").uncheck();
+    assert(await go.isDisabled(), "enabled without the understood box");
+    await dlg().locator("#seal-sure").check();
+    assert((await page.locator(".seal-meter").innerText()).length > 3, "no strength hint");
+  });
+  await c.check("sealing downloads a .kissa file with no readable pages in it", async () => {
+    const [dl] = await Promise.all([page.waitForEvent("download"), dlg().getByRole("button", { name: "Seal and save" }).click()]);
+    assert(/^kissa-\d{4}-\d{2}-\d{2}\.kissa$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+    sealed = path.join(tmp, "sealed.kissa"); await dl.saveAs(sealed);
+    const txt = fs.readFileSync(sealed, "utf8"), j = JSON.parse(txt);
+    assert(j.format === "kissa-sealed" && j.v === 1 && j.kdf.iter >= 310000 && j.kdf.name === "PBKDF2-SHA256", "bad header");
+    assert(!/Alpha page|Beta page/.test(txt) && !txt.includes(PASS), "plaintext in sealed file");
+    await page.getByText("Sealed copy saved to your downloads.").waitFor();
+  });
+  await c.check("the passphrase is not kept anywhere", async () => {
+    const found = await page.evaluate(async (pass) => {
+      const db = await import("/kissa/js/db.js");
+      const blob = JSON.stringify([localStorage, sessionStorage, await db.all("settings"), await db.all("entries"), await db.all("cast")].map((x) => (x instanceof Storage ? { ...x } : x)));
+      return blob.includes(pass);
+    }, PASS);
+    assert(!found, "passphrase found in storage");
+  });
+  await c.check("a plain copy is still possible, with a warning", async () => {
+    await page.getByRole("button", { name: "Bind a copy of your book" }).click();
+    await dlg().getByLabel("Seal with a passphrase").uncheck();
+    await dlg().getByText(/Without a seal, anyone who finds this file/).waitFor();
+    const [dl] = await Promise.all([page.waitForEvent("download"), dlg().getByRole("button", { name: "Save without a seal" }).click()]);
+    plain = path.join(tmp, "plain.json"); await dl.saveAs(plain);
+    assert(JSON.parse(fs.readFileSync(plain, "utf8")).app === "kissa", "plain copy broken");
+    await page.getByText("Bound copy saved to your downloads.").waitFor();
+  });
+  await c.check("restore of a sealed copy: wrong passphrase changes nothing, right one restores", async () => {
+    await c.go("#/"); await c.quick("Gamma page"); await tab(page, "Backstage");
+    await page.locator("#restore-file").setInputFiles(sealed);
+    await dlg().getByText("This copy is sealed").waitFor();
+    await dlg().locator("#open-pass").fill("not the passphrase");
+    await dlg().getByRole("button", { name: "Open" }).click();
+    await dlg().getByText("That passphrase doesn't open this copy. Nothing was changed.").waitFor();
+    assert(await dlg().getByText("This copy is sealed").isVisible(), "dialog closed on a wrong passphrase");
+    await dlg().locator("#open-pass").fill(PASS);
+    await dlg().getByRole("button", { name: "Open" }).click();
+    await dlg().getByRole("button", { name: "Replace this book" }).click();
+    await dlg().getByRole("button", { name: "Replace", exact: true }).click();
+    await page.getByText(/Restored 2 pages/).waitFor({ timeout: 20000 });
+    const titles = await page.evaluate(async () => (await (await import("/kissa/js/db.js")).all("entries")).map((e) => e.title).sort());
+    assert(titles.join("|") === "Alpha page|Beta page", `after restore: ${titles}`);
+  });
+  await c.check("a plain 1.x backup still restores", async () => {
+    await tab(page, "Backstage");
+    await page.locator("#restore-file").setInputFiles(plain);
+    await dlg().getByRole("button", { name: "Add to this book" }).click();
+    await page.getByText(/Restored 2 pages/).waitFor({ timeout: 20000 });
+  });
+  await c.check("a damaged sealed file is refused cleanly", async () => {
+    const j = JSON.parse(fs.readFileSync(sealed, "utf8")); j.data = j.data.slice(0, 8);
+    const bad = path.join(tmp, "bad.kissa"); fs.writeFileSync(bad, JSON.stringify(j));
+    await tab(page, "Backstage");
+    await page.locator("#restore-file").setInputFiles(bad);
+    await dlg().locator("#open-pass").fill(PASS);
+    await dlg().getByRole("button", { name: "Open" }).click();
+    await page.getByText("That file isn't a bound copy of Kissa.").waitFor({ timeout: 20000 });
+  });
+  // print: this year has 3 pages in 2 months
+  const year = await page.evaluate(() => new Date().getFullYear());
+  await page.evaluate(async (year) => {
+    const db = await import("/kissa/js/db.js");
+    for (const e of (await db.all("entries"))) await db.del("entries", e.id);
+    await db.put("entries", { title: "March walk", kind: "event", date: `${year}-03-05`, body: "Long walk.\nSecond line.", size: "major" });
+    await db.put("entries", { title: "April fork", kind: "decision", date: `${year}-04-02`, decision: { options: "a or b", chose: "a", why: "calm", expect: "fine", reviewBy: null }, review: { result: "better", what: "It worked", lesson: "Trust calm", again: "yes" } });
+    await db.put("entries", { title: "April aside", kind: "thought", date: `${year}-04-09`, body: "A thought." });
+    await db.put("entries", { title: "Old year", kind: "event", date: `${year - 1}-02-01` });
+  }, year);
+  await page.reload(); await page.locator("#main h1").first().waitFor();
+  await c.check("print this volume opens a book with every page of that year", async () => {
+    await page.locator("#print-year").selectOption(String(year));
+    await page.getByRole("button", { name: "Open the print view" }).click();
+    await page.locator(".p-book").waitFor();
+    assert((await page.locator(".p-entry").count()) === 3, `entries ${await page.locator(".p-entry").count()}`);
+    assert((await page.locator(".p-chapter").count()) === 2, "chapters");
+    assert(await page.locator(".p-contents li").count() === 2, "contents");
+    const order = await page.locator(".p-title").allInnerTexts();
+    assert(order.join("|") === "March walk|April fork|April aside", `order ${order}`);
+    assert(/Moral: Trust calm/.test(await page.locator(".p-book").innerText()), "no moral");
+    assert(!/Old year/.test(await page.locator(".p-book").innerText()), "other year leaked in");
+  });
+  await c.check("print media hides the app chrome and keeps the book", async () => {
+    await page.emulateMedia({ media: "print" });
+    for (const sel of [".nav", ".topbar", ".fab", ".print-bar"]) assert(!(await page.locator(sel).first().isVisible()), `${sel} visible in print`);
+    assert(await page.locator(".p-cover").isVisible(), "no cover in print");
+    await page.emulateMedia({ media: "screen" });
+  });
+  await c.check("print shows a fork's tree as an indented text list", async () => {
+    await c.go("#/");
+    await page.evaluate(async (year) => {
+      const db = await import("/kissa/js/db.js");
+      const fork = (await db.all("entries")).find((e) => e.title === "April fork");
+      await db.put("entries", { title: "First step after", kind: "event", date: `${year}-04-20`, parentId: fork.id });
+    }, year);
+    await page.reload(); await page.locator("#main h1").first().waitFor();
+    await c.go(`#/print/${year}`);
+    await page.locator(".p-book").waitFor();
+    const trees = await page.locator(".p-tree").allInnerTexts();
+    assert(trees.length === 2, `trees ${trees.length}`);
+    assert(trees.some((x) => /Then: First step after/.test(x)) && trees.some((x) => /From: April fork/.test(x)), trees.join(" || "));
+    assert(await page.locator(".p-tree ul ul").count() >= 1, "tree is not nested");
+  });
+  await c.check("print view of an empty year says so", async () => {
+    await c.go("#/print/1999");
+    await page.getByText("No pages in 1999 yet.").waitFor();
+  });
+  // hook picker is on screen at 392x800
+  await c.go("#/");
+  await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); await db.put("cast", { name: "Sam", type: "person" }); });
+  await page.reload(); await page.locator("#main h1").first().waitFor();
+  await c.check("cast-page hook: the Featuring picker is visible without scrolling", async () => {
+    await c.go("#/new?quest=cast-page&open=1");
+    await page.locator(".hook-banner").waitFor();
+    await page.waitForTimeout(300);
+    const box = await page.locator(".hook-need .chip").first().boundingBox();
+    assert(box && box.y >= 0 && box.y + box.height <= 800, `picker at ${box && box.y}`);
+    const tb = await page.locator("main form input[type=text]").first().boundingBox();
+    assert(box.y > tb.y && box.y - tb.y < 200, "picker not right under the title");
   });
 }
 
@@ -951,7 +1100,9 @@ async function guardGroup(c) {
   });
   await c.check("restore shows only the Restored toast (no reward toasts)", async () => {
     await tab(page, "Backstage");
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Bind a copy of your book" }).click()]);
+    await page.getByRole("button", { name: "Bind a copy of your book" }).click();
+    await page.getByRole("dialog").getByLabel("Seal with a passphrase").uncheck();
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("dialog").getByRole("button", { name: "Save without a seal" }).click()]);
     const f = path.join(tmp, "guard-backup.json"); await dl.saveAs(f);
     await page.locator("#restore-file").setInputFiles(f);
     await page.getByRole("dialog").getByRole("button", { name: "Add to this book" }).click();
@@ -1205,6 +1356,7 @@ await group("cast", {}, castGroup);
 await group("mystery", {}, mysteryGroup);
 await group("story", {}, storyGroup);
 await group("backup", {}, backupGroup);
+await group("sealed-print", { viewport: { width: 392, height: 800 } }, sealGroup);
 await group("offline", {}, offlineGroup);
 await group("tabs", {}, tabsGroup);
 await group("l10n", {}, langGroup);

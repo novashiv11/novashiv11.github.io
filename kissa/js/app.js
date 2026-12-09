@@ -12,6 +12,7 @@ import * as cast from "./views/cast.js";
 import * as paths from "./views/paths.js";
 import you from "./views/you.js";
 import more, { applyTheme } from "./views/more.js";
+import print from "./views/print.js";
 import { stagger, installPress } from "./motion.js";
 import { showTour } from "./tour.js";
 import { brandButton } from "./brand.js";
@@ -22,7 +23,7 @@ const ROUTES = [
   [/^$/, today, "today"], [/^story$/, story, "story"], [/^new$/, form, "new"], [/^e\/([^/]+)$/, page.view, "story"],
   [/^e\/([^/]+)\/edit$/, form, "story"], [/^e\/([^/]+)\/review$/, page.review, "story"], [/^e\/([^/]+)\/answer$/, page.answer, "story"], [/^e\/([^/]+)\/paths$/, paths.playIt, "story"],
   [/^cast$/, cast.list, "cast"], [/^cast\/new$/, cast.edit, "cast"], [/^cast\/([^/]+)$/, cast.detail, "cast"], [/^cast\/([^/]+)\/edit$/, cast.edit, "cast"],
-  [/^you$/, you, "you"], [/^more$/, more, "more"],
+  [/^you$/, you, "you"], [/^more$/, more, "more"], [/^print\/(\d{4})$/, print, "more"],
 ];
 const TABS = [["today", "#/", "🏠", "nav.today", "nav.todayLabel"], ["story", "#/story", "📖", "nav.story", "nav.storyLabel"], ["cast", "#/cast", "👥", "nav.cast", "nav.castLabel"], ["you", "#/you", "🪶", "nav.you", "nav.youLabel"], ["more", "#/more", "🗝️", "nav.more", "nav.moreLabel"]];
 const FORMS = /^(new|e\/[^/]+\/(edit|review|answer|paths)|cast\/new|cast\/[^/]+\/edit)$/;
@@ -54,7 +55,7 @@ async function render(keepScroll = false) {
   main.replaceChildren(node);
   main.className = navigated++ ? "page-turn" : ""; navState.n = navigated;
   for (const a of nav.querySelectorAll("a")) { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
-  fab.hidden = FORMS.test(path) || /^e\/[^/]+/.test(path); // page views have their own primary buttons
+  fab.hidden = FORMS.test(path) || /^print\//.test(path) || /^e\/[^/]+/.test(path); // page views have their own primary buttons
   document.title = t("brand.name");
   if (!keepScroll) window.scrollTo(0, 0);
   stagger(main);

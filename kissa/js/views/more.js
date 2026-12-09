@@ -2,6 +2,7 @@ import * as M from "../model.js";
 import * as db from "../db.js";
 import { CHANGELOG, VERSION } from "../changelog.js";
 import { h, sheet, field } from "../ui.js";
+import * as Seal from "../seal.js";
 import { t, LANGS, localeId } from "../i18n.js";
 import { setLang, savedPref, setGender, savedGender } from "../lang.js";
 import { term, TERMS } from "../term.js";
@@ -31,31 +32,103 @@ export default async function more() {
   const last = await db.getSetting("lastBackup", null);
   const lastLine = h("p", { class: "muted small" }, lastText(last));
   function lastText(v) { return v ? `${t("more.last", { date: fmtDate(M.today(v)) })}${M.today(v) === d ? ` · ${t("more.today")}` : ""}` : t("more.notBound"); }
-  const file = h("input", { type: "file", accept: "application/json,.json", class: "sr-only", id: "restore-file", tabindex: "-1", "aria-label": t("more.restore"), onchange: async (ev) => {
-    const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
-    if (f.size > M.BACKUP_LIMITS.bytes) { toast(t("more.tooBig")); return; }
-    let obj; try { obj = JSON.parse(await f.text()); } catch { toast(t("more.wrongFile")); return; }
+  const run = async (obj, mode) => {
+    try { const r = await db.importBackup(obj, { mode }); await load(); toast(t("more.restored", { e: r.entries, c: r.cast }) + (r.skipped ? ` ${t("more.skipped", { n: r.skipped })}` : "")); setLight(); } catch (err) { toast(M.storageErrorMessage(err, t("more.wrongFile"))); }
+  };
+  const proceed = (obj) => {
     if (!obj || obj.app !== "kissa") { toast(t("more.wrongFile")); return; }
     const rows = (Array.isArray(obj.entries) ? obj.entries.length : 0) + (Array.isArray(obj.cast) ? obj.cast.length : 0);
     if (rows > M.BACKUP_LIMITS.rows) { toast(t("more.tooBig")); return; }
-    const run = async (mode) => {
-      try { const r = await db.importBackup(obj, { mode }); await load(); toast(t("more.restored", { e: r.entries, c: r.cast }) + (r.skipped ? ` ${t("more.skipped", { n: r.skipped })}` : "")); setLight(); } catch (err) { toast(M.storageErrorMessage(err, t("more.wrongFile"))); }
-    };
     sheet((close) => h("div", { class: "stack" }, h("h2", { class: "serif" }, t("more.how")),
-      h("button", { type: "button", class: "btn primary block", onclick: () => { close(); run("merge"); } }, t("more.merge")),
-      h("button", { type: "button", class: "btn danger block", onclick: async () => { close(); if (await confirmSheet({ title: t("more.replaceQ"), text: t("more.replaceText"), ok: t("more.replaceOk"), danger: true })) run("replace"); } }, t("more.replace")),
+      h("button", { type: "button", class: "btn primary block", onclick: () => { close(); run(obj, "merge"); } }, t("more.merge")),
+      h("button", { type: "button", class: "btn danger block", onclick: async () => { close(); if (await confirmSheet({ title: t("more.replaceQ"), text: t("more.replaceText"), ok: t("more.replaceOk"), danger: true })) run(obj, "replace"); } }, t("more.replace")),
       h("button", { type: "button", class: "btn ghost block", onclick: close }, t("common.cancel"))), { label: t("more.how") });
+  };
+  // A sealed file asks for its passphrase; a wrong one changes nothing.
+  const askPass = (text) => sheet((close) => {
+    const pass = h("input", { type: "password", autocomplete: "off", autocapitalize: "off", spellcheck: "false", id: "open-pass" });
+    const err = h("p", { class: "error", role: "alert", id: "open-err" });
+    const go = h("button", { type: "submit", class: "btn primary" }, t("more.open.go"));
+    const form = h("form", { class: "stack", novalidate: true }, h("h2", { class: "serif" }, t("more.open.title")), h("p", { class: "muted" }, t("more.open.text")),
+      field(t("more.seal.pass"), pass).el, err, h("div", { class: "actions" }, h("button", { type: "button", class: "btn ghost", onclick: close }, t("common.cancel")), go));
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault(); if (go.disabled || !pass.value) return;
+      go.disabled = true; err.textContent = "";
+      try {
+        const obj = await Seal.open(text, pass.value, { maxBytes: M.BACKUP_LIMITS.bytes });
+        pass.value = ""; close(); proceed(obj);
+      } catch (e) {
+        pass.value = "";
+        if (e.message === "bad-pass" || e.message === "need-pass") { err.textContent = t("more.open.wrong"); go.disabled = false; pass.focus(); }
+        else { close(); toast(e.message === "too-big" ? t("more.tooBig") : t("more.wrongFile")); }
+      }
+    });
+    setTimeout(() => pass.focus(), 50);
+    return form;
+  }, { label: t("more.open.title") });
+  const file = h("input", { type: "file", accept: "application/json,.json,.kissa", class: "sr-only", id: "restore-file", tabindex: "-1", "aria-label": t("more.restore"), onchange: async (ev) => {
+    const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+    if (f.size > M.BACKUP_LIMITS.bytes * 1.4) { toast(t("more.tooBig")); return; }
+    let text, obj; try { text = await f.text(); obj = JSON.parse(text); } catch { toast(t("more.wrongFile")); return; }
+    if (Seal.isSealed(obj)) askPass(text); else proceed(obj);
   } });
-  root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.book")), h("p", { class: "muted" }, t("more.bookHelp")),
-    h("button", { type: "button", class: "btn primary", onclick: async () => {
+  const download = (blob, name) => {
+    const url = URL.createObjectURL(blob);
+    const a = h("a", { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+  const stamp = async () => { const iso = new Date().toISOString(); await db.setSetting("lastBackup", iso); lastLine.textContent = lastText(iso); };
+  // Bind a copy: sealed by default (a plain JSON copy is readable by anyone who finds it).
+  const bindSheet = () => sheet((close) => {
+    const canSeal = !!(globalThis.crypto && globalThis.crypto.subtle);
+    let on = canSeal;
+    const p1 = h("input", { type: "password", autocomplete: "new-password", autocapitalize: "off", spellcheck: "false", id: "seal-pass" });
+    const p2 = h("input", { type: "password", autocomplete: "new-password", autocapitalize: "off", spellcheck: "false", id: "seal-pass2" });
+    const meter = h("p", { class: "hint seal-meter", role: "status", "data-level": "0" }, t("more.seal.s0"));
+    const mism = h("p", { class: "error", role: "alert", hidden: true }, t("more.seal.mismatch"));
+    const sure = h("input", { type: "checkbox", id: "seal-sure" });
+    const toggle = h("input", { type: "checkbox", id: "seal-on", checked: on, disabled: !canSeal });
+    const passF = field(t("more.seal.pass"), p1).el; passF.append(meter);
+    const sealBox = h("div", { class: "stack" }, passF, field(t("more.seal.pass2"), p2).el, mism,
+      h("div", { class: "field check" }, sure, h("label", { for: "seal-sure" }, t("more.seal.understand"))));
+    const warn = h("p", { class: "seal-warn", role: "note", hidden: on }, canSeal ? t("more.seal.plainWarn") : `${t("more.seal.noCrypto")} ${t("more.seal.plainWarn")}`);
+    const go = h("button", { type: "button", class: "btn primary" });
+    const refresh = () => {
+      const lv = Seal.strength(p1.value);
+      meter.textContent = t(`more.seal.s${lv}`); meter.dataset.level = String(lv);
+      const differ = !!p2.value && p1.value !== p2.value; mism.hidden = !differ;
+      sealBox.hidden = !on; warn.hidden = on;
+      go.textContent = on ? t("more.seal.go") : t("more.seal.goPlain");
+      go.disabled = on && !(lv > 0 && p1.value === p2.value && sure.checked);
+    };
+    toggle.addEventListener("change", () => { on = toggle.checked; refresh(); });
+    for (const el of [p1, p2, sure]) el.addEventListener("input", refresh);
+    go.addEventListener("click", async () => {
+      go.disabled = true;
       try {
         const data = await db.exportBackup();
-        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
-        const a = h("a", { href: url, download: `kissa-backup-${d}.json` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
-        const iso = new Date().toISOString(); await db.setSetting("lastBackup", iso); lastLine.textContent = lastText(iso); toast(t("more.bound"));
-      } catch (err) { toast(M.storageErrorMessage(err)); }
-    } }, t("more.bind")),
+        if (on) {
+          go.textContent = t("more.seal.sealing");
+          const text = await Seal.seal(data, p1.value);
+          download(new Blob([text], { type: "application/octet-stream" }), `kissa-${d}.kissa`);
+        } else download(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }), `kissa-backup-${d}.json`);
+        p1.value = ""; p2.value = "";
+        await stamp(); close(); toast(on ? t("more.sealed") : t("more.bound"));
+      } catch (err) { go.disabled = false; refresh(); toast(M.storageErrorMessage(err)); }
+    });
+    refresh();
+    setTimeout(() => (canSeal ? p1 : go).focus(), 50);
+    return h("div", { class: "stack" }, h("h2", { class: "serif" }, t("more.seal.title")),
+      h("div", { class: "field check" }, toggle, h("label", { for: "seal-on" }, t("more.seal.on"))), h("p", { class: "muted small" }, t("more.seal.help")),
+      sealBox, warn, h("div", { class: "actions" }, h("button", { type: "button", class: "btn ghost", onclick: close }, t("common.cancel")), go));
+  }, { label: t("more.seal.title") });
+  root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.book")), h("p", { class: "muted" }, t("more.bookHelp")),
+    h("button", { type: "button", class: "btn primary", onclick: bindSheet }, t("more.bind")),
     h("button", { type: "button", class: "btn", onclick: () => file.click() }, t("more.restore")), file, lastLine));
+  // print a volume as a book
+  const years = [...new Set([M.today().slice(0, 4), ...store.entries.filter((e) => !e.status || e.status === "happened").map((e) => e.date.slice(0, 4))])].sort().reverse();
+  const yearSel = h("select", { id: "print-year" }, years.map((y) => h("option", { value: y }, y)));
+  root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.print")), h("p", { class: "muted" }, t("more.printHelp")),
+    field(t("more.printYear"), yearSel).el, h("button", { type: "button", class: "btn", onclick: () => { location.hash = `#/print/${yearSel.value}`; } }, t("more.printGo"))));
   // theme
   const theme = await db.getSetting("theme", "system");
   root.append(h("fieldset", { class: "seg" }, h("legend", {}, t("more.theme")), h("div", { class: "opts" }, M.THEMES.map((v) =>
