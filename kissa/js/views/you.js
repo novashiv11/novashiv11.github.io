@@ -3,7 +3,7 @@ import * as G from "../game.js";
 import { volumeTitle } from "../narrator.js";
 import * as db from "../db.js";
 import { h } from "../ui.js";
-import { term } from "../term.js";
+import { term, gloss } from "../term.js";
 import { play } from "../motion.js";
 import { t } from "../i18n.js";
 import { store } from "../core.js";
@@ -15,7 +15,7 @@ export default async function you() {
   const st = G.stats(entries, cast), arc = G.archetype(st), lv = G.level(G.totalXp(entries, cast));
   const ins = M.insights(entries, cast, d);
   const root = h("div", { class: "stack" });
-  root.append(h("header", { class: "page-head" }, h("h1", {}, term("protagonist", t("you.title"))),
+  root.append(h("header", { class: "page-head" }, h("h1", {}, term("protagonist", t("you.title"))), h("p", { class: "plain" }, t("head.you")),
     h("div", { class: "archetype" }, h("p", { class: "eyebrow" }, term("arc", t("you.arc"))), h("p", { class: "name" }, arc), h("p", { class: "sub" }, lv.level >= 10 ? t("ink.chapterLegend", { n: lv.level }) : t("ink.chapter", { n: lv.level, title: lv.title })))));
   root.append(h("ul", { class: "sheet-stats card" }, st.map((s) => h("li", { "data-stat": s.id === "awareness" ? "self-awareness" : s.id, vars: { "--v": (s.value / 100).toFixed(2) }, title: s.hint },
     h("span", { class: "emoji", "aria-hidden": "true" }, s.emoji), h("span", { class: "label" }, s.label), h("span", { class: "track", role: "img", "aria-label": `${s.label} ${s.value} / 100` }, h("span", { class: "fill" })), h("span", { class: "value" }, s.value)))));
@@ -37,7 +37,7 @@ export default async function you() {
   };
   tropeBtn.addEventListener("click", () => { allTropes = !allTropes; drawTropes(); });
   drawTropes();
-  root.append(h("h2", { class: "section-title" }, term("trope", t("you.tropes", { got, total: bs.length }))), tropeList, tropeBtn);
+  root.append(h("h2", { class: "section-title" }, term("trope", t("you.tropes", { got, total: bs.length }))), gloss("trope"), tropeList, tropeBtn);
   // Newly earned tropes flip from silhouette to colour once.
   const seenRaw = await db.getSetting("seenTropes", ""); // settings hold primitives only: ids joined by ","
   const seen = new Set(typeof seenRaw === "string" ? seenRaw.split(",").filter(Boolean) : []);

@@ -243,16 +243,17 @@ export function guessKind(input) {
   const t = typeof input === "string" ? input.trim().toLocaleLowerCase() : "";
   if (!t) return "event";
   // A choice beats a question: "Should I X or Y?" is a fork in the road, not a mystery.
-  if (/\b(should|shall) (i|we)\b|\bdecided\b|\bdeciding\b| vs\.? |\bor not\b|\bkya (main|mujhe|hum)\b|\b(debo|deber[ií]a|decid[ií])\b|क्या मुझे|तय किया|هل (علي|أ|ينبغي)|قررت/.test(t)) return "decision";
+  if (/\b(should|shall) (i|we)\b|\bdecided\b|\bdeciding\b| vs\.? |\bor not\b|\bkya (main|mujhe|hum|karun|karu|karoon|karna chahiye)\b|क्या करूँ|क्या करूं|क्या करना चाहिए|\b(debo|deber[ií]a|decid[ií])\b|क्या मुझे|तय किया|هل (علي|أ|ينبغي)|قررت/.test(t)) return "decision";
   const asks = t.endsWith("?") || t.endsWith("؟") || t.endsWith("？");
   if (asks && /\s(or|ya|o|या|أم|أو)\s/.test(t)) return "decision";
   if (asks) return "question";
   if (/^(oops|ugh|so dumb|idiot)/.test(t)) return "oops";
-  if (/\bfight|\bargued\b|\bargument|\bjhagda|\bladai\b|\bpelea|\bdiscut[ií]|झगड़|लड़ाई|شجار|خناق|تخاصم/.test(t)) return "fight";
+  if (/\bfight|\bargued\b|\bargument|\bjhagd[ae]|\bladai\b|\blad (pada|padi|liya)\b|\bpelea|\bdiscut[ií]|झगड़|लड़ाई|شجار|خناق|تخاصم/.test(t)) return "fight";
+  if (/\bbura (din|tha|laga|hua)\b|\budaas\b|\bthak (gaya|gayi|gaye)\b|\bbad day\b|बुरा (दिन|था|लगा)|उदास|थक गया|थक गई/.test(t)) return "setback";
   if (/\bi noticed\b|\bagain\b|\balways\b|\bevery time\b/.test(t)) return "pattern";
   if (/\bi think\b|\bthinking\b/.test(t)) return "thought";
-  if (/^til\b|\btil:|\btoday i learned\b|\bdid you know\b/.test(t)) return "curiosity";
-  if (/\bwon\b(?!['’])|\bfinally\b|\bnailed\b/.test(t)) return "win";
+  if (/^til\b|\btil:|\btoday i learned\b|\blearned (that|how|why|about)\b|\bdid you know\b|\bseekha\b|\bsikha\b|\bpata chala\b|सीखा|पता चला|\baprend[ií]\b/.test(t)) return "curiosity";
+  if (/\bwon\b(?!['’])|\bfinally\b|\bnailed\b|\b(accha|achha|mast|badhiya) (tha|din|laga|raha|hua)\b|\bmaza aaya\b|अच्छा (दिन|था|लगा)|मज़ा आया|मजा आया/.test(t)) return "win";
   return "event";
 }
 

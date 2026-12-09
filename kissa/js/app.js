@@ -3,29 +3,28 @@ import * as db from "./db.js";
 import * as M from "./model.js";
 import { h } from "./ui.js";
 import { t } from "./i18n.js";
-import { load, store, setLight, toast, nav as navState, confirmSheet, guard, install } from "./core.js";
+import { load, store, setLight, toast, nav as navState, confirmSheet, guard, install, applyTheme } from "./core.js";
 import today from "./views/today.js";
-import story from "./views/story.js";
-import form from "./views/form.js";
-import * as page from "./views/page.js";
-import * as cast from "./views/cast.js";
-import * as paths from "./views/paths.js";
-import you from "./views/you.js";
-import more, { applyTheme } from "./views/more.js";
-import print from "./views/print.js";
-import * as Lock from "./views/lock.js";
 import { stagger, installPress } from "./motion.js";
-import { showTour } from "./tour.js";
+import { loadGlosses } from "./term.js";
 import { brandButton } from "./brand.js";
 import { initLang } from "./lang.js";
 import { isRtl } from "./i18n.js";
 
+// Everything but Today loads on first use (dynamic import), so the first paint carries less code.
 const ROUTES = [
-  [/^$/, today, "today"], [/^story$/, story, "story"], [/^new$/, form, "new"], [/^e\/([^/]+)$/, page.view, "story"],
-  [/^e\/([^/]+)\/edit$/, form, "story"], [/^e\/([^/]+)\/review$/, page.review, "story"], [/^e\/([^/]+)\/answer$/, page.answer, "story"], [/^e\/([^/]+)\/paths$/, paths.playIt, "story"],
-  [/^cast$/, cast.list, "cast"], [/^cast\/new$/, cast.edit, "cast"], [/^cast\/([^/]+)$/, cast.detail, "cast"], [/^cast\/([^/]+)\/edit$/, cast.edit, "cast"],
-  [/^you$/, you, "you"], [/^more$/, more, "more"], [/^print\/(\d{4})$/, print, "more"],
+  [/^$/, () => today, "today"],
+  [/^story$/, () => import("./views/story.js").then((m) => m.default), "story"], [/^new$/, () => import("./views/form.js").then((m) => m.default), "new"],
+  [/^e\/([^/]+)$/, () => import("./views/page.js").then((m) => m.view), "story"], [/^e\/([^/]+)\/edit$/, () => import("./views/form.js").then((m) => m.default), "story"],
+  [/^e\/([^/]+)\/review$/, () => import("./views/page.js").then((m) => m.review), "story"], [/^e\/([^/]+)\/answer$/, () => import("./views/page.js").then((m) => m.answer), "story"],
+  [/^e\/([^/]+)\/paths$/, () => import("./views/paths.js").then((m) => m.playIt), "story"],
+  [/^cast$/, () => import("./views/cast.js").then((m) => m.list), "cast"], [/^cast\/new$/, () => import("./views/cast.js").then((m) => m.edit), "cast"],
+  [/^cast\/([^/]+)$/, () => import("./views/cast.js").then((m) => m.detail), "cast"], [/^cast\/([^/]+)\/edit$/, () => import("./views/cast.js").then((m) => m.edit), "cast"],
+  [/^you$/, () => import("./views/you.js").then((m) => m.default), "you"], [/^more$/, () => import("./views/more.js").then((m) => m.default), "more"],
+  [/^print\/(\d{4})$/, () => import("./views/print.js").then((m) => m.default), "more"],
 ];
+let Lock = null; // views/lock.js, loaded only when a lock is on
+const isLocked = () => !!Lock && Lock.isLocked();
 const TABS = [["today", "#/", "🏠", "nav.today", "nav.todayLabel"], ["story", "#/story", "📖", "nav.story", "nav.storyLabel"], ["cast", "#/cast", "👥", "nav.cast", "nav.castLabel"], ["you", "#/you", "🪶", "nav.you", "nav.youLabel"], ["more", "#/more", "🗝️", "nav.more", "nav.moreLabel"]];
 const FORMS = /^(new|e\/[^/]+\/(edit|review|answer|paths)|cast\/new|cast\/[^/]+\/edit)$/;
 
@@ -47,24 +46,24 @@ let navigated = 0;
 async function render(keepScroll = false) {
   const raw = location.hash.replace(/^#\/?/, ""), [path, qs = ""] = raw.split("?");
   const query = new URLSearchParams(qs);
-  let view = null, tab = "", params = {};
-  for (const [re, fn, tb] of ROUTES) {
+  let view = null, loader = null, tab = "", params = {};
+  for (const [re, ld, tb] of ROUTES) {
     const m = re.exec(path);
-    if (m) { view = fn; tab = tb; if (m[1]) params = { id: decodeURIComponent(m[1]) }; break; }
+    if (m) { loader = ld; tab = tb; if (m[1]) params = { id: decodeURIComponent(m[1]) }; break; }
   }
-  if (Lock.isLocked()) { // nothing personal is rendered behind the lock: no view runs
+  if (isLocked()) { // nothing personal is rendered behind the lock: no view runs
     guard.dirty = null; appEl.dataset.locked = "1"; main.className = ""; document.title = t("brand.name");
     main.replaceChildren(Lock.lockScreen()); window.scrollTo(0, 0); return;
   }
   appEl.removeAttribute("data-locked");
   let node = null;
   guard.dirty = null;
-  try { if (view) node = await view({ params, query }); } catch (err) { console.warn("view failed", err && err.message); toast(M.storageErrorMessage(err, t("err.generic"))); }
+  try { if (loader) { view = await loader(); node = await view({ params, query }); } } catch (err) { console.warn("view failed", err && err.message); toast(M.storageErrorMessage(err, t("err.generic"))); }
   if (!node) node = notFound(/^cast/.test(path));
   main.replaceChildren(node);
   main.className = navigated++ ? "page-turn" : ""; navState.n = navigated;
   for (const a of nav.querySelectorAll("a")) { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
-  fab.hidden = FORMS.test(path) || /^print\//.test(path) || /^e\/[^/]+/.test(path); // page views have their own primary buttons
+  fab.hidden = path === "" || FORMS.test(path) || /^print\//.test(path) || /^e\/[^/]+/.test(path); // page views have their own primary buttons
   document.title = t("brand.name");
   if (!keepScroll) window.scrollTo(0, 0);
   stagger(main);
@@ -85,7 +84,10 @@ function autoDir() {
 new MutationObserver(() => { if (!bidiQueued) { bidiQueued = true; requestAnimationFrame(autoDir); } }).observe(document.documentElement, { childList: true, subtree: true });
 
 async function boot() {
-  try { await db.open(); await initLang(); await Lock.initLock(); if (!Lock.isLocked()) await load(); applyTheme(await db.getSetting("theme", "system")); }
+  try {
+    await db.open(); await initLang(); await loadGlosses();
+    if ((await db.getSetting("lockPin", null)) || (await db.getSetting("lockKey", null))) { Lock = await import("./views/lock.js"); await Lock.initLock(); }
+    if (!isLocked()) await load(); applyTheme(await db.getSetting("theme", "system")); }
   catch (err) { document.body.prepend(h("div", { class: "empty card" }, h("h2", {}, M.storageErrorMessage(err, t("err.generic"))))); return; }
   appEl = h("div", { class: "app" }, shell());
   document.body.prepend(appEl);
@@ -121,13 +123,13 @@ async function boot() {
     window.scrollTo(0, y);
     const on = main.querySelector('input[name="lang"]:checked'); if (on) on.focus({ preventScroll: true });
   });
-  window.addEventListener("kissa-lock", () => render());
+  window.addEventListener("kissa-lock", async () => { Lock = Lock || (await import("./views/lock.js")); render(); });
   window.addEventListener("kissa-unlock", () => render());
-  Lock.watchLock();
+  if (Lock) Lock.watchLock();
   installPress();
   setInterval(() => setLight(), 300000); // the book follows the real day
   await render();
-  try { if (!Lock.isLocked() && !store.entries.length && !(await db.getSetting("seenIntro", false))) showTour(); } catch { /* ignore */ }
+  try { if (!isLocked() && !store.entries.length && !(await db.getSetting("seenIntro", false))) (await import("./tour.js")).showTour(); } catch { /* ignore */ }
   if ("serviceWorker" in navigator) registerSw();
 }
 

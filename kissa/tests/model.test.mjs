@@ -346,3 +346,10 @@ t2("guessKind: a choice beats a question", () => {
   assert2.equal(gk("Naukri chhodun ya rukun?"), "decision");
   assert2.equal(gk("Why is the sky blue?"), "question");
 });
+
+test("guessKind: Hinglish and Hindi feelings and choices", () => {
+  const cases = { "Mera din accha tha": "win", "aaj maza aaya": "win", "आज का दिन अच्छा था": "win", "Bura din tha yaar": "setback", "bahut udaas hoon": "setback", "बुरा दिन": "setback",
+    "Aaj ladai ho gayi": "fight", "Bhai se jhagda hua": "fight", "Job chhodun ya nahi, kya karun": "decision", "kya karun": "decision", "क्या करूँ": "decision",
+    "Aaj maine kuch naya seekha": "curiosity", "Learned that tea needs less time": "curiosity", "Had a fight with Sam": "fight", "Should I move?": "decision", "Today I walked": "event" };
+  for (const [text, kind] of Object.entries(cases)) assert.equal(M.guessKind(text), kind, text);
+});

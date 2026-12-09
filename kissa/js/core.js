@@ -74,7 +74,12 @@ export function pageNo(entry) {
 // ---------- toasts ----------
 const queue = [];
 let showing = null;
-export function toast(msg, opts = {}) { queue.push({ msg, opts }); pump(); }
+export function toast(msg, opts = {}) {
+  // A toast you can act on jumps the queue; whatever is showing steps aside quickly so nothing waits behind celebrations.
+  if (opts.action) queue.unshift({ msg, opts }); else queue.push({ msg, opts });
+  if (showing && !showing.sticky) showing.hurry();
+  pump();
+}
 function pump() {
   if (showing || !queue.length) return;
   const { msg, opts } = queue.shift();
@@ -83,10 +88,12 @@ function pump() {
     h("span", { class: "grow" }, msg),
     opts.action ? h("button", { type: "button", class: "btn sm", onclick: () => { opts.action.fn(); dismiss(); } }, opts.action.label) : null);
   document.body.append(el);
-  const timer = setTimeout(dismiss, opts.sticky ? 600000 : (queue.length ? 1800 : 3500));
+  let timer = setTimeout(dismiss, opts.sticky ? 600000 : (queue.length ? 1800 : 3500));
   if (!opts.action) el.addEventListener("click", () => dismiss());
-  showing = { el, timer, at: Date.now(), sticky: !!opts.sticky, dismiss };
-  function dismiss() { if (!showing || showing.el !== el) return; clearTimeout(timer); el.remove(); showing = null; pump(); }
+  const hurry = () => { if (opts.action) return; clearTimeout(timer); timer = setTimeout(dismiss, Math.max(0, 1200 - (Date.now() - shownAt))); };
+  const shownAt = Date.now();
+  showing = { el, timer, at: shownAt, sticky: !!opts.sticky, dismiss, hurry };
+  function dismiss() { if (!showing || showing.el !== el) return; clearTimeout(timer); clearTimeout(showing.timer); el.remove(); showing = null; pump(); }
 }
 // A toast does not follow you to the next screen: once a toast is a moment old, moving on clears it.
 window.addEventListener("hashchange", () => {
@@ -104,7 +111,8 @@ export function snapshot() {
   };
 }
 
-export function reward(before, { newPage = false, honesty = false, recall = false, path = false } = {}) {
+export function reward(before, { newPage = false, honesty = false, recall = false, path = false, quiet = false } = {}) {
+  // quiet: the caller already shows the plain ink gain in place (quick capture); only toast when there is more to say.
   const after = snapshot(), gain = after.xp - before.xp, d = M.today();
   if (gain > 0) {
     const hook = G.quests(store.entries, d, store.cast).find((q) => q.done && !before.hooks.has(q.id));
@@ -113,12 +121,12 @@ export function reward(before, { newPage = false, honesty = false, recall = fals
     else if (recall) msg = `${msg} · ${t("ink.recall")}`;
     else if (hook) msg = `${msg} · ${t("ink.hook", { text: hook.text })}`;
     else if (honesty) msg = `${msg} · ${t("ink.honesty")}`;
-    toast(msg);
+    if (!quiet || msg !== t("ink.gain", { n: gain })) toast(msg);
   } else if (newPage) toast(t("ink.cap"));
   if (after.level > before.level) { haptic([18, 60, 18, 60, 18]); levelCard(G.level(after.xp)); }
   else if (gain > 0 || newPage) haptic(8);
   const fresh = G.badges(store.entries, store.cast, d, { looks: store.looks }).filter((b) => b.earned && !before.tropes.has(b.id));
-  fresh.slice(0, 3).forEach((b) => toast(t("trope.new", { emoji: b.emoji, name: b.name }), { sticker: b.emoji }));
+  fresh.slice(0, 3).forEach((b) => toast(t("trope.new", { emoji: "", name: b.name }).trim(), { sticker: b.emoji })); // the sticker already shows the emoji
   if (fresh.length > 3) toast(t("trope.more", { n: fresh.length - 3 }));
 }
 
@@ -225,3 +233,9 @@ export function setLight(now = new Date()) {
   if (first) { const days = M.daysBetween(first, M.today()); age = days >= 730 ? 3 : days >= 365 ? 2 : days >= 90 ? 1 : 0; }
   document.documentElement.dataset.age = String(age);
 }
+
+/** Apply the saved theme: "light" / "dark" force one, anything else follows the phone. */
+export const applyTheme = (v) => {
+  if (v === "light" || v === "dark") document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem("kissa-theme", v); } catch { /* ignore */ }
+};

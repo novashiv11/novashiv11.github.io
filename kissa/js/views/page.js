@@ -3,6 +3,7 @@ import * as db from "../db.js";
 import { traitsFor } from "../paths.js";
 import { narrate, narratorReply } from "../narrator.js";
 import { h, field } from "../ui.js";
+import { gloss } from "../term.js";
 import { t } from "../i18n.js";
 import { tree, plannedBlock, epilogueChip } from "./paths.js";
 import { changeRoad } from "./paths.js";
@@ -31,7 +32,7 @@ export async function view({ params }) {
     h("section", { class: "pros" }, h("h3", {}, t("form.pros")), h("ul", {}, e.pros.map((x) => h("li", {}, x)))),
     h("section", { class: "cons" }, h("h3", {}, t("form.cons")), h("ul", {}, e.cons.map((x) => h("li", {}, x))))));
   if (e.decision && (e.decision.options || e.decision.chose || e.decision.why || e.decision.expect || e.decision.reviewBy)) {
-    root.append(h("section", { class: "card flat" }, h("h2", { class: "section-title" }, t("form.fork")), h("dl", { class: "kv" },
+    root.append(h("section", { class: "card flat" }, h("h2", { class: "section-title" }, t("form.fork")), gloss("fork"), h("dl", { class: "kv" },
       kv(t("form.options"), e.decision.options), kv(t("form.chose"), e.decision.chose), kv(t("form.why"), e.decision.why), kv(t("form.expect"), e.decision.expect),
       kv(t("page.askOn"), e.decision.reviewBy && !e.review ? fmtDate(e.decision.reviewBy) : ""))));
   }

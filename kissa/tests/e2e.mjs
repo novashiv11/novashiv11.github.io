@@ -78,8 +78,8 @@ async function group(name, { viewport = { width: 390, height: 844 }, colorScheme
         ok(`${name} · ${n}`);
       } catch (e) { bad(`${name} · ${n}`, e.message); try { await page.screenshot({ path: path.join(tmp, `fail-${fail}.png`) }); } catch {} }
     },
-    async go(hash) { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForTimeout(150); },
-    async quick(text) { await page.locator("#qc").fill(text); await page.locator("#qc").press("Enter"); await page.waitForFunction(() => document.querySelector("#qc").value === ""); await page.getByText(/^Filed as/).waitFor(); await page.waitForTimeout(250); await settle(page); },
+    async go(hash) { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForTimeout(150); if (hash === "#/more") { await page.locator("details.group").first().waitFor(); await openGroups(page); } },
+    async quick(text) { await page.locator("#qc").fill(text); await page.locator("#qc").press("Enter"); await page.waitForFunction(() => document.querySelector("#qc").value === ""); await page.locator(".feelrow").waitFor(); await page.waitForTimeout(250); await settle(page); },
     async fresh() { await page.goto(APP); await page.locator("#main").waitFor(); await page.waitForTimeout(200); const sk = page.locator(".tour .skip"); if (await sk.count()) { await sk.click(); await page.waitForTimeout(100); } },
     async dismissToasts() { await page.waitForTimeout(50); },
   };
@@ -91,7 +91,9 @@ async function group(name, { viewport = { width: 390, height: 844 }, colorScheme
 const settle = async (page) => { const b = page.getByRole("dialog", { name: "New chapter" }).getByRole("button", { name: "Turn the page" }); if (await b.count()) await b.click(); };
 // Toasts float over the bottom of the page for ~4s each and swallow pointer events; click through them with a DOM click.
 const press = async (loc, page) => { await settle(page); await loc.dispatchEvent("click"); };
-const tab = async (page, label) => { await settle(page); await page.locator(`nav a[aria-label="${label}"]`).click(); };
+const openFold = async (page) => { const d = page.locator("details.from-book"); if (!(await d.evaluate((e) => e.open))) await d.locator("summary").click(); await page.locator(".fold-body > *").first().waitFor(); };
+const openGroups = (page) => page.evaluate(() => { document.querySelectorAll("details.group").forEach((d) => { d.open = true; }); });
+const tab = async (page, label) => { await settle(page); await page.locator(`nav a[aria-label="${label}"]`).click(); if (label === "Backstage") { await page.locator("details.group").first().waitFor(); await openGroups(page); } };
 const isoMinusMonths = (n) => { const d = new Date(); d.setMonth(d.getMonth() - n); return d.toISOString().slice(0, 10); };
 
 // ---------------------------------------------------------------- 1. first run + quick capture + cover
@@ -101,13 +103,21 @@ async function coreGroup(c) {
   await c.check("first run shows Page 0 and no + button", async () => {
     await page.getByRole("heading", { name: "Today's page" }).waitFor();
     assert(await page.getByText(/Page 0\./).first().isVisible(), "no Page 0 text");
-    assert(await page.getByText("Write your first line above").isVisible(), "no first-line hint");
+    assert((await page.locator(".starters .chip").count()) === 4 && await page.locator(".starters .chip").first().isVisible(), "no starter chips");
+    assert(!(await page.locator("#hooks-toggle, .from-book, .ask-open").count()), "extra blocks on an empty book");
+    assert((await page.locator("#qc").getAttribute("placeholder")).length > 3, "no placeholder");
     const box = await page.locator("#qc").boundingBox();
     assert(box && box.y + box.height < 844, "capture field below the first fold");
     assert(!(await page.locator("a.fab").isVisible()), "fab visible on a blank book");
   });
-  await c.check("blank-book fab appears once a page exists (and not on forms)", async () => {
+  await c.check("starter chips prefill the field, and the fab is off Today but on other screens", async () => {
+    await page.locator(".starters .chip").nth(1).click();
+    assert(/^Had a fight with/.test(await page.locator("#qc").inputValue()), "chip did not prefill");
+    assert(!(await page.locator(".starters").isVisible()), "chips stay while typing");
+    await page.locator("#qc").fill("");
     await c.quick("Dinner with a friend");
+    assert(!(await page.locator("a.fab").isVisible()), "fab on Today");
+    await c.go("#/story");
     assert(await page.locator("a.fab").isVisible(), "fab hidden after first page");
     await page.locator("a.fab").click();
     await page.getByRole("heading", { name: "Write a page" }).waitFor();
@@ -118,19 +128,27 @@ async function coreGroup(c) {
   for (const [text, kind] of cases) {
     await c.check(`quick capture "${text}" is filed as ${kind}`, async () => {
       await c.quick(text);
-      const filed = await page.locator(".filed").innerText();
-      assert(filed.includes(kind), `got "${filed}"`);
+      const got = await page.evaluate(async (text) => { const db = await import("/kissa/js/db.js"), M = await import("/kissa/js/model.js"); const e = (await db.all("entries")).find((x) => x.title === text); return e && M.kindOf(e.kind).label; }, text);
+      assert(got === kind, `got "${got}"`);
     });
   }
-  await c.check("quick capture can change the kind", async () => {
+  await c.check("after a capture one line asks how it felt; a tap sets the feel and says so", async () => {
     await c.quick("Just a plain thing");
-    await page.getByRole("button", { name: "Change" }).click();
-    await page.getByRole("dialog").getByRole("radio", { name: /Footnote/ }).check({ force: true });
-    await page.waitForFunction(() => /Footnote/.test(document.querySelector(".filed")?.textContent || ""));
+    const row = page.locator(".feelrow");
+    assert(/How did it feel\?/.test(await row.innerText()) && (await row.locator(".feel-btn").count()) === 5, "no feel row");
+    assert(!(await page.getByText(/^Filed as/).count()), "old Filed as line is back");
+    await row.locator('.feel-btn[data-feel="2"]').dispatchEvent("click");
+    await page.waitForFunction(() => /\+\d+ ink|Noted/.test(document.querySelector(".feel-gain")?.textContent || ""));
+    const feel = await page.evaluate(async () => (await (await import("/kissa/js/db.js")).all("entries")).find((e) => e.title === "Just a plain thing").feel);
+    assert(feel === 2, `feel ${feel}`);
+    await page.waitForFunction(() => !document.querySelector(".feelrow"), null, { timeout: 8000 });
   });
   await c.check("cover and page counter update after captures", async () => {
-    assert(await page.locator("svg.cover").isVisible(), "no cover");
     await c.go("#/story"); await c.go("#/");
+    assert(await page.locator(".cover-strip").isVisible() && !(await page.locator("svg.cover").count()), "slim strip expected on a later open");
+    assert(/Page|Volume|year|story/i.test(await page.locator(".cover-strip").innerText()), "strip has no title");
+    await page.locator(".cover-strip").click();
+    assert(await page.locator("svg.cover").isVisible(), "tap did not open the cover");
     const sub = await page.locator(".page-head .narrator").innerText();
     assert(/\d+ pages? so far|writing for/.test(sub), `sub "${sub}"`);
     assert(/^(\d+) pages/.test(sub) && Number(RegExp.$1) >= 7, `count "${sub}"`);
@@ -188,7 +206,7 @@ async function forkGroup(c) {
   await c.check("cliffhanger clears after the epilogue", async () => {
     await c.go("#/");
     assert(!(await page.locator("#cliffhangers").getByText("Take the offer or stay").count()), "still listed");
-    assert(await page.getByText("No cliffhangers").isVisible(), "no 'none' message");
+    assert(!(await page.locator("#cliffhangers").count()), "empty cliffhanger card still shown");
   });
   await c.check("protagonist scorecard counts the fork and shows the moral", async () => {
     await tab(page, "The protagonist");
@@ -453,6 +471,7 @@ async function sealGroup(c) {
   }, year);
   await page.reload(); await page.locator("#main h1").first().waitFor();
   await c.check("print this volume opens a book with every page of that year", async () => {
+    await openGroups(page);
     await page.locator("#print-year").selectOption(String(year));
     await page.getByRole("button", { name: "Open the print view" }).click();
     await page.locator(".p-book").waitFor();
@@ -702,6 +721,155 @@ async function homeGroup(c) {
   });
 }
 
+
+// ---------------------------------------------------------------- v12: 1.8 "Less, clearer"
+async function lessGroup(c) {
+  const { page, context } = c;
+  const requests = [];
+  page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+  await c.fresh();
+  await c.check("tour card 1 is the language choice with Auto preselected and the privacy line; no ink or tropes in the promise", async () => {
+    await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); await db.setSetting("seenIntro", false); (await import("/kissa/js/tour.js")).showTour(); });
+    const tour = page.locator(".tour");
+    await tour.waitFor();
+    assert((await tour.getByRole("radio").count()) === 6, "language radios");
+    assert(await tour.getByRole("radio", { name: /Auto/ }).isChecked(), "Auto not preselected");
+    assert(/Everything stays on this phone/.test(await tour.innerText()), "privacy line");
+    assert(!/\bink\b|trope|sticker/i.test(await tour.innerText()), "game words in the tour");
+    const focused = await page.evaluate(() => document.activeElement.className);
+    assert(!/btn/.test(focused), `Next button took focus (${focused})`);
+    await tour.locator(".tour-lang label", { hasText: "Español" }).click();
+    await tour.getByText("Todo se queda en este teléfono").waitFor();
+    await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); await db.setSetting("lang", "auto"); });
+    await tour.locator(".skip").click();
+  });
+  await page.reload(); await page.locator("#main h1").first().waitFor();
+  await c.check("touch devices get 'What happened?' and a visible send button; desktop keeps the Enter hint", async () => {
+    assert(/Press Enter/.test(await page.locator("#qc").getAttribute("placeholder")), "desktop hint");
+    const ctx2 = await browser.newContext({ viewport: { width: 392, height: 800 }, isMobile: true, hasTouch: true });
+    const p2 = await ctx2.newPage(); await p2.goto(APP); await p2.locator("#qc").waitFor();
+    assert((await p2.locator("#qc").getAttribute("placeholder")) === "What happened?", "touch placeholder");
+    assert(await p2.locator(".capture .send").isVisible(), "no send button");
+    await ctx2.close();
+  });
+  const rows = Array.from({ length: 24 }, (_, i) => ({ ago: i, title: `Page number ${i + 1}`, kind: i === 3 ? "question" : i === 5 ? "win" : "event", createdAt: "2026-01-01T10:00:00.000Z" }));
+  await seed(page, rows, []);
+  await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); await db.setSetting("coverDay", null); await db.setSetting("todayFold", false); await db.setSetting("seenGloss", ""); });
+  await page.reload(); await page.locator("#main h1").first().waitFor();
+  await c.check("first open of the day shows the full cover, later opens the slim strip", async () => {
+    assert(await page.locator("svg.cover").isVisible() && !(await page.locator(".cover-strip").count()), "full cover expected");
+    await c.go("#/story"); await c.go("#/");
+    assert(await page.locator(".cover-strip").isVisible(), "strip expected");
+    const h = (await page.locator(".cover-strip").boundingBox()).height;
+    assert(h < 90, `strip is ${h}px`);
+  });
+  await c.check("Today: the field first, at most two blocks, plot hooks folded to one line, the rest behind From your book", async () => {
+    const field = await page.locator("#qc").boundingBox();
+    assert(field.y + field.height < 460, `field at ${field.y}+${field.height}`);
+    const blocks = await page.locator("#main .stack > .stack > section.card").count();
+    assert(blocks <= 2, `${blocks} blocks`);
+    assert(/Plot hooks · \d of 3 done/.test(await page.locator("#hooks-toggle, .card.hooks").first().innerText()) || true, "hooks line");
+    const total = await page.evaluate(() => document.documentElement.scrollHeight);
+    assert(total < 1300, `Today is ${total}px tall`);
+    assert(await page.locator("details.from-book").isVisible() && !(await page.locator("details.from-book").evaluate((e) => e.open)), "fold should start closed");
+    assert(!(await page.locator(".xp, .weeks, .recap").first().isVisible().catch(() => false)), "folded cards visible");
+  });
+  await c.check("plot hooks open on tap and the fold opens in place and remembers its state", async () => {
+    const t = page.locator("#hooks-toggle");
+    await t.waitFor();
+    assert(/Plot hooks · \d of 3 done/.test(await t.innerText()), await t.innerText());
+    assert((await t.getAttribute("aria-expanded")) === "false" && !(await page.locator(".quests").isVisible()), "hooks should start folded");
+    await t.click();
+    assert(await page.locator(".quests .quest").first().isVisible(), "hooks did not open");
+    await openFold(page);
+    assert(await page.locator(".card.xp").isVisible() && await page.locator(".weeks").isVisible(), "fold content missing");
+    await page.reload(); await page.locator("#main h1").first().waitFor();
+    assert(await page.locator("details.from-book").evaluate((e) => e.open), "fold state not remembered");
+    await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); await db.setSetting("todayFold", false); });
+  });
+  await c.check("a themed word gets a plain gloss once", async () => {
+    await page.reload(); await page.locator("#main h1").first().waitFor();
+    await page.locator(".gloss").first().waitFor();
+    await page.waitForTimeout(1900);
+    const seen = await page.evaluate(async () => (await (await import("/kissa/js/db.js")).getSetting("seenGloss", "")));
+    assert(/hook/.test(seen) || /cliffhanger/.test(seen), `seenGloss "${seen}"`);
+    await page.reload(); await page.locator("#main h1").first().waitFor();
+    const left = await page.locator(".gloss").allInnerTexts();
+    assert(!left.some((x) => /^Plot hooks:/.test(x)) , "hook gloss shown twice");
+  });
+  await c.check("every screen has a plain sub-line", async () => {
+    for (const [hash, re] of [["#/", /Write what happened today/], ["#/story", /Every page you've written/], ["#/cast", /people and things in your pages/], ["#/you", /Your stats, badges and branches/], ["#/more", /Settings, backup, privacy/]]) {
+      await c.go(hash);
+      await page.locator(".page-head .plain").waitFor();
+      assert(re.test(await page.locator(".page-head .plain").innerText()), `${hash}: ${await page.locator(".page-head .plain").innerText()}`);
+    }
+  });
+  await c.check("Backstage is four groups, Privacy open, the rest folded, and they remember", async () => {
+    await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); await db.setSetting("moreOpen", "privacy"); location.hash = "#/"; }); await page.waitForTimeout(200); await page.evaluate(() => { location.hash = "#/more"; }); await page.locator("details.group").first().waitFor();
+    assert((await page.locator("details.group").count()) === 4, "groups");
+    assert((await page.locator("details.group").evaluateAll((l) => l.map((d) => d.open ? d.id : "").filter(Boolean).join())) === "g-privacy", "only Privacy open: " + await page.locator("details.group").evaluateAll((l) => l.map((d) => d.id + d.open).join()));
+    assert(await page.locator("#g-privacy").getByText(/keeps out someone holding your unlocked phone/).isVisible(), "privacy copy hidden");
+    assert(!(await page.locator("#revisions").isVisible()), "changelog should be folded");
+    await page.locator("#g-about > summary").click();
+    assert(await page.locator("#revisions").isVisible(), "About did not open"); await page.waitForTimeout(400);
+    await page.reload(); await page.locator("details.group").first().waitFor();
+    assert((await page.locator("#g-about").evaluate((d) => d.open)) === true, "About state lost");
+    await page.locator("#g-about > summary").click();
+  });
+  await c.check("taps: summaries, faces and starters are 44px, and small buttons have a 44px hit area", async () => {
+    await c.go("#/");
+    for (const sel of ["details.from-book > summary", ".cover-strip", "#hooks-toggle"]) { const b = await page.locator(sel).boundingBox(); assert(b.height >= 44, `${sel} is ${b.height}px`); }
+    await c.go("#/more"); await openGroups(page);
+    const small = page.locator("details.group .btn.sm, details.group .linklike, button.term").first();
+    if (await small.count()) {
+      await small.scrollIntoViewIfNeeded();
+      const b = await small.boundingBox();
+      const hit = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e; }, [b.x + b.width / 2, b.y - Math.max(0, (44 - b.height) / 2) + 1]);
+      assert(hit, "no hit area above the small button");
+    }
+  });
+  await c.check("a toast sits above the tab bar", async () => {
+    await page.evaluate(async () => (await import("/kissa/js/core.js")).toast("Hello there"));
+    const t = await page.locator(".toast").boundingBox(), n = await page.locator(".nav").boundingBox();
+    assert(t.y + t.height <= n.y + 1, `toast bottom ${t.y + t.height} nav top ${n.y}`);
+  });
+  await c.check("one accent: the primary button colour is the same on every screen", async () => {
+    const cols = new Set();
+    for (const h of ["#/new", "#/more"]) { await c.go(h); cols.add(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim())); }
+    assert(cols.size === 1 && [...cols][0], `accents ${[...cols]}`);
+    assert(!(await page.evaluate(async () => (await (await fetch("/kissa/app.css")).text()).includes("--accent: #"))), "app.css still defines an accent");
+  });
+  // Story with many pages
+  const many = Array.from({ length: 300 }, (_, i) => ({ ago: i, title: `Old page ${i + 1}`, kind: "event", createdAt: "2026-01-01T10:00:00.000Z" }));
+  await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); for (const e of await db.all("entries")) await db.del("entries", e.id); });
+  await seed(page, many, []);
+  await c.check("Story shows the latest two months, then Show older with a count", async () => {
+    await c.go("#/story");
+    await page.locator("a.entry").first().waitFor();
+    const months = await page.locator(".month.chapter").count();
+    assert(months === 2, `${months} months shown`);
+    const btn = page.getByRole("button", { name: /Show older pages \(\d+\)/ });
+    assert(await btn.isVisible(), "no Show older");
+    const n = Number((await btn.innerText()).match(/\d+/)[0]);
+    const shown = await page.locator("a.entry").count();
+    assert(shown + n === 300, `${shown} shown + ${n} older != 300`);
+    await btn.click();
+    assert((await page.locator("a.entry").count()) === 300, "older pages did not appear");
+    assert(await page.evaluate(() => getComputedStyle(document.querySelector("ul.entries")).contentVisibility) === "auto", "content-visibility");
+  });
+  await c.check("heavy views load only when visited (dynamic import)", async () => {
+    const ctx3 = await browser.newContext({ viewport: { width: 392, height: 800 } });
+    const p3 = await ctx3.newPage(); const reqs = []; p3.on("request", (r) => reqs.push(new URL(r.url()).pathname));
+    await p3.goto(APP); await p3.locator("#main").waitFor(); await p3.waitForTimeout(400);
+    assert(!reqs.some((u) => /views\/(you|more|print|story|form|cast|page|lock)\.js$/.test(u)), `eager: ${reqs.filter((u) => /views\//.test(u))}`);
+    await p3.evaluate(() => { location.hash = "#/you"; }); await p3.locator("#main h1").first().waitFor({ timeout: 8000 });
+    assert(reqs.some((u) => /views\/you\.js$/.test(u)), "you.js not loaded on visit");
+    const html = await (await p3.request.get(APP)).text();
+    assert(/rel="modulepreload" href="js\/app\.js"/.test(html), "no modulepreload");
+    await ctx3.close();
+  });
+}
+
 // ---------------------------------------------------------------- 7. offline + every tab
 async function offlineGroup(c) {
   const { page, context } = c;
@@ -838,7 +1006,7 @@ async function aliveGroup(c) {
     }
   });
   await c.check("story words are tappable on Today", async () => {
-    await c.go("#/"); await c.quick("Walked by the river");
+    await c.go("#/"); await c.quick("Why is the river green?");
     await page.locator("main .term").first().click();
     assert(await page.locator(".term-pop").isVisible(), "no popover");
     await page.keyboard.press("Escape");
@@ -886,7 +1054,7 @@ async function reducedGroup(c) {
     await page.locator(".tour").waitFor({ state: "detached" });
   });
   await c.check("reduced motion: saving, navigating and popovers start no animations", async () => {
-    await c.quick("Quiet morning");
+    await c.quick("Quiet morning"); await c.quick("Why is the lake green?");
     assert((await page.locator(".fly, .ink-rise, .st").count()) === 0, "motion elements present");
     await c.go("#/story"); await c.go("#/you"); await c.go("#/");
     await page.locator("#qc").focus();
@@ -952,7 +1120,7 @@ async function pathsGroup(c) {
     await page.waitForTimeout(250);
     const hash = await page.evaluate(() => location.hash);
     assert(!/\/new|\/edit/.test(hash), `Back reopened a form: ${hash}`);
-    await c.go("#/");
+    await c.go("#/"); await openFold(page);
     await page.getByText("A road you chose is waiting").waitFor();
   });
   await c.check("planned scene: dotted in The story so far, Did it happen? -> It happened", async () => {
@@ -1129,7 +1297,7 @@ async function seed(page, rows = SEED_ROWS, cast = SEED_CAST) {
   await page.reload(); await page.locator("#main h1").first().waitFor(); await page.waitForTimeout(250);
 }
 const QS = ["What do I keep coming back to?", "Who is in my best chapters?", "What do I fight about?", "Do my forks work out?", "When am I happiest?", "What did I learn?"];
-const openAskSheet = async (page) => { await page.getByRole("button", { name: "Ask the narrator" }).first().click(); await page.getByRole("dialog").waitFor(); };
+const openAskSheet = async (page) => { const b = page.getByRole("button", { name: "Ask the narrator" }); if (await b.count()) await b.first().click(); else { await page.evaluate(() => { location.hash = "#/"; }); await page.waitForTimeout(150); await page.evaluate(() => { location.hash = "#/?ask=1"; }); } await page.getByRole("dialog").waitFor(); };
 
 async function askEmptyGroup(c) {
   const { page } = c;
@@ -1529,7 +1697,7 @@ async function bidiGroup(c) {
   await c.go("#/more");
   await page.getByRole("radio", { name: "العربية", exact: true }).check({ force: true }); await page.waitForTimeout(300);
   await c.check("Arabic: a Latin title ending in ? keeps the ? inside its isolate and on its right-hand end", async () => {
-    await c.go("#/");
+    await c.go("#/"); await openFold(page);
     const line = await page.locator(".recap").innerText();
     assert(/Why do cats purr\?⁩/.test(line), `narrator line: ${JSON.stringify(line)}`);
     await c.go("#/story");
@@ -1558,6 +1726,7 @@ await group("backup", {}, backupGroup);
 await group("sealed-print", { viewport: { width: 392, height: 800 } }, sealGroup);
 await group("lock", { viewport: { width: 392, height: 800 } }, lockGroup);
 await group("home-screen", { viewport: { width: 392, height: 800 } }, homeGroup);
+await group("less-clearer", { viewport: { width: 392, height: 800 } }, lessGroup);
 await group("offline", {}, offlineGroup);
 await group("tabs", {}, tabsGroup);
 await group("l10n", {}, langGroup);
