@@ -132,4 +132,8 @@
 <loc>https://novashiv11.github.io/biketheory-ie/theory-test/bus/</loc>
 <priority>0.7</priority>
 </url>
+<url>
+<loc>https://novashiv11.github.io/biketheory-ie/theory-test/truckbus/</loc>
+<priority>0.7</priority>
+</url>
 </urlset>
