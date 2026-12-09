@@ -1,10 +1,10 @@
 // Kissa service worker: versioned precache, cache-first, offline. VERSION must equal js/changelog.js VERSION.
-const VERSION = "1.6.0";
+const VERSION = "1.7.0";
 const CACHE = `kissa-${VERSION}`;
 const FILES = [
   "./", "index.html", "app.css", "ui.css", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png",
-  "js/app.js", "js/theme.js", "js/core.js", "js/ui.js", "js/i18n.js", "js/lang.js", "js/changelog.js", "js/model.js", "js/db.js", "js/game.js", "js/narrator.js", "js/prompts.js", "js/motion.js", "js/term.js", "js/tour.js", "js/brand.js", "js/paths.js", "js/insights.js", "js/seal.js",
-  "i18n/en.js", "i18n/hi.js", "i18n/hinglish.js", "i18n/es.js", "i18n/ar.js", "js/views/today.js", "js/views/story.js", "js/views/form.js", "js/views/page.js", "js/views/cast.js", "js/views/you.js", "js/views/more.js", "js/views/paths.js", "js/views/ask.js", "js/views/print.js",
+  "js/app.js", "js/theme.js", "js/core.js", "js/ui.js", "js/i18n.js", "js/lang.js", "js/changelog.js", "js/model.js", "js/db.js", "js/game.js", "js/narrator.js", "js/prompts.js", "js/motion.js", "js/term.js", "js/tour.js", "js/brand.js", "js/paths.js", "js/insights.js", "js/seal.js", "js/lock.js",
+  "i18n/en.js", "i18n/hi.js", "i18n/hinglish.js", "i18n/es.js", "i18n/ar.js", "js/views/today.js", "js/views/story.js", "js/views/form.js", "js/views/page.js", "js/views/cast.js", "js/views/you.js", "js/views/more.js", "js/views/paths.js", "js/views/ask.js", "js/views/print.js", "js/views/lock.js",
 ];
 
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); });

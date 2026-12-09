@@ -3,7 +3,7 @@ import * as db from "./db.js";
 import * as M from "./model.js";
 import { h } from "./ui.js";
 import { t } from "./i18n.js";
-import { load, store, setLight, toast, nav as navState, confirmSheet, guard } from "./core.js";
+import { load, store, setLight, toast, nav as navState, confirmSheet, guard, install } from "./core.js";
 import today from "./views/today.js";
 import story from "./views/story.js";
 import form from "./views/form.js";
@@ -13,6 +13,7 @@ import * as paths from "./views/paths.js";
 import you from "./views/you.js";
 import more, { applyTheme } from "./views/more.js";
 import print from "./views/print.js";
+import * as Lock from "./views/lock.js";
 import { stagger, installPress } from "./motion.js";
 import { showTour } from "./tour.js";
 import { brandButton } from "./brand.js";
@@ -27,6 +28,9 @@ const ROUTES = [
 ];
 const TABS = [["today", "#/", "🏠", "nav.today", "nav.todayLabel"], ["story", "#/story", "📖", "nav.story", "nav.storyLabel"], ["cast", "#/cast", "👥", "nav.cast", "nav.castLabel"], ["you", "#/you", "🪶", "nav.you", "nav.youLabel"], ["more", "#/more", "🗝️", "nav.more", "nav.moreLabel"]];
 const FORMS = /^(new|e\/[^/]+\/(edit|review|answer|paths)|cast\/new|cast\/[^/]+\/edit)$/;
+
+// Chrome offers "install" once; keep the event for the Today card (see views/today.js).
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); install.evt = e; window.dispatchEvent(new CustomEvent("kissa-install")); });
 
 const main = h("main", { id: "main", tabindex: "-1" });
 let nav, fab, topbar;
@@ -48,6 +52,11 @@ async function render(keepScroll = false) {
     const m = re.exec(path);
     if (m) { view = fn; tab = tb; if (m[1]) params = { id: decodeURIComponent(m[1]) }; break; }
   }
+  if (Lock.isLocked()) { // nothing personal is rendered behind the lock: no view runs
+    guard.dirty = null; appEl.dataset.locked = "1"; main.className = ""; document.title = t("brand.name");
+    main.replaceChildren(Lock.lockScreen()); window.scrollTo(0, 0); return;
+  }
+  appEl.removeAttribute("data-locked");
   let node = null;
   guard.dirty = null;
   try { if (view) node = await view({ params, query }); } catch (err) { console.warn("view failed", err && err.message); toast(M.storageErrorMessage(err, t("err.generic"))); }
@@ -76,7 +85,7 @@ function autoDir() {
 new MutationObserver(() => { if (!bidiQueued) { bidiQueued = true; requestAnimationFrame(autoDir); } }).observe(document.documentElement, { childList: true, subtree: true });
 
 async function boot() {
-  try { await db.open(); await initLang(); await load(); applyTheme(await db.getSetting("theme", "system")); }
+  try { await db.open(); await initLang(); await Lock.initLock(); if (!Lock.isLocked()) await load(); applyTheme(await db.getSetting("theme", "system")); }
   catch (err) { document.body.prepend(h("div", { class: "empty card" }, h("h2", {}, M.storageErrorMessage(err, t("err.generic"))))); return; }
   appEl = h("div", { class: "app" }, shell());
   document.body.prepend(appEl);
@@ -112,10 +121,13 @@ async function boot() {
     window.scrollTo(0, y);
     const on = main.querySelector('input[name="lang"]:checked'); if (on) on.focus({ preventScroll: true });
   });
+  window.addEventListener("kissa-lock", () => render());
+  window.addEventListener("kissa-unlock", () => render());
+  Lock.watchLock();
   installPress();
   setInterval(() => setLight(), 300000); // the book follows the real day
   await render();
-  try { if (!store.entries.length && !(await db.getSetting("seenIntro", false))) showTour(); } catch { /* ignore */ }
+  try { if (!Lock.isLocked() && !store.entries.length && !(await db.getSetting("seenIntro", false))) showTour(); } catch { /* ignore */ }
   if ("serviceWorker" in navigator) registerSw();
 }
 

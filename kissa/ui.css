@@ -377,3 +377,22 @@ button.road:active { transform: scale(.985); }
 }
 .sheet .stack > .field.check, .sheet .stack > .stack > .field.check { margin: 0; }
 .sheet .field .seal-meter { margin-block-start: var(--s-2); }
+
+/* 1.7.0 Lock and key */
+.app[data-locked] .topbar, .app[data-locked] .nav, .app[data-locked] .fab { display: none !important; }
+.lock-screen { min-block-size: 80vh; display: grid; align-content: center; justify-items: center; gap: var(--s-3); text-align: center; padding-block: var(--s-6, 2rem); }
+.lock-screen h1 { margin: 0; }
+.lock-screen .narrator { margin: 0; }
+.lock-cover { inline-size: min(46%, 170px); }
+.lock-cover svg.cover { inline-size: 100%; display: block; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .25)); }
+.lock-screen .btn.block, .lock-form { inline-size: min(100%, 20rem); }
+.lock-form { text-align: start; }
+.lock-form input { text-align: center; letter-spacing: .4em; font-size: 1.3rem; }
+.lock-msg { margin: 0; min-block-size: 1.4em; font-weight: 700; color: var(--danger); }
+.privacy-cover { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: var(--bg, #f6efe0); }
+.privacy-cover svg.cover { inline-size: min(50vw, 200px); filter: blur(10px); opacity: .8; }
+.priv-row { gap: var(--s-2); }
+.priv-row p { margin: 0; }
+.priv-status { font-weight: 700; margin: 0; }
+.home-card .actions { justify-content: flex-end; }
+@media print { .privacy-cover, .lock-screen { display: none !important; } }

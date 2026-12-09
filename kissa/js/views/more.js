@@ -3,6 +3,7 @@ import * as db from "../db.js";
 import { CHANGELOG, VERSION } from "../changelog.js";
 import { h, sheet, field } from "../ui.js";
 import * as Seal from "../seal.js";
+import { privacyCard } from "./lock.js";
 import { t, LANGS, localeId } from "../i18n.js";
 import { setLang, savedPref, setGender, savedGender } from "../lang.js";
 import { term, TERMS } from "../term.js";
@@ -129,6 +130,7 @@ export default async function more() {
   const yearSel = h("select", { id: "print-year" }, years.map((y) => h("option", { value: y }, y)));
   root.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.print")), h("p", { class: "muted" }, t("more.printHelp")),
     field(t("more.printYear"), yearSel).el, h("button", { type: "button", class: "btn", onclick: () => { location.hash = `#/print/${yearSel.value}`; } }, t("more.printGo"))));
+  root.append(await privacyCard({ backup: bindSheet }));
   // theme
   const theme = await db.getSetting("theme", "system");
   root.append(h("fieldset", { class: "seg" }, h("legend", {}, t("more.theme")), h("div", { class: "opts" }, M.THEMES.map((v) =>

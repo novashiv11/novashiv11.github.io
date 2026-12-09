@@ -11,6 +11,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const PORT = 8765, ORIGIN = `http://127.0.0.1:${PORT}`, APP = `${ORIGIN}/kissa/`;
+const LH_ORIGIN = `http://localhost:${PORT}`, LH = `${LH_ORIGIN}/kissa/`; // WebAuthn needs a real host name, not an IP
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png" };
 
 const server = http.createServer((req, res) => {
@@ -54,7 +55,7 @@ async function group(name, { viewport = { width: 390, height: 844 }, colorScheme
   const issues = [];
   page.on("console", (m) => { if (m.type() === "error") issues.push(`console error: ${m.text()}`); });
   page.on("pageerror", (e) => issues.push(`page error: ${e.message}`));
-  page.on("request", (r) => { const u = r.url(); if (!/^(data|blob|about):/.test(u) && new URL(u).origin !== ORIGIN) issues.push(`external request: ${u}`); });
+  page.on("request", (r) => { const u = r.url(); if (!/^(data|blob|about):/.test(u) && new URL(u).origin !== ORIGIN && new URL(u).origin !== LH_ORIGIN) issues.push(`external request: ${u}`); });
   const ctx = {
     page, context,
     async check(n, f) {
@@ -500,6 +501,204 @@ async function sealGroup(c) {
     assert(box && box.y >= 0 && box.y + box.height <= 800, `picker at ${box && box.y}`);
     const tb = await page.locator("main form input[type=text]").first().boundingBox();
     assert(box.y > tb.y && box.y - tb.y < 200, "picker not right under the title");
+  });
+}
+
+
+// ---------------------------------------------------------------- v11: Lock Kissa, home screen
+async function lockGroup(c) {
+  const { page, context } = c;
+  const PIN = "2468";
+  const lhFresh = async () => { await page.goto(LH); await page.locator("#main").waitFor(); await page.waitForTimeout(200); const sk = page.locator(".tour .skip"); if (await sk.count()) { await sk.click(); await page.waitForTimeout(100); } };
+  const lockedNow = () => page.locator(".lock-screen").waitFor();
+  const skew = (ms) => page.evaluate((ms) => { if (!window.__real) { window.__real = Date.now; window.__skew = 0; Date.now = () => window.__real() + window.__skew; } window.__skew += ms; }, ms);
+  const vis = (state) => page.evaluate((state) => { Object.defineProperty(document, "visibilityState", { value: state, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }, state);
+  const typePin = async (pin) => { await page.locator("#lock-pin").fill(pin); await page.locator(".lock-form button[type=submit]").click(); };
+  await lhFresh();
+  for (const t of ["Alpha secret", "Beta secret", "Gamma secret"]) await c.quick(t);
+  await c.check("Privacy card is honest and offers a sealed backup first", async () => {
+    await tab(page, "Backstage");
+    const card = page.locator("#privacy");
+    await card.scrollIntoViewIfNeeded();
+    const txt = await card.innerText();
+    assert(/keeps out someone holding your unlocked phone/.test(txt) && /never sends them anywhere/.test(txt), "honest copy missing");
+    assert(!/encrypt/i.test(txt.replace(/phone unlock/gi, "")), "claims encryption");
+    assert(/The lock is off\./.test(txt) && /Make a sealed backup first/.test(txt), "status or backup link missing");
+    assert(!(await page.locator("#priv-phone").count()), "phone option shown without a platform authenticator");
+  });
+  await c.check("setting a PIN validates, warns about forgetting, and stores only a hash", async () => {
+    await page.locator("#priv-pin").dispatchEvent("click");
+    const dlg = page.getByRole("dialog");
+    await dlg.getByText(/the only way back in is to close the book/).waitFor();
+    await dlg.locator("#pin1").fill("12"); await dlg.locator("#pin2").fill("12"); await dlg.getByRole("button", { name: "Save PIN" }).click();
+    await dlg.getByText("Use 4 to 8 digits.").waitFor();
+    await dlg.locator("#pin1").fill(PIN); await dlg.locator("#pin2").fill("1111"); await dlg.getByRole("button", { name: "Save PIN" }).click();
+    await dlg.getByText("The two PINs don't match.").waitFor();
+    await dlg.locator("#pin2").fill(PIN); await dlg.getByRole("button", { name: "Save PIN" }).click();
+    await page.getByText("The lock is on.").first().waitFor();
+    const kept = await page.evaluate(async (pin) => {
+      const db = await import("/kissa/js/db.js");
+      const rows = await db.all("settings"), rec = rows.find((r) => r.key === "lockPin");
+      return { hasRec: !!rec, shape: rec ? Object.keys(JSON.parse(rec.value)).sort().join() : "", leak: JSON.stringify([rows, { ...localStorage }, { ...sessionStorage }]).includes(pin) };
+    }, PIN);
+    assert(kept.hasRec && kept.shape === "hash,iter,salt,v", `record ${kept.shape}`);
+    assert(!kept.leak, "PIN found in storage");
+  });
+  await c.check("reload is locked: lock screen only, no entry titles anywhere in the DOM", async () => {
+    await page.reload(); await lockedNow();
+    const html = await page.content();
+    assert(!/secret/i.test(html), "page text is in the DOM behind the lock");
+    assert(!(await page.locator(".nav").isVisible()) && !(await page.locator(".fab").isVisible()), "nav or fab visible while locked");
+    assert(await page.getByRole("heading", { name: "Kissa is locked" }).isVisible(), "no lock title");
+    assert(!(await page.locator("#privacy, .cover-stage, .entries").count()), "views rendered behind the lock");
+  });
+  await c.check("deep links stay locked too", async () => {
+    await c.go("#/story"); await lockedNow();
+    assert(!/secret/i.test(await page.content()), "story leaked");
+    await c.go("#/");
+  });
+  await c.check("wrong PIN says so; five wrong tries wait 30 s, and the wait survives a reload", async () => {
+    await typePin("0000"); await page.getByText("That PIN isn't right.").waitFor();
+    for (let i = 0; i < 4; i++) { if (await page.locator("#lock-pin").isDisabled()) break; await typePin("0001"); await page.waitForTimeout(350); }
+    await page.getByText(/Too many tries\. Try again in \d+ s\./).waitFor();
+    assert(await page.locator("#lock-pin").isDisabled(), "input not disabled during the wait");
+    await page.reload(); await lockedNow();
+    await page.getByText(/Too many tries/).waitFor();
+    const secs = await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); return Math.round(((await db.getSetting("lockUntil", 0)) - Date.now()) / 1000); });
+    assert(secs > 20 && secs <= 30, `wait ${secs}s`);
+  });
+  await c.check("the right PIN unlocks and the pages return", async () => {
+    await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); await db.setSetting("lockUntil", 0); });
+    await page.reload(); await lockedNow();
+    await typePin(PIN);
+    await page.getByRole("heading", { name: "Today's page" }).waitFor();
+    assert(!(await page.locator(".lock-screen").count()), "lock screen still there");
+    await c.go("#/story"); await page.getByText("Alpha secret").waitFor();
+  });
+  await c.check("leaving for the chosen time relocks (mocked clock); a short trip does not", async () => {
+    await tab(page, "Backstage");
+    await page.locator("#lock-after").selectOption("1");
+    await skew(0);
+    await vis("hidden");
+    await page.locator(".privacy-cover").waitFor();
+    await skew(30000); await vis("visible");
+    assert(!(await page.locator(".privacy-cover").count()), "cover stayed after coming back");
+    assert(!(await page.locator(".lock-screen").count()), "locked after only 30 s");
+    await vis("hidden"); await skew(61000); await vis("visible");
+    await lockedNow();
+    assert(!/secret/i.test(await page.content()), "pages in the DOM after relock");
+  });
+  await c.check("relocking closes open sheets (nothing personal is left on screen)", async () => {
+    await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); await db.setSetting("lockUntil", 0); });
+    await typePin(PIN); await page.locator(".lock-screen").waitFor({ state: "detached" }); await c.go("#/"); await page.getByRole("heading", { name: "Today's page" }).waitFor();
+    await page.getByRole("button", { name: "Ask the narrator" }).first().click();
+    await page.getByRole("dialog").waitFor();
+    await vis("hidden"); await skew(61000); await vis("visible");
+    await lockedNow();
+    assert(!(await page.locator("dialog").count()), "a sheet survived the lock");
+  });
+  // phone unlock with a virtual platform authenticator
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  await c.check("phone unlock: set up, then the lock screen verifies the assertion locally", async () => {
+    await typePin(PIN); await page.locator(".lock-screen").waitFor({ state: "detached" }); await c.go("#/");
+    await tab(page, "Backstage");
+    await page.locator("#priv-phone").waitFor();
+    await page.locator("#priv-phone").dispatchEvent("click");
+    await page.getByText("Phone unlock is on.").waitFor();
+    const key = await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); return JSON.parse(await db.getSetting("lockKey", "null")); });
+    assert(key && (key.alg === -7 || key.alg === -257) && key.id && key.spki, "no public key stored");
+    await page.reload(); await lockedNow();
+    assert(await page.locator("#lock-phone").isVisible(), "no phone button");
+    await page.locator("#lock-phone").click();
+    await page.locator(".lock-screen").waitFor({ state: "detached" });
+  });
+  await c.check("phone unlock refuses when the authenticator does not verify the user", async () => {
+    await vis("hidden"); await skew(61000); await vis("visible"); await lockedNow();
+    await cdp.send("WebAuthn.setUserVerified", { authenticatorId, isUserVerified: false });
+    await page.locator("#lock-phone").click();
+    await page.getByText("Phone unlock didn't work.").waitFor();
+    assert(await page.locator(".lock-screen").isVisible(), "unlocked without verification");
+    await cdp.send("WebAuthn.setUserVerified", { authenticatorId, isUserVerified: true });
+    await page.locator("#lock-phone").click();
+    await page.locator(".lock-screen").waitFor({ state: "detached" });
+  });
+  await c.check("a forged assertion (wrong key) is refused", async () => {
+    await page.evaluate(async () => {
+      const db = await import("/kissa/js/db.js"), k = JSON.parse(await db.getSetting("lockKey", "null"));
+      const other = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+      const spki = new Uint8Array(await crypto.subtle.exportKey("spki", other.publicKey));
+      await db.setSetting("lockKey", JSON.stringify({ ...k, alg: -7, spki: btoa(String.fromCharCode(...spki)) }));
+    });
+    await page.reload(); await lockedNow();
+    await page.locator("#lock-phone").click();
+    await page.getByText("Phone unlock didn't work.").waitFor();
+    assert(await page.locator(".lock-screen").isVisible(), "unlocked with a key that does not match");
+  });
+  await c.check("with only a PIN left and no phone unlock, the lock screen offers closing the book", async () => {
+    await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); await db.setSetting("lockKey", null); });
+    await page.reload(); await lockedNow();
+    await page.getByRole("button", { name: "Close the book instead" }).waitFor();
+    assert(!(await page.locator("#lock-phone").count()), "phone button without a key");
+  });
+}
+
+async function homeGroup(c) {
+  const { page, context } = c;
+  await c.fresh();
+  const fakeInstall = () => page.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = async () => { window.__prompted = true; }; e.userChoice = Promise.resolve({ outcome: "accepted" }); window.dispatchEvent(e); });
+  await c.check("shortcuts are in the manifest", async () => {
+    const m = await page.evaluate(async () => (await fetch("manifest.webmanifest")).json());
+    assert(m.shortcuts.map((x) => x.url).join() === "./#/new,./#/?ask=1,./#/story", JSON.stringify(m.shortcuts.map((x) => x.url)));
+    assert(m.shortcuts.every((x) => x.name && x.icons && x.icons[0].src), "shortcut without name or icon");
+  });
+  await c.quick("One"); await c.quick("Two");
+  await c.check("no install card before 3 pages, even if the browser offers one", async () => {
+    await fakeInstall(); await page.waitForTimeout(200);
+    assert(!(await page.locator("#home-card").count()), "card before 3 pages");
+  });
+  await c.quick("Three");
+  await c.check("install card appears after 3 pages when the browser offers it, and Add uses the prompt", async () => {
+    await page.reload(); await page.locator("#main h1").first().waitFor();
+    assert(!(await page.locator("#home-card").count()), "card with no prompt and not iOS");
+    await fakeInstall();
+    await page.locator("#home-card").waitFor();
+    assert(/keep kissa on your home screen/i.test(await page.locator("#home-card").innerText()), "title");
+    await page.locator("#home-add").dispatchEvent("click");
+    await page.waitForFunction(() => window.__prompted === true);
+    assert(!(await page.locator("#home-card").count()), "card stayed after Add");
+  });
+  await c.check("not shown when already installed (standalone)", async () => {
+    const p2 = await context.newPage();
+    await p2.addInitScript(() => { const m = window.matchMedia.bind(window); window.matchMedia = (q) => (/display-mode:\s*standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } : m(q)); });
+    await p2.goto(APP); await p2.locator("#main").waitFor();
+    await p2.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = async () => {}; window.dispatchEvent(e); });
+    await p2.waitForTimeout(400);
+    assert(!(await p2.locator("#home-card").count()), "card in standalone");
+    await p2.close();
+  });
+  await c.check("iOS Safari gets the Share steps, with no install button", async () => {
+    const p3 = await context.newPage();
+    await p3.addInitScript(() => Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1" }));
+    await p3.goto(APP); await p3.locator("#home-card").waitFor();
+    assert(/Share, then “Add to Home Screen”/.test(await p3.locator("#home-card").innerText()), "no iOS steps");
+    assert(!(await p3.locator("#home-add").count()), "install button on iOS");
+    await p3.close();
+  });
+  await c.check("dismissing the card hides it forever", async () => {
+    await page.reload(); await page.locator("#main h1").first().waitFor();
+    await fakeInstall(); await page.locator("#home-card").waitFor();
+    await page.locator("#home-no").dispatchEvent("click");
+    assert(!(await page.locator("#home-card").count()), "card stayed");
+    await page.reload(); await page.locator("#main h1").first().waitFor();
+    await fakeInstall(); await page.waitForTimeout(300);
+    assert(!(await page.locator("#home-card").count()), "card came back after dismissal");
+  });
+  await c.check("the Ask shortcut opens the narrator's questions", async () => {
+    await c.go("#/story"); await c.go("#/?ask=1");
+    await page.getByRole("dialog").getByRole("heading").first().waitFor();
+    assert(await page.locator(".ask-list").isVisible(), "no questions");
   });
 }
 
@@ -1357,6 +1556,8 @@ await group("mystery", {}, mysteryGroup);
 await group("story", {}, storyGroup);
 await group("backup", {}, backupGroup);
 await group("sealed-print", { viewport: { width: 392, height: 800 } }, sealGroup);
+await group("lock", { viewport: { width: 392, height: 800 } }, lockGroup);
+await group("home-screen", { viewport: { width: 392, height: 800 } }, homeGroup);
 await group("offline", {}, offlineGroup);
 await group("tabs", {}, tabsGroup);
 await group("l10n", {}, langGroup);
