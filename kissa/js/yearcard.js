@@ -85,9 +85,12 @@ function wrap(ctx, text, maxW, maxLines) {
  */
 export function drawCard(m, { footer = "" } = {}) {
   const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
-  const c = canvas.getContext("2d"), rtl = isRtl(), [top, bot, ink, accent] = m.pal;
-  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, top); g.addColorStop(1, bot);
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // Content is laid out on a transparent layer first, then centred vertically on the card (same-origin canvas: never tainted).
+  const layer = document.createElement("canvas"); layer.width = W; layer.height = H;
+  const main = canvas.getContext("2d"), c = layer.getContext("2d"), rtl = isRtl(), [top, bot, ink, accent] = m.pal;
+  const g = main.createLinearGradient(0, 0, 0, H); g.addColorStop(0, top); g.addColorStop(1, bot);
+  main.fillStyle = g; main.fillRect(0, 0, W, H);
+  main.direction = rtl ? "rtl" : "ltr"; main.textAlign = "start"; main.textBaseline = "alphabetic";
   c.direction = rtl ? "rtl" : "ltr"; c.textAlign = "start"; c.textBaseline = "alphabetic";
   const M0 = 96, x0 = rtl ? W - M0 : M0, maxW = W - 2 * M0;
   const drawn = [];
@@ -139,7 +142,10 @@ export function drawCard(m, { footer = "" } = {}) {
     note(n); for (const l of wrap(c, n, maxW, 4)) { y += 76; text(l, x0, y, `400 54px ${SANS}`, ink, false); }
     y += 40;
   }
-  if (footer) text(footer, x0, H - 120, `600 44px ${SANS}`, accent);
+  const START = 300 - 60, used = Math.max(0, y - START), room = H - 260; // keep clear of the footer
+  const offset = Math.max(0, Math.round((room - used) / 2) - START + 40);
+  main.drawImage(layer, 0, offset);
+  if (footer) { main.font = `600 44px ${SANS}`; main.fillStyle = accent; main.fillText(String(footer), x0, H - 120); drawn.push(String(footer)); }
   canvas.setAttribute("role", "img");
   return { canvas, texts: drawn };
 }

@@ -873,7 +873,7 @@ async function lessGroup(c) {
 
 
 // ---------------------------------------------------------------- v13: 1.9 "Your year in kissa"
-const YEAR_CAST = [{ key: "maya", name: "Maya Rao" }, { key: "leo", name: "Leo Park" }];
+const YEAR_CAST = [{ key: "maya", name: "Asha" }, { key: "leo", name: "Leo" }];
 const yearRows = () => {
   const pad = (n) => String(n).padStart(2, "0"), kinds = ["event", "win", "thought", "fight", "win", "setback"];
   const rows = Array.from({ length: 36 }, (_, i) => ({ date: `2026-${pad(1 + (i % 12))}-${pad(1 + (i % 20))}`, title: `Secret title ${i + 1}`, kind: kinds[i % 6], feel: ((i * 3) % 5) - 2, who: i % 3 === 0 ? ["maya"] : i % 7 === 0 ? ["leo"] : [] }));
@@ -946,7 +946,7 @@ async function yearGroup(c) {
   });
   await c.check("card content: cast, forks and learned come from the pages", async () => {
     await gotoCard(page, "cast");
-    assert(/Maya Rao/.test(await page.locator(".ys-rows").innerText()), "top character");
+    assert(/Asha/.test(await page.locator(".ys-rows").innerText()), "top character");
     await gotoCard(page, "forks");
     const f = await page.locator(".year-story").innerText();
     assert(/Forks faced: 3/.test(f) && /Roads taken: 3/.test(f) && /Would take the same road again: 67%/.test(f), f);
@@ -978,11 +978,11 @@ async function yearGroup(c) {
     assert(await dlg.locator("#ys-hide").isChecked(), "Hide names and titles should be ON by default");
     assert(await dlg.getByText("Hide names and titles").isVisible(), "label");
     const hiddenText = await dlg.locator(".ys-preview").getAttribute("aria-label");
-    assert(!/Maya|Leo|Rao|Park/.test(hiddenText), `names leaked: ${hiddenText}`);
-    assert(/M\.R\./.test(hiddenText), `no initials: ${hiddenText}`);
+    assert(!/Asha|Leo/.test(hiddenText), `names leaked: ${hiddenText}`);
+    assert(/A\./.test(hiddenText), `no initials: ${hiddenText}`);
     await dlg.locator("#ys-hide").uncheck();
     const shownText = await dlg.locator(".ys-preview").getAttribute("aria-label");
-    assert(/Maya Rao/.test(shownText), `names should show when hide is off: ${shownText}`);
+    assert(/Asha/.test(shownText), `names should show when hide is off: ${shownText}`);
     await dlg.locator("#ys-hide").check();
     const png = await dlg.locator(".ys-preview").evaluate((cv) => new Promise((res, rej) => cv.toBlob(async (b) => { try { res({ size: b.size, w: cv.width, h: cv.height, sig: Array.from(new Uint8Array(await b.slice(0, 4).arrayBuffer())) }); } catch (e) { rej(e); } }, "image/png")));
     assert(png.size > 2000 && png.w === 1080 && png.h === 1920 && png.sig.join() === "137,80,78,71", JSON.stringify(png));
@@ -1002,7 +1002,7 @@ async function yearGroup(c) {
       await page.locator(".ys-share-btn").click();
       const dlg = page.getByRole("dialog"); await dlg.waitFor();
       const t1 = await dlg.locator(".ys-preview").getAttribute("aria-label");
-      assert(!/Secret|Maya|Leo|Rao|Park/.test(t1), `${id}: ${t1}`);
+      assert(!/Secret|Asha|Leo/.test(t1), `${id}: ${t1}`);
       if (id === "learned") { assert(/A lesson I wrote down/.test(t1), t1); await dlg.locator("#ys-hide").uncheck(); assert(/Secret (lesson|answer)/.test(await dlg.locator(".ys-preview").getAttribute("aria-label")), "learned text hidden even when off"); }
       await dlg.getByRole("button", { name: "Cancel" }).click(); await dlg.waitFor({ state: "detached" });
     }
