@@ -1,7 +1,17 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "1.8.0";
+export const VERSION = "1.9.0";
 
 export const CHANGELOG = [
+  {
+    v: "1.9.0",
+    date: "2026-12-11",
+    title: "Your year in Kissa",
+    lines: [
+      "In December (and the first half of January), once a year has 10 pages, Today offers \"Your year in Kissa\": a tap-through story of up to eight cards, made only on this phone: your busiest month, what you wrote most, your cast, your forks, how it felt and what you learned. Protagonist has a permanent row for any past year too.",
+      "Every card can be shared as a picture. Before it is made, \"Hide names and titles\" is on by default (names become initials, page titles become their kind). Nothing leaves your phone unless you press Share.",
+      "Small text got a contrast pass: every 12 to 14 pixel text role is now at least 4.6 to 1 in light and dark.",
+    ],
+  },
   {
     v: "1.8.0",
     date: "2026-12-10",

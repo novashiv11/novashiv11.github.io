@@ -21,6 +21,7 @@ const ROUTES = [
   [/^cast$/, () => import("./views/cast.js").then((m) => m.list), "cast"], [/^cast\/new$/, () => import("./views/cast.js").then((m) => m.edit), "cast"],
   [/^cast\/([^/]+)$/, () => import("./views/cast.js").then((m) => m.detail), "cast"], [/^cast\/([^/]+)\/edit$/, () => import("./views/cast.js").then((m) => m.edit), "cast"],
   [/^you$/, () => import("./views/you.js").then((m) => m.default), "you"], [/^more$/, () => import("./views/more.js").then((m) => m.default), "more"],
+  [/^year\/(\d{4})$/, () => import("./views/year.js").then((m) => m.default), "you"],
   [/^print\/(\d{4})$/, () => import("./views/print.js").then((m) => m.default), "more"],
 ];
 let Lock = null; // views/lock.js, loaded only when a lock is on
@@ -43,7 +44,9 @@ function shell() {
 let appEl = null;
 let navigated = 0;
 
+let renderSeq = 0; // the newest navigation wins: a slow lazy view must not overwrite a later one
 async function render(keepScroll = false) {
+  const seq = ++renderSeq;
   const raw = location.hash.replace(/^#\/?/, ""), [path, qs = ""] = raw.split("?");
   const query = new URLSearchParams(qs);
   let view = null, loader = null, tab = "", params = {};
@@ -59,11 +62,12 @@ async function render(keepScroll = false) {
   let node = null;
   guard.dirty = null;
   try { if (loader) { view = await loader(); node = await view({ params, query }); } } catch (err) { console.warn("view failed", err && err.message); toast(M.storageErrorMessage(err, t("err.generic"))); }
+  if (seq !== renderSeq) return;
   if (!node) node = notFound(/^cast/.test(path));
   main.replaceChildren(node);
   main.className = navigated++ ? "page-turn" : ""; navState.n = navigated;
   for (const a of nav.querySelectorAll("a")) { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
-  fab.hidden = path === "" || FORMS.test(path) || /^print\//.test(path) || /^e\/[^/]+/.test(path); // page views have their own primary buttons
+  fab.hidden = path === "" || FORMS.test(path) || /^(print|year)\//.test(path) || /^e\/[^/]+/.test(path); // page views have their own primary buttons
   document.title = t("brand.name");
   if (!keepScroll) window.scrollTo(0, 0);
   stagger(main);

@@ -9,6 +9,7 @@ import { flyToCover, inkRise, tick, play, reduced } from "../motion.js";
 import { dueRoads, roadLabel } from "./paths.js";
 import { askButton, openAsk } from "./ask.js";
 import * as I from "../insights.js";
+import { offerYear } from "../year.js";
 import { install, pageCount, happened, store, saveEntry, snapshot, reward, toast, kindPicker, fmtDate, fmtShort, addMonths, monthsAgo, entryRow, entryById } from "../core.js";
 
 export function coverSvg(c) {
@@ -65,7 +66,7 @@ export default async function today({ query } = {}) {
   const root = h("div", { class: "stack" });
   const first = entries.length === 0;
   const installDismissed = await db.getSetting("installDismissed", false);
-  const coverDay = await db.getSetting("coverDay", null), foldSaved = await db.getSetting("todayFold", false);
+  const coverDay = await db.getSetting("coverDay", null), foldSaved = await db.getSetting("todayFold", false), yearSeen = String(await db.getSetting("yearSeen", "") || "").split(",");
   const fullCover = first || coverDay !== d; // the big cover: an empty book, and the first open of each day
   if (coverDay !== d) db.setSetting("coverDay", d).catch(() => {});
   if (query && query.get("ask") === "1") setTimeout(() => openAsk(), 0); // manifest shortcut: Ask the narrator
@@ -210,6 +211,8 @@ export default async function today({ query } = {}) {
       const p = G.promptOfDay(d);
       blocks.push(h("section", { class: "card prompt" }, h("p", { class: "eyebrow" }, t("prompt.title")), h("p", { class: "text" }, p.text), h("a", { class: "btn", href: `#/new?kind=${p.kind}&prompt=today` }, t("prompt.cta"))));
     }
+    const yr = offerYear(entries, d); // December, or the first half of January: your year is ready
+    if (yr) { const card = yearCard(yr); if (yearSeen.includes(yr)) blocks.push(card); else blocks.unshift(card); }
     out.push(...blocks.slice(0, 2));
     if (pageCount() >= 3 && !installDismissed) out.push(homeCard());
     out.push(foldEl(blocks.slice(2)));
@@ -323,6 +326,12 @@ export default async function today({ query } = {}) {
     if (q.id === "answer" && tg.question) return `#/e/${tg.question.id}/answer?${Q}`;
     if (q.id === "lesson" && tg.fork) return `#/e/${tg.fork.id}/review?moral=1&${Q}`;
     return q.kind ? `#/new?kind=${q.kind}&${Q}` : `#/new?${Q}&open=1`;
+  }
+
+  function yearCard(yr) {
+    return h("section", { class: "card year-card", "aria-label": t("year.ready", { year: yr }) }, h("p", { class: "eyebrow" }, t("story.volume", { year: yr })),
+      h("h2", { class: "section-title" }, t("year.ready", { year: yr })), h("p", { class: "muted" }, t("year.readySub")),
+      h("a", { class: "btn primary", id: "year-open", href: `#/year/${yr}` }, t("year.watch")));
   }
 
   function finaleCard() {
