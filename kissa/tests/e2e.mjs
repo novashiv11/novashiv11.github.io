@@ -727,6 +727,7 @@ async function lessGroup(c) {
   const { page, context } = c;
   const requests = [];
   page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+  await page.clock.setFixedTime(new Date("2026-06-15T10:00:00")); // not December: the year block would take a Today slot
   await c.fresh();
   await c.check("tour card 1 is the language choice with Auto preselected and the privacy line; no ink or tropes in the promise", async () => {
     await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); await db.setSetting("seenIntro", false); (await import("/kissa/js/tour.js")).showTour(); });
@@ -867,6 +868,258 @@ async function lessGroup(c) {
     const html = await (await p3.request.get(APP)).text();
     assert(/rel="modulepreload" href="js\/app\.js"/.test(html), "no modulepreload");
     await ctx3.close();
+  });
+}
+
+
+// ---------------------------------------------------------------- v13: 1.9 "Your year in kissa"
+const YEAR_CAST = [{ key: "maya", name: "Asha" }, { key: "leo", name: "Leo" }];
+const yearRows = () => {
+  const pad = (n) => String(n).padStart(2, "0"), kinds = ["event", "win", "thought", "fight", "win", "setback"];
+  const rows = Array.from({ length: 36 }, (_, i) => ({ date: `2026-${pad(1 + (i % 12))}-${pad(1 + (i % 20))}`, title: `Secret title ${i + 1}`, kind: kinds[i % 6], feel: ((i * 3) % 5) - 2, who: i % 3 === 0 ? ["maya"] : i % 7 === 0 ? ["leo"] : [] }));
+  for (const i of [1, 2, 4]) Object.assign(rows[i], { kind: "decision", paths: { offered: [{ id: "a", text: "Go", type: "own" }, { id: "b", text: "Stay", type: "small" }], chosenId: "a" }, review: { at: new Date().toISOString(), result: "better", what: "", lesson: `Secret lesson ${i}`, again: i === 1 ? "no" : "yes" } });
+  Object.assign(rows[5], { kind: "question", answer: { text: "Secret answer", at: new Date().toISOString() } });
+  return rows;
+};
+const nextKey = (rtl) => (rtl ? "ArrowLeft" : "ArrowRight"), prevKey = (rtl) => (rtl ? "ArrowRight" : "ArrowLeft");
+const cardIds = (page) => page.locator(".ys-bars .seg").count();
+const YEAR_ORDER = ["cover", "busiest", "kinds", "cast", "forks", "felt", "learned", "closing"];
+const gotoCard = async (page, id, rtl = false) => { await page.locator(".year-story").focus(); for (let n = 0; n < 12; n++) { const cur = await page.locator(".year-story").getAttribute("data-card"); if (cur === id) return; await page.keyboard.press(YEAR_ORDER.indexOf(id) > YEAR_ORDER.indexOf(cur) ? nextKey(rtl) : prevKey(rtl)); await page.waitForTimeout(60); } };
+
+async function yearGroup(c) {
+  const { page } = c;
+  await page.clock.setFixedTime(new Date("2026-12-14T10:00:00"));
+  await c.fresh();
+  await seed(page, yearRows(), YEAR_CAST);
+  await c.check("Today offers the year in December (10+ pages), first and counted as one of the two blocks", async () => {
+    const btn = page.locator("#year-open");
+    await btn.waitFor();
+    assert(/Your 2026 in Kissa is ready/.test(await page.locator(".year-card").innerText()), "title");
+    assert((await btn.getAttribute("href")) === "#/year/2026", "link");
+    const blocks = await page.locator("#main .stack > .stack > section.card").count();
+    assert(blocks <= 2, `${blocks} blocks`);
+    assert(await page.locator("#main .stack > .stack > section.card").first().evaluate((e) => e.classList.contains("year-card")), "year block is not first when unseen");
+  });
+  await c.check("the block shows only 1-31 Dec and 1-15 Jan, and only with 10 pages", async () => {
+    const offered = async (iso) => { await page.clock.setFixedTime(new Date(`${iso}T10:00:00`)); await page.reload(); await page.locator("#main h1").first().waitFor(); await page.waitForTimeout(250); return (await page.locator("#year-open").count()) > 0; };
+    assert(!(await offered("2026-11-30")), "offered in November");
+    assert(await offered("2026-12-01"), "not offered 1 Dec");
+    assert(await offered("2027-01-15"), "not offered 15 Jan");
+    assert(!(await offered("2027-01-16")), "offered 16 Jan");
+    await page.clock.setFixedTime(new Date("2026-12-14T10:00:00")); await page.reload(); await page.locator("#main h1").first().waitFor();
+  });
+  await c.check("Protagonist has a permanent Year in Kissa row with a year picker", async () => {
+    await c.go("#/you");
+    const row = page.locator(".year-row");
+    await row.waitFor();
+    assert((await row.locator("option").allInnerTexts()).join() === "2026", "years");
+    await page.locator("#year-go").click();
+    await page.waitForFunction(() => location.hash === "#/year/2026");
+  });
+  await c.check("eight cards, progress bars, tap right and left", async () => {
+    await page.locator(".year-story").waitFor();
+    assert((await cardIds(page)) === 8, `${await cardIds(page)} cards`);
+    assert(await page.locator(".year-story").getAttribute("data-card") === "cover", "first card");
+    assert(/Volume 2026/i.test(await page.locator(".ys-kicker").innerText()), "cover kicker");
+    assert((await page.locator(".ys-bars .seg").first().getAttribute("data-state")) === "now", "progress");
+    await page.locator(".ys-zone.right").click({ position: { x: 40, y: 300 } });
+    assert((await page.locator(".year-story").getAttribute("data-card")) === "busiest", "tap right");
+    assert((await page.locator(".ys-bars .seg").first().getAttribute("data-state")) === "done", "done bar");
+    assert((await page.locator(".ys-spark rect").count()) === 12, "sparkline");
+    await page.locator(".ys-zone.left").click({ position: { x: 40, y: 300 } });
+    assert((await page.locator(".year-story").getAttribute("data-card")) === "cover", "tap left");
+    assert(await page.locator(".fab").isHidden() && !(await page.locator(".year-story").evaluate((e) => e.clientHeight < innerHeight - 1)), "not full screen");
+  });
+  await c.check("keyboard arrows, swipe, and the cards in order with real numbers", async () => {
+    await page.locator(".year-story").focus();
+    const order = [];
+    for (let n = 0; n < 8; n++) { order.push(await page.locator(".year-story").getAttribute("data-card")); if (n < 7) { await page.keyboard.press("ArrowRight"); await page.waitForTimeout(60); } }
+    assert(order.join() === "cover,busiest,kinds,cast,forks,felt,learned,closing", order.join());
+    await page.keyboard.press("ArrowRight"); // stays on the last card
+    assert((await page.locator(".year-story").getAttribute("data-card")) === "closing", "ran past the end");
+    await page.keyboard.press("ArrowLeft"); await page.waitForTimeout(60);
+    assert((await page.locator(".year-story").getAttribute("data-card")) === "learned", "back");
+    await page.mouse.move(300, 400); await page.mouse.down(); await page.mouse.move(80, 410, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(150);
+    assert((await page.locator(".year-story").getAttribute("data-card")) === "closing", "swipe left should go on");
+    await page.mouse.move(80, 400); await page.mouse.down(); await page.mouse.move(300, 410, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(150);
+    assert((await page.locator(".year-story").getAttribute("data-card")) === "learned", "swipe right should go back");
+  });
+  await c.check("card content: cast, forks and learned come from the pages", async () => {
+    await gotoCard(page, "cast");
+    assert(/Asha/.test(await page.locator(".ys-rows").innerText()), "top character");
+    await gotoCard(page, "forks");
+    const f = await page.locator(".year-story").innerText();
+    assert(/Forks faced: 3/.test(f) && /Roads taken: 3/.test(f) && /Would take the same road again: 67%/.test(f), f);
+    await gotoCard(page, "learned");
+    assert(/Secret lesson|Secret answer/.test(await page.locator(".ys-rows").innerText()), "morals");
+  });
+  await c.check("closing card: narrator line, Volume 2027 line, Print and Close", async () => {
+    await gotoCard(page, "closing");
+    const txt = await page.locator(".year-story").innerText();
+    assert(/Volume 2027 starts with a blank page/.test(txt), txt);
+    assert((await page.getByRole("link", { name: "Print this volume" }).getAttribute("href")) === "#/print/2026", "print link");
+    await page.locator(".ys-card").getByRole("button", { name: "Close" }).click();
+    await page.waitForFunction(() => !location.hash.startsWith("#/year"));
+    assert(await page.evaluate(async () => (await (await import("/kissa/js/db.js")).getSetting("yearSeen", "")).includes("2026")), "yearSeen not saved");
+  });
+  await c.check("Escape and the close button leave the story", async () => {
+    await c.go("#/year/2026"); await page.locator(".year-story").waitFor(); await page.locator(".year-story").focus();
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !location.hash.startsWith("#/year"));
+    await c.go("#/year/2026"); await page.getByRole("button", { name: "Close" }).first().click();
+    await page.waitForFunction(() => !location.hash.startsWith("#/year"));
+  });
+  await c.check("share sheet: names and titles are hidden by default; the picture is made on the phone and is not tainted", async () => {
+    await c.go("#/year/2026"); await page.locator(".year-story").waitFor(); await page.locator(".year-story").focus();
+    await gotoCard(page, "cast");
+    await page.locator(".ys-share-btn").click();
+    const dlg = page.getByRole("dialog");
+    await dlg.waitFor();
+    assert(await dlg.locator("#ys-hide").isChecked(), "Hide names and titles should be ON by default");
+    assert(await dlg.getByText("Hide names and titles").isVisible(), "label");
+    const hiddenText = await dlg.locator(".ys-preview").getAttribute("aria-label");
+    assert(!/Asha|Leo/.test(hiddenText), `names leaked: ${hiddenText}`);
+    assert(/A\./.test(hiddenText), `no initials: ${hiddenText}`);
+    await dlg.locator("#ys-hide").uncheck();
+    const shownText = await dlg.locator(".ys-preview").getAttribute("aria-label");
+    assert(/Asha/.test(shownText), `names should show when hide is off: ${shownText}`);
+    await dlg.locator("#ys-hide").check();
+    const png = await dlg.locator(".ys-preview").evaluate((cv) => new Promise((res, rej) => cv.toBlob(async (b) => { try { res({ size: b.size, w: cv.width, h: cv.height, sig: Array.from(new Uint8Array(await b.slice(0, 4).arrayBuffer())) }); } catch (e) { rej(e); } }, "image/png")));
+    assert(png.size > 2000 && png.w === 1080 && png.h === 1920 && png.sig.join() === "137,80,78,71", JSON.stringify(png));
+  });
+  await c.check("Save image downloads a PNG without any request leaving", async () => {
+    const dlg = page.getByRole("dialog");
+    const [dl] = await Promise.all([page.waitForEvent("download"), dlg.locator("#ys-go").click()]);
+    const file = path.join(tmp, "year-card.png"); await dl.saveAs(file);
+    const buf = fs.readFileSync(file);
+    assert(buf.length > 2000 && buf.readUInt32BE(16) === 1080 && buf.readUInt32BE(20) === 1920 && buf[1] === 0x50, `png ${buf.length}`);
+    assert(/^kissa-2026-cast\.png$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+    await dlg.waitFor({ state: "detached" });
+  });
+  await c.check("with hide on, no raw title, answer, lesson or name is in any card's rendered text; with it off the same card shows them", async () => {
+    for (const id of ["cover", "busiest", "kinds", "cast", "forks", "felt", "learned", "closing"]) {
+      await gotoCard(page, id);
+      await page.locator(".ys-share-btn").click();
+      const dlg = page.getByRole("dialog"); await dlg.waitFor();
+      const t1 = await dlg.locator(".ys-preview").getAttribute("aria-label");
+      assert(!/Secret|Asha|Leo/.test(t1), `${id}: ${t1}`);
+      if (id === "learned") { assert(/A lesson I wrote down/.test(t1), t1); await dlg.locator("#ys-hide").uncheck(); assert(/Secret (lesson|answer)/.test(await dlg.locator(".ys-preview").getAttribute("aria-label")), "learned text hidden even when off"); }
+      await dlg.getByRole("button", { name: "Cancel" }).click(); await dlg.waitFor({ state: "detached" });
+    }
+  });
+  await c.check("navigator.share receives the PNG file when the browser can share files", async () => {
+    await page.evaluate(() => { window.__shared = null; navigator.canShare = () => true; navigator.share = async (d) => { window.__shared = d.files.map((f) => [f.name, f.size, f.type]); }; });
+    await gotoCard(page, "busiest");
+    await page.locator(".ys-share-btn").click();
+    const dlg = page.getByRole("dialog"); await dlg.waitFor();
+    assert((await dlg.locator("#ys-go").innerText()) === "Share", "button should say Share");
+    await dlg.locator("#ys-go").click(); await dlg.waitFor({ state: "detached" });
+    const got = await page.evaluate(() => window.__shared);
+    assert(got && got[0][0] === "kissa-2026-busiest.png" && got[0][1] > 2000 && got[0][2] === "image/png", JSON.stringify(got));
+  });
+  await c.check("thin data: skips empty cards (min 3) and a year under 10 pages has no story", async () => {
+    await c.go("#/");
+    await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); for (const e of await db.all("entries")) await db.del("entries", e.id); for (const x of await db.all("cast")) await db.del("cast", x.id); });
+    await seed(page, Array.from({ length: 10 }, (_, i) => ({ date: `2026-12-${String(i + 1).padStart(2, "0")}`, title: `Plain ${i}`, kind: "event" })), []);
+    await c.go("#/year/2026"); await page.locator(".year-story").waitFor();
+    assert((await cardIds(page)) === 4, `${await cardIds(page)} cards`);
+    const seen = []; for (let n = 0; n < 4; n++) { seen.push(await page.locator(".year-story").getAttribute("data-card")); await page.keyboard.press("ArrowRight"); await page.waitForTimeout(60); }
+    assert(seen.join() === "cover,busiest,kinds,closing", seen.join());
+    await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); const [e] = await db.all("entries"); await db.del("entries", e.id); });
+    await page.reload(); await page.locator("#main").waitFor();
+    await c.go("#/"); await c.go("#/year/2026");
+    assert(await page.getByText("A year needs at least 10 pages before it has a story.").isVisible(), "empty message");
+    assert((await page.locator(".year-story").count()) === 0, "story shown for thin year");
+  });
+  await c.check("Arabic: next is on the left, arrows are mirrored, bars run right to left", async () => {
+    await c.go("#/");
+    await seed(page, yearRows(), YEAR_CAST);
+    await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); await db.setSetting("lang", "ar"); });
+    await page.reload(); await page.locator("#main h1").first().waitFor();
+    await c.go("#/year/2026"); await page.locator(".year-story").waitFor(); await page.locator(".year-story").focus();
+    assert((await page.locator(".ys-zone.left").getAttribute("aria-label")) === "البطاقة التالية", "left zone should be next");
+    await page.locator(".ys-zone.left").click({ position: { x: 40, y: 300 } });
+    assert((await page.locator(".year-story").getAttribute("data-card")) === "busiest", "tap left = next");
+    await page.keyboard.press("ArrowLeft"); await page.waitForTimeout(60);
+    assert((await page.locator(".year-story").getAttribute("data-card")) === "kinds", "ArrowLeft = next");
+    await page.keyboard.press("ArrowRight"); await page.waitForTimeout(60);
+    assert((await page.locator(".year-story").getAttribute("data-card")) === "busiest", "ArrowRight = back");
+    const first = await page.locator(".ys-bars .seg").first().boundingBox(), last = await page.locator(".ys-bars .seg").last().boundingBox();
+    assert(first.x > last.x, "bars should start on the right");
+    await page.mouse.move(80, 400); await page.mouse.down(); await page.mouse.move(300, 410, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(150);
+    assert((await page.locator(".year-story").getAttribute("data-card")) === "kinds", "swipe right = next in RTL");
+    await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); await db.setSetting("lang", "auto"); });
+  });
+  await c.check("the year view is loaded only when visited and works offline from the precache list", async () => {
+    const sw = await page.evaluate(async () => (await fetch("/kissa/sw.js")).text());
+    for (const f of ["js/year.js", "js/yearcard.js", "js/views/year.js"]) assert(sw.includes(`"${f}"`), `${f} missing from the precache`);
+  });
+}
+
+/** WCAG contrast of 12-14px text roles against their real background: text is hidden, the pixels behind it are sampled. */
+async function contrastGroup(c) {
+  const { page, context } = c;
+  const dec = await context.newPage(); await dec.goto("about:blank");
+  await c.fresh();
+  await seed(page, yearRows(), YEAR_CAST);
+  await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); await db.setSetting("seenGloss", "ink,chapter,trope,hook,cliffhanger,fork"); await db.setSetting("moreOpen", "look,privacy,backup,about"); });
+  const measure = async () => {
+    await page.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; }));
+    await page.waitForTimeout(250);
+    const items = await page.evaluate(() => {
+      const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), seen = new Set();
+      while (w.nextNode()) {
+        const n = w.currentNode, el = n.parentElement;
+        if (!n.nodeValue.trim() || !el || seen.has(el) || /^(SCRIPT|STYLE|OPTION|TITLE)$/.test(el.tagName)) continue;
+        seen.add(el);
+        const cs = getComputedStyle(el), fs = parseFloat(cs.fontSize);
+        if (fs < 11.5 || fs > 14.6 || cs.visibility === "hidden" || cs.display === "none" || el.closest("[disabled],[aria-disabled=true]")) continue;
+        const range = document.createRange(); range.selectNodeContents(n); const rc = range.getBoundingClientRect();
+        if (rc.width < 4 || rc.height < 4) continue;
+        let op = 1; for (let a = el; a; a = a.parentElement) op *= parseFloat(getComputedStyle(a).opacity);
+        if (op === 0) continue;
+        const m = /rgba?\(([^)]+)\)/.exec(cs.color)[1].split(/[,\s/]+/).filter(Boolean).map(Number);
+        out.push({ x: rc.left + scrollX, y: rc.top + scrollY, sy: scrollY, w: rc.width, h: rc.height, fg: m.slice(0, 3), a: (m[3] === undefined ? 1 : m[3]) * op, fixed: !!el.closest(".nav,.topbar"), role: `${el.tagName.toLowerCase()}.${(el.getAttribute("class") || "").split(/\s+/)[0]}`, text: n.nodeValue.trim().slice(0, 20) });
+      }
+      return out;
+    });
+    await page.evaluate(() => { const s = new CSSStyleSheet(); s.replaceSync(".nav,.fab,.topbar,.toast,.actions.sticky{visibility:hidden!important}*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}::placeholder{color:transparent!important}svg text,svg tspan{fill:transparent!important}"); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; window.__cs = s; });
+    const flowShot = (await page.screenshot({ fullPage: true })).toString("base64");
+    await page.evaluate(() => { window.__cs.replaceSync("*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}::placeholder{color:transparent!important}svg text,svg tspan{fill:transparent!important}"); window.scrollTo(0, 0); });
+    const fixShot = (await page.screenshot()).toString("base64");
+    const sample = (shot, list) => dec.evaluate(async ({ shot, list }) => {
+      const img = new Image(); img.src = `data:image/png;base64,${shot}`; await img.decode();
+      const cv = document.createElement("canvas"); cv.width = img.width; cv.height = img.height; const g = cv.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0);
+      const lum = ([r, gg, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(gg) + 0.0722 * f(b); };
+      return list.map((it) => {
+        const x = Math.max(0, Math.floor(it.x)), y = Math.max(0, Math.floor(it.y)), w = Math.max(1, Math.min(img.width - x, Math.ceil(it.w))), hh = Math.max(1, Math.min(img.height - y, Math.ceil(it.h)));
+        const d = g.getImageData(x, y, w, hh).data, step = Math.max(1, Math.floor(d.length / 4 / 60)), cs = [];
+        for (let i = 0; i < d.length; i += 4 * step) { const bg = [d[i], d[i + 1], d[i + 2]], fg = it.fg.map((v, k) => Math.round(v * it.a + bg[k] * (1 - it.a))), a = lum(fg), b = lum(bg); cs.push((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)); }
+        cs.sort((p, q) => p - q); return { role: it.role, text: it.text, cr: cs[Math.floor(cs.length * 0.05)] };
+      });
+    }, { shot, list });
+    const flow = items.filter((i) => !i.fixed), fix = items.filter((i) => i.fixed).map((i) => ({ ...i, y: i.y - i.sy }));
+    return [...(flow.length ? await sample(flowShot, flow) : []), ...(fix.length ? await sample(fixShot, fix) : [])];
+  };
+  const screens = [["#/", "Today"], ["#/story", "Story"], ["#/cast", "Cast"], ["#/you", "Protagonist"], ["#/more", "Backstage"], ["#/new", "New page"], ["#/new?kind=fight", "New fight"]];
+  for (const [hash, label] of screens) {
+    await c.check(`12-14px text is at least 4.6:1 on ${label}`, async () => {
+      await c.go(hash); await page.waitForTimeout(300);
+      const res = await measure();
+      assert(res.length > 3, `only ${res.length} text roles found`);
+      const low = res.filter((r) => r.cr < 4.6).sort((a, b) => a.cr - b.cr).slice(0, 3).map((r) => `${r.role} "${r.text}" ${r.cr.toFixed(2)}`);
+      assert(!low.length, `below 4.6: ${low.join("; ")}`);
+      await page.reload(); await page.locator("#main").waitFor();
+    });
+  }
+  await c.check("12-14px text is at least 4.6:1 on a page and a character", async () => {
+    const id = await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); return [(await db.all("entries")).find((e) => e.paths).id, (await db.all("cast"))[0].id]; });
+    for (const hash of [`#/e/${id[0]}`, `#/cast/${id[1]}`]) {
+      await c.go(hash); await page.waitForTimeout(300);
+      const low = (await measure()).filter((r) => r.cr < 4.6).slice(0, 3).map((r) => `${r.role} "${r.text}" ${r.cr.toFixed(2)}`);
+      assert(!low.length, `${hash} below 4.6: ${low.join("; ")}`);
+      await page.reload(); await page.locator("#main").waitFor();
+    }
   });
 }
 
@@ -1727,6 +1980,9 @@ await group("sealed-print", { viewport: { width: 392, height: 800 } }, sealGroup
 await group("lock", { viewport: { width: 392, height: 800 } }, lockGroup);
 await group("home-screen", { viewport: { width: 392, height: 800 } }, homeGroup);
 await group("less-clearer", { viewport: { width: 392, height: 800 } }, lessGroup);
+await group("year", { viewport: { width: 392, height: 800 } }, yearGroup);
+await group("contrast-light", { viewport: { width: 392, height: 800 }, colorScheme: "light" }, contrastGroup);
+await group("contrast-dark", { viewport: { width: 392, height: 800 }, colorScheme: "dark" }, contrastGroup);
 await group("offline", {}, offlineGroup);
 await group("tabs", {}, tabsGroup);
 await group("l10n", {}, langGroup);

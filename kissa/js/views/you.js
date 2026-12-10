@@ -9,6 +9,7 @@ import { t } from "../i18n.js";
 import { store } from "../core.js";
 import { branchesCard } from "./paths.js";
 import { askButton } from "./ask.js";
+import { yearsAvailable } from "../year.js";
 
 export default async function you() {
   const d = M.today(), { entries, cast } = store;
@@ -21,6 +22,13 @@ export default async function you() {
     h("span", { class: "emoji", "aria-hidden": "true" }, s.emoji), h("span", { class: "label" }, s.label), h("span", { class: "track", role: "img", "aria-label": `${s.label} ${s.value} / 100` }, h("span", { class: "fill" })), h("span", { class: "value" }, s.value)))));
   root.append(h("p", { class: "muted small legend" }, t("you.legend")), askButton({ light: true }));
   root.append(branchesCard());
+  const years = yearsAvailable(entries);
+  if (years.length) { // the year story is always here, for any year with enough pages
+    const pick = h("select", { id: "year-pick", class: "year-pick" }, years.map((y) => h("option", { value: y }, y)));
+    root.append(h("section", { class: "card year-row" }, h("h2", { class: "section-title" }, t("year.row")), h("p", { class: "muted" }, t("year.rowSub")),
+      h("div", { class: "year-controls" }, h("label", { class: "sr-only", for: "year-pick" }, t("year.pick")), pick,
+        h("button", { type: "button", class: "btn primary", id: "year-go", onclick: () => { location.hash = `#/year/${pick.value}`; } }, t("year.watch")))));
+  }
   const bs = G.badges(entries, cast, d, { looks: store.looks }), got = bs.filter((b) => b.earned).length;
   // Tropes: only the earned ones (or the three closest when none yet), with "Show all".
   const tile = (b) => h("li", { class: "badge-tile", "data-earned": b.earned ? "true" : "false" },

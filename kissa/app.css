@@ -27,7 +27,7 @@
   --k-win: #7d5d00;
   --k-setback: #4d5e78;
   --k-oops: #a24a14;
-  --k-fight: #ad3127;
+  --k-fight: #a22b21;
   --k-change: #23705f;
   /* Mind */
   --k-thought: #4650a6;
@@ -1660,7 +1660,7 @@ a.quest:hover { box-shadow: var(--sh-2); transform: translateY(-1px); }
 
 /* .archetype: identity title, top of the You screen */
 .archetype { text-align: center; margin: var(--s-3) 0 var(--s-5); }
-.archetype .eyebrow { color: var(--xp); }
+.archetype .eyebrow { color: var(--ink-2); }
 .archetype .name {
   margin: 0;
   font-family: var(--font-serif);
