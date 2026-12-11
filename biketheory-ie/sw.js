@@ -1,5 +1,5 @@
 
-const CACHE = "bt-mxgo4e4d";
+const CACHE = "bt-mxir5uum";
 const BASE = "/biketheory-ie";
 const PRECACHE = ["/biketheory-ie/","/biketheory-ie/practice/","/biketheory-ie/quick/","/biketheory-ie/start/","/biketheory-ie/mock/","/biketheory-ie/review/","/biketheory-ie/progress/","/biketheory-ie/pricing/","/biketheory-ie/account/","/biketheory-ie/results/","/biketheory-ie/practice/learner-rules/","/biketheory-ie/practice/car-learner/","/biketheory-ie/practice/pro-driver/","/biketheory-ie/practice/alcohol-drugs-fatigue/","/biketheory-ie/practice/law-penalties/","/biketheory-ie/practice/speed-distance/","/biketheory-ie/practice/road-signs/","/biketheory-ie/practice/markings-junctions/","/biketheory-ie/practice/bike-control/","/biketheory-ie/practice/car-control/","/biketheory-ie/practice/truck-handling/","/biketheory-ie/practice/bus-handling/","/biketheory-ie/practice/bus-passengers/","/biketheory-ie/practice/surfaces-weather/","/biketheory-ie/practice/hazard-awareness/","/biketheory-ie/practice/gear-checks/","/biketheory-ie/practice/car-checks/","/biketheory-ie/practice/truck-checks/","/biketheory-ie/practice/tractor/","/biketheory-ie/practice/emergencies/","/biketheory-ie/practice/eco-riding/","/biketheory-ie/theory-test/car/","/biketheory-ie/theory-test/motorbike/","/biketheory-ie/theory-test/truck/","/biketheory-ie/theory-test/bus/","/biketheory-ie/theory-test/truckbus/"];
 
@@ -11,15 +11,23 @@ self.addEventListener("install", (e) => {
       await Promise.all(
         PRECACHE.map(async (path) => {
           try {
-            const res = await fetch(path);
+            // A time limit, so one stalled download on bad mobile data can't block offline mode forever.
+            const res = await fetch(path, { signal: AbortSignal.timeout(20000) });
             if (!res.ok) return;
             const html = await res.clone().text();
-            for (const part of html.split(BASE + "/_next/static/").slice(1)) assets.add(BASE + "/_next/static/" + part.split(/["' )]/)[0]);
+            // Chunk names appear plain and inside escaped JSON (ending in a backslash), so stop at either.
+            for (const part of html.split(BASE + "/_next/static/").slice(1)) assets.add(BASE + "/_next/static/" + part.split(/["'\\ )]/)[0]);
             await c.put(path, res);
           } catch {}
         })
       );
-      await Promise.all([...assets].map((a) => c.add(a).catch(() => {})));
+      await Promise.all(
+        [...assets].map((a) =>
+          fetch(a, { signal: AbortSignal.timeout(20000) })
+            .then((r) => (r.ok ? c.put(a, r) : undefined))
+            .catch(() => {})
+        )
+      );
     })
   );
   self.skipWaiting();
