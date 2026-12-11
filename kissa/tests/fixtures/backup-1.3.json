@@ -1,0 +1,337 @@
+{
+ "app": "kissa",
+ "schema": 1,
+ "exportedAt": "2026-01-01T10:00:00.000Z",
+ "entries": [
+  {
+   "id": "a0",
+   "kind": "event",
+   "title": "Old event page 0",
+   "date": "2025-01-10",
+   "size": "major",
+   "feel": -2,
+   "area": "pets",
+   "castIds": [
+    "pc0"
+   ],
+   "body": "",
+   "tags": [],
+   "pros": [],
+   "cons": [],
+   "createdAt": "2025-01-10T10:00:00.000Z",
+   "updatedAt": "2025-01-10T10:00:00.000Z"
+  },
+  {
+   "id": "a1",
+   "kind": "win",
+   "title": "Old win page 1",
+   "date": "2025-02-11",
+   "size": "minor",
+   "feel": -1,
+   "area": "growth",
+   "castIds": [],
+   "body": "A plain old note.",
+   "tags": [
+    "old",
+    "plain"
+   ],
+   "pros": [],
+   "cons": [],
+   "createdAt": "2025-02-11T10:00:00.000Z",
+   "updatedAt": "2025-02-11T10:00:00.000Z"
+  },
+  {
+   "id": "a2",
+   "kind": "setback",
+   "title": "Old setback page 2",
+   "date": "2025-03-12",
+   "size": "minor",
+   "feel": 0,
+   "area": "fun",
+   "castIds": [],
+   "body": "",
+   "tags": [],
+   "pros": [],
+   "cons": [],
+   "createdAt": "2025-03-12T10:00:00.000Z",
+   "updatedAt": "2025-03-12T10:00:00.000Z"
+  },
+  {
+   "id": "a3",
+   "kind": "oops",
+   "title": "Old oops page 3",
+   "date": "2025-04-13",
+   "size": "minor",
+   "feel": 1,
+   "area": "admin",
+   "castIds": [
+    "pc0"
+   ],
+   "body": "A plain old note.",
+   "tags": [
+    "old",
+    "plain"
+   ],
+   "pros": [],
+   "cons": [],
+   "createdAt": "2025-04-13T10:00:00.000Z",
+   "updatedAt": "2025-04-13T10:00:00.000Z"
+  },
+  {
+   "id": "a4",
+   "kind": "fight",
+   "title": "Old fight page 4",
+   "date": "2025-05-14",
+   "size": "major",
+   "feel": 2,
+   "area": "work",
+   "castIds": [],
+   "body": "",
+   "tags": [],
+   "pros": [],
+   "cons": [],
+   "createdAt": "2025-05-14T10:00:00.000Z",
+   "updatedAt": "2025-05-14T10:00:00.000Z",
+   "fight": {
+    "about": "Dishes",
+    "myPart": "Left them",
+    "resolved": true,
+    "howResolved": "Washed up"
+   }
+  },
+  {
+   "id": "a5",
+   "kind": "change",
+   "title": "Old change page 5",
+   "date": "2025-06-15",
+   "size": "minor",
+   "feel": -2,
+   "area": "home",
+   "castIds": [],
+   "body": "A plain old note.",
+   "tags": [
+    "old",
+    "plain"
+   ],
+   "pros": [],
+   "cons": [],
+   "createdAt": "2025-06-15T10:00:00.000Z",
+   "updatedAt": "2025-06-15T10:00:00.000Z"
+  },
+  {
+   "id": "a6",
+   "kind": "thought",
+   "title": "Old thought page 6",
+   "date": "2025-07-16",
+   "size": "minor",
+   "feel": -1,
+   "area": "pets",
+   "castIds": [
+    "pc0"
+   ],
+   "body": "",
+   "tags": [],
+   "pros": [],
+   "cons": [],
+   "createdAt": "2025-07-16T10:00:00.000Z",
+   "updatedAt": "2025-07-16T10:00:00.000Z"
+  },
+  {
+   "id": "a7",
+   "kind": "question",
+   "title": "Old question page 7",
+   "date": "2025-08-17",
+   "size": "minor",
+   "feel": 0,
+   "area": "growth",
+   "castIds": [],
+   "body": "A plain old note.",
+   "tags": [
+    "old",
+    "plain"
+   ],
+   "pros": [],
+   "cons": [],
+   "createdAt": "2025-08-17T10:00:00.000Z",
+   "updatedAt": "2025-08-17T10:00:00.000Z"
+  },
+  {
+   "id": "a8",
+   "kind": "curiosity",
+   "title": "Old curiosity page 8",
+   "date": "2025-09-18",
+   "size": "major",
+   "feel": 1,
+   "area": "fun",
+   "castIds": [],
+   "body": "",
+   "tags": [],
+   "pros": [],
+   "cons": [],
+   "createdAt": "2025-09-18T10:00:00.000Z",
+   "updatedAt": "2025-09-18T10:00:00.000Z"
+  },
+  {
+   "id": "a9",
+   "kind": "pattern",
+   "title": "Old pattern page 9",
+   "date": "2025-01-10",
+   "size": "minor",
+   "feel": 2,
+   "area": "admin",
+   "castIds": [
+    "pc0"
+   ],
+   "body": "A plain old note.",
+   "tags": [
+    "old",
+    "plain"
+   ],
+   "pros": [],
+   "cons": [],
+   "createdAt": "2025-01-10T10:00:00.000Z",
+   "updatedAt": "2025-01-10T10:00:00.000Z"
+  },
+  {
+   "id": "a10",
+   "kind": "meta",
+   "title": "Old meta page 10",
+   "date": "2025-02-11",
+   "size": "minor",
+   "feel": -2,
+   "area": "work",
+   "castIds": [],
+   "body": "",
+   "tags": [],
+   "pros": [],
+   "cons": [],
+   "createdAt": "2025-02-11T10:00:00.000Z",
+   "updatedAt": "2025-02-11T10:00:00.000Z"
+  },
+  {
+   "id": "a11",
+   "kind": "decision",
+   "title": "Old decision page 11",
+   "date": "2025-03-12",
+   "size": "minor",
+   "feel": -1,
+   "area": "home",
+   "castIds": [],
+   "body": "A plain old note.",
+   "tags": [
+    "old",
+    "plain"
+   ],
+   "pros": [
+    "cheaper"
+   ],
+   "cons": [
+    "slower"
+   ],
+   "createdAt": "2025-03-12T10:00:00.000Z",
+   "updatedAt": "2025-03-12T10:00:00.000Z",
+   "decision": {
+    "options": "A or B",
+    "chose": "A",
+    "why": "cheaper",
+    "expect": "fine",
+    "reviewBy": "2025-09-01"
+   },
+   "review": {
+    "at": "2025-09-02T10:00:00.000Z",
+    "result": "better",
+    "what": "Good",
+    "lesson": "Cheap is fine",
+    "again": "yes"
+   },
+   "paths": {
+    "offered": [
+     {
+      "id": "r1",
+      "text": "Take A",
+      "type": "own",
+      "traits": {
+       "courage": 2,
+       "wisdom": 1
+      }
+     },
+     {
+      "id": "r2",
+      "text": "Take B",
+      "type": "own",
+      "traits": {}
+     }
+    ],
+    "chosenId": "r1",
+    "at": "2025-09-03T10:00:00.000Z"
+   },
+   "traits": {
+    "courage": 2
+   }
+  },
+  {
+   "id": "a12",
+   "kind": "note",
+   "title": "Old note page 12",
+   "date": "2025-04-13",
+   "size": "major",
+   "feel": 0,
+   "area": "pets",
+   "castIds": [
+    "pc0"
+   ],
+   "body": "",
+   "tags": [],
+   "pros": [],
+   "cons": [],
+   "createdAt": "2025-04-13T10:00:00.000Z",
+   "updatedAt": "2025-04-13T10:00:00.000Z"
+  },
+  {
+   "id": "step1",
+   "kind": "event",
+   "title": "First step on road A",
+   "date": "2026-01-10",
+   "status": "planned",
+   "parentId": "a11",
+   "createdAt": "2025-09-03T10:00:00.000Z"
+  },
+  {
+   "id": "a-self",
+   "kind": "event",
+   "title": "Page that is its own parent",
+   "date": "2025-05-05",
+   "parentId": "a-self"
+  }
+ ],
+ "cast": [
+  {
+   "id": "pc0",
+   "name": "Sam",
+   "type": "person",
+   "relation": "friend",
+   "createdAt": "2025-01-01T10:00:00.000Z"
+  },
+  {
+   "id": "pc1",
+   "name": "Pip",
+   "type": "pet",
+   "relation": "our cat"
+  },
+  {
+   "id": "pc2",
+   "name": "Alien",
+   "type": "alien"
+  }
+ ],
+ "settings": [
+  {
+   "key": "theme",
+   "value": "light"
+  },
+  {
+   "key": "seenIntro",
+   "value": true
+  }
+ ]
+}

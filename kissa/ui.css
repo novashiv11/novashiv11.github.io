@@ -485,3 +485,9 @@ button.road:active { transform: scale(.985); }
 @keyframes ys-in-rtl { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ys-card, [dir="rtl"] .ys-card { animation: ys-fade 200ms linear both; } }
 @keyframes ys-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* 1.9.1: every tap target is at least 44px (found by the a11y lab) */
+.field.check label { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--tap); }
+.proscons input[type="text"] { min-height: var(--tap); }
+.loops a.more { display: inline-flex; align-items: center; min-height: var(--tap); }
+li > button.term:only-child { display: inline-block; min-width: var(--tap); text-align: center; }

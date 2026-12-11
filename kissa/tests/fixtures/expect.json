@@ -1,0 +1,29 @@
+{
+ "passphrase": "fixture passphrase 2026",
+ "files": {
+  "backup-1.0.json": {
+   "pages": 15,
+   "cast": 3,
+   "skipped": 4,
+   "sealed": false
+  },
+  "backup-1.3.json": {
+   "pages": 15,
+   "cast": 3,
+   "skipped": 0,
+   "sealed": false
+  },
+  "backup-1.5.json": {
+   "pages": 18,
+   "cast": 3,
+   "skipped": 1,
+   "sealed": false
+  },
+  "backup-1.6-sealed.json": {
+   "pages": 18,
+   "cast": 3,
+   "skipped": 1,
+   "sealed": true
+  }
+ }
+}
