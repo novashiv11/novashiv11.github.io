@@ -149,6 +149,8 @@ export async function exportBackup() {
 export async function importBackup(obj, { mode = "merge" } = {}) {
   let data;
   try { data = parseBackup(obj); } catch (err) { throw friendly(err, MESSAGES.notKissa); }
+  // "Replace" with a file that holds no usable page or character would only wipe the book: refuse it instead.
+  if (mode === "replace" && !data.entries.length && !data.cast.length && (data.skipped || !Array.isArray(obj.entries))) throw friendly(new Error("not-kissa"), MESSAGES.notKissa);
   await run(STORES, "readwrite", (tx) => {
     if (mode === "replace") STORES.forEach((s) => tx.objectStore(s).clear());
     STORES.forEach((s) => { const os = tx.objectStore(s); data[s].forEach((r) => os.put(r)); });

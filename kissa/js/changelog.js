@@ -1,7 +1,16 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "1.9.0";
+export const VERSION = "1.9.1";
 
 export const CHANGELOG = [
+  {
+    v: "1.9.1",
+    date: "2026-12-11",
+    title: "Safer restore, bigger tap targets",
+    lines: [
+      "Restoring a file with \"Replace this book\" can no longer empty your book when the file holds no usable pages or characters: it is refused and nothing changes.",
+      "A few small tap targets (checkbox labels, the for and against fields, \"And more\" links, glossary words) are now at least 44 pixels tall, found by the new test lab.",
+    ],
+  },
   {
     v: "1.9.0",
     date: "2026-12-11",
