@@ -1,0 +1,54 @@
+{
+  "owner": "novashiv11",
+  "apps": [
+    {
+      "id": "novas-pack",
+      "name": "Nova's Pack",
+      "emoji": "🐾",
+      "desc": "Tiny daily wins with your pet. One minute a day of training, walks or care: your pet levels up and you collect stickers and badges.",
+      "url": "https://novashiv11.github.io/novas-pack/",
+      "repo": "novas-pack",
+      "path": "",
+      "color": "#0b0f0d",
+      "ink": "#b6f36a",
+      "hidden": false
+    },
+    {
+      "id": "lifeos",
+      "name": "LifeOS",
+      "emoji": "🧠",
+      "desc": "Type anything about your life. LifeOS sorts it, dates it and reminds you.",
+      "url": "https://novashiv11.github.io/lifeos/",
+      "repo": "lifeos",
+      "path": "",
+      "color": "#1f4e6e",
+      "ink": "#f3f2eb",
+      "hidden": false
+    },
+    {
+      "id": "roadtheory",
+      "name": "RoadTheory IE",
+      "emoji": "🏍️",
+      "desc": "Free practice for the Irish driver theory test: car, motorbike, truck and bus. Timed mock tests and weak-topic tracking.",
+      "url": "https://novashiv11.github.io/biketheory-ie/",
+      "repo": "novashiv11.github.io",
+      "path": "biketheory-ie",
+      "color": "#f59e0b",
+      "ink": "#0b0f17",
+      "hidden": false
+    },
+    {
+      "id": "kissa",
+      "name": "Kissa",
+      "emoji": "📖",
+      "desc": "Your life is the story. Kissa is the book. Nothing leaves your device.",
+      "url": "https://novashiv11.github.io/kissa/",
+      "repo": "novashiv11.github.io",
+      "path": "kissa",
+      "color": "#f6efe0",
+      "ink": "#7a1f2b",
+      "hidden": false
+    }
+  ],
+  "ignore": ["manager", ".well-known", "novashiv11.github.io"]
+}

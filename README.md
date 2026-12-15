@@ -1,1 +1,35 @@
 # novashiv11.github.io
+
+Shiv's apps, hosted on GitHub Pages.
+
+## What's here
+
+| Path | What it is |
+|---|---|
+| `index.html` | Public homepage: https://novashiv11.github.io/ |
+| `apps.json` | The list of apps shown on the homepage and in the App Manager |
+| `manager/` | App Manager (installable app): https://novashiv11.github.io/manager/ |
+| `biketheory-ie/` | RoadTheory IE: https://novashiv11.github.io/biketheory-ie/ |
+| `kissa/` | Kissa: https://novashiv11.github.io/kissa/ |
+
+Nova's Pack (`novas-pack` repo) and LifeOS (`lifeos` repo) are separate repos served at `/novas-pack/` and `/lifeos/`.
+
+## App Manager
+
+- Open https://novashiv11.github.io/manager/ in Chrome, then tap **Install** (or menu → **Add to Home screen**).
+- Every time it opens it checks GitHub: is each app loading, when it was last updated, what changed, how many changes in 30 days.
+- It spots new GitHub Pages repos and new folders here that aren't in `apps.json` yet, and gives a prompt to add them.
+- **Notes** on each app are saved on the phone only. **Copy Claude Code prompt** turns a note into a ready task.
+- GitHub allows about 60 checks an hour without signing in, so results are cached for 10 minutes.
+
+## Add, edit or hide an app
+
+Edit `apps.json`. Each app has: `id`, `name`, `emoji`, `desc`, `url`, `repo` (repo name), `path` (folder inside the repo, or empty), `color` (card), `ink` (text), `hidden` (true to hide). Folders listed in `ignore` are never flagged as new.
+
+## Handy sentences for Claude Code
+
+- "In novashiv11/novashiv11.github.io, add my new app X to apps.json and push."
+- "Update the description of LifeOS in apps.json."
+- "Hide Kissa from the homepage (set hidden to true in apps.json)."
+- "Check all my apps in apps.json still load and fix any that don't."
+- After changing anything in `manager/`, bump `VERSION` in `manager/sw.js`.

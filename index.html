@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shiv's apps</title>
+<meta name="description" content="Small apps I'm working on in my spare time: Nova's Pack, LifeOS, RoadTheory IE and Kissa. Free, still early.">
+<meta property="og:title" content="Shiv's apps">
+<meta property="og:description" content="Small apps I'm working on in my spare time. Free, still early.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/manager/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1013);--ink:light-dark(#0f1216,#f2f3f5);--mut:light-dark(#5b626c,#a3a9b2);--line:light-dark(#e3e5e8,#262a31)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+header{padding:44px 0 24px}
+header h1{font-size:clamp(36px,7vw,56px)}
+header p{color:var(--mut);margin:12px 0 0;max-width:52ch;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px;padding-bottom:40px}
+.card{border-radius:22px;background:var(--c);color:var(--f);padding:22px;display:grid;gap:12px;align-content:start;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--f) 12%,transparent)}
+.top{display:flex;gap:14px;align-items:center}
+.ico{width:56px;height:56px;flex:none;border-radius:15px}
+.card h2{font-size:26px}
+.card p{margin:0;opacity:.92}
+.when{font-size:14px;opacity:.75;min-height:1.4em}
+.btn{justify-self:start;font:600 15px/1 Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;background:var(--f);color:var(--c);display:inline-flex;align-items:center;text-decoration:none}
+.btn:focus-visible{outline:3px solid #ff2e7e;outline-offset:2px}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px;padding:20px 0 36px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Shiv's apps</h1>
+    <p>Small apps I'm working on in my spare time. All free and still early, so if something's off, I'd love to hear it.</p>
+  </header>
+  <main class="grid" id="grid"></main>
+  <footer>Made by Shiv in Limerick · <a href="https://github.com/novashiv11" target="_blank" rel="noopener">GitHub</a></footer>
+</div>
+<script>
+{
+const OWNER='novashiv11';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hex=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:'#333333';
+const ago=iso=>{const d=Math.round((Date.now()-new Date(iso))/864e5);return d<1?'today':d===1?'yesterday':d<30?d+' days ago':new Date(iso).toLocaleDateString()};
+let dates={};try{dates=JSON.parse(localStorage.getItem('home-dates')||'{}')}catch(e){}
+let apps=[];
+function render(){
+  document.getElementById('grid').innerHTML=apps.map(a=>{
+    const c=hex(a.color),f=hex(a.ink),L=esc((a.name||'?')[0]).toUpperCase();
+    return `<article class="card" style="--c:${c};--f:${f}">
+      <div class="top"><svg class="ico" viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" rx="16" fill="${f}"/><circle cx="46" cy="14" r="22" fill="${c}" opacity=".14"/><text x="30" y="41" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="30" fill="${c}">${L}</text></svg><h2>${esc(a.name)}</h2></div>
+      <p>${esc(a.desc)}</p>
+      <div class="when">${dates[a.id]?'Updated '+esc(ago(dates[a.id])):''}</div>
+      <a class="btn" href="${esc(a.url)}">Open ${esc(a.name)}</a>
+    </article>`}).join('');
+}
+fetch('apps.json',{cache:'no-store'}).then(r=>r.json()).then(cfg=>{
+  apps=(cfg.apps||[]).filter(a=>!a.hidden);render();
+  const at=+localStorage.getItem('home-at')||0;
+  if(Date.now()-at<30*60*1000)return;
+  Promise.all(apps.map(a=>fetch(`https://api.github.com/repos/${OWNER}/${a.repo}/commits?per_page=1${a.path?'&path='+encodeURIComponent(a.path):''}`)
+    .then(r=>r.ok?r.json():[]).then(l=>{if(l[0])dates[a.id]=l[0].commit.committer.date}).catch(()=>{})))
+  .then(()=>{render();try{localStorage.setItem('home-dates',JSON.stringify(dates));localStorage.setItem('home-at',String(Date.now()))}catch(e){}});
+}).catch(()=>{document.getElementById('grid').textContent='Could not load the app list. Please refresh.'});
+}
+</script>
+</body>
+</html>
