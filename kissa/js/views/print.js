@@ -5,11 +5,12 @@ import { h } from "../ui.js";
 import { t } from "../i18n.js";
 import { roadLabel } from "./paths.js";
 import * as db from "../db.js";
+import { rich } from "../richtext.js";
 import { photoUrl } from "../photoview.js";
 import { store, happened, fmtDate, pageNo, castById, entryById } from "../core.js";
 
-const para = (text) => String(text || "").split(/\n+/).filter(Boolean).map((p) => h("p", {}, p));
-const kv = (label, v) => (v ? h("p", { class: "p-kv" }, h("span", { class: "p-label" }, `${label} `), v) : null);
+const para = (text) => String(text || "").split(/\n+/).filter(Boolean).map((p) => h("p", {}, rich(p)));
+const kv = (label, v) => (v ? h("p", { class: "p-kv" }, h("span", { class: "p-label" }, `${label} `), rich(v)) : null);
 
 /** The Kissa tree of a page as an indented text list (a fork, its roads, what came next); null when the page has none. */
 function treeList(e) {
@@ -35,8 +36,8 @@ function entryEl(e) {
     e.body ? h("div", { class: "p-body" }, para(e.body)) : null,
     e.photoIds && e.photoIds.length ? h("div", { class: "p-photos" }, e.photoIds.map((id, i) => h("figure", { class: "p-photo" }, h("img", { "data-photo": id, alt: t("photo.alt", { title: e.title, n: i + 1 }) }), h("figcaption", { "data-cap": id, hidden: true })))) : null);
   if (e.pros.length || e.cons.length) el.append(h("div", { class: "p-pc" },
-    e.pros.length ? h("div", {}, h("p", { class: "p-label" }, t("form.pros")), h("ul", {}, e.pros.map((x) => h("li", {}, x)))) : null,
-    e.cons.length ? h("div", {}, h("p", { class: "p-label" }, t("form.cons")), h("ul", {}, e.cons.map((x) => h("li", {}, x)))) : null));
+    e.pros.length ? h("div", {}, h("p", { class: "p-label" }, t("form.pros")), h("ul", {}, e.pros.map((x) => h("li", {}, rich(x))))) : null,
+    e.cons.length ? h("div", {}, h("p", { class: "p-label" }, t("form.cons")), h("ul", {}, e.cons.map((x) => h("li", {}, rich(x))))) : null));
   const d = e.decision;
   if (d) el.append(kv(t("form.options"), d.options), kv(t("form.chose"), d.chose), kv(t("form.why"), d.why), kv(t("form.expect"), d.expect));
   const f = e.fight;
@@ -45,7 +46,7 @@ function entryEl(e) {
   if (e.review) {
     const r = M.RESULTS.find((x) => x.id === e.review.result);
     el.append(h("div", { class: "p-end" }, h("p", { class: "p-label" }, t("page.epilogue")), r ? h("p", {}, `${r.emoji} ${r.label}`) : null,
-      e.review.what ? h("p", {}, e.review.what) : null, e.review.lesson ? h("p", { class: "p-moral" }, `${t("page.moral")} ${e.review.lesson}`) : null));
+      e.review.what ? h("p", {}, rich(e.review.what)) : null, e.review.lesson ? h("p", { class: "p-moral" }, `${t("page.moral")} `, rich(e.review.lesson)) : null));
   }
   if (e.answer) el.append(h("div", { class: "p-end" }, h("p", { class: "p-label" }, t("page.answer")), para(e.answer.text)));
   el.append(treeList(e));

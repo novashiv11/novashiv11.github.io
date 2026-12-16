@@ -88,7 +88,7 @@ export function yearStory(entries, cast, year) {
 
   // 7. what you learned: up to 3 morals / answers, as written
   const l = lessons(list);
-  if (l.ready && l.items.length) cards.push({ id: "learned", items: l.items.map((x) => ({ type: x.type, kind: x.kind, title: x.title, text: x.text, id: x.id })) });
+  if (l.ready && l.items.length) cards.push({ id: "learned", items: l.items.map((x) => ({ type: x.type, kind: x.kind, title: x.title, text: String(x.text || "").replace(/\[\[|\]\]/g, ""), id: x.id })) });
 
   // 7b. pictures of the year: up to 6 photo ids (newest pages first) when the year has 3 or more photos
   const pics = []; let total = 0;

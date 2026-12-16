@@ -169,7 +169,7 @@ export default async function more() {
   let all = false;
   const drawRev = () => rev.replaceChildren(h("h2", { class: "section-title" }, t("more.revisions")),
     localeId() === "en" ? null : h("p", { class: "muted small" }, t("more.revisionsNote")),
-    ...(all ? CHANGELOG : CHANGELOG.slice(0, 3)).map((c) => h("div", {}, h("h3", {}, t("more.revision", { v: c.v, date: fmtDate(c.date) }), " · ", h("span", { dir: "auto" }, c.title)), c.lines.map((l) => h("p", { class: "narrator", lang: "en", dir: "ltr" }, l)))),
+    ...(all ? CHANGELOG : CHANGELOG.slice(0, 3)).map((c) => { const own = c.tr && c.tr[localeId()], x = own || c; return h("div", {}, h("h3", {}, t("more.revision", { v: c.v, date: fmtDate(c.date) }), " · ", h("span", { dir: "auto" }, x.title)), x.lines.map((l) => (own ? h("p", { class: "narrator", dir: "auto" }, l) : h("p", { class: "narrator", lang: "en", dir: "ltr" }, l)))); }),
     !all && CHANGELOG.length > 3 ? h("button", { type: "button", class: "btn ghost sm", onclick: () => { all = true; drawRev(); } }, t("more.showAll")) : null);
   drawRev();
   G.about.append(rev);

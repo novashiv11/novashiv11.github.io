@@ -23,6 +23,8 @@ const ROUTES = [
   [/^cast\/([^/]+)$/, () => import("./views/cast.js").then((m) => m.detail), "cast"], [/^cast\/([^/]+)\/edit$/, () => import("./views/cast.js").then((m) => m.edit), "cast"],
   [/^you$/, () => import("./views/you.js").then((m) => m.default), "you"], [/^more$/, () => import("./views/more.js").then((m) => m.default), "more"],
   [/^year\/(\d{4})$/, () => import("./views/year.js").then((m) => m.default), "you"],
+  [/^search$/, () => import("./views/search.js").then((m) => m.default), "story"], [/^threads$/, () => import("./views/threads.js").then((m) => m.list), "story"],
+  [/^t\/([^/]+)$/, () => import("./views/threads.js").then((m) => m.theme), "story"], [/^ask\/([^/]+)$/, () => import("./views/threads.js").then((m) => m.dossier), "story"],
   [/^print\/(\d{4})$/, () => import("./views/print.js").then((m) => m.default), "more"],
 ];
 let Lock = null; // views/lock.js, loaded only when a lock is on
@@ -55,7 +57,7 @@ async function render(keepScroll = false) {
   let view = null, loader = null, tab = "", params = {};
   for (const [re, ld, tb] of ROUTES) {
     const m = re.exec(path);
-    if (m) { loader = ld; tab = tb; if (m[1]) params = { id: decodeURIComponent(m[1]) }; break; }
+    if (m) { loader = ld; tab = tb; if (m[1]) { try { params = { id: decodeURIComponent(m[1]) }; } catch { params = { id: m[1] }; } } break; }
   }
   if (isLocked()) { // nothing personal is rendered behind the lock: no view runs
     guard.dirty = null; appEl.dataset.locked = "1"; main.className = ""; document.title = t("brand.name");
@@ -93,8 +95,6 @@ new MutationObserver(() => { if (!bidiQueued) { bidiQueued = true; requestAnimat
 async function boot() {
   try {
     await db.open(); await initLang(); await loadGlosses();
-    // Demo mode (?demo, see js/demo.js): fill the separate demo book once, before the first load.
-    if (window.DEMO && window.DEMO.on && window.DEMO.needsSeed()) { await (await import("./demo-seed.js")).seedDemo(); window.DEMO.seeded(); }
     if ((await db.getSetting("lockPin", null)) || (await db.getSetting("lockKey", null))) { Lock = await import("./views/lock.js"); await Lock.initLock(); }
     if (!isLocked()) await load(); applyTheme(await db.getSetting("theme", "system")); }
   catch (err) { document.body.prepend(h("div", { class: "empty card" }, h("h2", {}, M.storageErrorMessage(err, t("err.generic"))))); return; }

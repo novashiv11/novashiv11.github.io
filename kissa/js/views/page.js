@@ -7,11 +7,14 @@ import { gloss } from "../term.js";
 import { t } from "../i18n.js";
 import { tree, plannedBlock, epilogueChip } from "./paths.js";
 import { changeRoad } from "./paths.js";
+import { attachPicker } from "../picker.js";
+import { rich, themeChip } from "../richtext.js";
+import { mentionedIn, relatedBlock } from "../linkui.js";
 import { photoUrl } from "../photoview.js";
 import { store, nav, trackDirty, hookBanner, hookCheck, goReplace, entryById, castById, saveEntry, snapshot, reward, toast, confirmSheet, feelEl, fmtDate, pageNo, putLocal } from "../core.js";
 
-const kv = (label, v) => (v ? h("div", {}, h("dt", {}, label), h("dd", {}, v)) : null);
-const block = (label, v) => (v ? h("section", { class: "card flat" }, h("p", { class: "eyebrow" }, label), h("p", { class: "prose" }, v)) : null);
+const kv = (label, v) => (v ? h("div", {}, h("dt", {}, label), h("dd", {}, rich(v))) : null);
+const block = (label, v) => (v ? h("section", { class: "card flat" }, h("p", { class: "eyebrow" }, label), h("p", { class: "prose" }, rich(v))) : null);
 
 export async function view({ params }) {
   const e = entryById(params.id);
@@ -28,11 +31,11 @@ export async function view({ params }) {
   const cast = e.castIds.map(castById).filter(Boolean);
   if (cast.length) root.append(h("div", { class: "chips" }, cast.map((c) => h("a", { class: "chip", href: `#/cast/${c.id}` }, c.name))));
   if (e.photoIds && e.photoIds.length) root.append(await gallery(e));
-  if (e.body) root.append(h("div", { class: "prose dropcap card flat" }, e.body.split(/\n+/).map((p) => h("p", {}, p))));
+  if (e.body) root.append(h("div", { class: "prose dropcap card flat" }, e.body.split(/\n+/).map((p) => h("p", {}, rich(p)))));
   if (e.kind === "meta") root.append(h("section", { class: "card recap" }, h("p", { class: "eyebrow" }, t("page.narratorSays")), h("p", { class: "narrator" }, narratorReply(store.entries, store.cast, d))));
   if (e.pros.length || e.cons.length) root.append(h("div", { class: "proscons" },
-    h("section", { class: "pros" }, h("h3", {}, t("form.pros")), h("ul", {}, e.pros.map((x) => h("li", {}, x)))),
-    h("section", { class: "cons" }, h("h3", {}, t("form.cons")), h("ul", {}, e.cons.map((x) => h("li", {}, x))))));
+    h("section", { class: "pros" }, h("h3", {}, t("form.pros")), h("ul", {}, e.pros.map((x) => h("li", {}, rich(x))))),
+    h("section", { class: "cons" }, h("h3", {}, t("form.cons")), h("ul", {}, e.cons.map((x) => h("li", {}, rich(x)))))));
   if (e.decision && (e.decision.options || e.decision.chose || e.decision.why || e.decision.expect || e.decision.reviewBy)) {
     root.append(h("section", { class: "card flat" }, h("h2", { class: "section-title" }, t("form.fork")), gloss("fork"), h("dl", { class: "kv" },
       kv(t("form.options"), e.decision.options), kv(t("form.chose"), e.decision.chose), kv(t("form.why"), e.decision.why), kv(t("form.expect"), e.decision.expect),
@@ -44,13 +47,14 @@ export async function view({ params }) {
   if (e.review) {
     const r = M.RESULTS.find((x) => x.id === e.review.result);
     root.append(h("section", { class: "card flat", "data-result": e.review.result }, h("p", { class: "eyebrow" }, t("page.epilogue")), h("p", { class: "row" }, h("span", { class: "badge", "data-result": e.review.result }, `${r.emoji} ${r.label}`)),
-      e.review.what ? h("p", { class: "prose" }, e.review.what) : null, e.review.lesson ? h("p", { class: "quote" }, h("span", { class: "eyebrow" }, `${t("page.moral")} `), e.review.lesson) : null,
+      e.review.what ? h("p", { class: "prose" }, rich(e.review.what)) : null, e.review.lesson ? h("p", { class: "quote" }, h("span", { class: "eyebrow" }, `${t("page.moral")} `), rich(e.review.lesson)) : null,
       e.review.again ? h("p", { class: "muted small" }, `${t("review.again")} ${t(`review.again.${e.review.again}`)}`) : null, epilogueChip(e.review.result, !!e.review.lesson)));
   }
-  if (e.answer) root.append(h("section", { class: "answer card flat" }, h("p", { class: "eyebrow" }, t("page.answer")), h("p", { class: "text prose" }, e.answer.text)));
-  if (e.tags.length) root.append(h("p", { class: "muted small" }, e.tags.map((x) => `#${x}`).join(" ")));
+  if (e.answer) root.append(h("section", { class: "answer card flat" }, h("p", { class: "eyebrow" }, t("page.answer")), h("p", { class: "text prose" }, rich(e.answer.text))));
+  if (e.tags.length) root.append(h("p", { class: "tags small" }, e.tags.map((x) => themeChip(x))));
   const treeEl = tree(e);
   if (treeEl) root.append(treeEl);
+  root.append(mentionedIn(e.id), relatedBlock(e));
   const fork = e.kind === "decision", played = !!(e.paths && e.paths.chosenId);
   const acts = h("div", { class: "actions" }, e.status === "skipped" || (e.status === "planned" && e.parentId) ? null : h("a", { class: `wide ${fork && !played && !e.review ? "btn primary" : "btn"}`, href: `#/e/${e.id}/paths` }, played ? t("road.see") : fork ? t("road.play") : t("road.next")),
     fork && played ? h("button", { type: "button", class: "btn ghost sm wide", onclick: () => changeRoad(e) }, t("road.change")) : null, h("a", { class: "btn", href: `#/e/${e.id}/edit` }, t("page.revise")));
@@ -81,6 +85,7 @@ export async function review({ params, query }) {
   root.addEventListener("input", drawChip); root.addEventListener("change", drawChip); drawChip();
   root.append(res, field(t("review.what"), what).el, field(t("review.moral"), lesson).el, chipHost, again,
     h("div", { class: "actions sticky" }, h("a", { class: "btn ghost", href: `#/e/${e.id}` }, t("common.cancel")), h("button", { type: "submit", class: "btn primary" }, t("common.save"))));
+  attachPicker(root);
   let saving = false;
   const dirt = trackDirty(root);
   root.addEventListener("submit", async (ev) => {
@@ -108,6 +113,7 @@ export async function answer({ params, query }) {
     h("header", { class: "page-head" }, h("h1", {}, t("answer.title")), h("p", { class: "narrator" }, e.title)), hookBanner(query && query.get("quest")),
     field(t("answer.label"), ta).el, err,
     h("div", { class: "actions sticky" }, h("a", { class: "btn ghost", href: `#/e/${e.id}` }, t("common.cancel")), h("button", { type: "submit", class: "btn primary" }, t("common.save"))));
+  attachPicker(root);
   let saving = false;
   const dirt = trackDirty(root);
   root.addEventListener("submit", async (ev) => {

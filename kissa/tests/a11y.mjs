@@ -79,8 +79,8 @@ async function focusAudit(page, stops = 14) {
 
 const { context, page } = await openPage(browser, srv.origin, { day: "2026-06-15", seed: 4 });
 await boot(page, srv.app);
-await loadBook(page, makeBook({ pages: 40, seed: 13, endDay: "2026-06-15" }));
-const screens = [...ROUTES.filter((r) => r !== "#/new"), "#/new?open=1", "#/year/2025", "#/print/2025", ...await innerRoutes(page, srv.app)];
+await loadBook(page, makeBook({ pages: 40, seed: 13, endDay: "2026-06-15", links: true }));
+const screens = [...ROUTES.filter((r) => r !== "#/new"), "#/new?open=1", "#/year/2025", "#/print/2025", "#/e/e-0000", "#/e/e-0008", "#/cast/c-p0", ...await innerRoutes(page, srv.app)];
 
 for (const r of screens) {
   const name = `${r.replace(/e-\d+|c-[a-z0-9]+/g, "·")}`;
@@ -97,9 +97,9 @@ for (const r of screens) {
 }
 
 // Sheets and dialogs
-for (const [name, open] of [["close-the-book sheet", async () => { await page.goto(srv.app + "#/more"); await page.evaluate(() => document.querySelectorAll("details.group").forEach((d) => { d.open = true; })); await page.getByRole("button", { name: "Close the book for good" }).dispatchEvent("click"); }], ["bind-a-copy sheet", async () => { await page.goto(srv.app + "#/more"); await page.evaluate(() => document.querySelectorAll("details.group").forEach((d) => { d.open = true; })); await page.getByRole("button", { name: "Bind a copy of your book" }).dispatchEvent("click"); }], ["ask the narrator sheet", async () => { await page.goto(srv.app + "#/"); await page.locator(".ask-open").dispatchEvent("click"); }]]) {
+for (const [name, open] of [["close-the-book sheet", async () => { await page.goto(srv.app + "#/more"); await page.evaluate(() => document.querySelectorAll("details.group").forEach((d) => { d.open = true; })); await page.getByRole("button", { name: "Close the book for good" }).dispatchEvent("click"); }], ["bind-a-copy sheet", async () => { await page.goto(srv.app + "#/more"); await page.evaluate(() => document.querySelectorAll("details.group").forEach((d) => { d.open = true; })); await page.getByRole("button", { name: "Bind a copy of your book" }).dispatchEvent("click"); }], ["suggestion list (picker) open", async () => { await page.goto(srv.app + "#/new?open=1"); await page.locator("textarea").first().click(); await page.keyboard.type("see [["); await page.locator("[role=listbox]").waitFor(); }], ["filters open on search", async () => { await page.goto("about:blank"); await page.goto(srv.app + "#/search?q=work"); await page.locator("details.filters summary").click(); await page.locator("a.mention").first().waitFor(); }], ["ask the narrator sheet", async () => { await page.goto(srv.app + "#/"); await page.locator(".ask-open").dispatchEvent("click"); }]]) {
   try {
-    await open(); await page.locator("dialog[open]").waitFor();
+    await open(); if (!/picker|filters/.test(name)) await page.locator("dialog[open]").waitFor();
     const a = await page.evaluate(audit, MIN);
     const bad = Object.entries(a).filter(([, v]) => v.length);
     if (bad.length) R.bad(name, bad.map(([k, v]) => `${k}: ${v[0]}`).join(" | ")); else R.ok(`${name}: names, ids, dialog name, tap targets`);
