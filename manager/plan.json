@@ -28,6 +28,11 @@
           "w": "\"Highlight all the planning and plotting that went into building it.\""
         },
         {
+          "t": "Front door: one journey strip into everything, on the App Manager home",
+          "s": "done",
+          "w": "\"Make a one-point entry journey into this empire. Show everything like that, plan like that.\""
+        },
+        {
           "t": "status.json in every repo (now, next, shipped, blocked)",
           "s": "next",
           "w": "\"I don't want to go into every chat to push.\" Apps report in by themselves."
@@ -150,6 +155,7 @@
     "OSS ONE work hub sample: 6 modules, 3 roles, fictional data, stores nothing",
     "Test gates: 109-check matrix, 53 OSS checks, autoplay suite, Kissa 1,000+ checks",
     "Gap audit across 6 repos by a helper agent",
-    "Rules in every repo: lean tokens, reuse, modular, no gaps, commit as founder"
+    "Rules in every repo: lean tokens, reuse, modular, no gaps, commit as founder",
+    "Start-here journey: apps → plan → what went into it → name → demo"
   ]
 }

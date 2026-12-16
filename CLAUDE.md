@@ -8,4 +8,5 @@ Read README.md first: it has the folder, pull-before-push and demo-file rules.
 - **Modular.** Small files with one job each; shared pieces live once and are copied in, not rewritten per app.
 - **No gaps.** Before saying "done": tests green, live or mirror checked, loose ends listed.
 - **Commit as the founder** (author `Shiv <340319757+novashiv11@users.noreply.github.com>`), so every change is tracked as his work; Claude goes only in the Co-Authored-By line.
+- **Front door.** Every new feature in any app gets: a stop on the App Manager journey strip (`manager/index.html` `.journey`), an item in `manager/plan.json`, and a 💡 `w` note quoting the founder idea behind it.
 - Replies: short, phone-friendly, end with the single next action.
