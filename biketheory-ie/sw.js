@@ -1,7 +1,8 @@
 
-const CACHE = "bt-mxp5kqki-demo-67e7fc27";
+const CACHE = "bt-mxqokc8x-demo-138c6559";
 const BASE = "/biketheory-ie";
-const PRECACHE = ["/biketheory-ie/","/biketheory-ie/practice/","/biketheory-ie/quick/","/biketheory-ie/start/","/biketheory-ie/mock/","/biketheory-ie/review/","/biketheory-ie/progress/","/biketheory-ie/pricing/","/biketheory-ie/account/","/biketheory-ie/results/","/biketheory-ie/practice/learner-rules/","/biketheory-ie/practice/car-learner/","/biketheory-ie/practice/pro-driver/","/biketheory-ie/practice/alcohol-drugs-fatigue/","/biketheory-ie/practice/law-penalties/","/biketheory-ie/practice/speed-distance/","/biketheory-ie/practice/road-signs/","/biketheory-ie/practice/markings-junctions/","/biketheory-ie/practice/bike-control/","/biketheory-ie/practice/car-control/","/biketheory-ie/practice/truck-handling/","/biketheory-ie/practice/bus-handling/","/biketheory-ie/practice/bus-passengers/","/biketheory-ie/practice/surfaces-weather/","/biketheory-ie/practice/hazard-awareness/","/biketheory-ie/practice/gear-checks/","/biketheory-ie/practice/car-checks/","/biketheory-ie/practice/truck-checks/","/biketheory-ie/practice/tractor/","/biketheory-ie/practice/emergencies/","/biketheory-ie/practice/eco-riding/","/biketheory-ie/theory-test/car/","/biketheory-ie/theory-test/motorbike/","/biketheory-ie/theory-test/truck/","/biketheory-ie/theory-test/bus/","/biketheory-ie/theory-test/truckbus/"];
+const PRECACHE = ["/biketheory-ie/","/biketheory-ie/practice/","/biketheory-ie/quick/","/biketheory-ie/plan/","/biketheory-ie/start/","/biketheory-ie/mock/","/biketheory-ie/review/","/biketheory-ie/progress/","/biketheory-ie/pricing/","/biketheory-ie/account/","/biketheory-ie/results/","/biketheory-ie/practice/learner-rules/","/biketheory-ie/practice/car-learner/","/biketheory-ie/practice/pro-driver/","/biketheory-ie/practice/alcohol-drugs-fatigue/","/biketheory-ie/practice/law-penalties/","/biketheory-ie/practice/speed-distance/","/biketheory-ie/practice/road-signs/","/biketheory-ie/practice/markings-junctions/","/biketheory-ie/practice/bike-control/","/biketheory-ie/practice/car-control/","/biketheory-ie/practice/truck-handling/","/biketheory-ie/practice/bus-handling/","/biketheory-ie/practice/bus-passengers/","/biketheory-ie/practice/surfaces-weather/","/biketheory-ie/practice/hazard-awareness/","/biketheory-ie/practice/gear-checks/","/biketheory-ie/practice/car-checks/","/biketheory-ie/practice/truck-checks/","/biketheory-ie/practice/tractor/","/biketheory-ie/practice/emergencies/","/biketheory-ie/practice/eco-riding/","/biketheory-ie/theory-test/car/","/biketheory-ie/theory-test/motorbike/","/biketheory-ie/theory-test/truck/","/biketheory-ie/theory-test/bus/","/biketheory-ie/theory-test/truckbus/"];
+const EXTRA = ["/biketheory-ie/demo.js","/biketheory-ie/demo-seed.js","/biketheory-ie/demo-tour.js"];
 
 self.addEventListener("install", (e) => {
   // Cache each page plus the JS/CSS it references, so pages also work (hydrate) offline.
@@ -22,7 +23,7 @@ self.addEventListener("install", (e) => {
         })
       );
       await Promise.all(
-        [...assets].map((a) =>
+        [...assets, ...EXTRA].map((a) =>
           fetch(a, { signal: AbortSignal.timeout(20000) })
             .then((r) => (r.ok ? c.put(a, r) : undefined))
             .catch(() => {})
