@@ -1,5 +1,5 @@
 {
-  "goal": "A second brain on autoplay: you dump thoughts, it sorts, plans, builds, tests, ships and reminds. You only decide.",
+  "goal": "You're the expert driver; Claude is the engine. A second brain on autoplay: you dump thoughts, it sorts, plans, builds, tests, ships and reminds. You decide. Tap 💡 to see the idea of yours behind each step.",
   "updated": "2026-12-16",
   "phases": [
     {
@@ -7,11 +7,41 @@
       "name": "Foundations",
       "why": "Everything after this reads from these.",
       "items": [
-        { "t": "Demos play themselves (autoplay, Space, step links)", "s": "doing" },
-        { "t": "One rule file in every repo: lean tokens, reuse, modular, no gaps", "s": "done" },
-        { "t": "status.json in every repo (now, next, shipped, blocked)", "s": "next" },
-        { "t": "Branch protection: no force-push, no delete", "s": "next", "you": true },
-        { "t": "GitHub 2FA or passkey on", "s": "next", "you": true }
+        {
+          "t": "Demos play themselves (autoplay, Space, step links)",
+          "s": "done",
+          "w": "\"Otherwise I'll be clicking next 20 million times.\" Presenting should run itself."
+        },
+        {
+          "t": "One rule file in every repo: lean tokens, reuse, modular, no gaps",
+          "s": "done",
+          "w": "\"Balance between safe, secure, no gaps and optimal tokens.\" Plus: reuse, modularise."
+        },
+        {
+          "t": "Every commit authored as you, all-rights-reserved licence on every repo",
+          "s": "done",
+          "w": "\"Ensure a way to track all work being mine. No one steals.\""
+        },
+        {
+          "t": "Master plan and name picker live in App Manager",
+          "s": "done",
+          "w": "\"Highlight all the planning and plotting that went into building it.\""
+        },
+        {
+          "t": "status.json in every repo (now, next, shipped, blocked)",
+          "s": "next",
+          "w": "\"I don't want to go into every chat to push.\" Apps report in by themselves."
+        },
+        {
+          "t": "Branch protection: no force-push, no delete",
+          "s": "next",
+          "you": true
+        },
+        {
+          "t": "GitHub 2FA or passkey on",
+          "s": "next",
+          "you": true
+        }
       ]
     },
     {
@@ -19,10 +49,24 @@
       "name": "Pipeline",
       "why": "See and steer every app from one screen.",
       "items": [
-        { "t": "Each app card shows Plan → Build → Test → Deploy → Live", "s": "next" },
-        { "t": "Open PRs and last CI run on each card", "s": "next" },
-        { "t": "Ship next: copies a ready Claude Code prompt", "s": "next" },
-        { "t": "Approve PR: one tap to the PR", "s": "next" }
+        {
+          "t": "Each app card shows Plan → Build → Test → Deploy → Live",
+          "s": "next",
+          "w": "\"Next planning, pushing, deploying, like a real CI/CD.\""
+        },
+        {
+          "t": "Open PRs and last CI run on each card",
+          "s": "next"
+        },
+        {
+          "t": "Ship next: copies a ready Claude Code prompt",
+          "s": "next",
+          "w": "\"Har chat mei jake nahi push karna mujhe.\" One tap instead."
+        },
+        {
+          "t": "Approve PR: one tap to the PR",
+          "s": "next"
+        }
       ]
     },
     {
@@ -30,10 +74,25 @@
       "name": "Brain inbox",
       "why": "Get thoughts out of your head in seconds, anywhere.",
       "items": [
-        { "t": "Dump button: a prefilled note in a private inbox repo", "s": "later" },
-        { "t": "Triage board: Now / Next / Later / Parked", "s": "later" },
-        { "t": "Questions for you: Claude asks, you answer when free", "s": "later" },
-        { "t": "Learn tab: every feature built, with a live demo to try", "s": "later" }
+        {
+          "t": "Dump button: a prefilled note in a private inbox repo",
+          "s": "later",
+          "w": "\"Make a planning way for all my brain chaos.\""
+        },
+        {
+          "t": "Triage board: Now / Next / Later / Parked",
+          "s": "later"
+        },
+        {
+          "t": "Questions for you: Claude asks, you answer when free",
+          "s": "later",
+          "w": "\"I put in questions, you check later.\" And: squeeze max info out of my brain."
+        },
+        {
+          "t": "Learn tab: every feature built, with a live demo to try",
+          "s": "later",
+          "w": "\"Show every cool thing you do as an interactive feature, to learn more about it.\""
+        }
       ]
     },
     {
@@ -41,9 +100,22 @@
       "name": "Autopilot",
       "why": "It keeps running without you opening chats.",
       "items": [
-        { "t": "Daily triage run: sorts the inbox, updates status", "s": "later", "you": true },
-        { "t": "Weekly security scan: security.json plus fix-it prompts", "s": "later", "you": true },
-        { "t": "Deadline radar: dates from all apps in one list", "s": "later" }
+        {
+          "t": "Daily triage run: sorts the inbox, updates status",
+          "s": "later",
+          "you": true,
+          "w": "\"A second brain on autoplay is the goal.\""
+        },
+        {
+          "t": "Weekly security scan: security.json plus fix-it prompts",
+          "s": "later",
+          "you": true,
+          "w": "\"Can someone come and destroy all, or take advantage?\" Then: make a security agent."
+        },
+        {
+          "t": "Deadline radar: dates from all apps in one list",
+          "s": "later"
+        }
       ]
     },
     {
@@ -51,10 +123,33 @@
       "name": "Horizon",
       "why": "Polish and the work version.",
       "items": [
-        { "t": "Name the hub (Aangan, Chaupal, Manas…)", "s": "later", "you": true },
-        { "t": "OSS ONE work hub built from the same parts", "s": "later" },
-        { "t": "Parivaar and ToolNest go live", "s": "later", "you": true }
+        {
+          "t": "Name the hub (Aangan, Chaupal, Manas…)",
+          "s": "later",
+          "you": true,
+          "w": "\"Not OSS ONE for the personal one. Something about me, my life. Think like my mind.\""
+        },
+        {
+          "t": "OSS ONE work hub built from the same parts",
+          "s": "later",
+          "w": "\"Same as we proposed for the secure, professional OSS ONE.\""
+        },
+        {
+          "t": "Parivaar and ToolNest go live",
+          "s": "later",
+          "you": true
+        }
       ]
     }
+  ],
+  "built": [
+    "Shared demo engine: one file, copied into 6 apps, each sandboxed",
+    "Autoplay tours: Space, arrows, tap to pause, deep links to any step",
+    "Exit wipes every demo byte: nothing left on the device",
+    "50-project future-vision demo, kept apart from your real list",
+    "OSS ONE work hub sample: 6 modules, 3 roles, fictional data, stores nothing",
+    "Test gates: 109-check matrix, 53 OSS checks, autoplay suite, Kissa 1,000+ checks",
+    "Gap audit across 6 repos by a helper agent",
+    "Rules in every repo: lean tokens, reuse, modular, no gaps, commit as founder"
   ]
 }

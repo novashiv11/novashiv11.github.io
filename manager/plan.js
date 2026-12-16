@@ -21,11 +21,12 @@
           var cur = p.items.some(function (i) { return i.s === "doing" || i.s === "next"; });
           var op = open || (cur && n < 2);
           return '<section class="ph' + (op ? " open" : "") + '" data-ph="' + esc(p.id) + '"><button aria-expanded="' + op + '"><h2>' + (n + 1) + ". " + esc(p.name) + "<small>" + d + "/" + p.items.length + "</small></h2><p>" + esc(p.why) + '</p><div class="bar"><i style="width:' + Math.round(100 * d / p.items.length) + '%"></i></div></button><ul>' +
-            its.map(function (i) { return '<li class="' + i.s + '"><span class="dot">' + ICON[i.s] + "</span><span>" + esc(i.t) + (i.you ? '<em class="you">You</em>' : "") + "</span></li>"; }).join("") + "</ul></section>";
-        }).join("") + KEY;
+            its.map(function (i) { return '<li class="' + i.s + '"><span class="dot">' + ICON[i.s] + "</span><span><span class=\"tx\">" + esc(i.t) + "</span>" + (i.you ? '<em class="you">You</em>' : "") + (i.w ? ' <button class="wb" aria-label="Why this exists">💡</button><span class="why">Your idea: ' + esc(i.w) + "</span>" : "") + "</span></li>"; }).join("") + "</ul></section>";
+        }).join("") + KEY + (plan.built && flt === "all" ? '<section class="ph open built"><button aria-expanded="true"><h2>What went into it<small>' + plan.built.length + '</small></h2><p>The planning and engineering behind this screen.</p></button><ul>' + plan.built.map(function (b) { return '<li class="done"><span class="dot">✓</span><span style="text-decoration:none;color:inherit">' + esc(b) + "</span></li>"; }).join("") + "</ul></section>" : "") + '<p class="own">© 2026 Shiv · all rights reserved · every change authored by you on GitHub</p>';
     }
     root.addEventListener("click", function (e) {
       var c = e.target.closest("[data-pf]"); if (c) { flt = c.dataset.pf; return render(); }
+      var w = e.target.closest(".wb"); if (w) { w.parentNode.classList.toggle("showwhy"); return; }
       var b = e.target.closest(".ph>button"); if (b) { var s = b.parentNode; s.classList.toggle("open"); b.setAttribute("aria-expanded", s.classList.contains("open")); }
     });
     root._plan = { filter: function (f) { flt = f; render(); } };
