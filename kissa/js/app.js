@@ -51,6 +51,7 @@ async function render(keepScroll = false) {
   revokePhotos(); photoGate.locked = isLocked(); // picture URLs live for one screen only, and none are made while locked
   const raw = location.hash.replace(/^#\/?/, ""), [path, qs = ""] = raw.split("?");
   const query = new URLSearchParams(qs);
+  if (path === "print" || path === "year") { location.replace(`#/${path}/${new Date().getFullYear()}`); return; } // a bare link opens this year
   let view = null, loader = null, tab = "", params = {};
   for (const [re, ld, tb] of ROUTES) {
     const m = re.exec(path);

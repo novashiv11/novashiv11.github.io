@@ -364,7 +364,9 @@ button.road:active { transform: scale(.985); }
   .p-contents { break-after: page; }
   .p-chapter { break-before: page; margin: 0; }
   .p-entry { break-inside: avoid; page-break-inside: avoid; border-color: #bbb; }
-  .p-chapter > header { break-after: avoid; }
+  .p-chapter > header { break-after: avoid; break-inside: avoid; page-break-inside: avoid; }
+  .p-entry:has(.p-photo) { break-inside: auto; page-break-inside: auto; }
+  .p-entry > :first-child, .p-entry .p-title, .p-entry .p-moral { break-after: avoid; }
   .p-meta, .p-chno, .p-chc { color: #333; }
   .p-title { break-after: avoid; }
 }
@@ -528,4 +530,4 @@ li > button.term:only-child { display: inline-block; min-width: var(--tap); text
 .p-photo { margin: 0; break-inside: avoid; page-break-inside: avoid; }
 .p-photo img { display: block; max-inline-size: 100%; block-size: auto; border-radius: 4px; }
 .p-photo figcaption { font-size: .85rem; color: #555; margin-block-start: .2rem; }
-@media print { .p-photo img { max-block-size: 22cm; inline-size: auto; max-inline-size: 100%; } }
+@media print { .p-photo img { max-block-size: 11cm; inline-size: auto; max-inline-size: 100%; } }
