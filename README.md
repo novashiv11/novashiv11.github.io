@@ -34,6 +34,21 @@ Add `?demo` to any app's address, e.g. https://novashiv11.github.io/kissa/?demo.
 
 Edit `apps.json`. Each app has: `id`, `name`, `emoji`, `desc`, `url`, `repo` (repo name), `path` (folder inside the repo, or empty), `color` (card), `ink` (text), `hidden` (true to hide), `demo` (true if `?demo` works). Folders listed in `ignore` are never flagged as new.
 
+## Who changes what (avoid clashes)
+
+More than one Claude Code session pushes to this repo, so:
+
+- **Always pull right before you commit, and push without force.** If a push is rejected, `git pull --rebase` and push again.
+- **Stay in your own folder.** Commit only the files of the app you're working on; check with
+  `git show --name-only --format= HEAD` before pushing.
+- **`biketheory-ie/` is a build output.** Its source is the RoadTheory IE project, and each deploy replaces the whole
+  folder (except the demo files). Don't hand-edit its HTML, `sw.js` or `_next/`: those changes are lost on the next deploy.
+  Ask for the change in the RoadTheory IE project instead.
+- **Demo files are the App Manager's.** `biketheory-ie/demo.js`, `demo-seed.js` and `demo-tour.js` can be edited here.
+  RoadTheory deploys copy them into the app before building, add their `<script>` tags to every page and put their
+  hash in the service-worker cache name. So edit just those three files: no need to touch the HTML or `sw.js`.
+- RoadTheory IE storage keys: `bt-vehicle`, `bt-progress-v1` (seeded by the demo), `bt-plan-v1`, `bt-mock-active`, `bt-sound`.
+
 ## Handy sentences for Claude Code
 
 - "In novashiv11/novashiv11.github.io, add my new app X to apps.json and push."
