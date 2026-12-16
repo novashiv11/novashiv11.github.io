@@ -3,6 +3,7 @@
 // Functions that depend on the date take `today` ("YYYY-MM-DD") or `now` (Date | ISO string | ms) so tests are deterministic.
 
 
+import { parsePhotoRows, MAX_PER_PAGE, PHOTO_BACKUP_BYTES } from "./photoutil.js";
 import { t, tl, dateLocale } from "./i18n.js";
 
 export const LIMITS = { title: 140, name: 80, text: 4000, answer: 10000, reframe: 1000, short: 80, tag: 40, tags: 20, item: 200, items: 20, castIds: 50, id: 100 };
@@ -325,6 +326,8 @@ export function normalizeEntry(raw, now) {
   if (paths) e.paths = paths;
   const traits = traitsOf(r.traits);
   if (Object.keys(traits).length) e.traits = traits;
+  const photoIds = [...new Set((Array.isArray(r.photoIds) ? r.photoIds : []).map(validId).filter(Boolean))].slice(0, MAX_PER_PAGE);
+  if (photoIds.length) e.photoIds = photoIds;
   const parentId = validId(r.parentId);
   if (parentId && parentId !== e.id) e.parentId = parentId;
   if (STATUSES.includes(r.status) && r.status !== "happened") e.status = r.status;
@@ -571,11 +574,11 @@ export function insights(entries, cast, today, fmt = monthLabel) {
 /** The only settings a backup may bring back. */
 export const SETTING_KEYS = ["theme", "lang", "gender", "seenIntro", "lastBackup", "finaleSeen", "promptDone", "twigLooks", "seenTropes", "fourthWallFound"];
 /** A backup bigger than this (bytes or rows) is refused before it is read into the book. */
-export const BACKUP_LIMITS = { bytes: 20 * 1024 * 1024, rows: 50000 };
+export const BACKUP_LIMITS = { bytes: 20 * 1024 * 1024, rows: 50000, photoBytes: PHOTO_BACKUP_BYTES };
 
 export function parseBackup(obj, now) {
   if (!isObj(obj) || obj.app !== "kissa") throw new Error("not-kissa");
-  if (typeof obj.schema === "number" && obj.schema > 1) throw new Error("newer-schema");
+  if (typeof obj.schema === "number" && obj.schema > 2) throw new Error("newer-schema");
   let skipped = 0;
   const rows = (arr, fn) => {
     const out = new Map();
@@ -593,7 +596,10 @@ export function parseBackup(obj, now) {
     const s = normalizeSetting(raw);
     if (s && SETTING_KEYS.includes(s.key)) settings.push(s); else skipped++;
   }
-  return { entries: rows(obj.entries, normalizeEntry), cast: rows(obj.cast, normalizeCast), settings, skipped };
+  const entries = rows(obj.entries, normalizeEntry), cast = rows(obj.cast, normalizeCast);
+  // Photos (schema 2): checked row by row here (magic bytes, dimensions, caption, 4 per page); db.importBackup re-encodes what passes.
+  const ph = parsePhotoRows(obj.photos, new Set(entries.map((e) => e.id)));
+  return { entries, cast, settings, photos: ph.rows, skipped: skipped + ph.skipped };
 }
 
 // ---------- storage errors ----------

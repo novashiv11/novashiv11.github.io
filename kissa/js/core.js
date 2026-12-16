@@ -1,4 +1,5 @@
 // Shared state and helpers for the views: store, toasts, ink rewards, formatting.
+import { thumbImg } from "./photoview.js";
 import * as db from "./db.js";
 import * as M from "./model.js";
 import * as G from "./game.js";
@@ -188,7 +189,7 @@ export function entryRow(e, cast = store.cast) {
     h("span", { class: "title" }, e.title),
     h("span", { class: "meta" }, h("span", { class: "kind" }, k.label), ` · ${fmtShort(e.date)}`),
     h("span", { class: "narrator" }, narrate(e, cast)),
-    h("span", { class: "side" }, e.size === "major" ? h("span", { class: "badge major" }, t("common.major")) : null, feelEl(e.feel))),
+    h("span", { class: "side" }, e.photoIds && e.photoIds.length ? [thumbImg(e.photoIds[0], { cls: "photo-thumb row-thumb" }), h("span", { class: "sr-only" }, t("photo.has"))] : null, e.size === "major" ? h("span", { class: "badge major" }, t("common.major")) : null, feelEl(e.feel))),
     st === "planned" ? didItHappen(e) : st === "skipped" ? h("p", { class: "road-note" }, t("road.skipped")) : null);
 }
 /** "Did it happen?" for a planned scene: Happened earns ink, Didn't happen closes the road. `after` runs once saved. */

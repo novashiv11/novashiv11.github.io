@@ -40,10 +40,11 @@ export default async function more() {
   const lastLine = h("p", { class: "muted small" }, lastText(last));
   function lastText(v) { return v ? `${t("more.last", { date: fmtDate(M.today(v)) })}${M.today(v) === d ? ` · ${t("more.today")}` : ""}` : t("more.notBound"); }
   const run = async (obj, mode) => {
-    try { const r = await db.importBackup(obj, { mode }); await load(); toast(t("more.restored", { e: r.entries, c: r.cast }) + (r.skipped ? ` ${t("more.skipped", { n: r.skipped })}` : "")); setLight(); } catch (err) { toast(M.storageErrorMessage(err, t("more.wrongFile"))); }
+    try { const r = await db.importBackup(obj, { mode }); await load(); toast(t("more.restored", { e: r.entries, c: r.cast }) + (r.photos ? ` ${t("more.restoredPhotos", { n: r.photos })}` : "") + (r.skipped ? ` ${t("more.skipped", { n: r.skipped })}` : "")); setLight(); } catch (err) { toast(M.storageErrorMessage(err, t("more.wrongFile"))); }
   };
-  const proceed = (obj) => {
+  const proceed = (obj, size = 0) => {
     if (!obj || obj.app !== "kissa") { toast(t("more.wrongFile")); return; }
+    if (!(Array.isArray(obj.photos) && obj.photos.length) && size > M.BACKUP_LIMITS.bytes * 1.4) { toast(t("more.tooBig")); return; }
     const rows = (Array.isArray(obj.entries) ? obj.entries.length : 0) + (Array.isArray(obj.cast) ? obj.cast.length : 0);
     if (rows > M.BACKUP_LIMITS.rows) { toast(t("more.tooBig")); return; }
     sheet((close) => h("div", { class: "stack" }, h("h2", { class: "serif" }, t("more.how")),
@@ -52,7 +53,7 @@ export default async function more() {
       h("button", { type: "button", class: "btn ghost block", onclick: close }, t("common.cancel"))), { label: t("more.how") });
   };
   // A sealed file asks for its passphrase; a wrong one changes nothing.
-  const askPass = (text) => sheet((close) => {
+  const askPass = (text, size) => sheet((close) => {
     const pass = h("input", { type: "password", autocomplete: "off", autocapitalize: "off", spellcheck: "false", id: "open-pass" });
     const err = h("p", { class: "error", role: "alert", id: "open-err" });
     const go = h("button", { type: "submit", class: "btn primary" }, t("more.open.go"));
@@ -62,8 +63,8 @@ export default async function more() {
       ev.preventDefault(); if (go.disabled || !pass.value) return;
       go.disabled = true; err.textContent = "";
       try {
-        const obj = await Seal.open(text, pass.value, { maxBytes: M.BACKUP_LIMITS.bytes });
-        pass.value = ""; close(); proceed(obj);
+        const obj = await Seal.open(text, pass.value, { maxBytes: M.BACKUP_LIMITS.photoBytes });
+        pass.value = ""; close(); proceed(obj, size);
       } catch (e) {
         pass.value = "";
         if (e.message === "bad-pass" || e.message === "need-pass") { err.textContent = t("more.open.wrong"); go.disabled = false; pass.focus(); }
@@ -75,9 +76,9 @@ export default async function more() {
   }, { label: t("more.open.title") });
   const file = h("input", { type: "file", accept: "application/json,.json,.kissa", class: "sr-only", id: "restore-file", tabindex: "-1", "aria-label": t("more.restore"), onchange: async (ev) => {
     const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
-    if (f.size > M.BACKUP_LIMITS.bytes * 1.4) { toast(t("more.tooBig")); return; }
+    if (f.size > M.BACKUP_LIMITS.photoBytes * 1.4) { toast(t("more.tooBig")); return; }
     let text, obj; try { text = await f.text(); obj = JSON.parse(text); } catch { toast(t("more.wrongFile")); return; }
-    if (Seal.isSealed(obj)) askPass(text); else proceed(obj);
+    if (Seal.isSealed(obj)) askPass(text, f.size); else proceed(obj, f.size);
   } });
   const download = (blob, name) => {
     const url = URL.createObjectURL(blob);
@@ -97,6 +98,14 @@ export default async function more() {
     const passF = field(t("more.seal.pass"), p1).el; passF.append(meter);
     const sealBox = h("div", { class: "stack" }, passF, field(t("more.seal.pass2"), p2).el, mism,
       h("div", { class: "field check" }, sure, h("label", { for: "seal-sure" }, t("more.seal.understand"))));
+    let withPhotos = true;
+    const photoBox = h("fieldset", { class: "seg photo-choice", hidden: true }, h("legend", {}, t("photo.backupTitle")));
+    db.backupEstimate().then((est) => {
+      if (!est.count) return;
+      const opt = (v, label, sizeText) => h("label", {}, h("input", { type: "radio", name: "bk-photos", value: v, checked: (v === "with") === withPhotos, onchange: () => { withPhotos = v === "with"; } }), h("span", {}, `${label} · ${sizeText}`));
+      photoBox.append(h("div", { class: "opts" }, opt("with", t("photo.backupWith", { n: est.count }), t("photo.about", { size: mb(est.withPhotos) })), opt("without", t("photo.backupWithout"), t("photo.about", { size: mb(est.plain) }))));
+      photoBox.hidden = false;
+    }).catch(() => {});
     const warn = h("p", { class: "seal-warn", role: "note", hidden: on }, canSeal ? t("more.seal.plainWarn") : `${t("more.seal.noCrypto")} ${t("more.seal.plainWarn")}`);
     const go = h("button", { type: "button", class: "btn primary" });
     const refresh = () => {
@@ -112,7 +121,7 @@ export default async function more() {
     go.addEventListener("click", async () => {
       go.disabled = true;
       try {
-        const data = await db.exportBackup();
+        const data = await db.exportBackup({ photos: withPhotos });
         if (on) {
           go.textContent = t("more.seal.sealing");
           const text = await Seal.seal(data, p1.value);
@@ -126,7 +135,7 @@ export default async function more() {
     setTimeout(() => (canSeal ? p1 : go).focus(), 50);
     return h("div", { class: "stack" }, h("h2", { class: "serif" }, t("more.seal.title")),
       h("div", { class: "field check" }, toggle, h("label", { for: "seal-on" }, t("more.seal.on"))), h("p", { class: "muted small" }, t("more.seal.help")),
-      sealBox, warn, h("div", { class: "actions" }, h("button", { type: "button", class: "btn ghost", onclick: close }, t("common.cancel")), go));
+      photoBox, sealBox, warn, h("div", { class: "actions" }, h("button", { type: "button", class: "btn ghost", onclick: close }, t("common.cancel")), go));
   }, { label: t("more.seal.title") });
   G.backup.append(h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.book")), h("p", { class: "muted" }, t("more.bookHelp")),
     h("button", { type: "button", class: "btn primary", onclick: bindSheet }, t("more.bind")),
@@ -145,10 +154,13 @@ export default async function more() {
   // storage
   const stor = h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.storage")));
   const drawStor = async () => {
+    await db.gcPhotos().catch(() => 0);
+    const ps = await db.photoStats().catch(() => ({ count: 0, bytes: 0 }));
     const persisted = await db.isPersisted(), est = await db.estimate(), note = h("p", { class: "muted small", role: "status" });
     stor.replaceChildren(h("h2", { class: "section-title" }, t("more.storage")), h("p", {}, persisted ? t("more.kept") : t("more.maybeCleared")),
       persisted ? null : h("button", { type: "button", class: "btn", onclick: async () => { const ok = await db.persist(); if (ok) drawStor(); else note.textContent = t("more.persistNo"); } }, t("more.keep")),
-      est && est.quota ? h("p", { class: "muted small" }, t("more.usage", { used: mb(est.usage), quota: mb(est.quota) })) : null, note);
+      est && est.quota ? h("p", { class: "muted small" }, t("more.usage", { used: mb(est.usage), quota: mb(est.quota) })) : null,
+      h("p", { class: "muted small", id: "photo-stats" }, t("photo.stats", { n: ps.count, size: mb(ps.bytes) })), note);
   };
   await drawStor();
   G.backup.append(stor);
@@ -183,7 +195,7 @@ export default async function more() {
             await load(); applyTheme("system"); setLight(); close(); toast(t("more.closed")); location.hash = "#/";
           } catch (err) { toast(M.storageErrorMessage(err)); }
         });
-        return h("div", { class: "stack" }, h("h2", { class: "serif" }, t("more.closeQ")), h("p", { class: "muted" }, t("more.closeText")), field(t("more.closeType"), inp).el,
+        return h("div", { class: "stack" }, h("h2", { class: "serif" }, t("more.closeQ")), h("p", { class: "muted" }, t("more.closeText")), h("p", { class: "muted" }, t("photo.closeNote")), field(t("more.closeType"), inp).el,
           h("div", { class: "actions" }, h("button", { type: "button", class: "btn ghost", onclick: close }, t("common.cancel")), ok));
       }, { label: t("more.closeQ") });
     } }, t("more.close"))));

@@ -98,3 +98,13 @@ test("initials", () => {
   assert.equal(Y.initials("Sam Lee"), "S.L."); assert.equal(Y.initials("kim"), "K."); assert.equal(Y.initials(""), "?");
   assert.equal(Y.initials("आरव शर्मा"), "आ.श.");
 });
+
+test("pictures: a card with up to 6 photo ids, newest pages first, only with 3 or more photos", () => {
+  assert.ok(!Y.yearStory(many(10, (i) => (i < 2 ? { photoIds: [`p${i}`] } : {})), [], 2026).cards.some((c) => c.id === "pictures"));
+  const es = many(12, (i) => ({ photoIds: i % 2 ? [`a${i}`, `b${i}`] : [] }));
+  const s = Y.yearStory(es, [], 2026), c = s.cards.find((x) => x.id === "pictures");
+  assert.equal(c.count, 12); assert.equal(c.ids.length, 6);
+  assert.deepEqual(c.ids, ["a11", "b11", "a9", "b9", "a7", "b7"]);
+  assert.equal(s.cards.at(-2).id, "pictures"); assert.equal(s.cards.at(-1).id, "closing");
+  assert.deepEqual(Y.yearStory(es, [], 2026), Y.yearStory([...es].reverse(), [], 2026));
+});

@@ -12,7 +12,7 @@ export const W = 1080, H = 1920;
 export const PALETTES = {
   cover: ["#2b2a6e", "#4a3f9e", "#ffffff", "#ffd98a"], busiest: ["#5e2214", "#a5421f", "#ffffff", "#ffd98a"], kinds: ["#14463d", "#1f7a68", "#ffffff", "#ffd98a"],
   cast: ["#4a2257", "#7b3f8c", "#ffffff", "#ffd98a"], forks: ["#1c3a63", "#2f66a8", "#ffffff", "#ffd98a"], felt: ["#5a3d06", "#8a5f0c", "#ffffff", "#ffe39a"],
-  learned: ["#22404a", "#3a7285", "#ffffff", "#ffd98a"], closing: ["#14123f", "#2b2a6e", "#ffffff", "#ffd98a"],
+  learned: ["#22404a", "#3a7285", "#ffffff", "#ffd98a"], pictures: ["#3a2a1a", "#6b4a2b", "#ffffff", "#ffd98a"], closing: ["#14123f", "#2b2a6e", "#ffffff", "#ffd98a"],
 };
 const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Arabic', sans-serif";
 const SERIF = "Georgia, 'Times New Roman', 'Noto Serif', 'Noto Naskh Arabic', 'Noto Serif Devanagari', serif";
@@ -55,6 +55,8 @@ export function describe(card, ctx, { hide = false } = {}) {
       const k = M.kindOf(it.kind);
       return hide ? { lead: k.emoji, text: t("year.c7.hidden"), small: k.label } : { lead: k.emoji, text: it.text, small: it.title };
     });
+  } else if (card.id === "pictures") {
+    m.kicker = t("year.c9.title"); m.sub = t("year.c9.sub", { n: card.count }); m.photos = card.ids;
   } else if (card.id === "closing") {
     m.kicker = t("brand.name"); m.title = t("year.c8.title", { year: y });
     m.notes = [narratorReply(list, hide ? [] : ctx.cast, card.last || `${y}-12-31`), t("year.c8.next", { next: card.next })].filter(Boolean);
@@ -83,7 +85,7 @@ function wrap(ctx, text, maxW, maxLines) {
  * Draw a model onto a new 1080x1920 canvas. Returns { canvas, texts }; `texts` is what was drawn.
  * `footer` is the small line at the bottom (the app name and year). No images are loaded, so the canvas stays untainted.
  */
-export function drawCard(m, { footer = "" } = {}) {
+export function drawCard(m, { footer = "", images = [] } = {}) {
   const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
   // Content is laid out on a transparent layer first, then centred vertically on the card (same-origin canvas: never tainted).
   const layer = document.createElement("canvas"); layer.width = W; layer.height = H;
@@ -107,6 +109,15 @@ export function drawCard(m, { footer = "" } = {}) {
     y += 30;
   }
   if (m.sub) { c.font = `400 48px ${SANS}`; note(m.sub); for (const l of wrap(c, m.sub, maxW, 3)) { y += 64; text(l, x0, y, `400 48px ${SANS}`, ink, false); } y += 30; }
+  if (m.photos && images.length) { // a 3 x 2 grid of thumbnails, each cropped to a square
+    const gap = 20, cell = Math.floor((maxW - 2 * gap) / 3);
+    images.slice(0, 6).forEach((bmp, i) => {
+      const col = i % 3, row = Math.floor(i / 3), gx = rtl ? W - M0 - cell - col * (cell + gap) : M0 + col * (cell + gap), gy = y + 30 + row * (cell + gap);
+      const side = Math.min(bmp.width, bmp.height);
+      c.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, gx, gy, cell, cell);
+    });
+    y += 30 + Math.ceil(Math.min(images.length, 6) / 3) * (cell + gap);
+  }
   if (m.bars) { // pages per month: 12 bars
     const max = Math.max(...m.bars, 1), bw = (maxW - 11 * 14) / 12, base = y + 380;
     m.bars.forEach((n, i) => {

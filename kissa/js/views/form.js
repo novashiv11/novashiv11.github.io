@@ -4,6 +4,7 @@ import * as db from "../db.js";
 import { h, field } from "../ui.js";
 import { t } from "../i18n.js";
 import { roadLabel } from "./paths.js";
+import { photoEditor } from "./photoedit.js";
 import { store, guard, hookBanner, hookCheck, goReplace, saveEntry, saveCast, entryById, snapshot, reward, toast, kindPicker, addMonths } from "../core.js";
 
 const DRAFT = () => ({ kind: "event", title: "", date: M.today(), size: "minor", feel: null, area: null, castIds: [], body: "", tags: [], pros: [], cons: [], reframe: "" });
@@ -66,6 +67,8 @@ export default async function form({ params, query }) {
     root.append(field(t("form.askOn"), askIn).el);
   }
   root.append(picker, hintEl);
+  const photoEd = await photoEditor({ ids: s.photoIds || [], onChange: markDirty });
+  root.append(photoEd.el);
 
   const sectionHost = h("div", { class: "stack" });
   const retellHost = h("div", {});
@@ -196,7 +199,12 @@ export default async function form({ params, query }) {
       if (editing) { raw.id = orig.id; raw.createdAt = orig.createdAt; }
       if (planned) { raw.parentId = s.parentId; raw.status = "planned"; }
       const before = snapshot();
-      const row = await saveEntry(raw);
+      const entryId = editing ? orig.id : (raw.id = M.newId());
+      const photoIds = await photoEd.commit(entryId); // photos first: a page never points at a picture that is not stored
+      raw.photoIds = photoIds;
+      let row;
+      try { row = await saveEntry(raw); } catch (err) { await photoEd.rollback().catch(() => {}); throw err; }
+      await photoEd.finish().catch(() => {});
       dirty = false;
       if (prompt) await db.setSetting("promptDone", M.today());
       if (editing) { toast(t("form.revised")); goReplace(`#/e/${row.id}`); hookCheck(questId, row); }

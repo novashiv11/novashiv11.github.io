@@ -7,6 +7,7 @@ import { gloss } from "../term.js";
 import { t } from "../i18n.js";
 import { tree, plannedBlock, epilogueChip } from "./paths.js";
 import { changeRoad } from "./paths.js";
+import { photoUrl } from "../photoview.js";
 import { store, nav, trackDirty, hookBanner, hookCheck, goReplace, entryById, castById, saveEntry, snapshot, reward, toast, confirmSheet, feelEl, fmtDate, pageNo, putLocal } from "../core.js";
 
 const kv = (label, v) => (v ? h("div", {}, h("dt", {}, label), h("dd", {}, v)) : null);
@@ -26,6 +27,7 @@ export async function view({ params }) {
   if (e.status === "planned" || e.status === "skipped") root.append(e.status === "planned" ? plannedBlock(e) : h("p", { class: "road-note" }, t("road.skipped")));
   const cast = e.castIds.map(castById).filter(Boolean);
   if (cast.length) root.append(h("div", { class: "chips" }, cast.map((c) => h("a", { class: "chip", href: `#/cast/${c.id}` }, c.name))));
+  if (e.photoIds && e.photoIds.length) root.append(await gallery(e));
   if (e.body) root.append(h("div", { class: "prose dropcap card flat" }, e.body.split(/\n+/).map((p) => h("p", {}, p))));
   if (e.kind === "meta") root.append(h("section", { class: "card recap" }, h("p", { class: "eyebrow" }, t("page.narratorSays")), h("p", { class: "narrator" }, narratorReply(store.entries, store.cast, d))));
   if (e.pros.length || e.cons.length) root.append(h("div", { class: "proscons" },
@@ -121,4 +123,17 @@ export async function answer({ params, query }) {
   });
   setTimeout(() => ta.focus(), 0);
   return root;
+}
+
+/** The page's photos as a small grid; a tap opens the full-screen viewer. Pictures load after the page is on screen. */
+async function gallery(e) {
+  const rows = await db.photosOf(e);
+  const grid = h("ul", { class: "gallery", "data-count": String(rows.length) });
+  rows.forEach((r, i) => {
+    const img = h("img", { class: "photo-thumb", alt: t("photo.alt", { title: e.title, n: i + 1 }), decoding: "async" });
+    photoUrl(r.id, "thumb").then((u) => { if (u && img.isConnected) img.src = u; }).catch(() => {});
+    grid.append(h("li", {}, h("button", { type: "button", class: "photo-open", "aria-label": t("photo.open", { n: i + 1, total: rows.length }), onclick: async () => { const v = await import("./viewer.js"); v.openViewer({ ids: rows.map((x) => x.id), start: i, title: e.title }); } }, img),
+      r.caption ? h("p", { class: "photo-caption small muted" }, r.caption) : null));
+  });
+  return h("section", { class: "photos-block", "aria-label": t("photo.title") }, grid);
 }
