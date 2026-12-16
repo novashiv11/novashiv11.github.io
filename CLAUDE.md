@@ -7,4 +7,5 @@ Read README.md first: it has the folder, pull-before-push and demo-file rules.
 - **Reuse first.** Use what exists before writing new: the shared demo engine (`demo-kit/demo.js` on the github.io repo), existing tests, scripts and components. Copy, don't fork.
 - **Modular.** Small files with one job each; shared pieces live once and are copied in, not rewritten per app.
 - **No gaps.** Before saying "done": tests green, live or mirror checked, loose ends listed.
+- **Commit as the founder** (author `Shiv <340319757+novashiv11@users.noreply.github.com>`), so every change is tracked as his work; Claude goes only in the Co-Authored-By line.
 - Replies: short, phone-friendly, end with the single next action.
