@@ -1,7 +1,23 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "2.2.0";
+export const VERSION = "2.2.1";
 
 export const CHANGELOG = [
+  {
+    v: "2.2.1",
+    date: "2026-12-16",
+    title: "Demo mode is back",
+    lines: [
+      "Open Kissa with ?demo at the end of the address to try it with a made-up year of pages and a short tour of the best parts. The demo book is kept apart from yours: your own pages are never read or changed, and Exit takes you straight back.",
+    ],
+    tr: {
+      hi: { title: "डेमो मोड वापस", lines: [
+        "पते के अंत में ?demo लगाकर किस्सा खोलिए: बनावटी पन्नों का एक साल और सबसे अच्छे हिस्सों की छोटी सैर। डेमो किताब आपकी किताब से अलग रहती है, आपके पन्ने कभी पढ़े या बदले नहीं जाते, और Exit से आप सीधे वापस।",
+      ] },
+      hinglish: { title: "Demo mode wapas", lines: [
+        "Address ke end mein ?demo laga ke Kissa kholo: ek saal ke banawati pages aur best features ka chhota tour. Demo book tumhari book se alag rehti hai, tumhare pages kabhi padhe ya badle nahi jaate, aur Exit se seedha wapas.",
+      ] },
+    },
+  },
   {
     v: "2.2.0",
     date: "2026-12-16",

@@ -1,4 +1,4 @@
-// Demo mode (?demo): a made-up book in its own "demo:kissa" database, every tour step finds its feature, a real book
+// Demo mode (?demo): a made-up book in its own "demo:<app>:kissa" database, every tour step finds its feature, a real book
 // is never touched, and Exit goes back to it. Run: node kissa/tests/demo.mjs
 import { chromium, serve, reporter, assert } from "./lab.mjs";
 
@@ -15,7 +15,8 @@ await R.check("a real book exists first", async () => {
 });
 await R.check("?demo seeds a separate book and starts the tour", async () => {
   await page.goto(srv.app + "?demo"); await page.waitForSelector(".demo-tip h3", { timeout: 15000 });
-  assert((await rawDbs()).some((d) => d.name === "demo:kissa"), "no demo db");
+  const pre = await page.evaluate(() => DEMO.prefix);
+  assert((await rawDbs()).some((d) => d.name === pre + "kissa"), "no demo db");
   assert(await page.isVisible(".loops"), "no cliffhangers on Today");
 });
 await R.check("every tour step spotlights its feature", async () => {

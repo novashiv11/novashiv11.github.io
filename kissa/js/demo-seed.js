@@ -1,4 +1,4 @@
-// Demo mode (open with ?demo): fills a SEPARATE demo book (js/demo.js redirects storage to "demo:kissa") with a year
+// Demo mode (open with ?demo): fills a SEPARATE demo book (js/demo.js redirects storage to "demo:kissa:kissa") with a year
 // of a made-up life, so every screen has something to show: a decision due for review, an open question, an
 // unresolved fight, a lesson to recall, "on this day", cast, and a full year. Goes through db.importBackup, so every
 // row is validated by model.js like a real backup.
