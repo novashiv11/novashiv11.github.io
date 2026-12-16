@@ -11,7 +11,7 @@
     var all = [], done = 0; p.phases.forEach(function (ph) { all = all.concat(ph.items); });
     all.forEach(function (i) { if (i.s === "done") done++; });
     var next = all.filter(function (i) { return i.you && i.s !== "done"; })[0];
-    box.innerHTML = '<span class="st">🔥 ' + streak + (streak === 1 ? " day" : " days") + '</span><span class="st">✅ ' + done + "/" + all.length + "</span>" +
+    box.innerHTML = '<span class="st">🔥 ' + streak + "-day streak" + '</span><span class="st">✅ ' + done + " of " + all.length + " steps done</span>" +
       (next ? '<span class="dn"><b>Do next:</b> ' + next.t.replace(/[&<>]/g, "") + "</span>" : '<span class="dn">Nothing waiting on you 🎉</span>');
   }).catch(function () { box.remove(); });
 })();

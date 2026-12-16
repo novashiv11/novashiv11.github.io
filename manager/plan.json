@@ -33,17 +33,17 @@
           "w": "\"Make a one-point entry journey into this empire. Show everything like that, plan like that.\""
         },
         {
-          "t": "status.json in every repo (now, next, shipped, blocked)",
+          "t": "Each app reports its own progress here",
           "s": "next",
           "w": "\"I don't want to go into every chat to push.\" Apps report in by themselves."
         },
         {
-          "t": "Branch protection: no force-push, no delete",
+          "t": "Lock the code so nobody can wipe it (one GitHub setting)",
           "s": "next",
           "you": true
         },
         {
-          "t": "GitHub 2FA or passkey on",
+          "t": "Turn on 2-step login for GitHub",
           "s": "next",
           "you": true
         }
