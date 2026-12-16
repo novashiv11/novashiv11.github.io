@@ -2,6 +2,10 @@
 window.DEMO && DEMO.on && DEMO.tour([
   { go: () => MGR.reset(), sel: "header", title: "50 projects, one screen",
     text: "A future vision with 50 made-up projects (your real list is kept separate). Live or not, what changed and how busy each one is, at a glance." },
+  { go: () => { MGR.reset(); var r = document.querySelector("[data-plan]"); r && r._plan && r._plan.filter("all"); }, sel: "#planBand", wait: 600, title: "The master plan",
+    text: "Five phases from today to a second brain on autopilot. Live progress, and what's done, doing and next." },
+  { go: () => { var r = document.querySelector("[data-plan]"); r && r._plan && r._plan.filter("you"); }, sel: "#planBand", title: "Only what needs you",
+    text: "One filter shows the few things only you can do. Everything else runs without you." },
   { go: () => MGR.reset(), sel: ".tools", fill: [["#find", "pet"]], title: "Find any project",
     text: "We typed \"pet\". With 50 projects, search by name or what it does. Filters show what's live, in build or changed this week." },
   { go: () => MGR.filter("week"), sel: "#grid", title: "What changed this week",

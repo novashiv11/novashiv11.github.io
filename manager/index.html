@@ -73,17 +73,20 @@ footer{color:var(--mut);font-size:13px;padding:18px 0 32px}
 .none{color:var(--mut);padding:18px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="plan.css">
 </head>
 <body>
 <div class="wrap">
   <header>
     <div><h1>App Manager</h1><p class="sub" id="sum">Loading from GitHub…</p></div>
-    <div class="row"><button id="refresh">Refresh</button><button id="install" hidden>Install</button></div>
+    <div class="row"><a class="btn" id="planLink" href="plan.html">🗺 Plan</a><a class="btn" href="names.html">✨ Name me</a><button id="refresh">Refresh</button><button id="install" hidden>Install</button></div>
   </header>
   <div id="status" aria-live="polite"></div>
   <div class="tools"><input id="find" type="search" placeholder="Find a project" aria-label="Find a project" autocomplete="off"><div class="chips" id="chips"></div></div>
   <div class="grid" id="grid"><div class="skel"></div><div class="skel"></div></div>
 </div>
+
+<section class="band" id="planBand"><div class="wrap plan" data-plan data-title="Master plan"></div></section>
 
 <section class="band" id="newBand" hidden>
   <div class="wrap">
@@ -259,5 +262,6 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 load(false);
 }
 </script>
+<script src="plan.js"></script>
 </body>
 </html>

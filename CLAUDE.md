@@ -1,0 +1,10 @@
+# novashiv11.github.io
+
+Read README.md first: it has the folder, pull-before-push and demo-file rules.
+
+## How to work (founder's standing rules)
+- **Lean on tokens, never on safety.** Read only what you need (grep, `sed -n`, tail logs); don't re-read unchanged files or rerun passing tests when nothing changed. Never skip the gate tests, the privacy check, or pull-before-push to save tokens.
+- **Reuse first.** Use what exists before writing new: the shared demo engine (`demo-kit/demo.js` on the github.io repo), existing tests, scripts and components. Copy, don't fork.
+- **Modular.** Small files with one job each; shared pieces live once and are copied in, not rewritten per app.
+- **No gaps.** Before saying "done": tests green, live or mirror checked, loose ends listed.
+- Replies: short, phone-friendly, end with the single next action.

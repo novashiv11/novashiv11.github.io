@@ -1,0 +1,17 @@
+{
+  "intro": "One home for every app, plan and thought. Tap a name to see what it means and how it would look. Star the ones you like.",
+  "names": [
+    { "n": "Aangan", "dev": "आँगन", "say": "AAN-gun", "m": "The open courtyard in the middle of a house.", "fit": "Every room opens onto it. Every app, plan and thought meets here.", "tag": "Where everything meets" },
+    { "n": "Baithak", "dev": "बैठक", "say": "BAI-thuk", "m": "The sitting room where the family sits down and decides things.", "fit": "Matches Kissa and Parivaar: home words. The place you sit to plan.", "tag": "Sit down, decide, move on" },
+    { "n": "Dhuri", "dev": "धुरी", "say": "DHOO-ree", "m": "The axle or axis a wheel turns around.", "fit": "A true hub: all your apps spin around it.", "tag": "Everything turns around it" },
+    { "n": "Sutra", "dev": "सूत्र", "say": "SOO-truh", "m": "A thread, and a short rule that holds a big idea.", "fit": "It ties every project into one thread, and it runs on rules.", "tag": "The thread through it all" },
+    { "n": "Naksha", "dev": "नक्शा", "say": "NUK-shaa", "m": "A map or blueprint.", "fit": "The master plan: where you are, where you're going.", "tag": "The map of your life's work" },
+    { "n": "Diya", "dev": "दीया", "say": "DEE-yaa", "m": "A small oil lamp.", "fit": "It lights the next step, one at a time. Warm and small.", "tag": "Lights the next step" },
+    { "n": "Chaupal", "dev": "चौपाल", "say": "CHOW-paal", "m": "The village square where people meet and settle matters.", "fit": "Where updates from every app are heard and decided.", "tag": "Where things get settled" },
+    { "n": "Manas", "dev": "मानस", "say": "MAA-nus", "m": "The mind; thinking itself.", "fit": "The most direct 'second brain' name.", "tag": "Your second mind" },
+    { "n": "Smriti", "dev": "स्मृति", "say": "SMRI-tee", "m": "Memory; what is remembered.", "fit": "It remembers so you don't have to.", "tag": "It remembers for you" },
+    { "n": "Bodh", "dev": "बोध", "say": "BODH", "m": "Awareness; a moment of understanding.", "fit": "It shows what's really going on across everything.", "tag": "Know what's happening" },
+    { "n": "Sankalp", "dev": "संकल्प", "say": "SUN-kulp", "m": "A firm resolve or intention.", "fit": "Plan-first and goal-driven.", "tag": "Decide it, then do it" },
+    { "n": "Setu", "dev": "सेतु", "say": "SAY-too", "m": "A bridge.", "fit": "Bridges your head and your apps: thought in, action out.", "tag": "From thought to done" }
+  ]
+}

@@ -6,17 +6,21 @@
    <app> is the first folder of the URL (/lifeos/ -> "lifeos"), so apps sharing one origin never see each other's demo.
    Load this as the FIRST script in <head> (a classic script, not a module), so it runs before the app opens storage.
    App hooks:  DEMO.on  ·  DEMO.needsSeed() / DEMO.seeded()  ·  DEMO.tour([...steps])  ·  DEMO.start()
+   Autoplay: steps play by themselves (Pause, Space, or any tap in the app stops it). ?demo&step=6 starts at a step,
+   ?demo&speed=1.5 plays faster, ?demo&manual starts paused. ←/→ (or a presentation clicker) move between steps.
    Step: { go: "#/route" | fn, page: "/path/" (multi-page apps: loads it and resumes the tour there),
            sel: "css" | ["css", ...], title, text, fill: [["css", "value"]], tap: "css" | ["css", ...], wait: ms } */
 (function () {
   "use strict";
   var W = window, parts = location.pathname.split("/"), APP = parts.length > 2 ? parts[1] : "app";
-  var P = "demo:" + APP + ":", KEY = "demo-mode:" + APP, TOURED = "demo-toured:" + APP, STEP = "demo-step:" + APP, MIN = "demo-min:" + APP;
+  var P = "demo:" + APP + ":", KEY = "demo-mode:" + APP, TOURED = "demo-toured:" + APP, STEP = "demo-step:" + APP, MIN = "demo-min:" + APP, PLAY = "demo-play:" + APP;
   var ss = null; try { ss = W.sessionStorage; } catch (e) {}
   var url = new URL(location.href);
   var flag = function (v) { try { v ? ss.setItem(KEY, "1") : ss.removeItem(KEY); } catch (e) {} };
   if (url.searchParams.has("demo")) flag(true);
   if (url.searchParams.has("nodemo")) flag(false);
+  var SPEED = Math.min(4, Math.max(0.25, parseFloat(url.searchParams.get("speed")) || 1)), START = parseInt(url.searchParams.get("step"), 10) || 0;
+  if (url.searchParams.has("manual")) try { ss.setItem("demo-play:" + (location.pathname.split("/").length > 2 ? location.pathname.split("/")[1] : "app"), "0"); } catch (e) {}
   var on = false; try { on = ss.getItem(KEY) === "1"; } catch (e) {}
   var D = W.DEMO = { on: on, prefix: P, steps: [], needsSeed: function () { return false; }, seeded: function () {}, tour: function () {}, start: function () {} };
   if (!on) return;
@@ -49,7 +53,7 @@
   // Wipe this app's whole demo copy: localStorage keys, IndexedDB databases and the tab's demo flags.
   // Exit and Reset both use it, so a demo never leaves sample data behind on the device.
   function wipe(then) {
-    try { demoKeys().forEach(function (x) { r.call(LS, x); }); [TOURED, MIN, STEP].forEach(function (x) { ss.removeItem(x); }); } catch (e) {}
+    try { demoKeys().forEach(function (x) { r.call(LS, x); }); [TOURED, MIN, STEP, PLAY].forEach(function (x) { ss.removeItem(x); }); } catch (e) {}
     var names = (D.dbs || []).slice(), fin = false, done = function () { if (!fin) { fin = true; then(); } };
     var del = function () { var left = names.length; if (!left) return done(); names.forEach(function (n) { var q = del0(P + n); q.onsuccess = q.onerror = q.onblocked = function () { if (--left === 0) done(); }; }); };
     setTimeout(done, 1500); // never hang on a blocked delete: it finishes once this page closes its connections
@@ -72,6 +76,7 @@
     ".demo-tip.dt-top{top:calc(env(safe-area-inset-top,0px) + 52px)}.demo-tip.dt-bot{bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}" +
     ".demo-tip .n{font:700 11px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a6d00;margin-bottom:6px}.demo-tip h3{margin:0 0 6px;font:700 18px/1.2 system-ui,sans-serif}.demo-tip p{margin:0 0 12px}" +
     ".demo-tip .a{display:flex;gap:8px;justify-content:flex-end}.demo-tip button{font:600 14px/1 system-ui,sans-serif;border:0;border-radius:10px;padding:0 14px;min-height:40px;cursor:pointer;background:#eceef1;color:#14161a}.demo-tip button.y{background:#14161a;color:#fff}.demo-tip button.q{margin-right:auto;background:none;color:#5b626c;padding:0 4px}" +
+    ".demo-tip .pb{height:4px;border-radius:4px;background:#eceef1;margin:0 0 10px;overflow:hidden}.demo-tip .pb i{display:block;height:100%;width:0;background:#ffd84d}.demo-tip .pb i.run{animation:demoBar linear forwards}@keyframes demoBar{to{width:100%}}.demo-tip button.p{min-width:44px;padding:0 10px}" +
     "@media (prefers-reduced-motion:reduce){.demo-ring{transition:none}.demo-ring::after{animation:none}}";
 
   var ring = null, tip = null, idx = -1, raf = 0, target = null;
@@ -96,17 +101,37 @@
     } else { ring.style.cssText = "left:50%;top:40%;width:0;height:0"; tip.className = "demo-tip dt-bot"; }
     raf = requestAnimationFrame(place);
   }
+  // ---------- autoplay: every step plays by itself; Pause, a tap in the app, or Space stops it ----------
+  var timer = 0, lock = null;
+  var playing = function () { try { return ss.getItem(PLAY) !== "0"; } catch (e) { return true; } };
+  var setPlaying = function (v) { try { ss.setItem(PLAY, v ? "1" : "0"); } catch (e) {} if (idx >= 0) arm(idx); };
+  function wake(on) { try { if (on && !lock && navigator.wakeLock) navigator.wakeLock.request("screen").then(function (l) { lock = l; }, function () {}); if (!on && lock) { lock.release(); lock = null; } } catch (e) {} }
+  function arm(i) { // (re)start the countdown for step i, or stop it when paused / on the last step
+    clearTimeout(timer); if (!tip) return;
+    var st = D.steps[i], bar = tip.querySelector(".pb i"), pb = tip.querySelector(".p"), last = i === D.steps.length - 1, on = playing() && !last;
+    if (pb) { pb.textContent = playing() ? "❚❚" : "▶"; pb.setAttribute("aria-label", playing() ? "Pause" : "Play"); }
+    if (bar) { bar.classList.remove("run"); void bar.offsetWidth; }
+    wake(on); if (!on || !st) return;
+    var ms = Math.round(Math.min(10000, Math.max(5000, 2500 + (st.title.length + st.text.length) * 38)) / SPEED);
+    if (bar) { bar.style.animationDuration = ms + "ms"; bar.classList.add("run"); }
+    timer = setTimeout(function () { if (idx === i && playing()) show(i + 1); }, ms);
+  }
+  function userTap(e) { if (e.isTrusted && idx >= 0 && playing() && !e.target.closest(".demo-tip,#demo-pill")) setPlaying(false); } // you took over: pause
   function end() {
+    clearTimeout(timer); wake(false); document.removeEventListener("pointerdown", userTap, true);
     cancelAnimationFrame(raf); idx = -1; target = null;
     if (ring) ring.remove(); if (tip) tip.remove(); ring = tip = null;
     document.removeEventListener("keydown", onKey);
   }
-  function onKey(e) { if (e.key === "Escape") end(); if (e.key === "ArrowRight") show(idx + 1); if (e.key === "ArrowLeft" && idx > 0) show(idx - 1); }
+  function onKey(e) {
+    if (e.key === "Escape") end(); if (e.key === "ArrowRight" || e.key === "PageDown") show(idx + 1); if ((e.key === "ArrowLeft" || e.key === "PageUp") && idx > 0) show(idx - 1);
+    if (e.key === " " && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || "")) { e.preventDefault(); setPlaying(!playing()); }
+  }
   async function show(i) {
     var st = D.steps[i]; if (!st) return end();
     if (st.page && location.pathname !== st.page) { try { ss.setItem(STEP, String(i)); } catch (e) {} location.href = st.page; return; }
-    idx = i;
-    if (!ring) { ring = el("div", "demo-ring"); tip = el("div", "demo-tip dt-bot"); tip.setAttribute("role", "dialog"); tip.setAttribute("aria-live", "polite"); document.body.append(ring, tip); document.addEventListener("keydown", onKey); raf = requestAnimationFrame(place); }
+    idx = i; clearTimeout(timer);
+    if (!ring) { ring = el("div", "demo-ring"); tip = el("div", "demo-tip dt-bot"); tip.setAttribute("role", "dialog"); tip.setAttribute("aria-live", "polite"); document.body.append(ring, tip); document.addEventListener("keydown", onKey); document.addEventListener("pointerdown", userTap, true); raf = requestAnimationFrame(place); }
     tip.innerHTML = "<p>Loading…</p>";
     try {
       if (typeof st.go === "function") await st.go(); else if (st.go && location.hash !== st.go) location.hash = st.go;
@@ -122,12 +147,14 @@
     if (target) target.scrollIntoView({ block: target.getBoundingClientRect().height > innerHeight * 0.4 ? "start" : "center" });
     if (target && target.getBoundingClientRect().top < 60) scrollBy(0, target.getBoundingClientRect().top - 60);
     var last = i === D.steps.length - 1;
-    tip.innerHTML = '<div class="n">✨ Best features · ' + (i + 1) + " of " + D.steps.length + "</div><h3>" + esc(st.title) + "</h3><p>" + esc(st.text) + '</p><div class="a"><button class="q">Skip tour</button>' +
-      (i > 0 ? "<button class=\"b\">Back</button>" : "") + '<button class="y">' + (last ? "Explore" : "Next") + "</button></div>";
-    tip.querySelector(".q").onclick = end;
+    tip.innerHTML = '<div class="n">✨ Best features · ' + (i + 1) + " of " + D.steps.length + '</div><div class="pb"><i></i></div><h3>' + esc(st.title) + "</h3><p>" + esc(st.text) + '</p><div class="a"><button class="q">' + (last ? "Replay" : "Skip tour") + "</button>" +
+      (last ? "" : '<button class="p"></button>') + (i > 0 ? "<button class=\"b\">Back</button>" : "") + '<button class="y">' + (last ? "Explore" : "Next") + "</button></div>";
+    tip.querySelector(".q").onclick = last ? function () { setPlaying(true); show(0); } : end;
+    var pp = tip.querySelector(".p"); if (pp) pp.onclick = function () { setPlaying(!playing()); };
     var bb = tip.querySelector(".b"); if (bb) bb.onclick = function () { show(i - 1); };
     tip.querySelector(".y").onclick = function () { last ? end() : show(i + 1); };
     tip.querySelector(".y").focus({ preventScroll: true });
+    arm(i);
   }
   D.tour = function (steps) { D.steps = steps || []; };
   D.start = function () { if (D.steps.length) show(0); };
@@ -150,7 +177,7 @@
     var auto = false, resume = null;
     try { auto = ss.getItem(TOURED) !== "1"; ss.setItem(TOURED, "1"); resume = ss.getItem(STEP); ss.removeItem(STEP); } catch (e) {}
     if (resume !== null) setTimeout(function () { if (idx < 0) show(+resume); }, 600); // the tour opened this page
-    else if (auto) setTimeout(function () { if (D.steps.length && idx < 0) show(0); }, D.delay || 1200);
+    else if (auto || START) setTimeout(function () { if (D.steps.length && idx < 0) show(Math.min(Math.max(START - 1, 0), D.steps.length - 1)); }, D.delay || 1200);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
 })();

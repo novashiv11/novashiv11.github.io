@@ -1,0 +1,17 @@
+/* Master plan component: used by plan.html and the App Manager home. */
+.plan{--amb:#f5a524}
+
+.back{font-size:14px;color:var(--mut);text-decoration:none}.plan h1{margin:8px 0 4px;font-size:28px}.plan .goal{color:var(--mut);margin:0 0 16px}
+.plan .bar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden}.plan .bar i{display:block;height:100%;background:var(--hot);transition:width .6s}
+.plan .chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.plan .chips button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:99px;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer}
+.plan .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.plan .ph{border:1px solid var(--line);border-radius:16px;margin:12px 0;overflow:hidden}
+.plan .ph>button{all:unset;display:block;width:100%;padding:14px 16px;cursor:pointer;box-sizing:border-box}
+.plan .ph h2{margin:0;font-size:18px;display:flex;justify-content:space-between;gap:8px}.plan .ph h2 small{color:var(--mut);font-weight:500;font-size:14px}
+.plan .ph p{margin:4px 0 10px;color:var(--mut);font-size:14px}
+.plan .ph ul{list-style:none;margin:0;padding:0 16px 12px;display:none}.plan .ph.open ul{display:block}
+.plan .ph li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.plan .dot{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px}
+.plan .done .dot{background:var(--ok);color:#000}.plan .doing .dot{background:var(--amb);color:#000}.plan .next .dot{border:2px solid var(--hot)}.plan .later .dot{border:2px solid var(--line)}
+.plan .done span{color:var(--mut);text-decoration:line-through}.plan .you{font-size:12px;background:var(--hot);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.plan .key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:18px}.plan .key b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}

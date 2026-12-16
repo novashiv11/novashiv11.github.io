@@ -383,9 +383,10 @@ addEventListener("hashchange", render);
 // Hooks for the demo tour (demo-tour.js).
 window.OSS = {
   signIn(k) { signIn(k); S.q = ""; go("home"); },
-  signOut, ask(q) { S.q = q; route(q); },
-  open(id) { S.cf.sel = id; S.cf.st = "All"; S.cf.q = ""; go("m-chargeable"); },
+  signOut, ask(q) { if (!user) signIn("admin"); S.q = q; route(q); },
+  open(id) { if (!user) signIn("admin"); const f = forms.find((x) => x.id === id); if (f && f.st !== "Submitted") f.st = "Submitted"; S.cf.sel = id; S.cf.st = "All"; S.cf.q = ""; go("m-chargeable"); }, // replay-safe: the form is waiting again
   as(k, h) { signIn(k); go(h); },
 };
 render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }

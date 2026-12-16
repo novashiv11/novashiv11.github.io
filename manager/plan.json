@@ -1,0 +1,60 @@
+{
+  "goal": "A second brain on autoplay: you dump thoughts, it sorts, plans, builds, tests, ships and reminds. You only decide.",
+  "updated": "2026-12-16",
+  "phases": [
+    {
+      "id": "foundations",
+      "name": "Foundations",
+      "why": "Everything after this reads from these.",
+      "items": [
+        { "t": "Demos play themselves (autoplay, Space, step links)", "s": "doing" },
+        { "t": "One rule file in every repo: lean tokens, reuse, modular, no gaps", "s": "done" },
+        { "t": "status.json in every repo (now, next, shipped, blocked)", "s": "next" },
+        { "t": "Branch protection: no force-push, no delete", "s": "next", "you": true },
+        { "t": "GitHub 2FA or passkey on", "s": "next", "you": true }
+      ]
+    },
+    {
+      "id": "pipeline",
+      "name": "Pipeline",
+      "why": "See and steer every app from one screen.",
+      "items": [
+        { "t": "Each app card shows Plan → Build → Test → Deploy → Live", "s": "next" },
+        { "t": "Open PRs and last CI run on each card", "s": "next" },
+        { "t": "Ship next: copies a ready Claude Code prompt", "s": "next" },
+        { "t": "Approve PR: one tap to the PR", "s": "next" }
+      ]
+    },
+    {
+      "id": "brain",
+      "name": "Brain inbox",
+      "why": "Get thoughts out of your head in seconds, anywhere.",
+      "items": [
+        { "t": "Dump button: a prefilled note in a private inbox repo", "s": "later" },
+        { "t": "Triage board: Now / Next / Later / Parked", "s": "later" },
+        { "t": "Questions for you: Claude asks, you answer when free", "s": "later" },
+        { "t": "Learn tab: every feature built, with a live demo to try", "s": "later" }
+      ]
+    },
+    {
+      "id": "autopilot",
+      "name": "Autopilot",
+      "why": "It keeps running without you opening chats.",
+      "items": [
+        { "t": "Daily triage run: sorts the inbox, updates status", "s": "later", "you": true },
+        { "t": "Weekly security scan: security.json plus fix-it prompts", "s": "later", "you": true },
+        { "t": "Deadline radar: dates from all apps in one list", "s": "later" }
+      ]
+    },
+    {
+      "id": "horizon",
+      "name": "Horizon",
+      "why": "Polish and the work version.",
+      "items": [
+        { "t": "Name the hub (Aangan, Chaupal, Manas…)", "s": "later", "you": true },
+        { "t": "OSS ONE work hub built from the same parts", "s": "later" },
+        { "t": "Parivaar and ToolNest go live", "s": "later", "you": true }
+      ]
+    }
+  ]
+}
