@@ -73,8 +73,8 @@ footer{color:var(--mut);font-size:13px;padding:18px 0 32px}
 .none{color:var(--mut);padding:18px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="plan.css">
-<style>.journey{margin:14px 0 18px;padding:14px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--hot) 14%,var(--soft)),var(--soft));border:1px solid var(--line)}.journey p{margin:0 0 10px;font-weight:600}.journey div{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.journey a{flex:none;display:inline-flex;gap:8px;align-items:center;padding:9px 13px;border-radius:99px;background:var(--bg);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}.journey b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--hot);color:#fff;font-size:12px}html{scroll-behavior:smooth}</style>
+<link rel="stylesheet" href="plan.css"><link rel="stylesheet" href="walk.css"><link rel="stylesheet" href="pulse.css">
+<style>.journey{margin:14px 0 18px;padding:14px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--hot) 14%,var(--soft)),var(--soft));border:1px solid var(--line)}.journey p{margin:0 0 10px;font-weight:600}.journey div{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.journey a{flex:none;display:inline-flex;gap:8px;align-items:center;padding:9px 13px;border-radius:99px;background:var(--bg);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}.journey b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--hot);color:#fff;font-size:12px}html{scroll-behavior:smooth}.journey{position:sticky;top:0;z-index:5;margin:10px 0 14px;padding:8px}.journey a[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}body[data-tab=apps] [data-sec]:not([data-sec=apps]){display:none!important}body[data-tab=walk] [data-sec]:not([data-sec=walk]){display:none!important}body[data-tab=pulse] [data-sec]:not([data-sec=pulse]){display:none!important}body[data-tab=plan] [data-sec]:not([data-sec=plan]){display:none!important}</style>
 </head>
 <body>
 <div class="wrap">
@@ -82,18 +82,19 @@ footer{color:var(--mut);font-size:13px;padding:18px 0 32px}
     <div><h1>App Manager</h1><p class="sub" id="sum">Loading from GitHub…</p></div>
     <div class="row"><a class="btn" id="planLink" href="plan.html">🗺 Plan</a><a class="btn" href="names.html">✨ Name me</a><button id="refresh">Refresh</button><button id="install" hidden>Install</button></div>
   </header>
-  <nav class="journey" aria-label="Start here">
-    <p>One door into everything you're building. Start here:</p>
-    <div><a href="#grid"><b>1</b> Your apps</a><a href="#planBand"><b>2</b> Master plan</a><a href="#built"><b>3</b> What went into it</a><a href="names.html"><b>4</b> Name it</a><a href="?demo"><b>5</b> Watch it play</a></div>
+  <nav class="journey" aria-label="Sections">
+    <div role="tablist"><a href="#apps" data-tab="apps">📱 Apps</a><a href="#walk" data-tab="walk">🐾 Walk</a><a href="#pulse" data-tab="pulse">📡 Pulse</a><a href="#plan" data-tab="plan">🗺 Plan</a><a href="names.html">✨ Name</a><a href="?demo">▶ Demo</a></div>
   </nav>
-  <div id="status" aria-live="polite"></div>
-  <div class="tools"><input id="find" type="search" placeholder="Find a project" aria-label="Find a project" autocomplete="off"><div class="chips" id="chips"></div></div>
-  <div class="grid" id="grid"><div class="skel"></div><div class="skel"></div></div>
+  <section class="walk" id="walk" data-walk data-sec="walk"></section>
+  <section class="pulse" id="pulse" data-pulse data-sec="pulse"></section>
+  <div id="status" aria-live="polite" data-sec="apps"></div>
+  <div class="tools" data-sec="apps"><input id="find" type="search" placeholder="Find a project" aria-label="Find a project" autocomplete="off"><div class="chips" id="chips"></div></div>
+  <div class="grid" id="grid" data-sec="apps"><div class="skel"></div><div class="skel"></div></div>
 </div>
 
-<section class="band" id="planBand"><div class="wrap plan" data-plan data-title="Master plan"></div></section>
+<section class="band" id="planBand" data-sec="plan"><div class="wrap plan" data-plan data-title="Master plan"></div></section>
 
-<section class="band" id="newBand" hidden>
+<section class="band" id="newBand" data-sec="apps" hidden>
   <div class="wrap">
     <h2>New on your GitHub</h2>
     <p class="lead">These have a live page but aren't on your homepage yet. Copy the prompt and give it to Claude Code to add one.</p>
@@ -101,7 +102,7 @@ footer{color:var(--mut);font-size:13px;padding:18px 0 32px}
   </div>
 </section>
 
-<section class="band">
+<section class="band" data-sec="apps">
   <div class="wrap">
     <h2>Share your apps</h2>
     <p class="lead">A low-key message with every live link. Copy it or send it on WhatsApp.</p>
@@ -267,6 +268,6 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 load(false);
 }
 </script>
-<script src="plan.js"></script>
+<script src="plan.js"></script><script src="walk.js"></script><script src="pulse.js"></script><script src="tabs.js"></script>
 </body>
 </html>

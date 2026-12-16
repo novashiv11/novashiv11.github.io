@@ -1,0 +1,16 @@
+{
+  "events": [
+    { "d": "2026-12-16", "k": "idea", "t": "A second brain on autoplay", "x": "You dump thoughts; it sorts, plans, builds, tests, ships and reminds." },
+    { "d": "2026-12-16", "k": "idea", "t": "The Walk: me and Nova on the path", "x": "The months of building as a walk, retreats included." },
+    { "d": "2026-12-16", "k": "idea", "t": "Show the idea behind every step", "x": "💡 on each plan item quotes the thought it came from." },
+    { "d": "2026-12-16", "k": "ask", "t": "One front door into everything", "x": "Start-here journey on the App Manager home." },
+    { "d": "2026-12-16", "k": "ask", "t": "All work tracked as mine", "x": "Commits authored as you; all-rights-reserved licence on every repo." },
+    { "d": "2026-12-16", "k": "ship", "t": "Demos play themselves", "x": "Shared engine in 6 apps: Space, arrows, tap to pause, step links." },
+    { "d": "2026-12-16", "k": "ship", "t": "Master plan, name picker, The Walk", "x": "All on the App Manager home, all in the demo tour." },
+    { "d": "2026-12-16", "k": "pass", "t": "Matrix 109/109 · OSS 53/53 · autoplay suite", "x": "Every app's demo checked on phone and desktop." },
+    { "d": "2026-12-16", "k": "fail", "t": "Parivaar deploy failed", "x": "The Pages step failed after the licence push. Rerun requested." },
+    { "d": "2026-12-16", "k": "fail", "t": "Kissa demo hooks lost twice", "x": "Two sessions shipped over each other. Fixed with shared rules and a ship log." },
+    { "d": "2026-12-16", "k": "block", "t": "Branch protection needs you", "x": "The session can't set it. GitHub › repo › Settings › Rules: block force pushes and deletions." },
+    { "d": "2026-12-16", "k": "block", "t": "LifeOS PR #24 waits for your OK", "x": "Checks are green; auto mode blocked the merge." }
+  ]
+}

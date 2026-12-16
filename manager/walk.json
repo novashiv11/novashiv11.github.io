@@ -1,0 +1,20 @@
+{
+  "title": "The Walk",
+  "sub": "Two of us, a few months, one path. Tap Walk on to see where it went, the retreats included.",
+  "stops": [
+    { "d": "9 Oct", "k": "climb", "t": "First steps: Nova's Pack", "s": "A game for pets and their people. The very first app.", "l": "Ship a small version first." },
+    { "d": "10 Oct", "k": "retreat", "t": "Turned back: the local plan", "s": "Walks in one city, in person, didn't fit 5 hours a week. Dropped it and went worldwide, online-only.", "l": "Drop a plan early when it doesn't fit your life." },
+    { "d": "11 Oct", "k": "climb", "t": "A home on GitHub", "s": "One free address for every app.", "l": "Free hosting is enough to start." },
+    { "d": "16 Oct", "k": "detour", "t": "Side path: ToolNest", "s": "Started, then parked on purpose.", "l": "Parking is fine when you choose it." },
+    { "d": "7 Nov", "k": "climb", "t": "LifeOS goes live", "s": "Life admin, money and papers in one place.", "l": "Build for your own real problems." },
+    { "d": "7 Dec", "k": "climb", "t": "Kissa and RoadTheory", "s": "A stories app, and a theory test trainer.", "l": "A test gate runs before every ship." },
+    { "d": "15 Dec", "k": "climb", "t": "App Manager and Parivaar", "s": "One screen for every app. A family app starts.", "l": "See everything from one place." },
+    { "d": "16 Dec", "k": "retreat", "t": "Turned back: lost demo hooks", "s": "Two sessions shipped over each other, twice.", "l": "Shared rules and a ship log stop the clashes." },
+    { "d": "16 Dec", "k": "climb", "t": "Demos that play themselves", "s": "Every app tours itself. Exit wipes it all.", "l": "Make the presentation run itself." },
+    { "d": "16 Dec", "k": "climb", "t": "OSS ONE sample", "s": "A secure work-hub pitch on made-up data.", "l": "Prove it with a working sample." },
+    { "d": "16 Dec", "k": "climb", "t": "Master plan and your ideas", "s": "You drive; Claude is the engine. Every step shows the idea behind it.", "l": "Your thinking is the product." },
+    { "d": "Next", "k": "ahead", "t": "Inbox for brain chaos", "s": "Dump a thought anywhere; it gets sorted.", "l": "" },
+    { "d": "22 Dec", "k": "ahead", "t": "Bike theory test", "s": "Real life comes first.", "l": "" },
+    { "d": "Later", "k": "ahead", "t": "Autopilot", "s": "Weekly runs keep it all moving without you.", "l": "" }
+  ]
+}

@@ -1,0 +1,23 @@
+// Pulse: everything that happened, as a fun filterable feed. Reads pulse.json; stores nothing.
+(function () {
+  var root = document.querySelector("[data-pulse]"); if (!root) return;
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var T = { idea: ["💡", "Ideas", "var(--hot)"], ask: ["🙋", "Asks", "#8a7dff"], ship: ["🚀", "Ships", "#2fd16b"], pass: ["✅", "Tests passed", "#1fa955"], fail: ["❌", "Failures", "#ff4d4d"], block: ["🚧", "Needs you", "#f5a524"] };
+  fetch(new URL("pulse.json", document.currentScript ? document.currentScript.src : location.href), { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (P) {
+    var E = P.events.slice().reverse(), flt = "all", open = -1;
+    function n(k) { return E.filter(function (e) { return e.k === k; }).length; }
+    function render() {
+      var ks = Object.keys(T);
+      root.innerHTML = '<h2>📡 Pulse</h2><p class="psub">' + n("idea") + " ideas · " + n("ship") + " ships · " + n("fail") + " failures caught · " + n("block") + ' waiting on you</p>' +
+        '<div class="meter" aria-hidden="true">' + ks.map(function (k) { return '<i style="flex:' + n(k) + ";background:" + T[k][2] + '"></i>'; }).join("") + "</div>" +
+        '<div class="pf"><button data-pk="all" aria-pressed="' + (flt === "all") + '">All ' + E.length + "</button>" + ks.map(function (k) { return '<button data-pk="' + k + '" aria-pressed="' + (flt === k) + '">' + T[k][0] + " " + T[k][1] + " " + n(k) + "</button>"; }).join("") + "</div><ol>" +
+        E.map(function (e, i) { return flt === "all" || e.k === flt ? '<li class="' + e.k + (open === i ? " on" : "") + ' new"><button data-pi="' + i + '"><span class="e">' + T[e.k][0] + "</span><span><b>" + esc(e.t) + "</b><small>" + esc(e.d) + " · " + T[e.k][1] + "</small><p>" + esc(e.x) + "</p></span></button></li>" : ""; }).join("") + "</ol>";
+    }
+    root.addEventListener("click", function (ev) {
+      var f = ev.target.closest("[data-pk]"); if (f) { flt = f.dataset.pk; open = -1; return render(); }
+      var b = ev.target.closest("[data-pi]"); if (b) { var i = +b.dataset.pi; open = open === i ? -1 : i; b.parentNode.classList.toggle("on"); }
+    });
+    root._pulse = { filter: function (k) { flt = k; render(); } };
+    render();
+  });
+})();
