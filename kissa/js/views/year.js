@@ -5,6 +5,7 @@ import { t, isRtl } from "../i18n.js";
 import { store, nav, toast } from "../core.js";
 import { yearStory } from "../year.js";
 import { describe, drawCard } from "../yearcard.js";
+import { thumbImg } from "../photoview.js";
 
 const ROWS_MAX = 3;
 
@@ -29,13 +30,18 @@ function feelLine(m) {
 }
 
 /** The share sheet: preview, "Hide names and titles" (on by default), Share / Save. Nothing leaves the phone until the button is pressed. */
-function shareSheet(card, ctx) {
+async function shareSheet(card, ctx) {
+  // The photo card draws its pictures too: thumbnails are decoded here, on the phone, from the stored blobs (never from a URL).
+  let images = [];
+  if (card.id === "pictures") {
+    for (const id of card.ids) { try { const row = await db.getPhoto(id); if (row) images.push(await createImageBitmap(row.thumb)); } catch { /* skip */ } }
+  }
   const footer = `${t("brand.name")} · ${ctx.year}`;
   const hideBox = h("input", { type: "checkbox", id: "ys-hide", checked: true });
   const prevWrap = h("div", { class: "ys-prev-wrap" });
   let cur = null;
   const draw = () => {
-    cur = drawCard(describe(card, ctx, { hide: hideBox.checked }), { footer });
+    cur = drawCard(describe(card, ctx, { hide: hideBox.checked }), { footer, images });
     cur.canvas.classList.add("ys-preview"); cur.canvas.setAttribute("aria-label", `${t("year.preview")}: ${cur.texts.join(". ")}`);
     prevWrap.replaceChildren(cur.canvas);
   };
@@ -86,6 +92,7 @@ export default async function year({ params }) {
     el.append(h("p", { class: "ys-kicker" }, m.kicker));
     if (m.title) el.append(h(card.id === "forks" ? "p" : "h2", { class: `ys-title${card.id === "forks" ? " big" : ""}` }, m.title));
     if (m.sub) el.append(h("p", { class: "ys-sub" }, m.sub));
+    if (m.photos) el.append(h("ul", { class: "ys-pics" }, m.photos.map((id) => h("li", {}, thumbImg(id, { cls: "ys-pic" })))));
     if (m.bars) el.append(spark(m));
     if (m.line) el.append(feelLine(m));
     if (m.rows.length) el.append(h("ul", { class: "ys-rows" }, m.rows.slice(0, ROWS_MAX).map((r) => h("li", {},

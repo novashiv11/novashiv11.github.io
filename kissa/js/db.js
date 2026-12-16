@@ -3,11 +3,15 @@
 // Errors thrown to the UI are plain Errors with a friendly message (model.MESSAGES); the original is in `cause`.
 // Validation errors from normalize* (Error("title"), Error("name")) pass through unchanged.
 
+import { reencodeBytes } from "./photos.js";
+import { toB64 } from "./seal.js";
+import { MAX_PER_PAGE } from "./photoutil.js";
 import { normalizeEntry, normalizeCast, normalizeSetting, parseBackup, storageErrorMessage, MESSAGES } from "./model.js";
 
 export const DB_NAME = "kissa";
-export const SCHEMA = 1;
-export const STORES = ["entries", "cast", "settings"];
+export const SCHEMA = 2; // 2: the `photos` store (pages keep `photoIds`)
+export const DATA_STORES = ["entries", "cast", "settings"];
+export const STORES = [...DATA_STORES, "photos"];
 
 /** A friendly Error for the UI (validation errors are returned as they are). */
 function friendly(err, fallback) {
@@ -38,6 +42,8 @@ export function open() {
       }
       if (!db.objectStoreNames.contains("cast")) db.createObjectStore("cast", { keyPath: "id" });
       if (!db.objectStoreNames.contains("settings")) db.createObjectStore("settings", { keyPath: "key" });
+      // v2: photos {id, entryId, blob, thumb, w, h, caption, createdAt}. Existing stores and rows are left exactly as they are.
+      if (!db.objectStoreNames.contains("photos")) db.createObjectStore("photos", { keyPath: "id" }).createIndex("entryId", "entryId");
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -96,7 +102,17 @@ export async function put(store, obj) {
 
 /** Delete one row by id. */
 export async function del(store, id) {
+  if (store === "entries") { await delEntry(id); return; }
   await run(store, "readwrite", (tx) => { tx.objectStore(store).delete(id); });
+}
+
+/** Delete a page together with its photos (blobs included), in one transaction. */
+async function delEntry(id) {
+  await run(["entries", "photos"], "readwrite", (tx) => {
+    tx.objectStore("entries").delete(id);
+    const ix = tx.objectStore("photos").index("entryId").openKeyCursor(IDBKeyRange.only(id));
+    ix.onsuccess = () => { const c = ix.result; if (!c) return; tx.objectStore("photos").delete(c.primaryKey); c.continue(); };
+  });
 }
 
 /** Delete everything in every store, in one transaction. */
@@ -133,11 +149,67 @@ export async function deleteCast(id) {
   });
 }
 
+// ---------- photos ----------
+
+/** Save photo rows {id, entryId, blob, thumb, w, h, caption, createdAt} in one transaction (all or none). */
+export async function putPhotos(rows) {
+  await run("photos", "readwrite", (tx) => { for (const r of rows) tx.objectStore("photos").put(r); });
+}
+/** One photo row (with its blobs), or null. */
+export const getPhoto = (id) => get("photos", id);
+/** The photos of a page, in the page's own photoIds order. */
+export async function photosOf(entry) {
+  const ids = (entry && entry.photoIds) || [];
+  const rows = await Promise.all(ids.map((id) => get("photos", id).catch(() => null)));
+  return rows.filter(Boolean);
+}
+/** Delete photos by id (their blobs go with the rows). */
+export async function delPhotos(ids) {
+  if (!ids.length) return;
+  await run("photos", "readwrite", (tx) => { for (const id of ids) tx.objectStore("photos").delete(id); });
+}
+/** {count, bytes} of every stored photo (full size plus thumbnail), for Backstage and the backup size estimate. */
+export async function photoStats() {
+  let count = 0, bytes = 0;
+  await run("photos", "readonly", (tx) => {
+    const req = tx.objectStore("photos").openCursor();
+    req.onsuccess = () => { const c = req.result; if (!c) return; count++; bytes += (c.value.blob ? c.value.blob.size : 0) + (c.value.thumb ? c.value.thumb.size : 0); c.continue(); };
+  });
+  return { count, bytes };
+}
+/** Remove photos whose page no longer exists (left behind by a save that was interrupted). Returns how many were removed. */
+export async function gcPhotos() {
+  const ids = new Set((await all("entries")).map((e) => e.id));
+  const orphans = (await all("photos")).filter((p) => !ids.has(p.entryId)).map((p) => p.id);
+  await delPhotos(orphans);
+  return orphans.length;
+}
+
 /** Everything, as a backup object ready for JSON.stringify. */
-export async function exportBackup() {
+export async function exportBackup({ photos = false } = {}) {
   const box = {};
-  await run(STORES, "readonly", (tx) => STORES.forEach((s) => into(tx.objectStore(s).getAll(), box, s)));
-  return { app: "kissa", schema: SCHEMA, exportedAt: new Date().toISOString(), entries: box.entries || [], cast: box.cast || [], settings: box.settings || [] };
+  const ss = photos ? STORES : DATA_STORES; // blobs are only read when they go into the file
+  await run(ss, "readonly", (tx) => ss.forEach((s) => into(tx.objectStore(s).getAll(), box, s)));
+  const out = { app: "kissa", schema: photos ? SCHEMA : 1, exportedAt: new Date().toISOString(), cast: box.cast || [], settings: box.settings || [] };
+  if (!photos) { // without photos the file is the old format exactly: no photo links either
+    out.entries = (box.entries || []).map((e) => { const { photoIds, ...rest } = e; return rest; });
+    return out;
+  }
+  out.entries = box.entries || [];
+  const have = new Set((box.photos || []).map((p) => p.id));
+  out.entries = out.entries.map((e) => (e.photoIds ? { ...e, photoIds: e.photoIds.filter((id) => have.has(id)) } : e));
+  out.photos = [];
+  for (const p of box.photos || []) {
+    out.photos.push({ id: p.id, entryId: p.entryId, caption: p.caption || "", w: p.w, h: p.h, createdAt: p.createdAt, mime: "image/jpeg", data: toB64(new Uint8Array(await p.blob.arrayBuffer())) });
+  }
+  return out;
+}
+
+/** What a backup would weigh, in bytes: without photos (rows only) and with them (photos as base64 inside the file). */
+export async function backupEstimate() {
+  const { count, bytes } = await (async () => { let c = 0, b = 0; await run("photos", "readonly", (tx) => { const rq = tx.objectStore("photos").openCursor(); rq.onsuccess = () => { const cur = rq.result; if (!cur) return; c++; b += cur.value.blob ? cur.value.blob.size : 0; cur.continue(); }; }); return { count: c, bytes: b }; })();
+  const rows = JSON.stringify({ e: await all("entries"), c: await all("cast") }).length;
+  return { plain: rows + 2048, withPhotos: rows + 2048 + Math.ceil((bytes * 4) / 3), count };
 }
 
 /**
@@ -151,11 +223,31 @@ export async function importBackup(obj, { mode = "merge" } = {}) {
   try { data = parseBackup(obj); } catch (err) { throw friendly(err, MESSAGES.notKissa); }
   // "Replace" with a file that holds no usable page or character would only wipe the book: refuse it instead.
   if (mode === "replace" && !data.entries.length && !data.cast.length && (data.skipped || !Array.isArray(obj.entries))) throw friendly(new Error("not-kissa"), MESSAGES.notKissa);
+  // Photos: re-encode every one (async work, so before the transaction opens). One that can't be read is skipped and counted.
+  let skipped = data.skipped;
+  const photos = [];
+  for (const p of data.photos) {
+    try { const r = await reencodeBytes(p.bytes); photos.push({ id: p.id, entryId: p.entryId, blob: r.blob, thumb: r.thumb, w: r.w, h: r.h, caption: p.caption, createdAt: p.createdAt || new Date().toISOString() }); }
+    catch { skipped++; }
+  }
+  // A page keeps only photo links that point at a stored picture (this file's, or in "merge" the ones already in the book).
+  const have = new Set(photos.map((p) => p.id));
+  const before = mode === "merge" ? new Map((await all("entries")).map((e) => [e.id, e])) : new Map();
+  const stored = mode === "merge" ? new Set((await all("photos")).map((p) => p.id)) : new Set();
+  const entries = data.entries.map((e) => {
+    const old = before.get(e.id);
+    const ids = [...new Set([...(e.photoIds || []).filter((id) => have.has(id)), ...((old && old.photoIds) || []).filter((id) => stored.has(id))])].slice(0, MAX_PER_PAGE);
+    const { photoIds, ...rest } = e;
+    return ids.length ? { ...rest, photoIds: ids } : rest;
+  });
   await run(STORES, "readwrite", (tx) => {
     if (mode === "replace") STORES.forEach((s) => tx.objectStore(s).clear());
-    STORES.forEach((s) => { const os = tx.objectStore(s); data[s].forEach((r) => os.put(r)); });
+    entries.forEach((r) => tx.objectStore("entries").put(r));
+    data.cast.forEach((r) => tx.objectStore("cast").put(r));
+    data.settings.forEach((r) => tx.objectStore("settings").put(r));
+    photos.forEach((r) => tx.objectStore("photos").put(r));
   });
-  return { entries: data.entries.length, cast: data.cast.length, skipped: data.skipped };
+  return { entries: data.entries.length, cast: data.cast.length, photos: photos.length, skipped };
 }
 
 // ---------- storage health ----------

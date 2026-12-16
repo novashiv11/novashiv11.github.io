@@ -7,6 +7,7 @@ import { load, store, setLight, toast, nav as navState, confirmSheet, guard, ins
 import today from "./views/today.js";
 import { stagger, installPress } from "./motion.js";
 import { loadGlosses } from "./term.js";
+import { gate as photoGate, revokeAll as revokePhotos } from "./photos.js";
 import { brandButton } from "./brand.js";
 import { initLang } from "./lang.js";
 import { isRtl } from "./i18n.js";
@@ -47,8 +48,10 @@ let navigated = 0;
 let renderSeq = 0; // the newest navigation wins: a slow lazy view must not overwrite a later one
 async function render(keepScroll = false) {
   const seq = ++renderSeq;
+  revokePhotos(); photoGate.locked = isLocked(); // picture URLs live for one screen only, and none are made while locked
   const raw = location.hash.replace(/^#\/?/, ""), [path, qs = ""] = raw.split("?");
   const query = new URLSearchParams(qs);
+  if (path === "print" || path === "year") { location.replace(`#/${path}/${new Date().getFullYear()}`); return; } // a bare link opens this year
   let view = null, loader = null, tab = "", params = {};
   for (const [re, ld, tb] of ROUTES) {
     const m = re.exec(path);

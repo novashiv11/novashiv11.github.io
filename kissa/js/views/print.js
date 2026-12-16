@@ -4,6 +4,8 @@ import { narrate, chapterTitle, volumeTitle } from "../narrator.js";
 import { h } from "../ui.js";
 import { t } from "../i18n.js";
 import { roadLabel } from "./paths.js";
+import * as db from "../db.js";
+import { photoUrl } from "../photoview.js";
 import { store, happened, fmtDate, pageNo, castById, entryById } from "../core.js";
 
 const para = (text) => String(text || "").split(/\n+/).filter(Boolean).map((p) => h("p", {}, p));
@@ -30,7 +32,8 @@ function entryEl(e) {
     h("p", { class: "p-meta" }, `${t("page.no", { n: pageNo(e) })} · ${fmtDate(e.date)} · ${k.emoji} ${k.label}${e.size === "major" ? ` · ${t("common.major")}` : ""}`),
     h("h3", { class: "p-title" }, e.title), h("p", { class: "p-narr" }, narrate(e, store.cast)),
     cast.length ? h("p", { class: "p-cast" }, cast.map((c) => c.name).join(" · ")) : null,
-    e.body ? h("div", { class: "p-body" }, para(e.body)) : null);
+    e.body ? h("div", { class: "p-body" }, para(e.body)) : null,
+    e.photoIds && e.photoIds.length ? h("div", { class: "p-photos" }, e.photoIds.map((id, i) => h("figure", { class: "p-photo" }, h("img", { "data-photo": id, alt: t("photo.alt", { title: e.title, n: i + 1 }) }), h("figcaption", { "data-cap": id, hidden: true })))) : null);
   if (e.pros.length || e.cons.length) el.append(h("div", { class: "p-pc" },
     e.pros.length ? h("div", {}, h("p", { class: "p-label" }, t("form.pros")), h("ul", {}, e.pros.map((x) => h("li", {}, x)))) : null,
     e.cons.length ? h("div", {}, h("p", { class: "p-label" }, t("form.cons")), h("ul", {}, e.cons.map((x) => h("li", {}, x)))) : null));
@@ -57,7 +60,8 @@ export default async function print({ params }) {
     h("a", { class: "btn ghost sm", href: "#/more" }, h("span", { class: "dir-icon" }, "‹"), " ", t("page.backBtn")));
   root.append(bar);
   if (!list.length) { bar.append(h("p", { class: "muted empty" }, t("print.empty", { year }))); return root; }
-  bar.append(h("button", { type: "button", class: "btn primary", id: "print-now", onclick: () => window.print() }, t("print.now")), h("p", { class: "hint" }, t("print.hint")));
+  const printBtn = h("button", { type: "button", class: "btn primary", id: "print-now", onclick: () => window.print() }, t("print.now"));
+  bar.append(printBtn, h("p", { class: "hint" }, t("print.hint")));
   const groups = M.groupByMonth(list).reverse();
   const book = h("div", { class: "p-book" });
   book.append(h("section", { class: "p-cover" }, h("p", { class: "p-brand" }, t("brand.name")), h("h1", { class: "p-arc" }, volumeTitle(year, store.entries)),
@@ -69,5 +73,21 @@ export default async function print({ params }) {
       [...g.entries].reverse().map(entryEl)));
   }
   root.append(book);
+  // Photos (fit to the page width, never split across pages) load after the book is on screen; Print waits for them.
+  const imgs = [...book.querySelectorAll("img[data-photo]")];
+  if (imgs.length) {
+    printBtn.disabled = true; printBtn.textContent = t("print.loading");
+    (async () => {
+      for (const img of imgs) {
+        try {
+          const u = await photoUrl(img.dataset.photo, "blob"), row = await db.getPhoto(img.dataset.photo);
+          if (u) { img.src = u; await img.decode().catch(() => {}); }
+          const cap = book.querySelector(`figcaption[data-cap="${CSS.escape(img.dataset.photo)}"]`);
+          if (cap && row && row.caption) { cap.textContent = row.caption; cap.hidden = false; }
+        } catch { /* a missing picture just leaves its space empty */ }
+      }
+      if (printBtn.isConnected) { printBtn.disabled = false; printBtn.textContent = t("print.now"); root.dataset.photos = "ready"; }
+    })();
+  }
   return root;
 }

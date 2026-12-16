@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { serve, launch, openPage, boot, quick, settle, makeBook, loadBook, leaks, sideways, innerRoutes, go, HERE, reporter, assert } from "./lab.mjs";
 import * as Seal from "../js/seal.js";
+import * as PU from "../js/photoutil.js";
 
 const FIX = path.join(HERE, "fixtures");
 const EXPECT = JSON.parse(fs.readFileSync(path.join(FIX, "expect.json"), "utf8"));
@@ -181,6 +182,95 @@ const hostileCases = [
     assert(!issues.length, issues[0]);
     R.ok(`round trip: ${before.e} pages + ${before.c} cast sealed, wiped, restored identically`);
   } catch (e) { R.bad("round trip", e.message); }
+  await context.close();
+}
+
+// ------------------------------------------------------------ 6. photos: sealed round trip, with and without photos, hostile photo rows
+const makePhotos = (page, n) => page.evaluate(async (n) => {
+  const db = await import("/kissa/js/db.js"), M = await import("/kissa/js/model.js");
+  const e = await db.put("entries", { title: "A page with pictures", kind: "event", date: "2026-06-10" });
+  const rows = [];
+  for (let i = 0; i < n; i++) {
+    const mk = async (w, h, q) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = `hsl(${i * 80}, 70%, 50%)`; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.fillRect(0, 0, w / 3, h / 3); return new Promise((r) => c.toBlob(r, "image/jpeg", q)); };
+    rows.push({ id: `ph${i}`, entryId: e.id, blob: await mk(480 + i * 40, 320, 0.8), thumb: await mk(160, 107, 0.7), w: 480 + i * 40, h: 320, caption: `Caption ${i}`, createdAt: new Date().toISOString() });
+  }
+  await db.putPhotos(rows);
+  await db.put("entries", { ...e, photoIds: rows.map((r) => r.id) });
+  return e.id;
+}, n);
+const photoState = (page) => page.evaluate(async () => {
+  const db = await import("/kissa/js/db.js"); const ph = await db.all("photos"), es = await db.all("entries");
+  const out = [];
+  for (const p of ph.sort((a, b) => a.id.localeCompare(b.id))) out.push({ id: p.id, entryId: p.entryId, caption: p.caption, w: p.w, h: p.h, head: Array.from(new Uint8Array(await p.blob.arrayBuffer())) });
+  return { photos: out, links: es.filter((e) => e.photoIds).map((e) => [e.title, e.photoIds.join(",")]) };
+});
+{
+  const { context, page, issues } = await openPage(browser, srv.origin, { day: "2026-06-15", seed: 9 });
+  try {
+    await boot(page, srv.app);
+    await loadBook(page, makeBook({ pages: 10, seed: 3, endDay: "2026-06-14" }));
+    const eid = await makePhotos(page, 3);
+    const before = await photoState(page);
+    assert(before.photos.length === 3, "fixture photos");
+    const est = await page.evaluate(async () => (await import("/kissa/js/db.js")).backupEstimate());
+    assert(est.count === 3 && est.withPhotos > est.plain, `estimate ${JSON.stringify(est)}`);
+    const withP = await page.evaluate(async () => (await import("/kissa/js/db.js")).exportBackup({ photos: true }));
+    const without = await page.evaluate(async () => (await import("/kissa/js/db.js")).exportBackup({ photos: false }));
+    assert(withP.schema === 2 && withP.photos.length === 3 && without.schema === 1 && !("photos" in without), "export shapes");
+    assert(JSON.stringify(withP).length > est.plain && Math.abs(JSON.stringify(withP).length - est.withPhotos) / est.withPhotos < 0.25, `estimate ${est.withPhotos} vs real ${JSON.stringify(withP).length}`);
+    // sealed with photos -> wipe -> restore (Replace) through the real UI
+    const sealed = await page.evaluate(async (o) => (await import("/kissa/js/seal.js")).seal(o, "photo round trip", { iter: 5000 }), withP);
+    await page.evaluate(async () => { await (await import("/kissa/js/db.js")).clearAll(); });
+    await page.reload(); await page.locator("#main").waitFor();
+    assert((await photoState(page)).photos.length === 0, "wipe left photos");
+    const txt = await restore(page, J(sealed), { pass: "photo round trip", mode: "replace" });
+    assert(/Photos restored: 3\./.test(txt), `toast "${txt.trim()}"`);
+    const after = await photoState(page);
+    assert(after.photos.map((p) => `${p.id}|${p.entryId}|${p.caption}`).join() === before.photos.map((p) => `${p.id}|${p.entryId}|${p.caption}`).join(), "ids, pages or captions changed");
+    for (const p of after.photos) { const b = Uint8Array.from(p.head); assert(PU.sniff(b) === "jpeg" && !PU.hasMetadata(b) && !PU.jpegMarkers(b).includes(0xe1), `restored ${p.id} not a clean JPEG`); }
+    assert(JSON.stringify(after.links) === JSON.stringify(before.links), "page links changed");
+    for (const [i, p] of after.photos.entries()) assert(p.w === before.photos[i].w && p.h === before.photos[i].h, `size of ${p.id}: ${p.w}x${p.h}`);
+    // the restored pictures show
+    await go(page, `#/e/${eid}`); await page.waitForFunction(() => document.querySelectorAll(".gallery img").length === 3 && [...document.querySelectorAll(".gallery img")].every((i) => i.complete && i.naturalWidth > 0));
+    R.ok("photos: sealed backup with photos wiped and restored (Replace): ids, captions, sizes, links identical; clean JPEGs; they render");
+    // a backup WITHOUT photos merged over a book that has them keeps the photos and the links
+    await clearToasts(page);
+    await restore(page, J(without), { mode: "merge" });
+    const kept = await photoState(page);
+    assert(kept.photos.length === 3 && JSON.stringify(kept.links) === JSON.stringify(before.links), "merge of a photo-less backup dropped photos or links");
+    R.ok("photos: merging a backup made without photos keeps the photos already in the book");
+    // Replace with the photo-less backup: no photos, and no dangling links
+    await clearToasts(page);
+    await restore(page, J(without), { mode: "replace" });
+    const gone = await photoState(page);
+    assert(gone.photos.length === 0 && gone.links.length === 0, `replace without photos left ${gone.photos.length} photos / ${gone.links.length} links`);
+    R.ok("photos: Replace with a photo-less backup leaves no photos and no dangling links");
+    assert(!issues.length, issues[0]);
+  } catch (e) { R.bad("photos round trip", e.message); }
+  await context.close();
+}
+{
+  const { context, page, issues } = await openPage(browser, srv.origin, { day: "2026-06-15", seed: 9 });
+  try {
+    await boot(page, srv.app);
+    const b64 = (u8) => Buffer.from(u8).toString("base64");
+    const png = (w, h) => { const b = Buffer.alloc(33); Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]).copy(b); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
+    const entries = [{ id: "pe", title: "Hostile photos", kind: "event", date: "2026-06-01", photoIds: ["svg", "huge", "mime", "orphan"] }];
+    const photos = [
+      { id: "svg", entryId: "pe", data: b64(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg' onload='window.__pwned=1'></svg>")) },
+      { id: "huge", entryId: "pe", data: b64(png(8000, 8000)) },
+      { id: "mime", entryId: "pe", mime: "text/html", data: b64(Buffer.from("<html><script>window.__pwned=1</script></html>")) },
+      { id: "orphan", entryId: "nobody", data: b64(png(10, 10)) },
+      { id: "../evil", entryId: "pe", data: b64(png(10, 10)) },
+    ];
+    const txt = await restore(page, J({ app: "kissa", schema: 2, entries, cast: [], settings: [], photos }), { mode: "merge" });
+    assert(/^Restored 1 pages and 0 characters\. 5 skipped\.$/.test(txt.trim().replace(/\s+/g, " ")) || /5 skipped/.test(txt), `toast "${txt.trim()}"`);
+    const st = await photoState(page);
+    assert(st.photos.length === 0 && st.links.length === 0, `kept ${st.photos.length} photos / ${st.links.length} links`);
+    assert(!(await page.evaluate(() => window.__pwned)), "script ran");
+    assert(!issues.length, issues[0]);
+    R.ok("photos: hostile photo rows (SVG, 8000 px, wrong mime, unknown page, bad id) are skipped and counted; no links left behind");
+  } catch (e) { R.bad("hostile photo rows", e.message); }
   await context.close();
 }
 await browser.close(); await srv.close();

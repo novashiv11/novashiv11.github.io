@@ -1,7 +1,17 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "1.9.1";
+export const VERSION = "2.0.0";
 
 export const CHANGELOG = [
+  {
+    v: "2.0.0",
+    date: "2026-12-16",
+    title: "Pictures in the book",
+    lines: [
+      "A page can hold up to 4 photos. They are made smaller and re-saved on your phone, which removes all hidden data, including the location where a photo was taken. Nothing is uploaded. Tap a photo on a page to see it full screen, and give it a short caption if you like.",
+      "Story rows show a small thumbnail, the printed book includes your photos, and your year in Kissa can have a Pictures of the year card (3 or more photos).",
+      "Backups can include your photos (you see the size first) or leave them out to stay small. Closing the book deletes the photos too, and nothing is drawn while Kissa is locked. Backstage shows how many photos you keep and how much space they use.",
+    ],
+  },
   {
     v: "1.9.1",
     date: "2026-12-11",

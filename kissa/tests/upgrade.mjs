@@ -81,6 +81,26 @@ async function scenario(label, rel, mode) {
     assert(JSON.stringify(after) === JSON.stringify(before), `data changed: ${before.length} -> ${after.length}`);
     R.ok(title(`data intact (${after.length} pages)`));
 
+    // DB v1 -> v2: photos store + entryId index exist, and a photo can be added to an old page
+    const v2 = await p.evaluate(async () => {
+      const db = await import("/kissa/js/db.js");
+      const d = await new Promise((res, rej) => { const r = indexedDB.open("kissa"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      const info = { version: d.version, hasStore: d.objectStoreNames.contains("photos"), idx: d.objectStoreNames.contains("photos") ? [...d.transaction("photos").objectStore("photos").indexNames] : [] };
+      d.close();
+      const e = await db.put("entries", { title: "Throwaway", kind: "event", date: "2026-06-01" });
+      const c = document.createElement("canvas"); c.width = 40; c.height = 30; c.getContext("2d").fillRect(0, 0, 40, 30);
+      const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.8));
+      await db.putPhotos([{ id: "up1", entryId: e.id, blob, thumb: blob, w: 40, h: 30, caption: "", createdAt: new Date().toISOString() }]);
+      await db.put("entries", { ...e, photoIds: ["up1"] });
+      info.got = (await db.photosOf(await db.get("entries", e.id))).length;
+      await db.del("entries", e.id);
+      info.left = (await db.photoStats()).count;
+      return info;
+    });
+    assert(v2.version === 2 && v2.hasStore && v2.idx.includes("entryId"), `db v2 shape: ${JSON.stringify(v2)}`);
+    assert(v2.got === 1 && v2.left === 0, `photo add/delete after upgrade: ${JSON.stringify(v2)}`);
+    R.ok(title("db upgraded v1 -> v2: photos store + entryId index, add/delete works, deleting a page removes its photo"));
+
     // every screen renders on the upgraded book, and offline still works on the new version
     for (const r of ["#/", "#/story", "#/cast", "#/you", "#/more"]) {
       await p.goto(srv.app + r); await p.locator("main h1").waitFor(); await settle(p);

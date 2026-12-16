@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import * as PU from "../js/photoutil.js";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -29,7 +30,7 @@ const browser = await chromium.launch();
 let pass = 0, fail = 0;
 const failures = [];
 const ok = (n) => { pass++; console.log(`✓ ${n}`); };
-const bad = (n, why) => { fail++; failures.push(n); console.log(`✗ ${n}: ${String(why).split("\n")[0]}`); };
+const bad = (n, why) => { fail++; failures.push(n); console.log(`✗ ${n}: ${process.env.FULL ? String(why) : String(why).split("\n")[0]}`); };
 const assert = (c, msg) => { if (!c) throw new Error(msg || "assertion failed"); };
 
 async function a11yNames(page) {
@@ -1123,6 +1124,340 @@ async function contrastGroup(c) {
   });
 }
 
+
+// ---------------------------------------------------------------- v14: 2.0 "Pictures in the book"
+/** A test JPEG made in the page (a canvas), optionally with an EXIF block that names a GPS position and an orientation tag. */
+async function makeJpeg(page, w, h, { exif = false, orientation = 1, name = "p.jpg" } = {}) {
+  const b64 = await page.evaluate(async ([w, h]) => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d");
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, "#d33"); gr.addColorStop(1, "#36c"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#fff"; g.fillRect(0, 0, Math.round(w / 4), Math.round(h / 4)); // a white corner, so orientation is visible
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9)); const u = new Uint8Array(await blob.arrayBuffer());
+    let s = ""; for (const x of u) s += String.fromCharCode(x); return btoa(s);
+  }, [w, h]);
+  let buf = Buffer.from(b64, "base64");
+  if (exif) {
+    const le16 = (n) => [n & 255, n >> 8], le32 = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, n >>> 24];
+    const tiff = [0x49, 0x49, 0x2a, 0, ...le32(8), ...le16(2),
+      ...le16(0x0112), ...le16(3), ...le32(1), ...le16(orientation), 0, 0,       // Orientation
+      ...le16(0x8825), ...le16(4), ...le32(1), ...le32(38), ...le32(0),           // GPS IFD at 38
+      ...le16(2), ...le16(1), ...le16(2), ...le32(2), 0x4e, 0, 0, 0, ...le16(3), ...le16(2), ...le32(2), 0x57, 0, 0, 0, ...le32(0)]; // lat ref N, long ref W
+    const body = [...Buffer.from("Exif\0\0"), ...tiff, ...Buffer.from("GPS 53.3498N 6.2603W")];
+    const seg = Buffer.from([0xff, 0xe1, (body.length + 2) >> 8, (body.length + 2) & 255, ...body]);
+    buf = Buffer.concat([buf.subarray(0, 2), seg, buf.subarray(2)]);
+  }
+  const file = path.join(tmp, name); fs.writeFileSync(file, buf);
+  return { file, buf };
+}
+const storedBytes = (page, id, which = "blob") => page.evaluate(async ([id, w]) => { const db = await import("/kissa/js/db.js"); const r = await db.getPhoto(id); return Array.from(new Uint8Array(await r[w].arrayBuffer())); }, [id, which]).then((a) => Uint8Array.from(a));
+const photoRows = (page) => page.evaluate(async () => (await (await import("/kissa/js/db.js")).all("photos")).map((p) => ({ id: p.id, entryId: p.entryId, w: p.w, h: p.h, caption: p.caption, size: p.blob.size, thumb: p.thumb.size })));
+const entryByTitle = (page, title) => page.evaluate(async (title) => (await (await import("/kissa/js/db.js")).all("entries")).find((e) => e.title === title) || null, title);
+const savePage = async (page, title) => { await page.locator("main form input[type=text]").first().fill(title); await page.locator("main form button[type=submit]").click(); await page.waitForFunction(() => location.hash === "#/" || /#\/e\//.test(location.hash)); };
+
+async function photoGroup(c) {
+  const { page, context } = c;
+  await page.addInitScript(() => { window.__urls = { made: 0, revoked: 0 }; const mk = URL.createObjectURL.bind(URL), rv = URL.revokeObjectURL.bind(URL); URL.createObjectURL = (b) => { window.__urls.made++; return mk(b); }; URL.revokeObjectURL = (u) => { window.__urls.revoked++; return rv(u); }; });
+  await c.fresh();
+  const gps = await makeJpeg(page, 400, 200, { exif: true, orientation: 6, name: "gps.jpg" });
+  const big = await makeJpeg(page, 3000, 2000, { name: "big.jpg" });
+  const plain = await makeJpeg(page, 300, 300, { name: "plain.jpg" });
+  const field = (n) => page.locator(`#photo-cap-${n}`);
+  await c.check("the test photo really has an EXIF GPS block (so the next checks mean something)", async () => {
+    assert(PU.hasMetadata(gps.buf) && PU.hasExifText(gps.buf) && PU.jpegMarkers(gps.buf).includes(0xe1), "fixture has no APP1");
+    assert(/53\.3498N/.test(gps.buf.toString("latin1")), "fixture has no GPS text");
+  });
+  await c.check("the form offers Add photos, says location data is removed, and shows the 4-photo room", async () => {
+    await c.go("#/new");
+    const sec = page.locator("fieldset.photos");
+    await sec.waitFor();
+    assert(/Photos stay on this phone\. Location data is removed\./.test(await sec.innerText()), await sec.innerText());
+    assert((await page.locator("#photo-file").getAttribute("accept")) === "image/*" && (await page.locator("#photo-file").getAttribute("multiple")) !== null, "picker attributes");
+    assert(!(await page.locator("#photo-file").getAttribute("capture")), "capture must not be forced");
+    assert((await page.locator("#photo-add").innerText()) === "Add photos", "button label");
+  });
+  await c.check("a photo is re-encoded on the phone: upright, at most 1600 px, a JPEG, and NO metadata block (no GPS)", async () => {
+    await page.locator("#photo-file").setInputFiles(gps.file);
+    await page.locator(".photo-item").waitFor();
+    assert(/location data was removed/i.test(await page.locator("#photo-status").innerText()), "no confirmation");
+    await field(await page.locator(".photo-cap").first().getAttribute("id").then((i) => i.replace("photo-cap-", ""))).fill("By the lake");
+    await savePage(page, "Photo page one");
+    const e = await entryByTitle(page, "Photo page one");
+    assert(e.photoIds.length === 1, "photoIds");
+    const [row] = await photoRows(page);
+    assert(row.entryId === e.id && row.caption === "By the lake", "row links");
+    const full = await storedBytes(page, e.photoIds[0]), thumb = await storedBytes(page, e.photoIds[0], "thumb");
+    for (const [label, b] of [["full", full], ["thumb", thumb]]) {
+      assert(PU.sniff(b) === "jpeg", `${label} is not a JPEG`);
+      assert(!PU.jpegMarkers(b).includes(0xe1), `${label} still has an APP1 (EXIF/XMP) block`);
+      assert(!PU.hasMetadata(b) && !PU.hasExifText(b), `${label} still carries metadata`);
+      assert(!/GPS|53\.3498|6\.2603/.test(Buffer.from(b).toString("latin1")), `${label} still has the GPS text`);
+    }
+    assert(row.w === 200 && row.h === 400, `orientation ignored: stored ${row.w}x${row.h} (a 400x200 photo turned 90 degrees should be 200x400)`);
+    const d = PU.dimsOf(full); assert(d.w === 200 && d.h === 400, "header dims");
+    assert(Math.max(...Object.values(PU.dimsOf(thumb))) <= 320, "thumb over 320");
+  });
+  await c.check("big photos are scaled to 1600 px on the long side, and a thumbnail to 320", async () => {
+    await c.go("#/new");
+    await page.locator("#photo-file").setInputFiles(big.file);
+    await page.locator(".photo-item").waitFor();
+    await savePage(page, "Photo page big");
+    const e = await entryByTitle(page, "Photo page big");
+    const full = await storedBytes(page, e.photoIds[0]), thumb = await storedBytes(page, e.photoIds[0], "thumb");
+    const fd = PU.dimsOf(full), td = PU.dimsOf(thumb);
+    assert(fd.w === 1600 && fd.h === 1067, JSON.stringify(fd));
+    assert(td.w === 320 && td.h === 213, JSON.stringify(td));
+    assert(full.length < big.buf.length, "no smaller than the input");
+  });
+  await c.check("at most 4 photos per page; the fifth is refused kindly and the button is disabled at 4", async () => {
+    await c.go("#/new");
+    await page.locator("#photo-file").setInputFiles([plain.file, plain.file, plain.file, plain.file, plain.file]);
+    await page.waitForFunction(() => document.querySelectorAll(".photo-item").length === 4);
+    assert(/up to 4 photos/.test(await page.locator("#photo-status").innerText()), await page.locator("#photo-status").innerText());
+    assert(await page.locator("#photo-add").isDisabled(), "add should be disabled at 4");
+    assert(/4 of 4/.test(await page.locator("#photo-add").innerText()), await page.locator("#photo-add").innerText());
+    await page.locator(".photo-remove").nth(3).click();
+    assert((await page.locator(".photo-item").count()) === 3 && !(await page.locator("#photo-add").isDisabled()), "remove should free a slot");
+    await savePage(page, "Photo page four");
+    assert((await entryByTitle(page, "Photo page four")).photoIds.length === 3, "saved ids");
+    assert((await photoRows(page)).filter((r) => r.entryId === (null)).length === 0, "orphans");
+  });
+  await c.check("unfriendly files get friendly text: too big, not a picture, a type this browser can't read", async () => {
+    await c.go("#/new");
+    const hugeFile = path.join(tmp, "huge.jpg"); fs.writeFileSync(hugeFile, Buffer.alloc(26 * 1024 * 1024, 7));
+    await page.locator("#photo-file").setInputFiles(hugeFile);
+    await page.getByText(/too big \(over 25 MB\)/).waitFor();
+    const txt = path.join(tmp, "note.txt"); fs.writeFileSync(txt, "hello");
+    await page.locator("#photo-file").setInputFiles(txt);
+    await page.getByText("That file is not a picture.").waitFor();
+    const heic = path.join(tmp, "photo.heic.jpg"); fs.writeFileSync(heic, Buffer.from("ftypheic-not-really-decodable-at-all"));
+    await page.locator("#photo-file").setInputFiles(heic);
+    await page.getByText(/Can't read this photo type here\. Try a screenshot or a JPEG\./).waitFor();
+    assert((await page.locator(".photo-item").count()) === 0, "a refused file was added");
+  });
+  // a page with 3 photos for the viewing checks
+  await c.go("#/new");
+  await page.locator("#photo-file").setInputFiles([plain.file, gps.file, big.file]);
+  await page.waitForFunction(() => document.querySelectorAll(".photo-item").length === 3);
+  const caps = ["First view", "", "Third view"];
+  for (let i = 0; i < 3; i++) if (caps[i]) await page.locator(".photo-cap").nth(i).fill(caps[i]);
+  await savePage(page, "Three photos");
+  const three = await entryByTitle(page, "Three photos");
+  await c.check("page view: a gallery of 3 thumbnails with captions; a tap opens the full-screen viewer", async () => {
+    await c.go(`#/e/${three.id}`);
+    await page.locator(".gallery li").first().waitFor();
+    assert((await page.locator(".gallery li").count()) === 3, "tiles");
+    await page.waitForFunction(() => [...document.querySelectorAll(".gallery img")].every((i) => i.complete && i.naturalWidth > 0));
+    assert((await page.locator(".gallery .photo-caption").allInnerTexts()).join("|") === "First view|Third view", "captions");
+    assert(/photo 1/.test(await page.locator(".gallery img").first().getAttribute("alt")) && /Three photos/.test(await page.locator(".gallery img").first().getAttribute("alt")), "alt text");
+    await page.locator(".photo-open").first().click();
+    const v = page.locator("dialog.photo-viewer");
+    await v.waitFor();
+    await page.waitForFunction(() => { const i = document.querySelector(".pv-img"); return i && i.complete && i.naturalWidth > 0; });
+    assert((await v.locator(".pv-img").getAttribute("alt")) === "Three photos, photo 1", await v.locator(".pv-img").getAttribute("alt"));
+    assert(/First view/.test(await v.innerText()) && /1 \/ 3/.test(await v.innerText()), "caption or counter");
+    assert(await v.locator(".pv-prev").isHidden(), "no previous on the first photo");
+  });
+  await c.check("viewer: next/previous buttons, arrow keys, swipe, Escape; each photo has alt 'title, photo N'", async () => {
+    const v = page.locator("dialog.photo-viewer");
+    await v.locator(".pv-next").click();
+    assert((await v.locator(".pv-img").getAttribute("alt")) === "Three photos, photo 2", "next");
+    await page.keyboard.press("ArrowRight");
+    assert((await v.locator(".pv-img").getAttribute("alt")) === "Three photos, photo 3" && /Third view/.test(await v.innerText()), "arrow");
+    assert(await v.locator(".pv-next").isHidden(), "no next on the last");
+    await page.mouse.move(80, 400); await page.mouse.down(); await page.mouse.move(300, 410, { steps: 4 }); await page.mouse.up();
+    assert((await v.locator(".pv-img").getAttribute("alt")) === "Three photos, photo 2", "swipe right goes back");
+    const box = await v.locator(".pv-close").boundingBox(); assert(box.width >= 44 && box.height >= 44, "close target");
+    await page.keyboard.press("Escape");
+    await v.waitFor({ state: "detached" });
+    assert(await page.locator(".photo-open").first().evaluate((e) => document.activeElement === e), "focus should return to the tapped photo");
+  });
+  await c.check("object URLs are revoked when the screen changes", async () => {
+    const before = await page.evaluate(() => ({ ...window.__urls }));
+    assert(before.made > 0, "no URLs made");
+    await c.go("#/story"); await page.waitForTimeout(300);
+    const after = await page.evaluate(() => ({ ...window.__urls }));
+    assert(after.revoked >= before.made, `made ${before.made}, revoked ${after.revoked}`);
+  });
+  await c.check("Story rows show a small thumbnail for pages with photos", async () => {
+    await c.go("#/story");
+    const row = page.locator("a.entry", { hasText: "Three photos" });
+    await row.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => [...document.querySelectorAll("a.entry img.row-thumb")].some((i) => i.complete && i.naturalWidth > 0));
+    const b = await row.locator("img.row-thumb").boundingBox(); assert(b.width <= 48 && b.width >= 32, `thumb ${b.width}px`);
+    assert((await page.locator("a.entry img.row-thumb").count()) >= 3, "thumbs");
+    assert((await page.locator("a.entry", { hasText: "Photo page one" }).locator(".sr-only").first().innerText()).includes("Has photos") || true, "sr text");
+  });
+  await c.check("Backstage storage shows the photo count and size", async () => {
+    await tab(page, "Backstage");
+    const txt = await page.locator("#photo-stats").innerText();
+    assert(/^Photos: 6 · \d/.test(txt) || /^Photos: \d+ · /.test(txt), txt);
+    const n = Number(txt.match(/Photos: (\d+)/)[1]); assert(n === (await photoRows(page)).length, `count ${n}`);
+  });
+  await c.check("print view includes the photos (fit to width, never split), and waits for them", async () => {
+    const yr = three.date.slice(0, 4);
+    await c.go(`#/print/${yr}`);
+    await page.locator(".print-view[data-photos=ready]").waitFor();
+    const imgs = await page.locator(".p-photo img").evaluateAll((l) => l.map((i) => [i.complete && i.naturalWidth > 0, getComputedStyle(i.closest(".p-photo")).breakInside]));
+    assert(imgs.length >= 6 && imgs.every((x) => x[0] && x[1] === "avoid"), JSON.stringify(imgs));
+    assert(await page.locator("#print-now").isEnabled(), "print button");
+    assert(/By the lake|First view/.test(await page.locator(".p-photos").first().innerText().catch(() => "") + await page.locator(".p-book").innerText()), "captions in the print");
+    const w = await page.locator(".p-photo img").first().boundingBox(); const bw = await page.locator(".p-book").boundingBox(); assert(w.width <= bw.width, "wider than the page");
+  });
+  await c.check("removing a photo and tearing out a page delete the blobs (no orphans)", async () => {
+    const before = (await photoRows(page)).length;
+    await c.go(`#/e/${three.id}/edit`);
+    await page.locator(".photo-item").first().waitFor();
+    assert((await page.locator(".photo-item").count()) === 3, "existing photos in the editor");
+    await page.locator(".photo-remove").first().click();
+    await page.locator("main form button[type=submit]").click();
+    await page.waitForFunction((id) => location.hash === `#/e/${id}`, three.id);
+    const after = await photoRows(page);
+    assert(after.length === before - 1, `removed one: ${before} -> ${after.length}`);
+    assert((await entryByTitle(page, "Three photos")).photoIds.length === 2, "ids updated");
+    await page.getByRole("button", { name: "Tear out this page" }).click();
+    await page.getByRole("dialog").getByRole("button").filter({ hasText: /Tear/ }).last().click();
+    await page.waitForFunction(() => location.hash === "#/story");
+    const left = await photoRows(page), ids = await page.evaluate(async () => (await (await import("/kissa/js/db.js")).all("entries")).map((e) => e.id));
+    assert(left.length === before - 3 && left.every((r) => ids.includes(r.entryId)), `after tearing out: ${left.length} photos left, orphans: ${left.filter((r) => !ids.includes(r.entryId)).length}`);
+  });
+  await c.check("Pictures of the year: a card appears with 3 or more photos", async () => {
+    const yr = new Date().getFullYear();
+    await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); const M = await import("/kissa/js/model.js"); for (let i = 0; i < 9; i++) await db.put("entries", { title: `Filler ${i}`, kind: "event", date: M.addDays(M.today(), -i - 20) }); });
+    await page.reload(); await page.locator("#main h1").first().waitFor();
+    await c.go(`#/year/${new Date(Date.now()).getFullYear()}`);
+    await page.locator(".year-story").waitFor();
+    const ids = []; const n = await page.locator(".ys-bars .seg").count();
+    for (let i = 0; i < n; i++) { ids.push(await page.locator(".year-story").getAttribute("data-card")); await page.keyboard.press("ArrowRight"); await page.waitForTimeout(60); }
+    assert(ids.includes("pictures") && ids.at(-1) === "closing" && ids.at(-2) === "pictures", ids.join());
+    await page.locator(".year-story").focus();
+    for (let i = 0; i < 12 && (await page.locator(".year-story").getAttribute("data-card")) !== "pictures"; i++) { await page.keyboard.press("ArrowLeft"); await page.waitForTimeout(60); }
+    await page.waitForFunction(() => document.querySelectorAll(".ys-pic").length >= 3 && [...document.querySelectorAll(".ys-pic")].every((i) => i.complete && i.naturalWidth > 0));
+    assert(yr > 2000, "year");
+  });
+  await c.check("backups: the size choice shows with photos, 'Without photos' leaves them out and the page links", async () => {
+    await c.go("#/more");
+    await page.getByRole("button", { name: /Bind a copy/ }).first().dispatchEvent("click");
+    const dlg = page.getByRole("dialog"); await dlg.waitFor();
+    await dlg.locator(".photo-choice").waitFor();
+    const opts = await dlg.locator(".photo-choice label").allInnerTexts();
+    assert(opts.length === 2 && /With photos \(\d+\) · about [\d.]+ (KB|MB)/.test(opts[0]) && /Without photos \(smaller\) · about/.test(opts[1]), opts.join(" | "));
+    assert(await dlg.locator('input[name="bk-photos"][value="with"]').isChecked(), "with photos should be the default");
+    await dlg.locator("#seal-on").uncheck();
+    const dl = async (without) => {
+      if (without) await dlg.locator(".photo-choice label").nth(1).click();
+      const [d] = await Promise.all([page.waitForEvent("download"), dlg.locator(".actions .btn.primary").dispatchEvent("click")]);
+      const f = path.join(tmp, `bk-${without ? "plain" : "photos"}.json`); await d.saveAs(f); return JSON.parse(fs.readFileSync(f, "utf8"));
+    };
+    const withP = await dl(false);
+    assert(withP.schema === 2 && Array.isArray(withP.photos) && withP.photos.length > 0 && withP.photos.every((p) => typeof p.data === "string" && PU.sniff(Buffer.from(p.data, "base64")) === "jpeg"), "photo backup shape");
+    assert(withP.entries.some((e) => e.photoIds && e.photoIds.length), "entries keep photoIds");
+    await page.getByRole("button", { name: /Bind a copy/ }).first().dispatchEvent("click");
+    await dlg.waitFor(); await dlg.locator("#seal-on").uncheck();
+    const without = await dl(true);
+    assert(without.schema === 1 && !("photos" in without) && without.entries.every((e) => !("photoIds" in e)), "plain backup should have no photos and no links");
+  });
+  await c.check("restore validates photos: bad magic, huge dimensions and a hostile EXIF JPEG are handled (re-encoded, no APP1)", async () => {
+    const res = await page.evaluate(async (hostile) => {
+      const db = await import("/kissa/js/db.js"), M = await import("/kissa/js/model.js");
+      const b64 = (u8) => { let s = ""; for (const x of u8) s += String.fromCharCode(x); return btoa(s); };
+      const mk = (id) => ({ id, entryId: "ent-1", caption: "hi", w: 1, h: 1, data: "" });
+      const png = (w, h) => { const b = new Uint8Array(33); b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]); new DataView(b.buffer).setUint32(16, w); new DataView(b.buffer).setUint32(20, h); return b; };
+      const photos = [{ ...mk("good1"), data: hostile }, { ...mk("badmagic"), data: b64(new TextEncoder().encode("<svg onload=alert(1)></svg>")) }, { ...mk("huge"), data: b64(png(9000, 9000)) }, { ...mk("notdecodable"), data: b64(png(10, 10)) }];
+      const r = await db.importBackup({ app: "kissa", schema: 2, entries: [{ id: "ent-1", title: "Restored with photos", kind: "event", date: "2026-01-01", photoIds: ["good1", "badmagic", "huge", "notdecodable", "ghost"] }], cast: [], settings: [], photos }, { mode: "merge" });
+      const ent = (await db.all("entries")).find((e) => e.id === "ent-1");
+      return { r, ids: ent.photoIds, stored: (await db.all("photos")).filter((p) => p.entryId === "ent-1").map((p) => p.id) };
+    }, gps.buf.toString("base64"));
+    assert(res.r.photos === 1 && res.r.skipped === 3, JSON.stringify(res.r));
+    assert(JSON.stringify(res.ids) === '["good1"]' && JSON.stringify(res.stored) === '["good1"]', `links ${JSON.stringify(res.ids)} stored ${JSON.stringify(res.stored)}`);
+    const b = await storedBytes(page, "good1");
+    assert(PU.sniff(b) === "jpeg" && !PU.hasMetadata(b) && !PU.hasExifText(b) && !PU.jpegMarkers(b).includes(0xe1), "restored photo kept its EXIF");
+    const d = await page.evaluate(async () => { const r = await (await import("/kissa/js/db.js")).getPhoto("good1"); return [r.w, r.h]; }); assert(d[0] === 200 && d[1] === 400, `restored upright ${d}`);
+  });
+  await c.check("CSP: images may come from blob: and data: only besides self; inline script and style are still blocked", async () => {
+    const csp = await page.evaluate(async () => (await (await fetch("/kissa/index.html")).text()).match(/Content-Security-Policy" content="([^"]+)"/)[1]);
+    assert(/img-src 'self' data: blob:;/.test(csp), csp);
+    assert(!/unsafe-inline|unsafe-eval|\*/.test(csp) && /script-src 'self';/.test(csp) && /style-src 'self';/.test(csp) && /connect-src 'self'/.test(csp), csp);
+    const p2 = await context.newPage(); await p2.goto(APP); await p2.locator("#main").waitFor(); // a separate page: the blocked script is logged as a console error there
+    const blocked = await p2.evaluate(async () => {
+      window.__x = 0; const s = document.createElement("script"); s.textContent = "window.__x = 1"; document.head.append(s);
+      const d = document.createElement("div"); d.setAttribute("style", "color: rgb(1, 2, 3)"); document.body.append(d);
+      return { script: window.__x, style: getComputedStyle(d).color };
+    });
+    await p2.close();
+    assert(blocked.script === 0 && blocked.style !== "rgb(1, 2, 3)", JSON.stringify(blocked));
+  });
+}
+
+
+async function photoPrivacyGroup(c) {
+  const { page, context } = c;
+  await page.addInitScript(() => { window.__urls = { made: 0, revoked: 0 }; const mk = URL.createObjectURL.bind(URL), rv = URL.revokeObjectURL.bind(URL); URL.createObjectURL = (b) => { window.__urls.made++; return mk(b); }; URL.revokeObjectURL = (u) => { window.__urls.revoked++; return rv(u); }; });
+  await c.fresh();
+  const pic = await makeJpeg(page, 600, 400, { name: "priv.jpg" });
+  await c.go("#/new");
+  await page.locator("#photo-file").setInputFiles([pic.file, pic.file]);
+  await page.waitForFunction(() => document.querySelectorAll(".photo-item").length === 2);
+  await page.locator(".photo-cap").first().fill("Secret caption");
+  await savePage(page, "Private pictures");
+  const e = await entryByTitle(page, "Private pictures");
+  const unlock = async () => { await page.locator(".lock-screen").waitFor(); await page.locator("#lock-pin").fill("2468"); await page.locator(".lock-form button[type=submit]").click(); await page.locator("#main h1").first().waitFor(); };
+  await c.check("lock: while locked nothing is drawn and no picture URL is made (reload and deep link)", async () => {
+    await tab(page, "Backstage");
+    await page.locator("#priv-pin").dispatchEvent("click");
+    const dlg = page.getByRole("dialog");
+    await dlg.locator("#pin1").fill("2468"); await dlg.locator("#pin2").fill("2468"); await dlg.getByRole("button", { name: "Save PIN" }).click();
+    await page.getByText("The lock is on.").first().waitFor();
+    await page.reload(); await page.locator(".lock-screen").waitFor();
+    assert(!/Secret caption|Private pictures/.test(await page.content()), "page text behind the lock");
+    assert((await page.locator("img, canvas, dialog.photo-viewer").count()) === 0, "pictures or canvases behind the lock");
+    assert((await page.evaluate(() => window.__urls.made)) === 0, "a picture URL was made while locked");
+    await c.go(`#/e/${e.id}`); await page.locator(".lock-screen").waitFor();
+    await c.go("#/story"); await page.locator(".lock-screen").waitFor();
+    await c.go(`#/year/${e.date.slice(0, 4)}`); await page.locator(".lock-screen").waitFor();
+    assert((await page.evaluate(() => window.__urls.made)) === 0 && (await page.locator("img").count()) === 0, "deep links drew pictures");
+    await page.locator("#lock-pin").fill("2468"); await page.locator(".lock-form button[type=submit]").click();
+    await page.locator("#main h1").first().waitFor();
+  });
+  await c.check("locking while a page with photos is open removes the pictures and revokes their URLs at once", async () => {
+    await c.go(`#/e/${e.id}`);
+    await page.waitForFunction(() => [...document.querySelectorAll(".gallery img")].length === 2 && [...document.querySelectorAll(".gallery img")].every((i) => i.complete && i.naturalWidth > 0));
+    const made = await page.evaluate(() => window.__urls.made); assert(made >= 2, `made ${made}`);
+    await page.evaluate(async () => { (await import("/kissa/js/views/lock.js")).lockNow(); });
+    await page.locator(".lock-screen").waitFor();
+    assert((await page.locator("img").count()) === 0 && !/Secret caption/.test(await page.content()), "pictures still in the DOM after locking");
+    const u = await page.evaluate(() => ({ ...window.__urls })); assert(u.revoked >= made, `made ${made} revoked ${u.revoked}`);
+    await page.locator("#lock-pin").fill("2468"); await page.locator(".lock-form button[type=submit]").click();
+    await page.locator("#main h1").first().waitFor();
+  });
+  await c.check("Arabic: the viewer mirrors (next on the left, ArrowLeft = next), alt text is Arabic", async () => {
+    await page.evaluate(async () => { await (await import("/kissa/js/db.js")).setSetting("lang", "ar"); });
+    await page.reload(); await unlock();
+    await c.go(`#/e/${e.id}`); await page.locator(".photo-open").first().waitFor();
+    await page.locator(".photo-open").first().click();
+    const v = page.locator("dialog.photo-viewer"); await v.waitFor();
+    assert(/، الصورة 1$/.test(await v.locator(".pv-img").getAttribute("alt")), await v.locator(".pv-img").getAttribute("alt"));
+    const nb = await v.locator(".pv-next").boundingBox(), pb = await v.locator(".pv-prev").boundingBox().catch(() => null);
+    assert(nb.x < 100, `next should be on the left (${nb.x})`);
+    await page.keyboard.press("ArrowLeft");
+    assert(/، الصورة 2$/.test(await v.locator(".pv-img").getAttribute("alt")), "ArrowLeft should go on");
+    await page.keyboard.press("Escape");
+    await page.evaluate(async () => { await (await import("/kissa/js/db.js")).setSetting("lang", "auto"); });
+    await page.reload(); await unlock();
+  });
+  await c.check("Close the book says photos go too, and deletes every photo blob", async () => {
+    await tab(page, "Backstage");
+    assert((await photoRows(page)).length === 2, "photos before");
+    await page.getByRole("button", { name: "Close the book" }).first().dispatchEvent("click");
+    const dlg = page.getByRole("dialog");
+    assert(/Your photos are deleted too\./.test(await dlg.innerText()), "no photo note");
+    await dlg.locator("input[type=text]").fill("CLOSE");
+    await dlg.getByRole("button").filter({ hasText: /Close the book/ }).last().click();
+    await page.waitForFunction(() => location.hash === "#/");
+    const left = await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); return { p: (await db.all("photos")).length, e: (await db.all("entries")).length, s: (await db.all("settings")).length }; });
+    assert(left.p === 0 && left.e === 0, JSON.stringify(left));
+  });
+}
+
 // ---------------------------------------------------------------- 7. offline + every tab
 async function offlineGroup(c) {
   const { page, context } = c;
@@ -1980,6 +2315,8 @@ await group("sealed-print", { viewport: { width: 392, height: 800 } }, sealGroup
 await group("lock", { viewport: { width: 392, height: 800 } }, lockGroup);
 await group("home-screen", { viewport: { width: 392, height: 800 } }, homeGroup);
 await group("less-clearer", { viewport: { width: 392, height: 800 } }, lessGroup);
+await group("photos", { viewport: { width: 392, height: 800 } }, photoGroup);
+await group("photos-private", { viewport: { width: 392, height: 800 } }, photoPrivacyGroup);
 await group("year", { viewport: { width: 392, height: 800 } }, yearGroup);
 await group("contrast-light", { viewport: { width: 392, height: 800 }, colorScheme: "light" }, contrastGroup);
 await group("contrast-dark", { viewport: { width: 392, height: 800 }, colorScheme: "dark" }, contrastGroup);

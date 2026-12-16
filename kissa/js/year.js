@@ -6,6 +6,7 @@ import { lessons } from "./insights.js";
 
 export const MIN_PAGES = 10;   // pages a year needs before it has a story
 export const MIN_FELT = 5;     // pages with a feeling before "How it felt" is shown
+export const MIN_PICTURES = 3; // photos before "Pictures of the year" is shown
 export const MIN_CARDS = 3;    // fewer than this and there is no story
 
 const happened = (e) => !e.status || e.status === "happened";
@@ -36,7 +37,7 @@ export function offerYear(entries, today) {
 
 /**
  * The story of one year: { year, pages, ready, cards: [{ id, ...data }] }. Card ids, in order:
- * cover, busiest, kinds, cast, forks, felt, learned, closing. `ready` is false with fewer than MIN_PAGES pages (no cards then).
+ * cover, busiest, kinds, cast, forks, felt, learned, pictures, closing. `ready` is false with fewer than MIN_PAGES pages (no cards then).
  */
 export function yearStory(entries, cast, year) {
   const y = String(year), list = pagesOf(entries, y);
@@ -88,6 +89,11 @@ export function yearStory(entries, cast, year) {
   // 7. what you learned: up to 3 morals / answers, as written
   const l = lessons(list);
   if (l.ready && l.items.length) cards.push({ id: "learned", items: l.items.map((x) => ({ type: x.type, kind: x.kind, title: x.title, text: x.text, id: x.id })) });
+
+  // 7b. pictures of the year: up to 6 photo ids (newest pages first) when the year has 3 or more photos
+  const pics = []; let total = 0;
+  for (const e of [...list].sort((a, b) => b.date.localeCompare(a.date) || String(a.id).localeCompare(String(b.id)))) for (const id of e.photoIds || []) { total++; if (pics.length < 6) pics.push(id); }
+  if (total >= MIN_PICTURES) cards.push({ id: "pictures", ids: pics, count: total });
 
   // 8. closing
   cards.push({ id: "closing", year: y, next: String(Number(y) + 1), last: list.map((e) => e.date).sort().pop() });
