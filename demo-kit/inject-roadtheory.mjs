@@ -3,6 +3,7 @@
 // 1. refreshes the question ids in demo-kit/roadtheory/demo-seed.js from the built question bank,
 // 2. copies demo.js, demo-seed.js and demo-tour.js into biketheory-ie/,
 // 3. adds the three <script> tags to every page's <head> (once), 4. renames the service-worker cache so phones update.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,5 +46,7 @@ walk(SITE);
 
 // 4. service worker cache name (the build picks a new one each time; this marks the demo version)
 const sw = path.join(SITE, "sw.js"), swText = fs.readFileSync(sw, "utf8");
-if (!/const CACHE = "[^"]*-demo";/.test(swText)) fs.writeFileSync(sw, swText.replace(/const CACHE = "([^"]*)";/, 'const CACHE = "$1-demo";'));
+// The cache name carries a hash of the demo files, so installed copies refresh when the demo changes.
+const tag = "demo-" + crypto.createHash("sha1").update(["demo.js", "demo-seed.js", "demo-tour.js"].map((f) => fs.readFileSync(path.join(SITE, f), "utf8")).join("")).digest("hex").slice(0, 8);
+fs.writeFileSync(sw, swText.replace(/const CACHE = "(.*?)(-demo(-[0-9a-f]{8})?)?";/, `const CACHE = "$1-${tag}";`));
 console.log(`RoadTheory demo: ${Object.values(by).flat().length} questions, script tags added to ${pages} pages.`);

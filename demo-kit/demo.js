@@ -1,21 +1,23 @@
 /* Demo mode (shared core, same file in every app).
    Open the app with ?demo to explore it with rich sample data and a spotlight tour of the best features.
    Your real data is never read or changed: while demo is on, IndexedDB databases and localStorage keys are
-   redirected to separate "demo:" copies. Exit demo (top pill) and everything is back to your own data.
+   redirected to separate "demo:<app>:" copies. Exit demo (top pill) and everything is back to your own data.
+   <app> is the first folder of the URL (/lifeos/ -> "lifeos"), so apps sharing one origin never see each other's demo.
    Load this as the FIRST script in <head> (a classic script, not a module), so it runs before the app opens storage.
    App hooks:  DEMO.on  ·  DEMO.needsSeed() / DEMO.seeded()  ·  DEMO.tour([...steps])  ·  DEMO.start()
    Step: { go: "#/route" | fn, page: "/path/" (multi-page apps: loads it and resumes the tour there),
            sel: "css" | ["css", ...], title, text, fill: [["css", "value"]], tap: "css" | ["css", ...], wait: ms } */
 (function () {
   "use strict";
-  var KEY = "demo-mode", P = "demo:", W = window;
+  var W = window, parts = location.pathname.split("/"), APP = parts.length > 2 ? parts[1] : "app";
+  var P = "demo:" + APP + ":", KEY = "demo-mode:" + APP, TOURED = "demo-toured:" + APP, STEP = "demo-step:" + APP, MIN = "demo-min:" + APP;
   var ss = null; try { ss = W.sessionStorage; } catch (e) {}
   var url = new URL(location.href);
   var flag = function (v) { try { v ? ss.setItem(KEY, "1") : ss.removeItem(KEY); } catch (e) {} };
   if (url.searchParams.has("demo")) flag(true);
   if (url.searchParams.has("nodemo")) flag(false);
   var on = false; try { on = ss.getItem(KEY) === "1"; } catch (e) {}
-  var D = W.DEMO = { on: on, steps: [], needsSeed: function () { return false; }, seeded: function () {}, tour: function () {}, start: function () {} };
+  var D = W.DEMO = { on: on, prefix: P, steps: [], needsSeed: function () { return false; }, seeded: function () {}, tour: function () {}, start: function () {} };
   if (!on) return;
 
   // ---------- storage redirect ----------
@@ -43,9 +45,9 @@
 
   D.needsSeed = function () { try { return g.call(LS, P + "__seeded") !== "1"; } catch (e) { return false; } };
   D.seeded = function () { try { s.call(LS, P + "__seeded", "1"); } catch (e) {} };
-  D.exit = function () { flag(false); try { ss.removeItem("demo-toured"); } catch (e) {} var u = new URL(location.href); u.searchParams.delete("demo"); location.replace(u.href); };
+  D.exit = function () { flag(false); try { ss.removeItem(TOURED); ss.removeItem(MIN); } catch (e) {} var u = new URL(location.href); u.searchParams.delete("demo"); location.replace(u.href); };
   D.reset = function () {
-    try { demoKeys().forEach(function (x) { r.call(LS, x); }); ss.removeItem("demo-toured"); } catch (e) {}
+    try { demoKeys().forEach(function (x) { r.call(LS, x); }); ss.removeItem(TOURED); } catch (e) {}
     var names = (D.dbs || []).slice(), go = function () { location.reload(); };
     var wipe = function () { var left = names.length; if (!left) return go(); names.forEach(function (n) { var q = del0(P + n); q.onsuccess = q.onerror = q.onblocked = function () { if (--left === 0) go(); }; }); };
     if (rawDbs) rawDbs().then(function (l) { l.forEach(function (x) { if (x.name.indexOf(P) === 0 && names.indexOf(x.name.slice(P.length)) < 0) names.push(x.name.slice(P.length)); }); wipe(); }, wipe); else wipe();
@@ -94,7 +96,7 @@
   function onKey(e) { if (e.key === "Escape") end(); if (e.key === "ArrowRight") show(idx + 1); if (e.key === "ArrowLeft" && idx > 0) show(idx - 1); }
   async function show(i) {
     var st = D.steps[i]; if (!st) return end();
-    if (st.page && location.pathname !== st.page) { try { ss.setItem("demo-step", String(i)); } catch (e) {} location.href = st.page; return; }
+    if (st.page && location.pathname !== st.page) { try { ss.setItem(STEP, String(i)); } catch (e) {} location.href = st.page; return; }
     idx = i;
     if (!ring) { ring = el("div", "demo-ring"); tip = el("div", "demo-tip bot"); tip.setAttribute("role", "dialog"); tip.setAttribute("aria-live", "polite"); document.body.append(ring, tip); document.addEventListener("keydown", onKey); raf = requestAnimationFrame(place); }
     tip.innerHTML = "<p>Loading…</p>";
@@ -130,13 +132,15 @@
     pill.id = "demo-pill"; pill.setAttribute("role", "region"); pill.setAttribute("aria-label", "Demo mode: sample data, your own data is untouched");
     pill.addEventListener("click", function (e) {
       var b = e.target.closest("button"); clearTimeout(pill._t);
-      if (!b) { pill.classList.toggle("min"); if (!pill.classList.contains("min")) pill._t = setTimeout(function () { pill.classList.add("min"); }, 6000); return; }
+      if (!b) { pill.classList.toggle("min"); if (!pill.classList.contains("min")) pill._t = setTimeout(collapse, 6000); return; }
       if (b.dataset.d === "tour") show(0); if (b.dataset.d === "reset") D.reset(); if (b.dataset.d === "exit") D.exit();
     });
     document.body.appendChild(pill);
-    pill._t = setTimeout(function () { pill.classList.add("min"); }, 5000);
+    var collapse = function () { pill.classList.add("min"); try { ss.setItem(MIN, "1"); } catch (e) {} };
+    var wasMin = false; try { wasMin = ss.getItem(MIN) === "1"; } catch (e) {}
+    if (wasMin) pill.classList.add("min"); else pill._t = setTimeout(collapse, 5000); // once collapsed, it stays small on later pages
     var auto = false, resume = null;
-    try { auto = ss.getItem("demo-toured") !== "1"; ss.setItem("demo-toured", "1"); resume = ss.getItem("demo-step"); ss.removeItem("demo-step"); } catch (e) {}
+    try { auto = ss.getItem(TOURED) !== "1"; ss.setItem(TOURED, "1"); resume = ss.getItem(STEP); ss.removeItem(STEP); } catch (e) {}
     if (resume !== null) setTimeout(function () { if (idx < 0) show(+resume); }, 600); // the tour opened this page
     else if (auto) setTimeout(function () { if (D.steps.length && idx < 0) show(0); }, D.delay || 1200);
   }
