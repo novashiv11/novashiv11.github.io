@@ -1,7 +1,30 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "2.0.0";
+export const VERSION = "2.1.0";
 
 export const CHANGELOG = [
+  {
+    v: "2.1.0",
+    date: "2026-12-16",
+    title: "Threads",
+    lines: [
+      "Type [[ in any text to link a page or a character, and #word to start a thread. Links show as tappable chips, and every page and character lists where it is mentioned.",
+      "Each thread has its own page: when it started, how it felt over the months, the forks and lessons, the people, and a timeline. The new Find in your kissa searches every page, character, lesson, answer and photo caption, with filters, recent and saved searches. Ask what you know about anything, and see related pages under each page. All of it is made on this phone.",
+    ],
+    tr: {
+      hi: { title: "धागे", lines: [
+        "किसी भी लिखावट में [[ टाइप करके पन्ना या किरदार जोड़िए, और #शब्द से एक धागा शुरू कीजिए। लिंक छूने लायक चिप बन जाते हैं, और हर पन्ने और किरदार पर दिखता है कि उसका ज़िक्र कहाँ-कहाँ है।",
+        "हर धागे का अपना पन्ना है: कब शुरू हुआ, महीनों में कैसा लगा, चौराहे और सीख, लोग और समय-रेखा। नया \"अपने किस्से में ढूँढें\" हर पन्ने, किरदार, सीख, जवाब और फ़ोटो के कैप्शन में खोजता है, फ़िल्टर और हाल की व सहेजी हुई खोजों के साथ। किसी भी चीज़ के बारे में पूछिए कि आपको क्या पता है, और हर पन्ने के नीचे मिलते-जुलते पन्ने देखिए। सब कुछ इसी फ़ोन पर बनता है।" ] },
+      hinglish: { title: "Threads", lines: [
+        "Kisi bhi text mein [[ type karo aur page ya character link ho jaata hai, aur #word se ek thread shuru karo. Links tap karne wale chips ban jaate hain, aur har page aur character par dikhta hai ki uska zikr kahan-kahan hai.",
+        "Har thread ka apna page hai: kab shuru hua, mahino mein kaisa laga, forks aur seekh, log aur timeline. Naya \"Kissa mein dhundo\" har page, character, seekh, jawab aur photo caption mein dhundta hai, filters, haal ki aur saved searches ke saath. Kisi bhi cheez ke baare mein poochho ki tumhe kya pata hai, aur har page ke neeche milte-julte pages dekho. Sab kuch isi phone par banta hai." ] },
+      es: { title: "Hilos", lines: [
+        "Escribe [[ en cualquier texto para enlazar una página o un personaje, y #palabra para empezar un hilo. Los enlaces se ven como etiquetas que se pueden tocar, y cada página y personaje muestra dónde se menciona.",
+        "Cada hilo tiene su propia página: cuándo empezó, cómo se sintió con los meses, las encrucijadas y lecciones, las personas y una línea de tiempo. El nuevo «Busca en tu kissa» recorre cada página, personaje, lección, respuesta y pie de foto, con filtros, búsquedas recientes y guardadas. Pregunta qué sabes de cualquier cosa y mira las páginas relacionadas bajo cada página. Todo se hace en este teléfono." ] },
+      ar: { title: "الخيوط", lines: [
+        "اكتب [[ في أي نص لتربط صفحة أو شخصية، واكتب #كلمة لتبدأ خيطًا. تظهر الروابط شارات يمكن لمسها، وتعرض كل صفحة وشخصية الأماكن التي ورد ذكرها فيها.",
+        "لكل خيط صفحته: متى بدأ، وكيف كان الشعور على مدى الأشهر، والمفترقات والدروس، والأشخاص، وخط زمني. ويبحث «ابحث في Kissa» الجديد في كل صفحة وشخصية ودرس وإجابة وتعليق صورة، مع مرشّحات وعمليات بحث أخيرة ومحفوظة. اسأل عمّا تعرفه عن أي شيء، وشاهد صفحات ذات صلة أسفل كل صفحة. كل ذلك يُصنع على هذا الهاتف." ] },
+    },
+  },
   {
     v: "2.0.0",
     date: "2026-12-16",

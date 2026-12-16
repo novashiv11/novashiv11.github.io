@@ -87,6 +87,20 @@ for (const [vname, v] of VARIANTS) {
     await open(`#/year/2026`); await page.waitForTimeout(400); await snap("year-story-1");
     await page.keyboard.press("ArrowRight").catch(() => {}); await page.mouse.click(300, 400); await snap("year-story-2");
     await open("#/"); await page.locator(".ask-open").dispatchEvent("click").catch(() => {}); await page.waitForTimeout(300); await snap("sheet-ask");
+    // 2.1 "Threads": a book whose text carries [[links]] and #threads (same pages, same dates)
+    const linked = makeBook({ pages: 70, seed: 17, endDay: DAY, links: true }); linked.settings.push({ key: "lang", value: v.lang });
+    await loadBook(page, linked);
+    await open("#/e/e-0000"); await snap("page-links-backlinks-related");
+    await page.evaluate(() => window.scrollTo(0, 99999)); await snap("page-links-backlinks-related-bottom");
+    await open("#/cast/c-p0"); await snap("cast-detail-mentions");
+    await open("#/t/work"); await snap("theme");
+    await open("#/threads"); await snap("threads");
+    await open("#/ask/work"); await snap("dossier");
+    await open("#/search"); await snap("search-empty");
+    await page.fill("#usq", "work"); await page.waitForTimeout(500); await snap("search-results");
+    await page.locator("details.filters summary").click(); await snap("search-filters");
+    await open("#/e/e-0000/edit"); await page.locator("textarea").first().click(); await page.keyboard.press("Control+End"); await page.keyboard.type(" [["); await page.locator("[role=listbox]").waitFor(); await snap("picker");
+    await page.goto("about:blank");
     assert(!issues.length, issues[0]);
   } catch (e) { R.bad(`${vname} capture`, e.message); }
   await context.close();

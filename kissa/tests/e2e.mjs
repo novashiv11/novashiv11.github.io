@@ -7,6 +7,8 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import * as PU from "../js/photoutil.js";
+import { threadsGroup, threadsPerfGroup } from "./e2e-threads.mjs";
+import { makeBook } from "./lab.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -2329,6 +2331,8 @@ await group("fixes-151", {}, fixGroup);
 await group("bidi", {}, bidiGroup);
 await group("ask-empty", {}, askEmptyGroup);
 await group("ask-seeded", {}, askSeededGroup);
+await group("threads", { viewport: { width: 392, height: 800 } }, (c) => threadsGroup(c, { APP, assert }));
+await group("threads-perf", { viewport: { width: 392, height: 800 } }, (c) => threadsPerfGroup(c, { assert, book: makeBook({ pages: 2000, seed: 5, endDay: "2026-06-15" }) }));
 await group("finale", {}, finaleGroup);
 await group("unsaved-guard", {}, guardGroup);
 await group("ask-arabic", {}, askArabicGroup);

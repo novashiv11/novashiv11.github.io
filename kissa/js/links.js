@@ -90,7 +90,8 @@ const byDateDesc = (a, b) => (b.date || "").localeCompare(a.date || "") || Strin
 const clean = (list) => (Array.isArray(list) ? list : []).filter((x) => x && x.id !== undefined && x.id !== null);
 
 function snippetAround(text, start, end) {
-  const a = Math.max(0, start - 40), b = Math.min(text.length, end + 60);
+  let a = Math.max(0, start - 40); const b = Math.min(text.length, end + 60);
+  if (a > 0) { const sp = text.slice(a, start).search(/\s/); if (sp >= 0) a += sp + 1; } // start on a whole word
   return (a > 0 ? "…" : "") + text.slice(a, b).replace(/\s+/g, " ").trim() + (b < text.length ? "…" : "");
 }
 

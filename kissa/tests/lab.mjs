@@ -171,7 +171,7 @@ const TITLES = {
 const KIND_IDS = Object.keys(TITLES);
 
 /** A deterministic fake book (backup object) of `pages` entries ending on `endDay` (YYYY-MM-DD). Rich: forks with roads, reviews, answers, lessons. */
-export function makeBook({ pages = 40, endDay = "2026-06-15", seed = 7, hostile = false } = {}) {
+export function makeBook({ pages = 40, endDay = "2026-06-15", seed = 7, hostile = false, links = false } = {}) {
   const r = rng(seed);
   const day = (back) => { const d = new Date(`${endDay}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - back); return d.toISOString().slice(0, 10); };
   const cast = [];
@@ -198,6 +198,13 @@ export function makeBook({ pages = 40, endDay = "2026-06-15", seed = 7, hostile 
     if (["oops", "setback"].includes(kind) && r.chance(0.6)) { e.reframe = "Funny in hindsight."; e.review = { at: `${date}T12:00:00.000Z`, result: "mixed", what: "Learned something", lesson: "Check twice, send once.", again: "no" }; e.recall = { box: r.int(4), due: day(r.int(30) - 10), n: r.int(3) }; }
     entries.push(e);
   }
+  if (links) { // [[links]] and #threads in the text (no random numbers used, so the same book without links is unchanged)
+    entries.forEach((e, i) => {
+      if (i === 0) e.body = `Talked to [[${cast[0].name}]] about the plan. #work #idea`;
+      else if (i % 6 === 2) e.body = `${e.body ? e.body + " " : ""}See [[${entries[0].title}]] and [[${cast[i % 3].name}]]. #work${i % 4 === 2 ? " #idea" : ""}`;
+      else if (i === 5) e.body = "A link to [[<script>]] and [[Nobody Yet]].";
+    });
+  }
   return { app: "kissa", schema: 1, exportedAt: `${endDay}T12:00:00.000Z`, entries, cast, settings: [{ key: "seenIntro", value: true }] };
 }
 
@@ -208,7 +215,7 @@ export async function loadBook(page, book, { reload = true } = {}) {
 }
 export const setSetting = (page, k, v) => page.evaluate(async ([k, v]) => { const db = await import("/kissa/js/db.js"); await db.setSetting(k, v); }, [k, v]);
 
-export const ROUTES = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/new", "#/new?kind=decision", "#/new?kind=fight", "#/cast/new"];
+export const ROUTES = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/new", "#/new?kind=decision", "#/new?kind=fight", "#/cast/new", "#/search", "#/search?q=work", "#/threads", "#/t/work", "#/t/nothing", "#/ask/work", "#/ask/qqzz"];
 /** Links to inner pages (entries, cast, edit/review/answer/paths, year) found by crawling Story/Cast. */
 export async function innerRoutes(page, app) {
   const out = [];

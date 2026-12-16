@@ -152,3 +152,11 @@ test("neutral defaults carry no gendered hero words in hi, hinglish, es, ar", ()
   }
   assert.deepEqual(bad, []);
 });
+
+test("no locale file defines the same key twice (the later one would silently win)", async () => {
+  const fs = await import("node:fs");
+  for (const id of ["en", ...LOCALES]) {
+    const keys = [...fs.readFileSync(new URL(`../i18n/${id}.js`, import.meta.url), "utf8").matchAll(/^ "([^"]+)":/gm)].map((m) => m[1]);
+    assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), [], id);
+  }
+});

@@ -22,6 +22,9 @@ function friendly(err, fallback) {
 }
 
 let dbp = null;
+/** Bumped after every write to pages, characters or photos: derived data (the search index, the link graph) is rebuilt when it changes. */
+export const rev = { n: 0 };
+const WATCHED = new Set(["entries", "cast", "photos"]);
 
 /** The one cached connection (opened on first use; reset if the browser closes it or another tab upgrades). */
 export function open() {
@@ -65,7 +68,9 @@ async function run(stores, mode, fn) {
   return new Promise((resolve, reject) => {
     let tx, out;
     try { tx = db.transaction(stores, mode); } catch (err) { dbp = null; reject(friendly(err, fallback)); return; }
-    tx.oncomplete = () => resolve(out);
+    const dirty = mode === "readwrite" && [].concat(stores).some((s) => WATCHED.has(s));
+    if (dirty) rev.n++; // bumped before and after, so a read racing the write never keeps a stale copy
+    tx.oncomplete = () => { if (dirty) rev.n++; resolve(out); };
     tx.onerror = () => reject(friendly(tx.error, fallback));
     tx.onabort = () => reject(friendly(tx.error || new Error("aborted"), fallback));
     try { out = fn(tx); } catch (err) { try { tx.abort(); } catch { /* already done */ } reject(friendly(err, fallback)); }
@@ -74,6 +79,16 @@ async function run(stores, mode, fn) {
 
 /** Fill `box[key]` with the request's result when it succeeds. */
 function into(req, box, key) { req.onsuccess = () => { box[key] = req.result; }; }
+
+/** {entryId, caption} of every photo with a caption (no blobs kept), for search. */
+export async function captions() {
+  const out = [];
+  await run("photos", "readonly", (tx) => {
+    const rq = tx.objectStore("photos").openCursor();
+    rq.onsuccess = () => { const c = rq.result; if (!c) return; if (c.value.caption) out.push({ entryId: c.value.entryId, caption: c.value.caption }); c.continue(); };
+  });
+  return out;
+}
 
 /** Every row in a store. */
 export async function all(store) {

@@ -3,6 +3,7 @@ import * as G from "../game.js";
 import * as db from "../db.js";
 import { h, field } from "../ui.js";
 import { t } from "../i18n.js";
+import { attachPicker } from "../picker.js";
 import { roadLabel } from "./paths.js";
 import { photoEditor } from "./photoedit.js";
 import { store, guard, hookBanner, hookCheck, goReplace, saveEntry, saveCast, entryById, snapshot, reward, toast, kindPicker, addMonths } from "../core.js";
@@ -213,6 +214,7 @@ export default async function form({ params, query }) {
     } catch (err) { toast(M.storageErrorMessage(err)); }
     saving = false;
   });
+  attachPicker(root);
   setTimeout(() => { titleIn.focus(); if (hookNeed) hookNeed.scrollIntoView({ block: "nearest" }); }, 0);
   return root;
 }

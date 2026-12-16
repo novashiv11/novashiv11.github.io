@@ -572,7 +572,7 @@ export function insights(entries, cast, today, fmt = monthLabel) {
  * A valid updatedAt from the file is kept. Duplicate ids inside the file: the last one wins.
  */
 /** The only settings a backup may bring back. */
-export const SETTING_KEYS = ["theme", "lang", "gender", "seenIntro", "lastBackup", "finaleSeen", "promptDone", "twigLooks", "seenTropes", "fourthWallFound"];
+export const SETTING_KEYS = ["theme", "lang", "gender", "seenIntro", "lastBackup", "finaleSeen", "promptDone", "twigLooks", "seenTropes", "fourthWallFound", "recentSearches", "savedSearches"];
 /** A backup bigger than this (bytes or rows) is refused before it is read into the book. */
 export const BACKUP_LIMITS = { bytes: 20 * 1024 * 1024, rows: 50000, photoBytes: PHOTO_BACKUP_BYTES };
 

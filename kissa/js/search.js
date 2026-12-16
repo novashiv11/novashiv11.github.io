@@ -136,7 +136,9 @@ function snippetOf(text, qs) {
     if (qs.some((q) => n === q.n || (q.f && f === q.f) || (q.prefix && (n.startsWith(q.n) || (q.f && f && f.startsWith(q.f)))))) hits.push([m.index, m.index + m[0].length]);
   }
   const first = hits.length ? hits[0][0] : 0;
-  const a = Math.max(0, first - 40), b = Math.min(flat.length, a + 160);
+  let a = Math.max(0, first - 40);
+  if (a > 0) { const sp = flat.indexOf(" ", a); if (sp >= 0 && sp < first) a = sp + 1; } // start on a whole word
+  const b = Math.min(flat.length, a + 160);
   const lead = a > 0 ? "…" : "";
   return {
     text: lead + flat.slice(a, b) + (b < flat.length ? "…" : ""),

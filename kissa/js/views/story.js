@@ -13,6 +13,7 @@ export default async function story({ query }) {
     root.append(h("div", { class: "empty card" }, h("h2", {}, t("story.empty.title")), h("p", {}, t("story.empty.text")), h("a", { class: "btn primary", href: "#/new" }, t("nav.write"))));
     return root;
   }
+  root.append(h("div", { class: "actions" }, h("a", { class: "btn", href: "#/search" }, h("span", { "aria-hidden": "true" }, "🔎"), " ", t("search.title")), h("a", { class: "btn", href: "#/threads" }, h("span", { "aria-hidden": "true" }, "🧵"), " ", t("th.listTitle"))));
   const search = h("input", { type: "search", id: "sq", placeholder: t("story.search"), autocomplete: "off", oninput: (e) => { q = e.target.value; draw(); } });
   root.append(h("div", { class: "search" }, h("label", { class: "sr-only", for: "sq" }, t("story.searchLabel")), search));
   const chips = h("div", { class: "chips scroll", role: "group", "aria-label": t("story.filter") });
