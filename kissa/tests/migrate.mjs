@@ -45,15 +45,16 @@ for (const [file, exp] of Object.entries(EXPECT.files)) {
   try {
     await boot(page, srv.app);
     const txt = await restore(page, path.join(FIX, file), { pass: exp.sealed ? EXPECT.passphrase : undefined, wrongFirst: !!exp.sealed });
-    const want = `Restored ${exp.pages} pages and ${exp.cast} characters.${exp.skipped ? ` ${exp.skipped} skipped.` : ""}`;
+    const want = `Restored ${exp.pages} pages and ${exp.cast} characters.${exp.voice ? ` Voice notes restored: ${exp.voice}.` : ""}${exp.inbox ? ` Loose pages restored: ${exp.inbox}.` : ""}${exp.skipped ? ` ${exp.skipped} skipped.` : ""}`;
     assert(txt.trim() === want, `toast "${txt.trim()}" != "${want}"`);
-    const counts = await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); return { e: (await db.all("entries")).length, c: (await db.all("cast")).length, r: (await db.all("rules")).length }; });
+    const counts = await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); return { e: (await db.all("entries")).length, c: (await db.all("cast")).length, r: (await db.all("rules")).length, v: (await db.all("voice")).length, i: (await db.all("inbox")).length }; });
     assert(counts.e === exp.pages && counts.c === exp.cast, `stored ${counts.e}/${counts.c}`);
     assert(counts.r === (exp.rules || 0), `stored ${counts.r} rules, wanted ${exp.rules || 0}`);
+    assert(counts.v === (exp.voice || 0) && counts.i === (exp.inbox || 0), `stored ${counts.v} voice notes and ${counts.i} loose pages`);
     R.ok(`${file}: restored through the UI, counts match (${exp.pages} pages, ${exp.cast} cast, ${exp.skipped} skipped)`);
 
     await page.reload(); await page.locator("#main").waitFor();
-    const routes = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/rules", "#/calibration", "#/year/2025", "#/year/2026", ...await innerRoutes(page, srv.app)];
+    const routes = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/inbox", "#/e/a0", "#/rules", "#/calibration", "#/year/2025", "#/year/2026", ...await innerRoutes(page, srv.app)];
     const bad = [];
     for (const r of routes) {
       await page.goto(srv.app + r); await page.waitForTimeout(250); await settle(page);
@@ -80,6 +81,33 @@ for (const [file, exp] of Object.entries(EXPECT.files)) {
     assert(rows.theme === "dark", `theme setting is ${rows.theme}`);
     R.ok("1.0 repairs: impossible date, unknown kind and feel repaired; theme setting restored");
   } catch (e) { R.bad("1.0 repairs", e.message); }
+  await context.close();
+}
+
+// ------------------------------------------------------------ 2b. 2.3 data: voice notes and loose pages, hostile content made safe
+{
+  const { context, page, issues } = await openPage(browser, srv.origin, { day: "2026-06-15", seed: 9 });
+  try {
+    await boot(page, srv.app);
+    await restore(page, path.join(FIX, "backup-2.3.json"));
+    const st = await page.evaluate(async () => {
+      const db = await import("/kissa/js/db.js");
+      const v = await db.all("voice"), i = await db.all("inbox"), hostile = i.find((x) => x.id === "lp-2");
+      return { voice: v.map((x) => [x.id, x.mime, x.ms, x.blob.type, x.blob.size > 0]), inbox: i.map((x) => x.id).sort(), text: hostile.text.length, img: hostile.images.map((b) => [b.type, b.size > 0]), notes: hostile.notes };
+    });
+    assert(JSON.stringify(st.voice.map((x) => x[0]).sort()) === '["vn-1","vn-2"]', `voice ${JSON.stringify(st.voice)}`);
+    assert(st.voice.every((x) => x[1] === "audio/webm" && x[3] === "audio/webm" && x[4]) && st.voice.find((x) => x[0] === "vn-2")[2] === 300000, `voice shape ${JSON.stringify(st.voice)}`);
+    assert(st.inbox.join() === "lp-1,lp-2,lp-3" && st.text <= 4000 && st.img.length === 1 && st.img[0][0] === "image/png" && st.notes.big === 2 && st.notes.cut, `inbox ${JSON.stringify(st)}`);
+    await go(page, "#/inbox"); await page.locator("article.loose").first().waitFor();
+    assert((await page.locator("article.loose").count()) === 3, "three loose pages shown");
+    assert((await page.locator("article.loose", { hasText: "<script>window.__pwned=1</script>" }).count()) === 1, "hostile title not shown as plain text");
+    assert((await page.locator("article.loose img").count()) === 1 && !(await page.locator("article.loose a[href^=javascript]").count()), "image count or a javascript: link");
+    await go(page, "#/e/a0"); await page.locator(".voice-item audio").first().waitFor();
+    assert((await page.locator(".voice-item audio").count()) === 2, "two voice notes on the page");
+    assert(!(await page.evaluate(() => window.__pwned)), "script ran");
+    assert(!issues.length, issues[0]);
+    R.ok("2.3 backup: voice notes and loose pages restored, hostile rows refused or shown as plain text, audio and images typed from their bytes");
+  } catch (e) { R.bad("2.3 backup", e.message); }
   await context.close();
 }
 
@@ -272,6 +300,58 @@ const photoState = (page) => page.evaluate(async () => {
     assert(!issues.length, issues[0]);
     R.ok("photos: hostile photo rows (SVG, 8000 px, wrong mime, unknown page, bad id) are skipped and counted; no links left behind");
   } catch (e) { R.bad("hostile photo rows", e.message); }
+  await context.close();
+}
+// ------------------------------------------------------------ 7. voice notes and loose pages: round trip (plain and sealed, with and without the media choice)
+{
+  const { context, page, issues } = await openPage(browser, srv.origin, { day: "2026-06-15", seed: 9 });
+  try {
+    await boot(page, srv.app);
+    await loadBook(page, makeBook({ pages: 6, seed: 3, endDay: "2026-06-14" }));
+    const mk = await page.evaluate(async () => {
+      const db = await import("/kissa/js/db.js");
+      const e = (await db.all("entries"))[0];
+      const bytes = (n, seed) => Uint8Array.from({ length: n }, (_, i) => (i * 7 + seed) % 251);
+      const aud = (seed) => { const b = bytes(2000, seed); b.set([0x1a, 0x45, 0xdf, 0xa3]); return new Blob([b], { type: "audio/webm" }); };
+      await db.put("voice", { id: "rt-v1", entryId: e.id, blob: aud(1), mime: "audio/webm", ms: 83000, createdAt: "2026-06-10T10:00:00.000Z" });
+      await db.put("voice", { id: "rt-v2", entryId: e.id, blob: aud(2), mime: "audio/webm", ms: 4000, createdAt: "2026-06-11T10:00:00.000Z" });
+      const c = document.createElement("canvas"); c.width = 30; c.height = 20; c.getContext("2d").fillRect(0, 0, 30, 20);
+      const png = await new Promise((r) => c.toBlob(r, "image/png"));
+      await db.put("inbox", { id: "rt-l1", text: "Loose with a photo", url: "https://example.com/a", src: "share", images: [png] });
+      await db.put("inbox", { id: "rt-l2", text: "Only text", src: "note" });
+      return e.id;
+    });
+    const snap = () => page.evaluate(async () => {
+      const db = await import("/kissa/js/db.js"), hex = async (b) => Array.from(new Uint8Array(await b.arrayBuffer())).join(",");
+      const v = (await db.all("voice")).sort((a, b) => a.id.localeCompare(b.id)), i = (await db.all("inbox")).sort((a, b) => a.id.localeCompare(b.id));
+      return JSON.stringify({ v: await Promise.all(v.map(async (x) => [x.id, x.entryId, x.ms, x.mime, x.createdAt, await hex(x.blob)])), i: await Promise.all(i.map(async (x) => [x.id, x.text, x.url, x.src, x.receivedAt, await Promise.all((x.images || []).map(async (b) => [b.type, (await hex(b)).length > 0]))])) });
+    });
+    const before = await snap();
+    const est = await page.evaluate(async () => (await import("/kissa/js/db.js")).backupEstimate());
+    assert(est.voice === 2 && est.shots === 1 && est.media === 3 && est.withPhotos > est.plain, `estimate ${JSON.stringify(est)}`);
+    const withM = await page.evaluate(async () => (await import("/kissa/js/db.js")).exportBackup({ photos: true }));
+    const without = await page.evaluate(async () => (await import("/kissa/js/db.js")).exportBackup({ photos: false }));
+    assert(withM.schema === 4 && withM.voice.length === 2 && withM.inbox.length === 2 && withM.inbox[0].images.length + withM.inbox[1].images.length === 1, "export with media");
+    assert(without.schema === 4 && !("voice" in without) && without.inbox.length === 2 && without.inbox.every((x) => !x.images.length), "export without media keeps loose text, drops audio and photos");
+    // plain, sealed: wipe, restore (Replace), identical
+    const sealed = await page.evaluate(async (o) => (await import("/kissa/js/seal.js")).seal(o, "voice round trip", { iter: 5000 }), withM);
+    await page.evaluate(async () => { await (await import("/kissa/js/db.js")).clearAll(); }); await page.reload(); await page.locator("#main").waitFor();
+    const txt = await restore(page, J(sealed), { pass: "voice round trip", mode: "replace" });
+    assert(/Voice notes restored: 2\./.test(txt) && /Loose pages restored: 2\./.test(txt), `toast "${txt.trim()}"`);
+    assert((await snap()) === before, "sealed round trip changed voice notes or loose pages");
+    await page.evaluate(async () => { await (await import("/kissa/js/db.js")).clearAll(); }); await page.reload(); await page.locator("#main").waitFor();
+    await restore(page, J(withM), { mode: "replace" });
+    assert((await snap()) === before, "plain round trip changed voice notes or loose pages");
+    // a backup made without them, merged, keeps what is there; Replace leaves loose text only
+    await clearToasts(page);
+    await restore(page, J(without), { mode: "merge" });
+    const kept = JSON.parse(await snap()); assert(kept.v.length === 2 && kept.i.length === 2 && kept.i.find((x) => x[0] === "rt-l1")[5].length === 0, "merge of a media-less backup: voice kept, loose photo replaced by the file's copy");
+    await clearToasts(page);
+    await restore(page, J(without), { mode: "replace" });
+    const gone = JSON.parse(await snap()); assert(gone.v.length === 0 && gone.i.length === 2, `replace without media left ${gone.v.length} voice notes`);
+    assert(!issues.length, issues[0]);
+    R.ok("voice and loose pages: sealed and plain round trips identical (bytes, lengths, dates); without the media choice only loose text travels");
+  } catch (e) { R.bad("voice and loose pages round trip", e.message); }
   await context.close();
 }
 await browser.close(); await srv.close();

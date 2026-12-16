@@ -12,6 +12,7 @@ import { rich, themeChip } from "../richtext.js";
 import { mentionedIn, relatedBlock } from "../linkui.js";
 import { photoUrl } from "../photoview.js";
 import { promoteButton } from "./rulekit.js";
+import { voiceBlock } from "./voicebox.js";
 import { store, nav, ruleById, trackDirty, hookBanner, hookCheck, goReplace, entryById, castById, saveEntry, snapshot, reward, toast, confirmSheet, feelEl, fmtDate, pageNo, putLocal } from "../core.js";
 
 const kv = (label, v) => (v ? h("div", {}, h("dt", {}, label), h("dd", { dir: "auto" }, rich(v))) : null); // user text keeps its own direction (English in Arabic UI)
@@ -66,6 +67,11 @@ export async function view({ params }) {
   const treeEl = tree(e);
   if (treeEl) root.append(treeEl);
   root.append(mentionedIn(e.id), relatedBlock(e));
+  if (e.status !== "planned" && e.status !== "skipped") { // filled in after the page is on screen, so it never delays the photos
+    const slot = h("div", { class: "voice-slot" });
+    voiceBlock(e).then((el) => { if (el) slot.replaceWith(el); }).catch(() => {});
+    root.append(slot);
+  }
   const fork = e.kind === "decision", played = !!(e.paths && e.paths.chosenId);
   const acts = h("div", { class: "actions" }, e.status === "skipped" || (e.status === "planned" && e.parentId) ? null : h("a", { class: `wide ${fork && !played && !e.review ? "btn primary" : "btn"}`, href: `#/e/${e.id}/paths` }, played ? t("road.see") : fork ? t("road.play") : t("road.next")),
     fork && played ? h("button", { type: "button", class: "btn ghost sm wide", onclick: () => changeRoad(e) }, t("road.change")) : null, h("a", { class: "btn", href: `#/e/${e.id}/edit` }, t("page.revise")));

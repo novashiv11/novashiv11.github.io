@@ -40,11 +40,11 @@ export default async function more() {
   const lastLine = h("p", { class: "muted small" }, lastText(last));
   function lastText(v) { return v ? `${t("more.last", { date: fmtDate(M.today(v)) })}${M.today(v) === d ? ` · ${t("more.today")}` : ""}` : t("more.notBound"); }
   const run = async (obj, mode) => {
-    try { const r = await db.importBackup(obj, { mode }); await load(); toast(t("more.restored", { e: r.entries, c: r.cast }) + (r.photos ? ` ${t("more.restoredPhotos", { n: r.photos })}` : "") + (r.skipped ? ` ${t("more.skipped", { n: r.skipped })}` : "")); setLight(); } catch (err) { toast(M.storageErrorMessage(err, t("more.wrongFile"))); }
+    try { const r = await db.importBackup(obj, { mode }); await load(); toast(t("more.restored", { e: r.entries, c: r.cast }) + (r.photos ? ` ${t("more.restoredPhotos", { n: r.photos })}` : "") + (r.voice ? ` ${t("more.restoredVoice", { n: r.voice })}` : "") + (r.inbox ? ` ${t("more.restoredInbox", { n: r.inbox })}` : "") + (r.skipped ? ` ${t("more.skipped", { n: r.skipped })}` : "")); setLight(); } catch (err) { toast(M.storageErrorMessage(err, t("more.wrongFile"))); }
   };
   const proceed = (obj, size = 0) => {
     if (!obj || obj.app !== "kissa") { toast(t("more.wrongFile")); return; }
-    if (!(Array.isArray(obj.photos) && obj.photos.length) && size > M.BACKUP_LIMITS.bytes * 1.4) { toast(t("more.tooBig")); return; }
+    if (!["photos", "voice", "inbox"].some((k) => Array.isArray(obj[k]) && obj[k].length) && size > M.BACKUP_LIMITS.bytes * 1.4) { toast(t("more.tooBig")); return; }
     const rows = (Array.isArray(obj.entries) ? obj.entries.length : 0) + (Array.isArray(obj.cast) ? obj.cast.length : 0);
     if (rows > M.BACKUP_LIMITS.rows) { toast(t("more.tooBig")); return; }
     sheet((close) => h("div", { class: "stack" }, h("h2", { class: "serif" }, t("more.how")),
@@ -101,9 +101,9 @@ export default async function more() {
     let withPhotos = true;
     const photoBox = h("fieldset", { class: "seg photo-choice", hidden: true }, h("legend", {}, t("photo.backupTitle")));
     db.backupEstimate().then((est) => {
-      if (!est.count) return;
+      if (!est.media) return; // photos, voice notes or the photos of loose pages
       const opt = (v, label, sizeText) => h("label", {}, h("input", { type: "radio", name: "bk-photos", value: v, checked: (v === "with") === withPhotos, onchange: () => { withPhotos = v === "with"; } }), h("span", {}, `${label} · ${sizeText}`));
-      photoBox.append(h("div", { class: "opts" }, opt("with", t("photo.backupWith", { n: est.count }), t("photo.about", { size: mb(est.withPhotos) })), opt("without", t("photo.backupWithout"), t("photo.about", { size: mb(est.plain) }))));
+      photoBox.append(h("div", { class: "opts" }, opt("with", t("photo.backupWith", { n: est.media }), t("photo.about", { size: mb(est.withPhotos) })), opt("without", t("photo.backupWithout"), t("photo.about", { size: mb(est.plain) }))));
       photoBox.hidden = false;
     }).catch(() => {});
     const warn = h("p", { class: "seal-warn", role: "note", hidden: on }, canSeal ? t("more.seal.plainWarn") : `${t("more.seal.noCrypto")} ${t("more.seal.plainWarn")}`);
@@ -155,12 +155,13 @@ export default async function more() {
   const stor = h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.storage")));
   const drawStor = async () => {
     await db.gcPhotos().catch(() => 0);
-    const ps = await db.photoStats().catch(() => ({ count: 0, bytes: 0 }));
+    const ps = await db.photoStats().catch(() => ({ count: 0, bytes: 0 })), vs = await db.voiceStats().catch(() => ({ count: 0, bytes: 0 }));
     const persisted = await db.isPersisted(), est = await db.estimate(), note = h("p", { class: "muted small", role: "status" });
     stor.replaceChildren(h("h2", { class: "section-title" }, t("more.storage")), h("p", {}, persisted ? t("more.kept") : t("more.maybeCleared")),
       persisted ? null : h("button", { type: "button", class: "btn", onclick: async () => { const ok = await db.persist(); if (ok) drawStor(); else note.textContent = t("more.persistNo"); } }, t("more.keep")),
       est && est.quota ? h("p", { class: "muted small" }, t("more.usage", { used: mb(est.usage), quota: mb(est.quota) })) : null,
-      h("p", { class: "muted small", id: "photo-stats" }, t("photo.stats", { n: ps.count, size: mb(ps.bytes) })), note);
+      h("p", { class: "muted small", id: "photo-stats" }, t("photo.stats", { n: ps.count, size: mb(ps.bytes) })),
+      h("p", { class: "muted small", id: "voice-stats" }, t("voice.stats", { n: vs.count, size: mb(vs.bytes) })), note);
   };
   await drawStor();
   G.backup.append(stor);

@@ -1,7 +1,55 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "2.2.0";
+export const VERSION = "2.3.0";
 
 export const CHANGELOG = [
+  {
+    v: "2.3.0",
+    date: "2026-12-16",
+    title: "Capture anywhere",
+    lines: [
+      "Share a link, some text or photos from another app straight into Kissa (Chrome on Android, once Kissa is on your home screen). They wait in \"Loose pages\", reached from Today when something is waiting. Turn one into a page in a tap, file it as a kind, link a character, or discard it (with undo). Swipe or use the buttons. A quick note can go there too, without deciding what it is yet.",
+      "Voice notes on any page: record on this phone (up to 5 minutes, several per page), play them back, delete them. They are never uploaded or turned into text, and the microphone is only asked for when you tap Record.",
+      "Backups can now carry your photos, voice notes and loose pages together, sealed or plain, and the printed book marks each voice note. An older Kissa refuses a backup like this instead of quietly dropping what it cannot hold.",
+    ],
+    tr: {
+      hi: { title: "कहीं से भी समेटिए", lines: [
+        "किसी दूसरे ऐप से लिंक, लिखा हुआ या तस्वीरें सीधे Kissa में साझा कीजिए (Android पर Chrome में, Kissa होम स्क्रीन पर होने के बाद)। वे \"बिखरे पन्ने\" में इंतज़ार करते हैं, जो कुछ होने पर आज के पन्ने से खुलता है। एक टैप में पन्ना बनाइए, किसी किस्म में दर्ज कीजिए, किरदार से जोड़िए या हटा दीजिए (वापस लाने के साथ)। सरकाइए या बटन दबाइए। बिना तय किए एक झटपट नोट भी वहाँ रखा जा सकता है।",
+        "किसी भी पन्ने पर आवाज़ के नोट: इसी फ़ोन पर रिकॉर्ड कीजिए (5 मिनट तक, एक पन्ने पर कई), सुनिए, मिटाइए। वे कभी अपलोड नहीं होते, न लिखित रूप में बदले जाते हैं, और माइक्रोफ़ोन की इजाज़त तभी माँगी जाती है जब आप रिकॉर्ड दबाते हैं।",
+        "बैकअप में अब तस्वीरें, आवाज़ के नोट और बिखरे पन्ने साथ जा सकते हैं, सीलबंद या सादे, और छपी किताब में हर आवाज़ के नोट का निशान रहता है। पुराना Kissa ऐसा बैकअप चुपचाप आधा खोलने के बजाय मना कर देता है।",
+      ] },
+      hinglish: { title: "Kahin se bhi samet lo", lines: [
+        "Kisi doosre app se link, text ya photos seedhe Kissa mein share karo (Android par Chrome mein, Kissa home screen par hone ke baad). Woh \"Bikhre pages\" mein intezaar karte hain, jo kuch hone par Today se khulta hai. Ek tap mein page banao, kisi kind mein file karo, character se jodo ya hata do (undo ke saath). Swipe karo ya buttons dabao. Bina tay kiye ek quick note bhi wahin rakha ja sakta hai.",
+        "Kisi bhi page par voice notes: isi phone par record karo (5 minute tak, ek page par kai), suno, delete karo. Woh kabhi upload nahi hote, na text mein badalte hain, aur microphone ki ijazat tabhi maangi jaati hai jab tum Record dabate ho.",
+        "Backup mein ab photos, voice notes aur bikhre pages saath ja sakte hain, sealed ya plain, aur print ki hui book mein har voice note ka nishaan rehta hai. Purana Kissa aisa backup chupchaap aadha kholne ki jagah mana kar deta hai.",
+      ] },
+      es: { title: "Captura desde cualquier sitio", lines: [
+        "Comparte un enlace, un texto o fotos desde otra app directamente a Kissa (Chrome en Android, con Kissa en la pantalla de inicio). Esperan en «Hojas sueltas», a las que llegas desde Hoy cuando hay algo esperando. Conviértelas en página con un toque, archívalas como un tipo, vincula un personaje o descártalas (con deshacer). Desliza o usa los botones. Una nota rápida también puede ir ahí, sin decidir aún qué es.",
+        "Notas de voz en cualquier página: graba en este teléfono (hasta 5 minutos, varias por página), escúchalas, bórralas. Nunca se suben ni se convierten en texto, y el micrófono solo se pide cuando tocas Grabar.",
+        "Las copias ahora pueden llevar juntas tus fotos, notas de voz y hojas sueltas, selladas o sin sellar, y el libro impreso marca cada nota de voz. Un Kissa anterior rechaza una copia así en lugar de descartar en silencio lo que no entiende.",
+      ] },
+      ar: { title: "التقط من أي مكان", lines: [
+        "شارك رابطًا أو نصًّا أو صورًا من تطبيق آخر مباشرةً إلى Kissa (متصفح Chrome على أندرويد، بعد وضع Kissa على الشاشة الرئيسية). تنتظر في «الأوراق المتفرقة»، وتصل إليها من «اليوم» حين يكون هناك ما ينتظر. حوّل الورقة إلى صفحة بنقرة، أو صنّفها كنوع، أو اربطها بشخصية، أو تخلَّ عنها (مع التراجع). اسحب أو استخدم الأزرار. ويمكن أن تُحفظ هناك ملاحظة سريعة دون أن تقرّر بعدُ ما هي.",
+        "ملاحظات صوتية على أي صفحة: سجّل على هذا الهاتف (حتى 5 دقائق، وعدة ملاحظات في الصفحة)، واستمع إليها، واحذفها. لا تُرفع أبدًا ولا تُحوَّل إلى نص، ولا يُطلب الميكروفون إلا عند نقر «سجّل».",
+        "صار بوسع النسخ الاحتياطية أن تحمل صورك وملاحظاتك الصوتية وأوراقك المتفرقة معًا، مختومة أو عادية، ويُشير الكتاب المطبوع إلى كل ملاحظة صوتية. ويرفض Kissa الأقدم نسخة كهذه بدل أن يُسقط بصمت ما لا يستوعبه.",
+      ] },
+    },
+  },
+  {
+    v: "2.2.1",
+    date: "2026-12-16",
+    title: "Demo mode is back",
+    lines: [
+      "Open Kissa with ?demo at the end of the address to try it with a made-up year of pages and a short tour of the best parts. The demo book is kept apart from yours: your own pages are never read or changed, and Exit takes you straight back.",
+    ],
+    tr: {
+      hi: { title: "डेमो मोड वापस", lines: [
+        "पते के अंत में ?demo लगाकर किस्सा खोलिए: बनावटी पन्नों का एक साल और सबसे अच्छे हिस्सों की छोटी सैर। डेमो किताब आपकी किताब से अलग रहती है, आपके पन्ने कभी पढ़े या बदले नहीं जाते, और Exit से आप सीधे वापस।",
+      ] },
+      hinglish: { title: "Demo mode wapas", lines: [
+        "Address ke end mein ?demo laga ke Kissa kholo: ek saal ke banawati pages aur best features ka chhota tour. Demo book tumhari book se alag rehti hai, tumhare pages kabhi padhe ya badle nahi jaate, aur Exit se seedha wapas.",
+      ] },
+    },
+  },
   {
     v: "2.2.0",
     date: "2026-12-16",

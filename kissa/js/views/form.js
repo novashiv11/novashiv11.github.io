@@ -7,6 +7,7 @@ import { attachPicker } from "../picker.js";
 import { roadLabel } from "./paths.js";
 import { photoEditor } from "./photoedit.js";
 import * as RU from "../rules.js";
+import { titleOf, bodyOf } from "../capture.js";
 import { store, guard, hookBanner, hookCheck, goReplace, saveEntry, saveCast, saveRule, entryById, ruleById, snapshot, reward, toast, kindPicker, addMonths } from "../core.js";
 
 const DRAFT = () => ({ kind: "event", title: "", date: M.today(), size: "minor", feel: null, area: null, castIds: [], body: "", tags: [], pros: [], cons: [], reframe: "" });
@@ -27,6 +28,9 @@ export default async function form({ params, query }) {
       s.castIds = [...parent.castIds]; s.date = M.addDays(M.today(), 7);
     }
   }
+  // From Loose pages: the words and the link are already in the page, the photos are re-encoded as they come in. Nothing is saved until Save.
+  const loose = !editing && query.get("inbox") ? await db.get("inbox", query.get("inbox")).catch(() => null) : null;
+  if (loose) { s.title = titleOf(loose) || t("inbox.photoTitle"); s.body = bodyOf(loose); }
   const planned = s.status === "planned" && !editing;
   // Opened from a plot hook: set and reveal exactly what makes it count.
   const questId = query.get("quest");
@@ -49,7 +53,7 @@ export default async function form({ params, query }) {
   root.addEventListener("input", markDirty);
   guard.dirty = () => dirty;
   root.append(h("header", { class: "page-head" }, h("h1", {}, planned ? t("road.firstStep") : editing ? t("form.edit") : t("form.new")), planned ? h("p", { class: "narrator" }, t("road.firstStepSub")) : null));
-  root.append(hookBanner(questId));
+  root.append(hookBanner(questId), loose ? h("p", { class: "narrator" }, t("inbox.formHint")) : null);
   const ask = query.get("ask");
   if (!editing && ["recurring", "bestCompany", "fights", "forks", "happiest", "lessons"].includes(ask)) { if (!query.get("kind")) s.kind = "meta"; root.append(h("p", { class: "narrator" }, t("form.opening", { text: t(`ask.q.${ask}`) }))); }
   let prompt = null;
@@ -75,14 +79,14 @@ export default async function form({ params, query }) {
     root.append(field(t("form.askOn"), askIn).el);
   }
   root.append(picker, hintEl);
-  const photoEd = await photoEditor({ ids: s.photoIds || [], onChange: markDirty });
+  const photoEd = await photoEditor({ ids: s.photoIds || [], files: loose ? loose.images || [] : [], onChange: markDirty });
   root.append(photoEd.el);
 
   const sectionHost = h("div", { class: "stack" });
   const retellHost = h("div", {});
 
   // details
-  const details = h("details", { class: "more", open: editing || query.get("open") === "1" || SHOW.includes(questId) });
+  const details = h("details", { class: "more", open: editing || !!loose || query.get("open") === "1" || SHOW.includes(questId) });
   details.append(h("summary", {}, t("form.details")));
   const body = h("div", { class: "stack" });
   details.append(body);
@@ -221,6 +225,7 @@ export default async function form({ params, query }) {
       let row;
       try { row = await saveEntry(raw); } catch (err) { await photoEd.rollback().catch(() => {}); throw err; }
       await photoEd.finish().catch(() => {});
+      if (loose) await db.del("inbox", loose.id).catch(() => {}); // filed: the loose page and its raw photos are gone
       if (row.kind === "belief" && row.belief && row.belief.ruleId) { // the page that changed my mind retires its rule
         const rule = ruleById(row.belief.ruleId);
         if (rule && rule.status !== "retired") { await saveRule(RU.retire(rule, row.id, M.today())); toast(t("rules.retired")); }

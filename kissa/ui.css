@@ -499,7 +499,7 @@ li > button.term:only-child { display: inline-block; min-width: var(--tap); text
 .photo-edit { list-style: none; margin: 0 0 var(--s-2); padding: 0; display: grid; gap: var(--s-3); }
 .photo-item { display: flex; gap: var(--s-3); align-items: center; }
 .photo-item .grow { min-inline-size: 0; flex: 1; }
-.photo-cap { inline-size: 100%; }
+.photo-cap { inline-size: 100%; min-block-size: 44px; box-sizing: border-box; }
 .photo-thumb { display: block; inline-size: 64px; block-size: 64px; flex: none; object-fit: cover; border-radius: var(--r-1, 8px); background: var(--surface-2, rgba(0,0,0,.08)); }
 .photo-remove { min-inline-size: 44px; min-block-size: 44px; }
 .row-thumb { inline-size: 44px; block-size: 44px; }
@@ -596,3 +596,33 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 3px; paddi
 .seg:has(input[name="confidence"]) .opts { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .recall-card p a, .rule-links a, .kv dd a { display: inline-block; padding-block: 12px; min-height: 44px; box-sizing: border-box; }
 .rule-list { margin-block-start: var(--s-3); }
+
+/* 2.3 Capture anywhere: Loose pages (inbox) and voice notes */
+.loose-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); margin: 0; }
+.loose-badge { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 700; color: var(--accent-text, var(--accent)); }
+.loose { touch-action: pan-y; overflow-wrap: anywhere; transition: transform 160ms var(--ease-out); }
+.loose.swiping { transition: none; }
+.loose-text { white-space: pre-wrap; margin: 0; }
+.loose-link { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.loose-url { flex: 1 1 12rem; min-inline-size: 0; padding: 6px 8px; border-radius: var(--r-sm, 8px); background: var(--surface-2); font-size: .85rem; unicode-bidi: plaintext; text-align: start; }
+.loose-photos { display: flex; flex-wrap: wrap; gap: var(--s-2); list-style: none; margin: 0; padding: 0; }
+.loose-photos img { inline-size: 72px; block-size: 72px; object-fit: cover; border-radius: 10px; background: var(--surface-2); }
+.loose-actions { flex-wrap: wrap; }
+.loose-msg { border-inline-start: 4px solid var(--accent); }
+.voice-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.voice-item { display: grid; gap: var(--s-2); }
+.voice-item p { margin: 0; }
+.voice-item audio { inline-size: 100%; max-inline-size: 100%; }
+.voice-item .voice-del { justify-self: start; }
+.voice-live { display: grid; gap: var(--s-3); padding: var(--s-3); border: 2px solid var(--danger, #b3261e); border-radius: 14px; }
+.voice-live[hidden] { display: none; }
+.voice-live p { margin: 0; }
+.voice-dot-line { display: flex; align-items: center; gap: var(--s-2); }
+.voice-dot { inline-size: 14px; block-size: 14px; border-radius: 50%; background: var(--danger, #b3261e); animation: voice-pulse 1.2s ease-in-out infinite; }
+.voice-timer { font-variant-numeric: tabular-nums; }
+@keyframes voice-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .voice-dot { animation: none; } .loose { transition: none; } }
+.btn { overflow-wrap: anywhere; } /* a long unbroken word (e.g. a saved search) wraps inside the button instead of pushing the page sideways */
+/* 2.3 review: helper lines in the inbox and voice box are quiet, not body text */
+.voice-block > .hint, .card.loose .hint, #loose-count + .hint { font-size: var(--fs-sm); color: var(--ink-2); margin: 0; }
+.card.loose > .btn.block { margin-block-start: var(--s-3); }

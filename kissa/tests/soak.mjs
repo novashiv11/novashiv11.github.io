@@ -91,7 +91,22 @@ async function actHook() {
   }
   await page.waitForTimeout(400); await settle(page);
 }
-const ACTIONS = [[actQuick, 50], [actForm, 18], [actFork, 6], [actReview, 8], [actAnswer, 6], [actCast, 5], [actHook, 7], [actRecall, 6]];
+// 2.3: jot a loose note through Today, and now and then sort the pile (discard, or file as a page)
+async function actLoose() {
+  await go(page, "#/"); await settle(page);
+  if (!(await page.locator("#jot-link").count())) return actQuick();
+  note("loose note"); await page.locator("#jot-link").dispatchEvent("click");
+  const d = page.locator("dialog[open]"); await d.locator("#jot-text").fill(title()); await d.locator("#jot-save").click(); await page.waitForTimeout(300);
+  if (rand.chance(0.5)) {
+    await go(page, "#/inbox"); const c = page.locator("article.loose").first();
+    if (await c.count()) {
+      if (rand.chance(0.5)) { note("loose discard"); await c.locator(".loose-actions .danger").dispatchEvent("click"); }
+      else { note("loose file"); await c.locator(".loose-actions button").first().dispatchEvent("click"); await page.locator("dialog[open] #loose-file-ok").click(); }
+      await page.waitForTimeout(350); await settle(page);
+    }
+  }
+}
+const ACTIONS = [[actLoose, 4], [actQuick, 50], [actForm, 18], [actFork, 6], [actReview, 8], [actAnswer, 6], [actCast, 5], [actHook, 7], [actRecall, 6]];
 const pickAction = () => { let x = rand() * ACTIONS.reduce((s, a) => s + a[1], 0); for (const [f, w] of ACTIONS) { x -= w; if (x <= 0) return f; } return actQuick; };
 
 // 2.2: answer the one "Still true?" card, or else turn a lesson into a rule, or write one by hand
@@ -130,7 +145,7 @@ async function audit(i) {
   const label = `day ${i + 1} (${dayStr(i)})`;
   const bad = [];
   const pages = await dbq((db) => db.all("entries").then((a) => a.length)); perf.pages = pages;
-  const routes = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/rules", "#/calibration", "#/new", "#/new?kind=decision", "#/new?kind=belief"];
+  const routes = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/rules", "#/calibration", "#/new", "#/new?kind=decision", "#/new?kind=belief", "#/inbox"];
   const ids = await dbq((db) => db.all("entries").then((a) => a.slice(-3).map((e) => e.id)));
   const casts = await dbq((db) => db.all("cast").then((a) => a.slice(0, 1).map((c) => c.id)));
   for (const id of ids) routes.push(`#/e/${id}`, `#/e/${id}/edit`);

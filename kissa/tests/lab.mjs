@@ -205,7 +205,7 @@ export function makeBook({ pages = 40, endDay = "2026-06-15", seed = 7, hostile 
       else if (i === 5) e.body = "A link to [[<script>]] and [[Nobody Yet]].";
     });
   }
-  if (keep) return keepBook({ app: "kissa", schema: 3, exportedAt: `${endDay}T12:00:00.000Z`, entries, cast, settings: [{ key: "seenIntro", value: true }] }, endDay);
+  if (keep) return keepBook({ app: "kissa", schema: 4, exportedAt: `${endDay}T12:00:00.000Z`, entries, cast, settings: [{ key: "seenIntro", value: true }] }, endDay);
   return { app: "kissa", schema: 1, exportedAt: `${endDay}T12:00:00.000Z`, entries, cast, settings: [{ key: "seenIntro", value: true }] };
 }
 
@@ -223,6 +223,15 @@ function keepBook(book, endDay) {
     live("r-two", "Trust the slow yes.", "2026-12-31", forks[0] ? [{ id: forks[0].id, field: "lesson" }] : [], 2),
     { id: "r-old", text: "Late nights are when I get things done.", sources: [], status: "retired", retiredAt: endDay, changedBy: "e-belief", createdAt: `${endDay}T07:00:00.000Z`, updatedAt: `${endDay}T09:00:00.000Z` },
   ];
+  // 2.3: loose pages (one with a photo and a long link, one hostile) and two voice notes (fake audio bytes) on the first page
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.from("fake audio for tests")]).toString("base64");
+  book.inbox = [
+    { id: "lp-a", text: "Ask about the spare key", url: `https://example.com/${"long-path/".repeat(12)}end`, src: "share", receivedAt: `${endDay}T08:00:00.000Z`, images: [{ data: png }] },
+    { id: "lp-b", title: "<img src=x onerror=window.__pwned=1> שלום علي", text: "<script>window.__pwned=1</script> " + "w".repeat(60), src: "note", receivedAt: `${endDay}T08:30:00.000Z`, notes: { big: 1, extra: 1, cut: true }, images: [] },
+    { id: "lp-c", text: "A quick note", src: "note", receivedAt: `${endDay}T09:00:00.000Z`, images: [] },
+  ];
+  book.voice = [{ id: "vn-a", entryId: entries[0].id, ms: 83000, mime: "audio/webm", createdAt: `${endDay}T07:00:00.000Z`, data: webm }, { id: "vn-b", entryId: entries[0].id, ms: 12000, mime: "audio/webm", createdAt: `${endDay}T07:05:00.000Z`, data: webm }];
   return book;
 }
 
@@ -233,7 +242,7 @@ export async function loadBook(page, book, { reload = true } = {}) {
 }
 export const setSetting = (page, k, v) => page.evaluate(async ([k, v]) => { const db = await import("/kissa/js/db.js"); await db.setSetting(k, v); }, [k, v]);
 
-export const ROUTES = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/new", "#/new?kind=decision", "#/new?kind=fight", "#/cast/new", "#/search", "#/search?q=work", "#/threads", "#/t/work", "#/t/nothing", "#/ask/work", "#/ask/qqzz", "#/rules", "#/calibration", "#/new?kind=belief"];
+export const ROUTES = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/new", "#/new?kind=decision", "#/new?kind=fight", "#/cast/new", "#/search", "#/search?q=work", "#/threads", "#/t/work", "#/t/nothing", "#/ask/work", "#/ask/qqzz", "#/rules", "#/calibration", "#/new?kind=belief", "#/inbox", "#/inbox?full=1", "#/inbox?err=1"];
 /** Links to inner pages (entries, cast, edit/review/answer/paths, year) found by crawling Story/Cast. */
 export async function innerRoutes(page, app) {
   const out = [];

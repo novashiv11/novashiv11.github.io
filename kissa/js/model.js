@@ -611,7 +611,7 @@ export const BACKUP_LIMITS = { bytes: 20 * 1024 * 1024, rows: 50000, photoBytes:
 
 export function parseBackup(obj, now) {
   if (!isObj(obj) || obj.app !== "kissa") throw new Error("not-kissa");
-  if (typeof obj.schema === "number" && obj.schema > 3) throw new Error("newer-schema");
+  if (typeof obj.schema === "number" && obj.schema > 4) throw new Error("newer-schema");
   let skipped = 0;
   const rows = (arr, fn) => {
     const out = new Map();

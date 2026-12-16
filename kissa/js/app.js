@@ -26,6 +26,7 @@ const ROUTES = [
   [/^search$/, () => import("./views/search.js").then((m) => m.default), "story"], [/^threads$/, () => import("./views/threads.js").then((m) => m.list), "story"],
   [/^t\/([^/]+)$/, () => import("./views/threads.js").then((m) => m.theme), "story"], [/^ask\/([^/]+)$/, () => import("./views/threads.js").then((m) => m.dossier), "story"],
   [/^rules$/, () => import("./views/rules.js").then((m) => m.default), "you"], [/^calibration$/, () => import("./views/rules.js").then((m) => m.calibration), "you"],
+  [/^inbox$/, () => import("./views/inbox.js").then((m) => m.default), "today"],
   [/^print\/(\d{4})$/, () => import("./views/print.js").then((m) => m.default), "more"],
 ];
 let Lock = null; // views/lock.js, loaded only when a lock is on
@@ -96,6 +97,8 @@ new MutationObserver(() => { if (!bidiQueued) { bidiQueued = true; requestAnimat
 async function boot() {
   try {
     await db.open(); await initLang(); await loadGlosses();
+    // Demo mode (?demo, see js/demo.js): fill the separate demo book once, before the first load. Keep this hook.
+    if (window.DEMO && window.DEMO.on && window.DEMO.needsSeed()) { await (await import("./demo-seed.js")).seedDemo(); window.DEMO.seeded(); }
     if ((await db.getSetting("lockPin", null)) || (await db.getSetting("lockKey", null))) { Lock = await import("./views/lock.js"); await Lock.initLock(); }
     if (!isLocked()) await load(); applyTheme(await db.getSetting("theme", "system")); }
   catch (err) { document.body.prepend(h("div", { class: "empty card" }, h("h2", {}, M.storageErrorMessage(err, t("err.generic"))))); return; }

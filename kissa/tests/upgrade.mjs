@@ -85,7 +85,7 @@ async function scenario(label, rel, mode) {
     const v2 = await p.evaluate(async () => {
       const db = await import("/kissa/js/db.js");
       const d = await new Promise((res, rej) => { const r = indexedDB.open("kissa"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-      const info = { version: d.version, rulesStore: d.objectStoreNames.contains("rules"), hasStore: d.objectStoreNames.contains("photos"), idx: d.objectStoreNames.contains("photos") ? [...d.transaction("photos").objectStore("photos").indexNames] : [] };
+      const info = { version: d.version, rulesStore: d.objectStoreNames.contains("rules"), inboxStore: d.objectStoreNames.contains("inbox"), voiceStore: d.objectStoreNames.contains("voice"), voiceIdx: d.objectStoreNames.contains("voice") ? [...d.transaction("voice").objectStore("voice").indexNames] : [], hasStore: d.objectStoreNames.contains("photos"), idx: d.objectStoreNames.contains("photos") ? [...d.transaction("photos").objectStore("photos").indexNames] : [] };
       d.close();
       const e = await db.put("entries", { title: "Throwaway", kind: "event", date: "2026-06-01" });
       const c = document.createElement("canvas"); c.width = 40; c.height = 30; c.getContext("2d").fillRect(0, 0, 40, 30);
@@ -98,14 +98,21 @@ async function scenario(label, rel, mode) {
       const rule = await db.put("rules", { text: "Keep the old pages", sources: [], status: "active" });
       info.rule = (await db.all("rules")).length; await db.del("rules", rule.id); info.ruleGone = (await db.all("rules")).length;
       info.oldPages = (await db.all("entries")).length;
+      // v4: a voice note and a loose page can be added; deleting the page takes its voice note with it
+      const pg = await db.put("entries", { title: "Voice host", kind: "event", date: "2026-06-02" });
+      await db.put("voice", { id: "up-v", entryId: pg.id, blob: new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3, 4, 5, 6, 7, 8, 9])], { type: "audio/webm" }), mime: "audio/webm", ms: 5000, createdAt: new Date().toISOString() });
+      await db.put("inbox", { id: "up-l", text: "A loose page after the upgrade", src: "note" });
+      info.voice = (await db.voiceOf(pg.id)).length; info.loose = await db.count("inbox");
+      await db.del("entries", pg.id); await db.del("inbox", "up-l");
+      info.voiceLeft = (await db.voiceStats()).count; info.looseLeft = await db.count("inbox");
       return info;
     });
-    assert(v2.version === 3 && v2.rulesStore && v2.rule === 1 && v2.ruleGone === 0 && v2.oldPages >= 1 && v2.hasStore && v2.idx.includes("entryId"), `db v2 shape: ${JSON.stringify(v2)}`);
+    assert(v2.version === 4 && v2.inboxStore && v2.voiceStore && v2.voiceIdx.includes("entryId") && v2.voice === 1 && v2.loose === 1 && v2.voiceLeft === 0 && v2.looseLeft === 0 && v2.rulesStore && v2.rule === 1 && v2.ruleGone === 0 && v2.oldPages >= 1 && v2.hasStore && v2.idx.includes("entryId"), `db v2 shape: ${JSON.stringify(v2)}`);
     assert(v2.got === 1 && v2.left === 0, `photo add/delete after upgrade: ${JSON.stringify(v2)}`);
-    R.ok(title("db upgraded to v3: photos store + entryId index and the new rules store, add/delete works, deleting a page removes its photo"));
+    R.ok(title("db upgraded to v4: photos, rules, inbox and voice stores (with indexes), add/delete works, deleting a page removes its photo and voice notes"));
 
     // every screen renders on the upgraded book, and offline still works on the new version
-    for (const r of ["#/", "#/story", "#/cast", "#/you", "#/more"]) {
+    for (const r of ["#/", "#/story", "#/cast", "#/you", "#/more", "#/inbox"]) {
       await p.goto(srv.app + r); await p.locator("main h1").waitFor(); await settle(p);
     }
     await context.setOffline(true); await p.reload(); await p.locator("#main").waitFor(); await p.goto(srv.app + "#/story");

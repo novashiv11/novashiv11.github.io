@@ -174,6 +174,14 @@ export default async function today({ query } = {}) {
     try { filed.scrollIntoView({ block: "center", behavior: "smooth" }); } catch { /* ignore */ }
   }
   root.append(form);
+  // Loose pages: "3 things waiting" only when something waits; the quick note is a small link (a long-press on + is invisible and has no keyboard or screen-reader way in).
+  const waiting = await db.count("inbox").catch(() => 0);
+  if (waiting || !first) {
+    const row = h("p", { class: "loose-row" });
+    if (waiting) row.append(h("a", { class: "loose-badge", id: "loose-badge", href: "#/inbox" }, t("inbox.waiting", { n: waiting })), " ");
+    row.append(h("button", { type: "button", class: "linklike", id: "jot-link", onclick: async () => (await import("./inbox.js")).quickNote(() => { window.dispatchEvent(new HashChangeEvent("hashchange")); }) }, t("inbox.jot")));
+    root.append(row);
+  }
 
   const below = h("div", { class: "stack" });
   root.append(below);
