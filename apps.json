@@ -52,6 +52,45 @@
       "ink": "#7a1f2b",
       "hidden": false,
       "demo": true
+    },
+    {
+      "id": "oss-one",
+      "name": "OSS ONE",
+      "emoji": "1️⃣",
+      "desc": "Sample: many small legacy ops tools become modules of one app. One sign-in, one search, ask for what you need, patch once. Made-up data.",
+      "url": "https://novashiv11.github.io/oss-one/",
+      "repo": "novashiv11.github.io",
+      "path": "oss-one",
+      "color": "#00a862",
+      "ink": "#0b0b10",
+      "hidden": false,
+      "demo": true
+    },
+    {
+      "id": "parivaar",
+      "name": "Parivaar",
+      "emoji": "🪔",
+      "desc": "Private family app for photos, dates and essentials. Invite-only, English and Hindi. In build: goes live once Supabase and Pages are switched on.",
+      "url": "https://novashiv11.github.io/parivaar/",
+      "repo": "parivaar",
+      "path": "",
+      "color": "#f4a300",
+      "ink": "#fff8ec",
+      "hidden": false,
+      "soon": true
+    },
+    {
+      "id": "toolnest",
+      "name": "ToolNest",
+      "emoji": "🧰",
+      "desc": "36 free tools that run in the browser: PDF, image, QR and calculators. Files never leave your device. In build: goes live once Pages is switched on.",
+      "url": "https://novashiv11.github.io/Project-1/",
+      "repo": "Project-1",
+      "path": "",
+      "color": "#2563eb",
+      "ink": "#eef4ff",
+      "hidden": false,
+      "soon": true
     }
   ],
   "ignore": [

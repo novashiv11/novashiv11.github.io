@@ -1,0 +1,156 @@
+/* Demo mode (shared core, same file in every app).
+   Open the app with ?demo to explore it with rich sample data and a spotlight tour of the best features.
+   Your real data is never read or changed: while demo is on, IndexedDB databases and localStorage keys are
+   redirected to separate "demo:<app>:" copies. Exit (top pill) deletes the whole demo copy and goes back to your own data,
+   so no sample data stays on the device.
+   <app> is the first folder of the URL (/lifeos/ -> "lifeos"), so apps sharing one origin never see each other's demo.
+   Load this as the FIRST script in <head> (a classic script, not a module), so it runs before the app opens storage.
+   App hooks:  DEMO.on  ·  DEMO.needsSeed() / DEMO.seeded()  ·  DEMO.tour([...steps])  ·  DEMO.start()
+   Step: { go: "#/route" | fn, page: "/path/" (multi-page apps: loads it and resumes the tour there),
+           sel: "css" | ["css", ...], title, text, fill: [["css", "value"]], tap: "css" | ["css", ...], wait: ms } */
+(function () {
+  "use strict";
+  var W = window, parts = location.pathname.split("/"), APP = parts.length > 2 ? parts[1] : "app";
+  var P = "demo:" + APP + ":", KEY = "demo-mode:" + APP, TOURED = "demo-toured:" + APP, STEP = "demo-step:" + APP, MIN = "demo-min:" + APP;
+  var ss = null; try { ss = W.sessionStorage; } catch (e) {}
+  var url = new URL(location.href);
+  var flag = function (v) { try { v ? ss.setItem(KEY, "1") : ss.removeItem(KEY); } catch (e) {} };
+  if (url.searchParams.has("demo")) flag(true);
+  if (url.searchParams.has("nodemo")) flag(false);
+  var on = false; try { on = ss.getItem(KEY) === "1"; } catch (e) {}
+  var D = W.DEMO = { on: on, prefix: P, steps: [], needsSeed: function () { return false; }, seeded: function () {}, tour: function () {}, start: function () {} };
+  if (!on) return;
+
+  // ---------- storage redirect ----------
+  var idb = W.indexedDB, rawDbs = null;
+  if (idb) {
+    var open0 = idb.open.bind(idb), del0 = idb.deleteDatabase.bind(idb);
+    rawDbs = idb.databases ? idb.databases.bind(idb) : null;
+    idb.open = function (n, v) { return v === undefined ? open0(P + n) : open0(P + n, v); };
+    idb.deleteDatabase = function (n) { return del0(P + n); };
+    if (rawDbs) idb.databases = function () {
+      return rawDbs().then(function (l) { return l.filter(function (x) { return x.name.indexOf(P) === 0; }).map(function (x) { return { name: x.name.slice(P.length), version: x.version }; }); });
+    };
+  }
+  var SP = Storage.prototype, LS = null; try { LS = W.localStorage; } catch (e) {}
+  var g = SP.getItem, s = SP.setItem, r = SP.removeItem, k = SP.key, c = SP.clear;
+  var lenD = Object.getOwnPropertyDescriptor(SP, "length");
+  var mine = function (st) { return LS && st === LS; };
+  var demoKeys = function () { var out = [], n = lenD.get.call(LS); for (var i = 0; i < n; i++) { var x = k.call(LS, i); if (x && x.indexOf(P) === 0) out.push(x); } return out; };
+  SP.getItem = function (x) { return g.call(this, mine(this) ? P + x : x); };
+  SP.setItem = function (x, v) { return s.call(this, mine(this) ? P + x : x, v); };
+  SP.removeItem = function (x) { return r.call(this, mine(this) ? P + x : x); };
+  SP.clear = function () { if (!mine(this)) return c.call(this); demoKeys().forEach(function (x) { r.call(LS, x); }); };
+  SP.key = function (i) { if (!mine(this)) return k.call(this, i); var l = demoKeys(); return i < l.length ? l[i].slice(P.length) : null; };
+  if (lenD && lenD.configurable) Object.defineProperty(SP, "length", { configurable: true, get: function () { return mine(this) ? demoKeys().length : lenD.get.call(this); } });
+
+  D.needsSeed = function () { try { return g.call(LS, P + "__seeded") !== "1"; } catch (e) { return false; } };
+  D.seeded = function () { try { s.call(LS, P + "__seeded", "1"); } catch (e) {} };
+  // Wipe this app's whole demo copy: localStorage keys, IndexedDB databases and the tab's demo flags.
+  // Exit and Reset both use it, so a demo never leaves sample data behind on the device.
+  function wipe(then) {
+    try { demoKeys().forEach(function (x) { r.call(LS, x); }); [TOURED, MIN, STEP].forEach(function (x) { ss.removeItem(x); }); } catch (e) {}
+    var names = (D.dbs || []).slice(), fin = false, done = function () { if (!fin) { fin = true; then(); } };
+    var del = function () { var left = names.length; if (!left) return done(); names.forEach(function (n) { var q = del0(P + n); q.onsuccess = q.onerror = q.onblocked = function () { if (--left === 0) done(); }; }); };
+    setTimeout(done, 1500); // never hang on a blocked delete: it finishes once this page closes its connections
+    if (rawDbs) rawDbs().then(function (l) { l.forEach(function (x) { if (x.name.indexOf(P) === 0 && names.indexOf(x.name.slice(P.length)) < 0) names.push(x.name.slice(P.length)); }); del(); }, del); else del();
+  }
+  D.exit = function () {
+    flag(false);
+    wipe(function () { var u = new URL(location.href); u.searchParams.delete("demo"); if (u.href === location.href) location.reload(); else location.replace(u.href); }); // same URL with a #hash would not reload
+  };
+  D.reset = function () { wipe(function () { location.reload(); }); };
+
+  // ---------- UI: pill + spotlight tour ----------
+  var CSS = "#demo-pill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);z-index:2147483600;display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;border-radius:99px;background:#111;color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.28);white-space:nowrap;max-width:calc(100vw - 16px)}" +
+    "#demo-pill b{color:#ffd84d;margin-right:4px}#demo-pill .s{opacity:.75;margin-right:6px}#demo-pill button{font:600 13px/1 system-ui,sans-serif;border:0;border-radius:99px;padding:8px 11px;min-height:32px;background:#2b2b2b;color:#fff;cursor:pointer}#demo-pill button.y{background:#ffd84d;color:#111}" +
+    "#demo-pill.min{padding:4px 12px;min-height:32px;cursor:pointer}#demo-pill.min .x{display:none}#demo-pill.min b{margin:0}#demo-pill button:focus-visible,.demo-tip button:focus-visible{outline:3px solid #ffd84d;outline-offset:2px}" +
+    ".demo-ring{position:fixed;z-index:2147483500;border-radius:14px;pointer-events:none;box-shadow:0 0 0 4px #ffd84d,0 0 0 9999px rgba(10,10,12,.55);transition:all .25s ease}" +
+    ".demo-ring::after{content:'';position:absolute;inset:-4px;border-radius:16px;border:3px solid #ffd84d;animation:demoPulse 1.4s ease-out infinite}" +
+    "@keyframes demoPulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.12)}}" +
+    ".demo-tip{position:fixed;left:50%;transform:translateX(-50%);z-index:2147483550;width:min(380px,calc(100vw - 20px));background:#fff;color:#14161a;border-radius:18px;padding:16px 16px 12px;box-shadow:0 16px 48px rgba(0,0,0,.35);font:15px/1.45 system-ui,-apple-system,sans-serif}" +
+    ".demo-tip.dt-top{top:calc(env(safe-area-inset-top,0px) + 52px)}.demo-tip.dt-bot{bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}" +
+    ".demo-tip .n{font:700 11px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a6d00;margin-bottom:6px}.demo-tip h3{margin:0 0 6px;font:700 18px/1.2 system-ui,sans-serif}.demo-tip p{margin:0 0 12px}" +
+    ".demo-tip .a{display:flex;gap:8px;justify-content:flex-end}.demo-tip button{font:600 14px/1 system-ui,sans-serif;border:0;border-radius:10px;padding:0 14px;min-height:40px;cursor:pointer;background:#eceef1;color:#14161a}.demo-tip button.y{background:#14161a;color:#fff}.demo-tip button.q{margin-right:auto;background:none;color:#5b626c;padding:0 4px}" +
+    "@media (prefers-reduced-motion:reduce){.demo-ring{transition:none}.demo-ring::after{animation:none}}";
+
+  var ring = null, tip = null, idx = -1, raf = 0, target = null;
+  var $ = function (sel) { var l = [].concat(sel || []); for (var i = 0; i < l.length; i++) { try { var all = document.querySelectorAll(l[i]); for (var j = 0; j < all.length; j++) if (all[j].getClientRects().length && !all[j].closest("#demo-pill,.demo-tip")) return all[j]; } catch (x) {} } return null; };
+  var wait = function (sel, ms) { return new Promise(function (ok) { var t0 = Date.now(); (function poll() { var e = $(sel); if (e || Date.now() - t0 > ms) return ok(e); setTimeout(poll, 120); })(); }); };
+  var sleep = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
+  var el = function (tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]; }); };
+  var setVal = function (e, v) {
+    var proto = e.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : e.tagName === "SELECT" ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    var d = Object.getOwnPropertyDescriptor(proto, "value"); d && d.set ? d.set.call(e, v) : (e.value = v);
+    e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  function place() {
+    if (!ring) return;
+    if (target && !target.isConnected && idx >= 0 && D.steps[idx]) target = $(D.steps[idx].sel); // the app redrew: find it again
+    if (target && target.isConnected) {
+      var b = target.getBoundingClientRect(), pad = 6, H = innerHeight;
+      var top = Math.max(b.top - pad, 4), bot = Math.min(b.bottom + pad, H - 4); // clip to the screen
+      ring.style.cssText = "left:" + (b.left - pad) + "px;top:" + top + "px;width:" + (b.width + pad * 2) + "px;height:" + Math.max(0, bot - top) + "px";
+      tip.className = "demo-tip dt-" + (top > H - bot ? "top" : "bot"); // the tip goes where there is more room
+    } else { ring.style.cssText = "left:50%;top:40%;width:0;height:0"; tip.className = "demo-tip dt-bot"; }
+    raf = requestAnimationFrame(place);
+  }
+  function end() {
+    cancelAnimationFrame(raf); idx = -1; target = null;
+    if (ring) ring.remove(); if (tip) tip.remove(); ring = tip = null;
+    document.removeEventListener("keydown", onKey);
+  }
+  function onKey(e) { if (e.key === "Escape") end(); if (e.key === "ArrowRight") show(idx + 1); if (e.key === "ArrowLeft" && idx > 0) show(idx - 1); }
+  async function show(i) {
+    var st = D.steps[i]; if (!st) return end();
+    if (st.page && location.pathname !== st.page) { try { ss.setItem(STEP, String(i)); } catch (e) {} location.href = st.page; return; }
+    idx = i;
+    if (!ring) { ring = el("div", "demo-ring"); tip = el("div", "demo-tip dt-bot"); tip.setAttribute("role", "dialog"); tip.setAttribute("aria-live", "polite"); document.body.append(ring, tip); document.addEventListener("keydown", onKey); raf = requestAnimationFrame(place); }
+    tip.innerHTML = "<p>Loading…</p>";
+    try {
+      if (typeof st.go === "function") await st.go(); else if (st.go && location.hash !== st.go) location.hash = st.go;
+      var taps = [].concat(st.tap || []); // one selector, or several tapped in order
+      for (var t = 0; t < taps.length; t++) { var tb = await wait(taps[t], 3000); if (tb) { tb.click(); await sleep(450); } }
+      if (st.wait) await sleep(st.wait);
+    } catch (e) {}
+    if (idx !== i) return;
+    target = st.sel ? await wait(st.sel, 3500) : null;
+    if (idx !== i) return;
+    var fill = function () { (st.fill || []).forEach(function (f) { var e = $(f[0]); if (e && e.value !== f[1]) setVal(e, f[1]); }); };
+    fill(); [300, 900, 1800].forEach(function (ms) { setTimeout(function () { if (idx === i) fill(); }, ms); }); // the app may redraw
+    if (target) target.scrollIntoView({ block: target.getBoundingClientRect().height > innerHeight * 0.4 ? "start" : "center" });
+    if (target && target.getBoundingClientRect().top < 60) scrollBy(0, target.getBoundingClientRect().top - 60);
+    var last = i === D.steps.length - 1;
+    tip.innerHTML = '<div class="n">✨ Best features · ' + (i + 1) + " of " + D.steps.length + "</div><h3>" + esc(st.title) + "</h3><p>" + esc(st.text) + '</p><div class="a"><button class="q">Skip tour</button>' +
+      (i > 0 ? "<button class=\"b\">Back</button>" : "") + '<button class="y">' + (last ? "Explore" : "Next") + "</button></div>";
+    tip.querySelector(".q").onclick = end;
+    var bb = tip.querySelector(".b"); if (bb) bb.onclick = function () { show(i - 1); };
+    tip.querySelector(".y").onclick = function () { last ? end() : show(i + 1); };
+    tip.querySelector(".y").focus({ preventScroll: true });
+  }
+  D.tour = function (steps) { D.steps = steps || []; };
+  D.start = function () { if (D.steps.length) show(0); };
+
+  function mount() {
+    // A constructed stylesheet works under strict CSPs (style-src 'self'); old browsers get a <style> tag.
+    try { var sh = new CSSStyleSheet(); sh.replaceSync(CSS); document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sh); }
+    catch (e) { var st = el("style"); st.textContent = CSS; document.head.appendChild(st); }
+    var pill = el("div", "", '<b>✨ Demo</b><span class="x s">sample data</span><button class="y x" data-d="tour">Tour</button><button class="x" data-d="reset">Reset</button><button class="x" data-d="exit">Exit</button>');
+    pill.id = "demo-pill"; pill.setAttribute("role", "region"); pill.setAttribute("aria-label", "Demo mode: sample data, your own data is untouched");
+    pill.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); clearTimeout(pill._t);
+      if (!b) { pill.classList.toggle("min"); if (!pill.classList.contains("min")) pill._t = setTimeout(collapse, 6000); return; }
+      if (b.dataset.d === "tour") show(0); if (b.dataset.d === "reset") D.reset(); if (b.dataset.d === "exit") D.exit();
+    });
+    document.body.appendChild(pill);
+    var collapse = function () { pill.classList.add("min"); try { ss.setItem(MIN, "1"); } catch (e) {} };
+    var wasMin = false; try { wasMin = ss.getItem(MIN) === "1"; } catch (e) {}
+    if (wasMin) pill.classList.add("min"); else pill._t = setTimeout(collapse, 5000); // once collapsed, it stays small on later pages
+    var auto = false, resume = null;
+    try { auto = ss.getItem(TOURED) !== "1"; ss.setItem(TOURED, "1"); resume = ss.getItem(STEP); ss.removeItem(STEP); } catch (e) {}
+    if (resume !== null) setTimeout(function () { if (idx < 0) show(+resume); }, 600); // the tour opened this page
+    else if (auto) setTimeout(function () { if (D.steps.length && idx < 0) show(0); }, D.delay || 1200);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
+})();

@@ -62,7 +62,7 @@ function render(){
     </article>`}).join('');
 }
 fetch('apps.json',{cache:'no-store'}).then(r=>r.json()).then(cfg=>{
-  apps=(cfg.apps||[]).filter(a=>!a.hidden);render();
+  apps=(cfg.apps||[]).filter(a=>!a.hidden&&!a.soon);render();
   const at=+localStorage.getItem('home-at')||0;
   if(Date.now()-at<30*60*1000)return;
   Promise.all(apps.map(a=>fetch(`https://api.github.com/repos/${OWNER}/${a.repo}/commits?per_page=1${a.path?'&path='+encodeURIComponent(a.path):''}`)

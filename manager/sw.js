@@ -1,6 +1,6 @@
 // App Manager service worker. Bump VERSION after changing any file in /manager/.
-const VERSION = 'mgr-v2';
-const SHELL = ['/manager/', '/manager/index.html', '/manager/manifest.webmanifest', '/manager/icon.svg', '/manager/icon-192.png', '/manager/icon-512.png'];
+const VERSION = 'mgr-v3';
+const SHELL = ['/manager/', '/manager/index.html', '/manager/manifest.webmanifest', '/manager/icon.svg', '/manager/icon-192.png', '/manager/icon-512.png', '/manager/demo.js', '/manager/demo-seed.js', '/manager/demo-tour.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

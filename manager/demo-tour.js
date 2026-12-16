@@ -1,0 +1,21 @@
+// App Manager demo tour (only with ?demo): a future vision of 50 projects, every step doing the real thing.
+window.DEMO && DEMO.on && DEMO.tour([
+  { go: () => MGR.reset(), sel: "header", title: "50 projects, one screen",
+    text: "A future vision with 50 made-up projects (your real list is kept separate). Live or not, what changed and how busy each one is, at a glance." },
+  { go: () => MGR.reset(), sel: ".tools", fill: [["#find", "pet"]], title: "Find any project",
+    text: "We typed \"pet\". With 50 projects, search by name or what it does. Filters show what's live, in build or changed this week." },
+  { go: () => MGR.filter("week"), sel: "#grid", title: "What changed this week",
+    text: "One tap shows only the projects with new work in the last 7 days, newest first." },
+  { go: () => MGR.reset(), sel: ".card .upd", title: "Every card checks itself",
+    text: "A live check of the page, plus the latest change and how many changes in 30 days, straight from GitHub." },
+  { go: () => MGR.reset(), sel: ".card [data-k=demo]", title: "A demo for every app",
+    text: "✨ Demo opens any app with sample data and a tour, so you can show it off without touching real data." },
+  { go: () => MGR.openNotes(), sel: ".notes.on", fill: [[".notes.on textarea", "Send the reminder at 8pm, and skip bank holidays"]], title: "Your next task, per project",
+    text: "Notes are saved on this phone only. We wrote the next task for the first project." },
+  { go: () => MGR.openNotes(), tap: ".notes.on [data-a=prompt]", sel: ".notes.on", title: "One tap to a Claude Code prompt",
+    text: "The note becomes a ready prompt with the repo, folder and rules. Paste it into Claude Code and it starts work." },
+  { sel: "#newBand", title: "New projects found for you",
+    text: "Anything new on your GitHub shows up here, with a prompt to add it to this list." },
+  { sel: "#msg", title: "Share in one tap",
+    text: "A message listing your live apps, ready for WhatsApp. Exit deletes all of this demo; your own notes are untouched." },
+]);

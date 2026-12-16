@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="demo.js"></script><script src="demo-seed.js"></script><script src="demo-tour.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>App Manager</title>
 <meta name="description" content="Shiv's app manager: live status, latest updates and notes for every app, straight from GitHub.">
@@ -38,6 +39,7 @@ header h1{font-size:clamp(32px,6vw,48px)}
 .pill i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.5}
 .pill.up i{background:var(--ok);opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 30%,transparent)}
 .pill.down i{background:var(--bad);opacity:1}
+.pill.soon i{background:#f2b04a;opacity:1}
 .desc{margin:0;opacity:.92}
 .upd{font-size:14px;border-top:1px solid color-mix(in srgb,var(--f) 18%,transparent);padding-top:10px;display:grid;gap:2px}
 .upd b{font-weight:600}
@@ -63,6 +65,12 @@ footer{color:var(--mut);font-size:13px;padding:18px 0 32px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(90px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;transition:transform .25s;z-index:10;pointer-events:none;max-width:90vw}
 #toast.on{transform:translateX(-50%) translateY(0)}
 .skel{height:230px;border-radius:22px;background:var(--soft)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 14px}
+.tools input{flex:1 1 220px;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;font:inherit;font-size:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:40px;border-radius:99px;font-size:14px}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.none{color:var(--mut);padding:18px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -73,6 +81,7 @@ footer{color:var(--mut);font-size:13px;padding:18px 0 32px}
     <div class="row"><button id="refresh">Refresh</button><button id="install" hidden>Install</button></div>
   </header>
   <div id="status" aria-live="polite"></div>
+  <div class="tools"><input id="find" type="search" placeholder="Find a project" aria-label="Find a project" autocomplete="off"><div class="chips" id="chips"></div></div>
   <div class="grid" id="grid"><div class="skel"></div><div class="skel"></div></div>
 </div>
 
@@ -119,21 +128,32 @@ const repoOf=a=>`${OWNER}/${a.repo}`;
 const demoUrl=a=>a.url+(a.url.includes('?')?'&':'?')+'demo'; // ?demo: sample data + a tour, real data untouched
 const codeUrl=a=>`https://github.com/${repoOf(a)}${a.path?'/tree/HEAD/'+a.path:''}`;
 
+let q='',flt='all';
+const FL={all:'All',live:'Live',week:'Changed this week',soon:'In build'};
+const isWeek=a=>gh[a.id]&&gh[a.id].date&&Date.now()-new Date(gh[a.id].date)<7*864e5;
+function shown(apps){ // search + filter; "Changed this week" lists newest first
+  const t=q.trim().toLowerCase();
+  let l=apps.filter(a=>(!t||(a.name+' '+a.desc).toLowerCase().includes(t))&&(flt==='all'||flt==='live'&&!a.soon&&gh[a.id]&&gh[a.id].up===true||flt==='soon'&&a.soon||flt==='week'&&isWeek(a)));
+  if(flt==='week')l=l.slice().sort((x,y)=>new Date(gh[y.id].date)-new Date(gh[x.id].date));
+  return l;
+}
 function render(){
   const apps=cfg.apps.filter(a=>!a.hidden);
-  const up=apps.filter(a=>gh[a.id]&&gh[a.id].up===true).length,down=apps.filter(a=>gh[a.id]&&gh[a.id].up===false).length;
+  const up=apps.filter(a=>!a.soon&&gh[a.id]&&gh[a.id].up===true).length,down=apps.filter(a=>!a.soon&&gh[a.id]&&gh[a.id].up===false).length;
   const week=apps.filter(a=>gh[a.id]&&gh[a.id].date&&Date.now()-new Date(gh[a.id].date)<7*864e5).length;
-  $('sum').innerHTML=`<b>${up} live</b>${down?` · <b style="color:var(--bad)">${down} down</b>`:''} · ${week} updated this week`;
-  $('grid').innerHTML=apps.map(a=>{
-    const g=gh[a.id]||{},st=g.up===true?'up':g.up===false?'down':'',n=notes[a.id]||'';
+  $('sum').innerHTML=`${apps.length} projects · <b>${up} live</b>${down?` · <b style="color:var(--bad)">${down} down</b>`:''} · ${week} updated this week`;
+  $('chips').innerHTML=Object.entries(FL).map(([k,v])=>`<button data-f="${k}" class="${flt===k?'on':''}">${v}</button>`).join('');
+  const list=shown(apps);
+  $('grid').innerHTML=list.map(a=>{
+    const g=gh[a.id]||{},st=a.soon?'soon':g.up===true?'up':g.up===false?'down':'',n=notes[a.id]||'';
     return `<article class="card" style="--c:${hex(a.color)};--f:${hex(a.ink)}">
-      <div class="top">${icon(a)}<div><h2>${esc(a.name)}</h2><span class="pill ${st}"><i></i>${st==='up'?'Live':st==='down'?'Not loading':'Checking…'}</span></div></div>
+      <div class="top">${icon(a)}<div><h2>${esc(a.name)}</h2><span class="pill ${st}"><i></i>${st==='soon'?'In build':st==='up'?'Live':st==='down'?'Not loading':'Checking…'}</span></div></div>
       <p class="desc">${esc(a.desc)}</p>
       <div class="upd">${g.date?`<b>Updated ${esc(ago(g.date))}${g.count?` · ${g.count}${g.count>=100?'+':''} changes in 30 days`:''}</b><span>${g.html?`<a href="${esc(g.html)}" target="_blank" rel="noopener">${esc(g.msg)}</a>`:esc(g.msg)}</span>`:`<span>${g.err?esc(g.err):'Getting latest update…'}</span>`}</div>
       <div class="row">
-        <a class="btn go" href="${esc(a.url)}" target="_blank" rel="noopener">Open ↗</a>
-        ${a.demo?`<a class="btn" href="${esc(demoUrl(a))}" target="_blank" rel="noopener" title="Sample data and a tour of the best features">✨ Demo</a>`:''}
-        <button data-a="link" data-id="${esc(a.id)}">Copy link</button>${a.demo?`<button data-a="demolink" data-id="${esc(a.id)}">Copy demo link</button>`:''}
+        ${a.sample?`<button class="go" data-a="sample" data-id="${esc(a.id)}">Open ↗</button>`:a.soon?'':`<a class="btn go" href="${esc(a.url)}" target="_blank" rel="noopener">Open ↗</a>`}
+        ${a.demo?(a.sample?`<button data-a="sample" data-k="demo" data-id="${esc(a.id)}">✨ Demo</button>`:`<a class="btn" data-k="demo" href="${esc(demoUrl(a))}" target="_blank" rel="noopener" title="Sample data and a tour of the best features">✨ Demo</a>`):''}
+        ${a.soon?'':`<button data-a="link" data-id="${esc(a.id)}">Copy link</button>`}${a.demo?`<button data-a="demolink" data-id="${esc(a.id)}">Copy demo link</button>`:''}
         <a class="btn" href="${esc(codeUrl(a))}" target="_blank" rel="noopener">Code</a>
         <button data-a="notes" data-id="${esc(a.id)}" aria-expanded="${openNotes.has(a.id)}">${n?'Notes •':'Notes'}</button>
       </div>
@@ -142,15 +162,15 @@ function render(){
         <div class="row"><button data-a="prompt" data-id="${esc(a.id)}">Copy Claude Code prompt</button></div>
         <small>Saved on this phone only.</small>
       </div>
-    </article>`}).join('')||'<p>No apps in apps.json yet.</p>';
+    </article>`}).join('')||(apps.length?'<p class="none">No project matches.</p>':'<p>No apps in apps.json yet.</p>');
   $('newBand').hidden=!fresh.length;
-  $('newList').innerHTML=fresh.map((x,i)=>`<div class="new"><div><b>${esc(x.name)}</b><span>${esc(x.url)}</span></div><div class="row"><a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">Open ↗</a><button data-a="add" data-i="${i}">Copy prompt to add</button></div></div>`).join('');
+  $('newList').innerHTML=fresh.map((x,i)=>`<div class="new"><div><b>${esc(x.name)}</b><span>${x.sample?'Sample project (demo)':esc(x.url)}</span></div><div class="row">${x.sample?'':`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">Open ↗</a>`}<button data-a="add" data-i="${i}">Copy prompt to add</button></div></div>`).join('');
   renderMsg();
 }
 function message(){
-  const apps=cfg.apps.filter(a=>!a.hidden);
+  const apps=cfg.apps.filter(a=>!a.hidden&&!a.soon);
   const n=apps.length===1?'a little app':`${apps.length} little apps`;
-  return `Hey! I've been working on ${n} in my spare time. Still early, but have a look if you get a minute 🙂\n\n`+apps.map(a=>`${a.emoji||'•'} ${a.name}\n${a.desc}\n${a.url}`).join('\n\n')+`\n\nAll in one place: https://${SITE}/\n\nHonest thoughts welcome!`;
+  return `Hey! I've been working on ${n} in my spare time. Still early, but have a look if you get a minute 🙂\n\n`+apps.map(a=>`${a.emoji||'•'} ${a.name}\n${a.desc}\n${a.sample?'(sample project link)':a.url}`).join('\n\n')+`\n\nAll in one place: https://${SITE}/\n\nHonest thoughts welcome!`;
 }
 function renderMsg(){const t=message();$('msg').innerHTML=esc(t).replace(/https:\/\/[^\s<]+/g,m=>`<a href="${m}" target="_blank" rel="noopener">${m}</a>`);$('wa').href='https://wa.me/?text='+encodeURIComponent(t)}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
@@ -177,6 +197,7 @@ async function check(url){
   try{const r=await fetch(url,{method:'HEAD',cache:'no-store'});return r.ok}catch(e){return navigator.onLine?false:null}
 }
 async function load(force){
+  if(window.MGR_DEMO){const d=MGR_DEMO.build();cfg=d.cfg;gh=d.gh;fresh=d.fresh;$('status').textContent='Demo: a future vision of 50 made-up projects. Your real list is kept separate.';render();return}
   $('refresh').disabled=true;
   try{
     const r=await fetch('../apps.json',{cache:'no-store'});cfg=await r.json();
@@ -197,7 +218,7 @@ async function load(force){
       if(list[0]){g.date=list[0].commit.committer.date;g.msg=String(list[0].commit.message||'').split('\n')[0];g.html=/^https:\/\//.test(list[0].html_url)?list[0].html_url:''}
       g.err='';
     }catch(e){errs++;g.err=e.message}
-    g.up=await check(a.url);gh[a.id]=g;render();
+    g.up=a.soon?null:await check(a.url);gh[a.id]=g;render();
   }));
   try{
     const known=new Set(cfg.apps.map(a=>a.path?a.repo+'/'+a.path:a.repo)),ign=new Set(cfg.ignore||[]),out=[];
@@ -215,6 +236,7 @@ async function load(force){
 
 $('grid').addEventListener('click',e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;const a=cfg.apps.find(x=>x.id===b.dataset.id);if(!a)return;
+  if(b.dataset.a==='sample'){toast('Sample project in the demo: imagine it live here');return}
   if(b.dataset.a==='link')copy(a.url,'Link copied');
   if(b.dataset.a==='demolink')copy(demoUrl(a),'Demo link copied');
   if(b.dataset.a==='prompt')copy(prompt(a),'Prompt copied: paste it into Claude Code');
@@ -224,6 +246,10 @@ $('grid').addEventListener('input',e=>{const t=e.target.closest('textarea[data-i
 $('newList').addEventListener('click',e=>{const b=e.target.closest('button[data-a="add"]');if(b)copy(addPrompt(fresh[+b.dataset.i]),'Prompt copied: paste it into Claude Code')});
 $('copyMsg').addEventListener('click',()=>copy(message(),'Message copied'));
 $('refresh').addEventListener('click',()=>load(true));
+$('find').addEventListener('input',e=>{q=e.target.value;render()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b){flt=b.dataset.f;render()}});
+window.MGR={reset(){q='';flt='all';$('find').value='';openNotes.clear();render()},filter(f){q='';$('find').value='';flt=f;render()},
+  openNotes(){const a=shown(cfg.apps.filter(x=>!x.hidden))[0];if(a){openNotes.add(a.id);render()}}};
 
 let deferred=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});

@@ -1,7 +1,8 @@
 /* Demo mode (shared core, same file in every app).
    Open the app with ?demo to explore it with rich sample data and a spotlight tour of the best features.
    Your real data is never read or changed: while demo is on, IndexedDB databases and localStorage keys are
-   redirected to separate "demo:<app>:" copies. Exit demo (top pill) and everything is back to your own data.
+   redirected to separate "demo:<app>:" copies. Exit (top pill) deletes the whole demo copy and goes back to your own data,
+   so no sample data stays on the device.
    <app> is the first folder of the URL (/lifeos/ -> "lifeos"), so apps sharing one origin never see each other's demo.
    Load this as the FIRST script in <head> (a classic script, not a module), so it runs before the app opens storage.
    App hooks:  DEMO.on  ·  DEMO.needsSeed() / DEMO.seeded()  ·  DEMO.tour([...steps])  ·  DEMO.start()
@@ -45,13 +46,20 @@
 
   D.needsSeed = function () { try { return g.call(LS, P + "__seeded") !== "1"; } catch (e) { return false; } };
   D.seeded = function () { try { s.call(LS, P + "__seeded", "1"); } catch (e) {} };
-  D.exit = function () { flag(false); try { ss.removeItem(TOURED); ss.removeItem(MIN); } catch (e) {} var u = new URL(location.href); u.searchParams.delete("demo"); location.replace(u.href); };
-  D.reset = function () {
-    try { demoKeys().forEach(function (x) { r.call(LS, x); }); ss.removeItem(TOURED); } catch (e) {}
-    var names = (D.dbs || []).slice(), go = function () { location.reload(); };
-    var wipe = function () { var left = names.length; if (!left) return go(); names.forEach(function (n) { var q = del0(P + n); q.onsuccess = q.onerror = q.onblocked = function () { if (--left === 0) go(); }; }); };
-    if (rawDbs) rawDbs().then(function (l) { l.forEach(function (x) { if (x.name.indexOf(P) === 0 && names.indexOf(x.name.slice(P.length)) < 0) names.push(x.name.slice(P.length)); }); wipe(); }, wipe); else wipe();
+  // Wipe this app's whole demo copy: localStorage keys, IndexedDB databases and the tab's demo flags.
+  // Exit and Reset both use it, so a demo never leaves sample data behind on the device.
+  function wipe(then) {
+    try { demoKeys().forEach(function (x) { r.call(LS, x); }); [TOURED, MIN, STEP].forEach(function (x) { ss.removeItem(x); }); } catch (e) {}
+    var names = (D.dbs || []).slice(), fin = false, done = function () { if (!fin) { fin = true; then(); } };
+    var del = function () { var left = names.length; if (!left) return done(); names.forEach(function (n) { var q = del0(P + n); q.onsuccess = q.onerror = q.onblocked = function () { if (--left === 0) done(); }; }); };
+    setTimeout(done, 1500); // never hang on a blocked delete: it finishes once this page closes its connections
+    if (rawDbs) rawDbs().then(function (l) { l.forEach(function (x) { if (x.name.indexOf(P) === 0 && names.indexOf(x.name.slice(P.length)) < 0) names.push(x.name.slice(P.length)); }); del(); }, del); else del();
+  }
+  D.exit = function () {
+    flag(false);
+    wipe(function () { var u = new URL(location.href); u.searchParams.delete("demo"); if (u.href === location.href) location.reload(); else location.replace(u.href); }); // same URL with a #hash would not reload
   };
+  D.reset = function () { wipe(function () { location.reload(); }); };
 
   // ---------- UI: pill + spotlight tour ----------
   var CSS = "#demo-pill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);z-index:2147483600;display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;border-radius:99px;background:#111;color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.28);white-space:nowrap;max-width:calc(100vw - 16px)}" +
@@ -61,7 +69,7 @@
     ".demo-ring::after{content:'';position:absolute;inset:-4px;border-radius:16px;border:3px solid #ffd84d;animation:demoPulse 1.4s ease-out infinite}" +
     "@keyframes demoPulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.12)}}" +
     ".demo-tip{position:fixed;left:50%;transform:translateX(-50%);z-index:2147483550;width:min(380px,calc(100vw - 20px));background:#fff;color:#14161a;border-radius:18px;padding:16px 16px 12px;box-shadow:0 16px 48px rgba(0,0,0,.35);font:15px/1.45 system-ui,-apple-system,sans-serif}" +
-    ".demo-tip.top{top:calc(env(safe-area-inset-top,0px) + 52px)}.demo-tip.bot{bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}" +
+    ".demo-tip.dt-top{top:calc(env(safe-area-inset-top,0px) + 52px)}.demo-tip.dt-bot{bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}" +
     ".demo-tip .n{font:700 11px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a6d00;margin-bottom:6px}.demo-tip h3{margin:0 0 6px;font:700 18px/1.2 system-ui,sans-serif}.demo-tip p{margin:0 0 12px}" +
     ".demo-tip .a{display:flex;gap:8px;justify-content:flex-end}.demo-tip button{font:600 14px/1 system-ui,sans-serif;border:0;border-radius:10px;padding:0 14px;min-height:40px;cursor:pointer;background:#eceef1;color:#14161a}.demo-tip button.y{background:#14161a;color:#fff}.demo-tip button.q{margin-right:auto;background:none;color:#5b626c;padding:0 4px}" +
     "@media (prefers-reduced-motion:reduce){.demo-ring{transition:none}.demo-ring::after{animation:none}}";
@@ -84,8 +92,8 @@
       var b = target.getBoundingClientRect(), pad = 6, H = innerHeight;
       var top = Math.max(b.top - pad, 4), bot = Math.min(b.bottom + pad, H - 4); // clip to the screen
       ring.style.cssText = "left:" + (b.left - pad) + "px;top:" + top + "px;width:" + (b.width + pad * 2) + "px;height:" + Math.max(0, bot - top) + "px";
-      tip.className = "demo-tip " + (top > H - bot ? "top" : "bot"); // the tip goes where there is more room
-    } else { ring.style.cssText = "left:50%;top:40%;width:0;height:0"; tip.className = "demo-tip bot"; }
+      tip.className = "demo-tip dt-" + (top > H - bot ? "top" : "bot"); // the tip goes where there is more room
+    } else { ring.style.cssText = "left:50%;top:40%;width:0;height:0"; tip.className = "demo-tip dt-bot"; }
     raf = requestAnimationFrame(place);
   }
   function end() {
@@ -98,7 +106,7 @@
     var st = D.steps[i]; if (!st) return end();
     if (st.page && location.pathname !== st.page) { try { ss.setItem(STEP, String(i)); } catch (e) {} location.href = st.page; return; }
     idx = i;
-    if (!ring) { ring = el("div", "demo-ring"); tip = el("div", "demo-tip bot"); tip.setAttribute("role", "dialog"); tip.setAttribute("aria-live", "polite"); document.body.append(ring, tip); document.addEventListener("keydown", onKey); raf = requestAnimationFrame(place); }
+    if (!ring) { ring = el("div", "demo-ring"); tip = el("div", "demo-tip dt-bot"); tip.setAttribute("role", "dialog"); tip.setAttribute("aria-live", "polite"); document.body.append(ring, tip); document.addEventListener("keydown", onKey); raf = requestAnimationFrame(place); }
     tip.innerHTML = "<p>Loading…</p>";
     try {
       if (typeof st.go === "function") await st.go(); else if (st.go && location.hash !== st.go) location.hash = st.go;

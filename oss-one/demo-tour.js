@@ -1,0 +1,21 @@
+// Demo tour (only with ?demo; see demo.js). Each step opens a screen and spotlights one idea from the OSS ONE plan.
+window.DEMO && DEMO.on && DEMO.tour([
+  { go: () => OSS.signOut(), sel: ".roles", title: "One sign-in, roles decide",
+    text: "Every legacy tool had its own login. Here you sign in once, and your role decides which modules you see and what you can do." },
+  { go: () => OSS.signIn("admin"), sel: ".kpis", title: "Your work, across every module",
+    text: "Forms waiting for approval, drafts, open P1s: from Job Billing and the Service Dashboard, on one home screen." },
+  { go: () => OSS.ask("forms waiting for approval"), sel: ".split", title: "Ask, don't hunt",
+    text: "We typed \"forms waiting for approval\". OSS ONE opened the right module with the right filter. Try \"P1\" or \"new form\" too." },
+  { go: () => OSS.open("JB-1039"), sel: ".detail", title: "Approve, with the context",
+    text: "The form shows its history and the linked incident from the Service Dashboard. Before, that meant two apps and two logins." },
+  { go: () => OSS.ask("Coastline Data Centre"), sel: ".results", title: "One search",
+    text: "One customer across forms, tickets and estimates, in one list." },
+  { go: "#m-ecalc", sel: "#ebox", title: "Estimate to form in one tap",
+    text: "Quote Calculator prices the job with VAT, and turns it into a billing form without retyping." },
+  { go: () => OSS.as("desk", "m-chargeable"), sel: ".locked", title: "Not everyone sees everything",
+    text: "Signed in as the service desk now: billing is locked, with a one-tap access request. Roles live in one place." },
+  { go: () => OSS.as("admin", "apps"), sel: ".stages", title: "Every app, one plan",
+    text: "Launch (1 week), Orbit (15 days), Constellation (3 months): 22 made-up apps become modules, with a go / no-go after each stage." },
+  { go: "#patch", tap: "#scan", wait: 2200, sel: ".scanres", title: "Patch once",
+    text: "A new CVE: every app checked from one place in seconds, instead of days of checking servers by hand. Modules on the platform are fixed by one patch." },
+]);
