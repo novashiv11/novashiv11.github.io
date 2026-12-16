@@ -1,5 +1,5 @@
 // App Manager service worker. Bump VERSION after changing any file in /manager/.
-const VERSION = 'mgr-v1';
+const VERSION = 'mgr-v2';
 const SHELL = ['/manager/', '/manager/index.html', '/manager/manifest.webmanifest', '/manager/icon.svg', '/manager/icon-192.png', '/manager/icon-512.png'];
 
 self.addEventListener('install', e => {

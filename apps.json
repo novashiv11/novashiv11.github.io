@@ -11,7 +11,8 @@
       "path": "",
       "color": "#0b0f0d",
       "ink": "#b6f36a",
-      "hidden": false
+      "hidden": false,
+      "demo": true
     },
     {
       "id": "lifeos",
@@ -23,7 +24,8 @@
       "path": "",
       "color": "#1f4e6e",
       "ink": "#f3f2eb",
-      "hidden": false
+      "hidden": false,
+      "demo": true
     },
     {
       "id": "roadtheory",
@@ -35,7 +37,8 @@
       "path": "biketheory-ie",
       "color": "#f59e0b",
       "ink": "#0b0f17",
-      "hidden": false
+      "hidden": false,
+      "demo": true
     },
     {
       "id": "kissa",
@@ -47,8 +50,14 @@
       "path": "kissa",
       "color": "#f6efe0",
       "ink": "#7a1f2b",
-      "hidden": false
+      "hidden": false,
+      "demo": true
     }
   ],
-  "ignore": ["manager", ".well-known", "novashiv11.github.io"]
+  "ignore": [
+    ".well-known",
+    "demo-kit",
+    "manager",
+    "novashiv11.github.io"
+  ]
 }

@@ -11,6 +11,7 @@ Shiv's apps, hosted on GitHub Pages.
 | `manager/` | App Manager (installable app): https://novashiv11.github.io/manager/ |
 | `biketheory-ie/` | RoadTheory IE: https://novashiv11.github.io/biketheory-ie/ |
 | `kissa/` | Kissa: https://novashiv11.github.io/kissa/ |
+| `demo-kit/` | Demo mode engine (`demo.js`, shared by every app) and RoadTheory's demo files |
 
 Nova's Pack (`novas-pack` repo) and LifeOS (`lifeos` repo) are separate repos served at `/novas-pack/` and `/lifeos/`.
 
@@ -22,9 +23,16 @@ Nova's Pack (`novas-pack` repo) and LifeOS (`lifeos` repo) are separate repos se
 - **Notes** on each app are saved on the phone only. **Copy Claude Code prompt** turns a note into a ready task.
 - GitHub allows about 60 checks an hour without signing in, so results are cached for 10 minutes.
 
+## Demo mode (show an app off)
+
+Add `?demo` to any app's address, e.g. https://novashiv11.github.io/kissa/?demo. The app opens with sample data and a short spotlight tour of its best features. The visitor's real data is never read or changed: storage goes to separate `demo:` copies. A pill at the top has **Tour**, **Reset** and **Exit**. The App Manager has a **✨ Demo** button and **Copy demo link** on each app with `"demo": true` in `apps.json`.
+
+- Engine: `demo-kit/demo.js` (one file, the same copy in every app: Nova's Pack `js/demo.js`, LifeOS `app/ui/demo.js`, Kissa `kissa/js/demo.js`). Each app has its own seed and tour file next to it.
+- RoadTheory IE is a built site, so its demo lives in `demo-kit/roadtheory/`. **After every RoadTheory rebuild, run `node demo-kit/inject-roadtheory.mjs`**: it refreshes the question ids, copies the files in and adds the script tags to every page. Test: `node demo-kit/test-roadtheory.mjs`.
+
 ## Add, edit or hide an app
 
-Edit `apps.json`. Each app has: `id`, `name`, `emoji`, `desc`, `url`, `repo` (repo name), `path` (folder inside the repo, or empty), `color` (card), `ink` (text), `hidden` (true to hide). Folders listed in `ignore` are never flagged as new.
+Edit `apps.json`. Each app has: `id`, `name`, `emoji`, `desc`, `url`, `repo` (repo name), `path` (folder inside the repo, or empty), `color` (card), `ink` (text), `hidden` (true to hide), `demo` (true if `?demo` works). Folders listed in `ignore` are never flagged as new.
 
 ## Handy sentences for Claude Code
 

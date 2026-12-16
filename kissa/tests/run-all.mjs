@@ -1,5 +1,5 @@
 // The ship gate: one command, one scorecard. Exits 1 if any stage fails.
-//   node kissa/tests/run-all.mjs                     unit, e2e, textscan, hooks, upgrade, migrate, a11y, monkey (short), soak (90 days), visual (only with --baseline)
+//   node kissa/tests/run-all.mjs                     unit, e2e, textscan, hooks, upgrade, migrate, demo, a11y, monkey (short), soak (90 days), visual (only with --baseline)
 //   node kissa/tests/run-all.mjs --full              long monkey (2 min per locale x theme) and a 365-day soak
 //   node kissa/tests/run-all.mjs --baseline DIR      also compare screens against the baselines in DIR
 //   node kissa/tests/run-all.mjs --only e2e,a11y     run just these stages;  --skip e2e   run all but these;  --seed N   seed for monkey and soak
@@ -19,6 +19,7 @@ const stages = [
   { name: "hooks", cmd: ["node", [T("hooks.mjs")]] },
   { name: "upgrade", cmd: ["node", [T("upgrade.mjs")]] },
   { name: "migrate", cmd: ["node", [T("migrate.mjs")]] },
+  { name: "demo", cmd: ["node", [T("demo.mjs")]] },
   { name: "a11y", cmd: ["node", [T("a11y.mjs")]] },
   { name: "monkey", cmd: ["node", [T("monkey.mjs"), "--seconds", FULL ? "120" : "10", "--seed", SEED]] },
   { name: "soak", cmd: ["node", [T("soak.mjs"), "--days", FULL ? "365" : "90", "--seed", SEED]] },

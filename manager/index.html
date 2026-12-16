@@ -116,6 +116,7 @@ function icon(a){
   return `<svg class="ico" viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" rx="16" fill="${f}"/><circle cx="46" cy="14" r="22" fill="${c}" opacity=".14"/><text x="30" y="41" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="30" fill="${c}">${L}</text></svg>`;
 }
 const repoOf=a=>`${OWNER}/${a.repo}`;
+const demoUrl=a=>a.url+(a.url.includes('?')?'&':'?')+'demo'; // ?demo: sample data + a tour, real data untouched
 const codeUrl=a=>`https://github.com/${repoOf(a)}${a.path?'/tree/HEAD/'+a.path:''}`;
 
 function render(){
@@ -131,7 +132,8 @@ function render(){
       <div class="upd">${g.date?`<b>Updated ${esc(ago(g.date))}${g.count?` · ${g.count}${g.count>=100?'+':''} changes in 30 days`:''}</b><span>${g.html?`<a href="${esc(g.html)}" target="_blank" rel="noopener">${esc(g.msg)}</a>`:esc(g.msg)}</span>`:`<span>${g.err?esc(g.err):'Getting latest update…'}</span>`}</div>
       <div class="row">
         <a class="btn go" href="${esc(a.url)}" target="_blank" rel="noopener">Open ↗</a>
-        <button data-a="link" data-id="${esc(a.id)}">Copy link</button>
+        ${a.demo?`<a class="btn" href="${esc(demoUrl(a))}" target="_blank" rel="noopener" title="Sample data and a tour of the best features">✨ Demo</a>`:''}
+        <button data-a="link" data-id="${esc(a.id)}">Copy link</button>${a.demo?`<button data-a="demolink" data-id="${esc(a.id)}">Copy demo link</button>`:''}
         <a class="btn" href="${esc(codeUrl(a))}" target="_blank" rel="noopener">Code</a>
         <button data-a="notes" data-id="${esc(a.id)}" aria-expanded="${openNotes.has(a.id)}">${n?'Notes •':'Notes'}</button>
       </div>
@@ -214,6 +216,7 @@ async function load(force){
 $('grid').addEventListener('click',e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;const a=cfg.apps.find(x=>x.id===b.dataset.id);if(!a)return;
   if(b.dataset.a==='link')copy(a.url,'Link copied');
+  if(b.dataset.a==='demolink')copy(demoUrl(a),'Demo link copied');
   if(b.dataset.a==='prompt')copy(prompt(a),'Prompt copied: paste it into Claude Code');
   if(b.dataset.a==='notes'){openNotes.has(a.id)?openNotes.delete(a.id):openNotes.add(a.id);const n=document.querySelector(`.notes[data-n="${CSS.escape(a.id)}"]`);n.classList.toggle('on');b.setAttribute('aria-expanded',n.classList.contains('on'));if(n.classList.contains('on'))n.querySelector('textarea').focus()}
 });

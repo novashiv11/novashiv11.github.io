@@ -1,7 +1,15 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "2.0.0";
+export const VERSION = "2.0.1";
 
 export const CHANGELOG = [
+  {
+    v: "2.0.1",
+    date: "2026-12-16",
+    title: "Demo mode",
+    lines: [
+      "Open Kissa with ?demo at the end of the address to try it with a made-up year of pages and a short tour of the best parts. The demo book is kept apart from yours: your own pages are never read or changed, and Exit takes you straight back to them.",
+    ],
+  },
   {
     v: "2.0.0",
     date: "2026-12-16",
