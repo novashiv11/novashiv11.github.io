@@ -67,7 +67,7 @@ async function shareSheet(card, ctx) {
 
 export default async function year({ params }) {
   const y = params.id;
-  const story = yearStory(store.entries, store.cast, y);
+  const story = yearStory(store.entries, store.cast, y, store.rules);
   if (!story.ready) {
     return h("div", { class: "stack" }, h("div", { class: "empty card" }, h("h2", {}, t("year.row")), h("p", { class: "muted" }, t("year.empty"))), h("a", { class: "btn primary", href: "#/you" }, t("page.backBtn")));
   }

@@ -91,8 +91,26 @@ async function actHook() {
   }
   await page.waitForTimeout(400); await settle(page);
 }
-const ACTIONS = [[actQuick, 50], [actForm, 18], [actFork, 6], [actReview, 8], [actAnswer, 6], [actCast, 5], [actHook, 7]];
+const ACTIONS = [[actQuick, 50], [actForm, 18], [actFork, 6], [actReview, 8], [actAnswer, 6], [actCast, 5], [actHook, 7], [actRecall, 6]];
 const pickAction = () => { let x = rand() * ACTIONS.reduce((s, a) => s + a[1], 0); for (const [f, w] of ACTIONS) { x -= w; if (x <= 0) return f; } return actQuick; };
+
+// 2.2: answer the one "Still true?" card, or else turn a lesson into a rule, or write one by hand
+async function actRecall() {
+  await go(page, "#/"); await settle(page);
+  const card = page.locator(".recall-card");
+  if (await card.count()) {
+    const ids = ["#recall-yes", "#recall-yes", "#recall-unsure", "#recall-skip", "#recall-changed"], pick = ids[Math.floor(rand() * ids.length)];
+    note(`recall ${pick.slice(8)}`); await card.locator(pick).dispatchEvent("click"); await page.waitForTimeout(300);
+    const sheet = page.locator("dialog[open]");
+    if (await sheet.count()) { await sheet.getByRole("button", { name: "Just retire it" }).click().catch(() => {}); await page.waitForTimeout(300); }
+    else if (pick === "#recall-changed" && /#\/new/.test(page.url())) await go(page, "#/");
+    return;
+  }
+  const id = await dbq((db) => Promise.all([db.all("entries"), db.all("rules")]).then(([a, rs]) => (a.filter((e) => e.review && e.review.lesson && !rs.some((r) => r.sources.some((s) => s.id === e.id && s.field === "lesson"))).map((e) => e.id)[0])));
+  if (id) { note(`promote ${id.slice(0, 6)}`); await go(page, `#/e/${id}`); await page.getByRole("button", { name: "Make it a rule" }).first().dispatchEvent("click"); await page.waitForTimeout(350); return; }
+  note("rule by hand"); await go(page, "#/rules"); await page.locator("#rule-add").dispatchEvent("click");
+  const d = page.locator("dialog[open]"); await d.locator("#rule-text").fill(`Soak rule ${Math.floor(rand() * 1e6)}`); await d.getByRole("button", { name: "Save" }).click(); await page.waitForTimeout(300);
+}
 
 async function setLock(on) {
   note(`lock ${on ? "on" : "off"}`); await go(page, "#/more"); await page.locator("#privacy").waitFor(); await page.locator("#privacy").scrollIntoViewIfNeeded();
@@ -112,7 +130,7 @@ async function audit(i) {
   const label = `day ${i + 1} (${dayStr(i)})`;
   const bad = [];
   const pages = await dbq((db) => db.all("entries").then((a) => a.length)); perf.pages = pages;
-  const routes = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/new", "#/new?kind=decision"];
+  const routes = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/rules", "#/calibration", "#/new", "#/new?kind=decision", "#/new?kind=belief"];
   const ids = await dbq((db) => db.all("entries").then((a) => a.slice(-3).map((e) => e.id)));
   const casts = await dbq((db) => db.all("cast").then((a) => a.slice(0, 1).map((c) => c.id)));
   for (const id of ids) routes.push(`#/e/${id}`, `#/e/${id}/edit`);
@@ -124,8 +142,12 @@ async function audit(i) {
     if (r === "#/") {
       const blocks = await page.evaluate(() => { const below = document.querySelector("main .stack > .stack"); return below ? [...below.children].filter((c) => c.matches("section.card, .card") && !c.matches(".home-card-host")).length : 0; });
       if (blocks > 3) bad.push(`Today shows ${blocks} blocks`);
+      const cards = await page.locator(".recall-card").count(); if (cards > 1) bad.push(`Today shows ${cards} resurfacing cards`);
+      const day = await dbq((db) => db.getSetting("recallDay", null)); if (cards && day === dayStr(i)) bad.push("a card shows after today's card was answered");
     }
   }
+  const rs = await dbq((db, M) => Promise.all([db.all("rules"), db.all("entries")]).then(([r, e]) => { const ids = new Set(e.map((x) => x.id)); return r.filter((x) => x.status === "active" ? !(x.recall && /^\d{4}-\d\d-\d\d$/.test(x.recall.due) && x.recall.box >= 0 && x.recall.box <= 5) : x.status !== "retired" || x.recall || x.sources.some((s) => !ids.has(s.id))).map((x) => x.id); }));
+  if (rs.length) bad.push(`rules with a broken schedule or source: ${rs.slice(0, 3)}`);
   if (issues.length) bad.push(issues.splice(0)[0]);
   const t = await dbq(async (db, M) => {
     const T = await import("/kissa/js/views/today.js"), S = await import("/kissa/js/views/story.js");

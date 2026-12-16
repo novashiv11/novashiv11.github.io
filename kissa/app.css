@@ -35,6 +35,7 @@
   --k-curiosity: #17687f;
   --k-pattern: #556818;
   --k-meta: #5d5a82;
+  --k-belief: #4f6f86;
   /* Choices */
   --k-decision: #6a4796;
   --k-note: #665b4f;
@@ -168,6 +169,7 @@
     --k-curiosity: #6cc8e0;
     --k-pattern: #bcd17a;
     --k-meta: #bdb8e0;
+    --k-belief: #a9c8de;
     --k-decision: #c6a8f0;
     --k-note: #c2b298;
     --g-happened: #eea582;
@@ -241,6 +243,7 @@
   --k-curiosity: #6cc8e0;
   --k-pattern: #bcd17a;
   --k-meta: #bdb8e0;
+  --k-belief: #a9c8de;
   --k-decision: #c6a8f0;
   --k-note: #c2b298;
   --g-happened: #eea582;
@@ -296,6 +299,7 @@
 [data-kind="curiosity"] { --c: var(--k-curiosity); }
 [data-kind="pattern"] { --c: var(--k-pattern); }
 [data-kind="meta"] { --c: var(--k-meta); }
+[data-kind="belief"] { --c: var(--k-belief); }
 [data-kind="decision"] { --c: var(--k-decision); }
 [data-kind="note"] { --c: var(--k-note); }
 [data-group="happened"] { --c: var(--g-happened); }

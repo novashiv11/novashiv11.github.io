@@ -17,7 +17,7 @@ for (const scheme of ["light", "dark"]) {
   for (const r of ROUTES) { await page.goto(srv.app + r); await page.waitForTimeout(350); await scan(`empty ${r}`); }
   await page.goto(srv.app);
   for (const t of ["Should I move cities?", "Argued with the neighbour", "Why is the sky blue?", "Finally fixed the bike"]) await quick(page, t);
-  await loadBook(page, makeBook({ pages: 45, seed: 11, endDay: "2026-06-15", links: true }));
+  await loadBook(page, makeBook({ pages: 45, seed: 11, endDay: "2026-06-15", links: true, keep: true }));
   for (const r of ROUTES) { await page.goto(srv.app + r); await page.waitForTimeout(350); await scan(`data ${r}`); }
   for (const r of await innerRoutes(page, srv.app)) { await page.goto(srv.app + r); await page.waitForTimeout(300); await scan(`page ${r.replace(/[0-9a-f-]{8,}|e-\d+/g, "·")}`); }
   if (scheme === "light") for (const lang of ["hi", "hinglish", "es", "ar"]) {

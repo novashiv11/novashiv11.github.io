@@ -12,7 +12,7 @@ export const W = 1080, H = 1920;
 export const PALETTES = {
   cover: ["#2b2a6e", "#4a3f9e", "#ffffff", "#ffd98a"], busiest: ["#5e2214", "#a5421f", "#ffffff", "#ffd98a"], kinds: ["#14463d", "#1f7a68", "#ffffff", "#ffd98a"],
   cast: ["#4a2257", "#7b3f8c", "#ffffff", "#ffd98a"], forks: ["#1c3a63", "#2f66a8", "#ffffff", "#ffd98a"], felt: ["#5a3d06", "#8a5f0c", "#ffffff", "#ffe39a"],
-  learned: ["#22404a", "#3a7285", "#ffffff", "#ffd98a"], pictures: ["#3a2a1a", "#6b4a2b", "#ffffff", "#ffd98a"], closing: ["#14123f", "#2b2a6e", "#ffffff", "#ffd98a"],
+  learned: ["#22404a", "#3a7285", "#ffffff", "#ffd98a"], rules: ["#3a2350", "#63408a", "#ffffff", "#ffd98a"], pictures: ["#3a2a1a", "#6b4a2b", "#ffffff", "#ffd98a"], closing: ["#14123f", "#2b2a6e", "#ffffff", "#ffd98a"],
 };
 const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Arabic', sans-serif";
 const SERIF = "Georgia, 'Times New Roman', 'Noto Serif', 'Noto Naskh Arabic', 'Noto Serif Devanagari', serif";
@@ -55,6 +55,9 @@ export function describe(card, ctx, { hide = false } = {}) {
       const k = M.kindOf(it.kind);
       return hide ? { lead: k.emoji, text: t("year.c7.hidden"), small: k.label } : { lead: k.emoji, text: it.text, small: it.title };
     });
+  } else if (card.id === "rules") {
+    m.kicker = t("year.c10.title");
+    m.rows = card.items.map((it) => ({ lead: "🪶", text: hide ? t("year.c10.hidden") : it.text }));
   } else if (card.id === "pictures") {
     m.kicker = t("year.c9.title"); m.sub = t("year.c9.sub", { n: card.count }); m.photos = card.ids;
   } else if (card.id === "closing") {

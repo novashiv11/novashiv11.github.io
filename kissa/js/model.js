@@ -5,8 +5,9 @@
 
 import { parsePhotoRows, MAX_PER_PAGE, PHOTO_BACKUP_BYTES } from "./photoutil.js";
 import { t, tl, dateLocale } from "./i18n.js";
+import { LEVELS } from "./calibrate.js";
 
-export const LIMITS = { title: 140, name: 80, text: 4000, answer: 10000, reframe: 1000, short: 80, tag: 40, tags: 20, item: 200, items: 20, castIds: 50, id: 100 };
+export const LIMITS = { title: 140, name: 80, text: 4000, answer: 10000, reframe: 1000, rule: 500, belief: 600, short: 80, tag: 40, tags: 20, item: 200, items: 20, castIds: 50, id: 100 };
 
 // Story wording (BRIEF v4): `label` is the story label shown in the UI; `plain` keeps the everyday word. Ids never change.
 // All words live in i18n/*.js; the objects below read them lazily (getters), so they follow the active language.
@@ -32,6 +33,7 @@ export const KINDS = wordsById([
   { id: "curiosity", group: "mind", emoji: "🔍" },
   { id: "pattern", group: "mind", emoji: "🔄" },
   { id: "meta", group: "mind", emoji: "🪞" },
+  { id: "belief", group: "mind", emoji: "🧭" },
   { id: "decision", group: "choices", emoji: "🔀" },
   { id: "note", group: "choices", emoji: "📝" },
 ], "kind", ["label", "plain", "hint"]);
@@ -77,6 +79,9 @@ export const RECALL_DAYS = [1, 3, 7, 21, 60, 180];
 export const THEMES = ["system", "light", "dark"];
 const SIZES = ["major", "minor"];
 const AGAIN = ["yes", "no", "maybe"];
+/** "Did it turn out as you expected?" */
+export const TURNED = ["yes", "partly", "no"];
+export const CONFIDENCES = LEVELS;
 const ids = (list) => list.map((x) => x.id);
 const KIND_IDS = ids(KINDS), AREA_IDS = ids(AREAS), TYPE_IDS = ids(CAST_TYPES), RESULT_IDS = ids(RESULTS);
 
@@ -269,6 +274,7 @@ export function normalizeReview(raw, now) {
     what: text(r.what),
     lesson: text(r.lesson),
     again: oneOf(r.again, AGAIN, null),
+    ...(TURNED.includes(r.turned) ? { turned: r.turned } : {}),
   };
 }
 
@@ -312,6 +318,11 @@ export function normalizeEntry(raw, now) {
   if (kind === "decision") {
     const d = isObj(r.decision) ? r.decision : {};
     e.decision = { options: text(d.options), chose: text(d.chose), why: text(d.why), expect: text(d.expect), reviewBy: validDate(d.reviewBy) };
+    const conf = Number(d.confidence); if (CONFIDENCES.includes(conf)) e.decision.confidence = conf;
+  }
+  if (kind === "belief") {
+    const b = isObj(r.belief) ? r.belief : {};
+    e.belief = { before: text(b.before, LIMITS.belief), after: text(b.after, LIMITS.belief), ruleId: validId(b.ruleId) };
   }
   if (kind === "fight") {
     const f = isObj(r.fight) ? r.fight : {};
@@ -334,6 +345,27 @@ export function normalizeEntry(raw, now) {
   e.createdAt = validIso(r.createdAt) || iso;
   e.updatedAt = iso;
   return e;
+}
+
+/**
+ * A clean rule {id, text (≤500), sources [{id, field}] (≤20), status "active"|"retired", recall {box, due, n} (active only), createdAt, updatedAt;
+ * retired: retiredAt "YYYY-MM-DD", changedBy (the page that changed my mind, or null)}. Throws Error("text") if the text is empty.
+ */
+export function normalizeRule(raw, now) {
+  const r = isObj(raw) ? raw : {};
+  const txt = text(r.text, LIMITS.rule);
+  if (!txt) throw new Error("text");
+  const iso = toDate(now).toISOString(), seen = new Set(), sources = [];
+  for (const s of Array.isArray(r.sources) ? r.sources : []) {
+    const id = isObj(s) ? validId(s.id) : null, field = isObj(s) && ["lesson", "reframe"].includes(s.field) ? s.field : "";
+    if (id && !seen.has(`${id}|${field}`) && sources.length < 20) { seen.add(`${id}|${field}`); sources.push({ id, field }); }
+  }
+  const retired = r.status === "retired";
+  const rule = { id: validId(r.id) || newId(), text: txt, sources, status: retired ? "retired" : "active" };
+  if (retired) { rule.retiredAt = validDate(r.retiredAt) || today(now); rule.changedBy = validId(r.changedBy); }
+  else rule.recall = normalizeRecall(r.recall, now) || { box: 0, due: addDays(today(now), RECALL_DAYS[0]), n: 0 };
+  rule.createdAt = validIso(r.createdAt) || iso; rule.updatedAt = iso;
+  return rule;
 }
 
 /** A clean cast member; throws Error("name") if the name is empty. Unknown type becomes "person" (the form default). */
@@ -420,6 +452,7 @@ export function nextRecall(recall, ok, today) {
 function haystack(e) {
   const parts = [e.title, e.body, e.reframe, ...(e.tags || []), ...(e.pros || []), ...(e.cons || [])];
   if (e.decision) parts.push(e.decision.options, e.decision.chose, e.decision.why, e.decision.expect);
+  if (e.belief) parts.push(e.belief.before, e.belief.after);
   if (e.fight) parts.push(e.fight.about, e.fight.myPart, e.fight.howResolved);
   if (e.review) parts.push(e.review.what, e.review.lesson);
   if (e.answer) parts.push(e.answer.text);
@@ -578,7 +611,7 @@ export const BACKUP_LIMITS = { bytes: 20 * 1024 * 1024, rows: 50000, photoBytes:
 
 export function parseBackup(obj, now) {
   if (!isObj(obj) || obj.app !== "kissa") throw new Error("not-kissa");
-  if (typeof obj.schema === "number" && obj.schema > 2) throw new Error("newer-schema");
+  if (typeof obj.schema === "number" && obj.schema > 3) throw new Error("newer-schema");
   let skipped = 0;
   const rows = (arr, fn) => {
     const out = new Map();
@@ -596,10 +629,10 @@ export function parseBackup(obj, now) {
     const s = normalizeSetting(raw);
     if (s && SETTING_KEYS.includes(s.key)) settings.push(s); else skipped++;
   }
-  const entries = rows(obj.entries, normalizeEntry), cast = rows(obj.cast, normalizeCast);
+  const entries = rows(obj.entries, normalizeEntry), cast = rows(obj.cast, normalizeCast), rules = rows(obj.rules, normalizeRule);
   // Photos (schema 2): checked row by row here (magic bytes, dimensions, caption, 4 per page); db.importBackup re-encodes what passes.
   const ph = parsePhotoRows(obj.photos, new Set(entries.map((e) => e.id)));
-  return { entries, cast, settings, photos: ph.rows, skipped: skipped + ph.skipped };
+  return { entries, cast, rules, settings, photos: ph.rows, skipped: skipped + ph.skipped };
 }
 
 // ---------- storage errors ----------

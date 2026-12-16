@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseRefs, resolveLinks, buildGraph, related, themeSummary, refKey } from "../js/links.js";
+import { parseRefs, resolveLinks, buildGraph, related, themeSummary, refKey, entryTexts } from "../js/links.js";
 
 const labels = (s, type) => parseRefs(s).filter((r) => !type || r.type === type).map((r) => r.label);
 const E = (id, o = {}) => ({ id, kind: "event", title: `Page ${id}`, date: "2026-01-01", body: "", castIds: [], tags: [], feel: null, ...o });
@@ -108,4 +108,8 @@ test("themeSummary", () => {
   assert.deepEqual(s.decisions.map((d) => [d.id, d.result]), [["b", "better"]]);
   assert.deepEqual(s.lessons.map((l) => l.lesson), ["ask early"]);
   assert.equal(themeSummary("nope", entries).count, 0);
+});
+
+test("entryTexts: a belief page's before and after are searchable text", () => {
+  assert.deepEqual(entryTexts({ title: "T", belief: { before: "Early is best", after: "Slow is fine" } }).map((x) => x.field), ["title", "belief.before", "belief.after"]);
 });

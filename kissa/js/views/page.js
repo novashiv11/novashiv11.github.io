@@ -11,9 +11,10 @@ import { attachPicker } from "../picker.js";
 import { rich, themeChip } from "../richtext.js";
 import { mentionedIn, relatedBlock } from "../linkui.js";
 import { photoUrl } from "../photoview.js";
-import { store, nav, trackDirty, hookBanner, hookCheck, goReplace, entryById, castById, saveEntry, snapshot, reward, toast, confirmSheet, feelEl, fmtDate, pageNo, putLocal } from "../core.js";
+import { promoteButton } from "./rulekit.js";
+import { store, nav, ruleById, trackDirty, hookBanner, hookCheck, goReplace, entryById, castById, saveEntry, snapshot, reward, toast, confirmSheet, feelEl, fmtDate, pageNo, putLocal } from "../core.js";
 
-const kv = (label, v) => (v ? h("div", {}, h("dt", {}, label), h("dd", {}, rich(v))) : null);
+const kv = (label, v) => (v ? h("div", {}, h("dt", {}, label), h("dd", { dir: "auto" }, rich(v))) : null); // user text keeps its own direction (English in Arabic UI)
 const block = (label, v) => (v ? h("section", { class: "card flat" }, h("p", { class: "eyebrow" }, label), h("p", { class: "prose" }, rich(v))) : null);
 
 export async function view({ params }) {
@@ -36,20 +37,30 @@ export async function view({ params }) {
   if (e.pros.length || e.cons.length) root.append(h("div", { class: "proscons" },
     h("section", { class: "pros" }, h("h3", {}, t("form.pros")), h("ul", {}, e.pros.map((x) => h("li", {}, rich(x))))),
     h("section", { class: "cons" }, h("h3", {}, t("form.cons")), h("ul", {}, e.cons.map((x) => h("li", {}, rich(x)))))));
-  if (e.decision && (e.decision.options || e.decision.chose || e.decision.why || e.decision.expect || e.decision.reviewBy)) {
+  if (e.decision && (e.decision.options || e.decision.chose || e.decision.why || e.decision.expect || e.decision.confidence || e.decision.reviewBy)) {
     root.append(h("section", { class: "card flat" }, h("h2", { class: "section-title" }, t("form.fork")), gloss("fork"), h("dl", { class: "kv" },
       kv(t("form.options"), e.decision.options), kv(t("form.chose"), e.decision.chose), kv(t("form.why"), e.decision.why), kv(t("form.expect"), e.decision.expect),
-      kv(t("page.askOn"), e.decision.reviewBy && !e.review ? fmtDate(e.decision.reviewBy) : ""))));
+      kv(t("page.confidence"), e.decision.confidence ? `${e.decision.confidence}%` : ""), kv(t("page.askOn"), e.decision.reviewBy && !e.review ? fmtDate(e.decision.reviewBy) : ""))));
   }
   if (e.fight) root.append(h("section", { class: "card flat" }, h("h2", { class: "section-title" }, t("form.conflict")), h("dl", { class: "kv" },
     kv(t("form.about"), e.fight.about), kv(t("form.myPart"), e.fight.myPart), kv(t("page.status"), e.fight.resolved ? t("page.resolved") : t("page.unresolved")), kv(t("form.how"), e.fight.howResolved))));
-  if (e.reframe) root.append(block(t("form.retell"), e.reframe));
+  if (e.belief && (e.belief.before || e.belief.after || e.belief.ruleId)) {
+    const rule = ruleById(e.belief.ruleId);
+    root.append(h("section", { class: "card flat", "data-kind": "belief" }, h("h2", { class: "section-title" }, t("form.belief")), h("dl", { class: "kv" },
+      kv(t("page.belief.before"), e.belief.before), kv(t("page.belief.after"), e.belief.after),
+      rule ? h("div", {}, h("dt", {}, t("page.belief.rule")), h("dd", {}, h("a", { href: `#/rules?r=${encodeURIComponent(rule.id)}`, dir: "auto" }, rule.text))) : null)));
+  }
+  if (e.reframe) root.append(block(t("form.retell"), e.reframe), h("div", { class: "actions" }, promoteButton(e, "reframe", e.reframe)));
   if (e.review) {
     const r = M.RESULTS.find((x) => x.id === e.review.result);
     root.append(h("section", { class: "card flat", "data-result": e.review.result }, h("p", { class: "eyebrow" }, t("page.epilogue")), h("p", { class: "row" }, h("span", { class: "badge", "data-result": e.review.result }, `${r.emoji} ${r.label}`)),
       e.review.what ? h("p", { class: "prose" }, rich(e.review.what)) : null, e.review.lesson ? h("p", { class: "quote" }, h("span", { class: "eyebrow" }, `${t("page.moral")} `), rich(e.review.lesson)) : null,
-      e.review.again ? h("p", { class: "muted small" }, `${t("review.again")} ${t(`review.again.${e.review.again}`)}`) : null, epilogueChip(e.review.result, !!e.review.lesson)));
+      e.review.again ? h("p", { class: "muted small" }, `${t("review.again")} ${t(`review.again.${e.review.again}`)}`) : null,
+      e.review.turned ? h("p", { class: "muted small" }, `${t("review.turned")} ${t(`review.turned.${e.review.turned}`)}`) : null,
+      e.review.lesson ? h("div", { class: "actions" }, promoteButton(e, "lesson", e.review.lesson)) : null, epilogueChip(e.review.result, !!e.review.lesson)));
   }
+  const mine = store.rules.filter((r) => (r.sources || []).some((x) => x.id === e.id));
+  if (mine.length) root.append(h("section", { class: "card flat" }, h("p", { class: "eyebrow" }, t("rules.fromThis")), h("ul", { class: "rule-links" }, mine.map((r) => h("li", {}, h("a", { href: `#/rules?r=${encodeURIComponent(r.id)}`, dir: "auto" }, r.text, r.status === "retired" ? ` · ${t("rules.outgrew")}` : ""))))));
   if (e.answer) root.append(h("section", { class: "answer card flat" }, h("p", { class: "eyebrow" }, t("page.answer")), h("p", { class: "text prose" }, rich(e.answer.text))));
   if (e.tags.length) root.append(h("p", { class: "tags small" }, e.tags.map((x) => themeChip(x))));
   const treeEl = tree(e);
@@ -71,7 +82,7 @@ export async function view({ params }) {
 export async function review({ params, query }) {
   const e = entryById(params.id);
   if (!e) return null;
-  const s = { result: e.review ? e.review.result : "as-expected", what: e.review ? e.review.what : "", lesson: e.review ? e.review.lesson : "", again: e.review ? e.review.again : null };
+  const s = { result: e.review ? e.review.result : "as-expected", what: e.review ? e.review.what : "", lesson: e.review ? e.review.lesson : "", again: e.review ? e.review.again : null, turned: e.review ? e.review.turned || null : null };
   const root = h("form", { class: "stack", novalidate: true },
     h("header", { class: "page-head" }, h("h1", {}, t("review.title")), h("p", { class: "narrator" }, e.title)), hookBanner(query && query.get("quest")));
   const res = h("fieldset", { class: "seg" }, h("legend", {}, t("review.result")), h("div", { class: "opts" }, M.RESULTS.map((r) =>
@@ -80,10 +91,12 @@ export async function review({ params, query }) {
   const lesson = h("textarea", { rows: 3, maxlength: 4000, id: "moral", placeholder: t("review.moralPh"), oninput: (ev) => { s.lesson = ev.target.value; } }); lesson.value = s.lesson;
   const again = h("fieldset", { class: "seg" }, h("legend", {}, t("review.again")), h("div", { class: "opts" }, ["yes", "maybe", "no"].map((v) =>
     h("label", {}, h("input", { type: "radio", name: "again", value: v, checked: s.again === v, onchange: () => { s.again = v; } }), h("span", {}, t(`review.again.${v}`))))));
+  const turned = e.kind === "decision" ? h("fieldset", { class: "seg" }, h("legend", {}, t("review.turned")), h("div", { class: "opts" }, ["yes", "partly", "no"].map((v) =>
+    h("label", {}, h("input", { type: "radio", name: "turned", value: v, checked: s.turned === v, onchange: () => { s.turned = v; } }), h("span", {}, t(`review.turned.${v}`)))))) : null;
   const chipHost = h("div", { class: "ending-host", "aria-live": "polite" });
   const drawChip = () => chipHost.replaceChildren(epilogueChip(s.result, !!s.lesson.trim()));
   root.addEventListener("input", drawChip); root.addEventListener("change", drawChip); drawChip();
-  root.append(res, field(t("review.what"), what).el, field(t("review.moral"), lesson).el, chipHost, again,
+  root.append(res, field(t("review.what"), what).el, field(t("review.moral"), lesson).el, chipHost, again, turned,
     h("div", { class: "actions sticky" }, h("a", { class: "btn ghost", href: `#/e/${e.id}` }, t("common.cancel")), h("button", { type: "submit", class: "btn primary" }, t("common.save"))));
   attachPicker(root);
   let saving = false;

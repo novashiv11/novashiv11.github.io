@@ -45,6 +45,27 @@ function v15() {
   entries.push({ id: "set-r", kind: "setback", title: "Lost a day to a cold", date: "2026-02-10", reframe: "Rest counts.", recall: { box: 99, due: "never", n: -4 }, createdAt: T("2026-02-10") }); // recall repaired
   return { file: "backup-1.5.json", obj: { ...o, exportedAt: T("2026-03-01"), entries, settings: [{ key: "theme", value: "system" }, { key: "lang", value: "es" }, { key: "gender", value: "she" }, { key: "seenIntro", value: true }, { key: "twigLooks", value: 3 }, { key: "lockPin", value: "should-not-come-back" }] }, pages: entries.length, cast: 3, skipped: 1 /* lockPin is not a restorable setting */ };
 }
+// ---- 2.1: the 1.5 pages and a threads-era book, schema 2 (photos era), no rules yet
+function v21() {
+  const o = v15().obj;
+  const entries = o.entries.slice();
+  entries.push({ id: "link-1", kind: "thought", title: "Talking with [[Sam]]", date: "2026-04-04", body: "A line about [[Burnt the toast]]. #kitchen", createdAt: T("2026-04-04") });
+  return { file: "backup-2.1.json", obj: { ...o, schema: 2, exportedAt: T("2026-05-01"), entries }, pages: entries.length, cast: 3, skipped: 1, rules: 0 };
+}
+// ---- 2.2: rules (one hostile, one broken), a Second thoughts page, confidence and "turned out"
+function v22() {
+  const o = v21().obj;
+  const entries = o.entries.slice();
+  entries[11] = { ...entries[11], decision: { ...entries[11].decision, confidence: 80 }, review: { ...entries[11].review, turned: "partly" } };
+  entries.push({ id: "bel-1", kind: "belief", title: "Cheap is not always fine", date: "2026-06-01", belief: { before: "Cheap is fine", after: "Cheap costs later", ruleId: "ru-2" }, createdAt: T("2026-06-01") });
+  const rules = [
+    { id: "ru-1", text: "Watch the toaster", sources: [{ id: "oops-r", field: "lesson" }], status: "active", recall: { box: 1, due: "2026-06-20", n: 1 }, createdAt: T("2026-06-02") },
+    { id: "ru-2", text: "Cheap is fine", sources: [{ id: "a11", field: "lesson" }], status: "retired", retiredAt: "2026-06-01", changedBy: "bel-1", createdAt: T("2026-05-01") },
+    { id: "ru-3", text: "<img src=x onerror=alert(1)> be kind", sources: [{ id: "nope", field: "weird" }, "junk"], status: "wizard", recall: { box: 99, due: "never", n: -3 } },
+    { id: "ru-4", text: "   " }, "garbage row",
+  ];
+  return { file: "backup-2.2.json", obj: { ...o, schema: 3, exportedAt: T("2026-06-10"), entries, rules }, pages: entries.length, cast: 3, skipped: 1 + 2, rules: 3 };
+}
 // ---- 1.6+: the 1.5 shape, sealed with a passphrase
 async function v16() {
   const f = v15();
@@ -53,9 +74,10 @@ async function v16() {
 }
 
 const out = {};
-for (const f of [v10(), v13(), v15(), await v16()]) {
+const f22 = v22();
+for (const f of [v10(), v13(), v15(), await v16(), v21(), f22, { file: "backup-2.2-sealed.json", raw: await Seal.seal(f22.obj, PASS, { iter: 20000 }), pages: f22.pages, cast: f22.cast, skipped: f22.skipped, rules: f22.rules }]) {
   fs.writeFileSync(path.join(HERE, f.file), f.raw || JSON.stringify(f.obj, null, 1) + "\n");
-  out[f.file] = { pages: f.pages, cast: f.cast, skipped: f.skipped, sealed: !!f.raw };
+  out[f.file] = { pages: f.pages, cast: f.cast, skipped: f.skipped, sealed: !!f.raw, ...(f.rules !== undefined ? { rules: f.rules } : {}) };
 }
 fs.writeFileSync(path.join(HERE, "expect.json"), JSON.stringify({ passphrase: PASS, files: out }, null, 1) + "\n");
 console.log("fixtures written", out);

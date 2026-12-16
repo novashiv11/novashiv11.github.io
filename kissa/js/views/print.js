@@ -7,6 +7,7 @@ import { roadLabel } from "./paths.js";
 import * as db from "../db.js";
 import { rich } from "../richtext.js";
 import { photoUrl } from "../photoview.js";
+import * as RU from "../rules.js";
 import { store, happened, fmtDate, pageNo, castById, entryById } from "../core.js";
 
 const para = (text) => String(text || "").split(/\n+/).filter(Boolean).map((p) => h("p", {}, rich(p)));
@@ -39,14 +40,16 @@ function entryEl(e) {
     e.pros.length ? h("div", {}, h("p", { class: "p-label" }, t("form.pros")), h("ul", {}, e.pros.map((x) => h("li", {}, rich(x))))) : null,
     e.cons.length ? h("div", {}, h("p", { class: "p-label" }, t("form.cons")), h("ul", {}, e.cons.map((x) => h("li", {}, rich(x))))) : null));
   const d = e.decision;
-  if (d) el.append(kv(t("form.options"), d.options), kv(t("form.chose"), d.chose), kv(t("form.why"), d.why), kv(t("form.expect"), d.expect));
+  if (d) el.append(kv(t("form.options"), d.options), kv(t("form.chose"), d.chose), kv(t("form.why"), d.why), kv(t("form.expect"), d.expect), kv(t("page.confidence"), d.confidence ? `${d.confidence}%` : ""));
+  if (e.belief) el.append(kv(t("page.belief.before"), e.belief.before), kv(t("page.belief.after"), e.belief.after));
   const f = e.fight;
   if (f) el.append(kv(t("form.about"), f.about), kv(t("form.myPart"), f.myPart), kv(t("page.status"), f.resolved ? t("page.resolved") : t("page.unresolved")), kv(t("form.how"), f.howResolved));
   if (e.reframe) el.append(kv(t("form.retell"), e.reframe));
   if (e.review) {
     const r = M.RESULTS.find((x) => x.id === e.review.result);
     el.append(h("div", { class: "p-end" }, h("p", { class: "p-label" }, t("page.epilogue")), r ? h("p", {}, `${r.emoji} ${r.label}`) : null,
-      e.review.what ? h("p", {}, rich(e.review.what)) : null, e.review.lesson ? h("p", { class: "p-moral" }, `${t("page.moral")} `, rich(e.review.lesson)) : null));
+      e.review.what ? h("p", {}, rich(e.review.what)) : null, e.review.lesson ? h("p", { class: "p-moral" }, `${t("page.moral")} `, rich(e.review.lesson)) : null,
+      e.review.turned ? h("p", {}, `${t("review.turned")} ${t(`review.turned.${e.review.turned}`)}`) : null));
   }
   if (e.answer) el.append(h("div", { class: "p-end" }, h("p", { class: "p-label" }, t("page.answer")), para(e.answer.text)));
   el.append(treeList(e));
@@ -73,6 +76,9 @@ export default async function print({ params }) {
     book.append(h("section", { class: "p-chapter" }, h("header", {}, h("p", { class: "p-chno" }, g.label), h("h2", {}, chapterTitle(g.entries))),
       [...g.entries].reverse().map(entryEl)));
   }
+  const { live, gone } = RU.split(store.rules); // the last pages of the book: the rules, and the ones left behind
+  const rulesList = (rs) => h("ol", {}, rs.map((r) => h("li", {}, rich(r.text), (r.sources || []).length ? h("span", { class: "p-from" }, [...new Set(r.sources.map((x) => x.id))].map(entryById).filter(Boolean).map((e) => e.title).join(" · ")) : null)));
+  if (live.length || gone.length) book.append(h("section", { class: "p-rules" }, live.length ? [h("h2", {}, t("print.rules")), rulesList(live)] : null, gone.length ? [h("h2", {}, t("print.rulesOut")), rulesList(gone)] : null));
   root.append(book);
   // Photos (fit to the page width, never split across pages) load after the book is on screen; Print waits for them.
   const imgs = [...book.querySelectorAll("img[data-photo]")];

@@ -88,6 +88,7 @@ export default async function search({ query: qs }) {
       return h("li", {}, h("a", { class: "mention", href: `#/cast/${encodeURIComponent(c.id)}`, "data-type": "cast" }, h("span", { class: "m-title", dir: "auto" }, title ? hl(sn.text, sn.ranges) : c.name),
         h("span", { class: "meta small muted" }, `${ty.emoji} ${t("search.cast")}${c.relation ? ` · ${c.relation}` : ""}`), !title && sn.text ? h("span", { class: "m-snip small", dir: "auto" }, hl(sn.text, sn.ranges)) : null));
     }
+    if (r.type === "rule") return h("li", {}, h("a", { class: "mention", href: `#/rules?r=${encodeURIComponent(r.id)}`, "data-type": "rule" }, h("span", { class: "m-title", dir: "auto" }, hl(sn.text, sn.ranges)), h("span", { class: "meta small muted" }, `🪶 ${t("search.rule")}`)));
     const e = entryById(r.id); if (!e) return null;
     return title && sn.text === e.title ? pageRow(e, "", null, hl(sn.text, sn.ranges)) : pageRow(e, sn);
   };

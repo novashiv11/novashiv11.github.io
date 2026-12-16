@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import * as PU from "../js/photoutil.js";
 import { threadsGroup, threadsPerfGroup } from "./e2e-threads.mjs";
+import { recallGroup } from "./e2e-recall.mjs";
 import { makeBook } from "./lab.mjs";
 
 const require = createRequire(import.meta.url);
@@ -200,7 +201,7 @@ async function forkGroup(c) {
     await page.getByRole("radio", { name: /Better than expected/ }).check({ force: true });
     await page.getByLabel("What happened?").fill("It was the right call");
     await page.getByLabel("Moral of the story").fill("Trust the gut");
-    await press(page.getByRole("radio", { name: "Yes" }), page);
+    await press(page.locator("input[name=again][value=yes]"), page);
     await page.getByRole("button", { name: "Save" }).click();
     await page.getByText("Epilogue: what happened next").waitFor();
     assert(await page.getByText("Trust the gut").isVisible(), "moral missing");
@@ -2333,6 +2334,7 @@ await group("ask-empty", {}, askEmptyGroup);
 await group("ask-seeded", {}, askSeededGroup);
 await group("threads", { viewport: { width: 392, height: 800 } }, (c) => threadsGroup(c, { APP, assert }));
 await group("threads-perf", { viewport: { width: 392, height: 800 } }, (c) => threadsPerfGroup(c, { assert, book: makeBook({ pages: 2000, seed: 5, endDay: "2026-06-15" }) }));
+await group("recall", { viewport: { width: 392, height: 800 } }, (c) => recallGroup(c, { APP, assert }));
 await group("finale", {}, finaleGroup);
 await group("unsaved-guard", {}, guardGroup);
 await group("ask-arabic", {}, askArabicGroup);

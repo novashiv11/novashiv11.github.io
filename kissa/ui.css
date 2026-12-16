@@ -561,3 +561,38 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 3px; paddi
 .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
 .saved { display: flex; align-items: center; gap: var(--s-2); }
 @media print { .ref { color: inherit; font-weight: inherit; text-decoration: none; } .ref::after { display: none; } }
+
+/* ===== Keep what you learn (2.2): rules, the "Still true?" card, calibration ===== */
+.rule-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.rule { display: grid; gap: var(--s-3); }
+.rule .quote { margin: 0; overflow-wrap: anywhere; }
+.rule[data-focus="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.rule:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rule.retired { background: transparent; box-shadow: none; border: 1px dashed var(--line-strong); opacity: .92; }
+.rule.retired .quote { color: var(--ink-2); font-size: 1rem; }
+.rule-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
+.rule-links a { display: inline-block; padding-block: 10px; overflow-wrap: anywhere; }
+.actions.wrap { display: flex; flex-wrap: wrap; }
+.actions.wrap > .btn { inline-size: auto; flex: 1 1 auto; }
+.outgrew { margin-block-start: var(--s-4); }
+.pick-row { display: flex; align-items: center; gap: var(--s-3); min-block-size: var(--tap); }
+.pick-row input { flex: none; inline-size: 1.25rem; block-size: 1.25rem; }
+.merge-pick { border: 0; padding: 0; margin: 0; }
+.recall-card .quote { margin-block: var(--s-2); }
+.recall-card .row { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-block-start: var(--s-3); }
+.recall-card .row .btn { flex: 1 1 8rem; }
+.cal-bars { display: grid; gap: var(--s-2); }
+.bar.cal { grid-template-columns: 3rem minmax(0, 1fr) 3rem; }
+.bar.cal .track::before { content: ""; position: absolute; inset-block: -2px; inset-inline-start: calc(var(--t, 0) * 100% - 1px); border-inline-start: 2px solid var(--ink); z-index: 1; opacity: .7; }
+.cal-lines { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
+.p-rules { margin-block-start: 2rem; }
+.p-rules h2 { font-size: 1.35rem; margin: 0 0 1rem; }
+.p-rules ol { margin: 0 0 1.5rem; padding-inline-start: 1.4rem; }
+.p-rules li { margin-block-end: .6rem; line-height: 1.5; overflow-wrap: anywhere; }
+.p-rules .p-from { display: block; font-size: .85rem; color: #555; }
+@media print { .p-rules { break-before: page; margin: 0; } .p-rules li { break-inside: avoid; } }
+@media (prefers-reduced-motion: reduce) { .rule, .recall-card { transition: none; animation: none; } }
+/* 2.2: seven confidence options wrap into rows so each stays a 44px target at 360px */
+.seg:has(input[name="confidence"]) .opts { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.recall-card p a, .rule-links a, .kv dd a { display: inline-block; padding-block: 12px; min-height: 44px; box-sizing: border-box; }
+.rule-list { margin-block-start: var(--s-3); }

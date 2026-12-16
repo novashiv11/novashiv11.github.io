@@ -24,6 +24,27 @@
    "cast": 3,
    "skipped": 1,
    "sealed": true
+  },
+  "backup-2.1.json": {
+   "pages": 19,
+   "cast": 3,
+   "skipped": 1,
+   "sealed": false,
+   "rules": 0
+  },
+  "backup-2.2.json": {
+   "pages": 20,
+   "cast": 3,
+   "skipped": 3,
+   "sealed": false,
+   "rules": 3
+  },
+  "backup-2.2-sealed.json": {
+   "pages": 20,
+   "cast": 3,
+   "skipped": 3,
+   "sealed": true,
+   "rules": 3
   }
  }
 }

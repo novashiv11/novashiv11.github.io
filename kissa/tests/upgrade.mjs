@@ -85,7 +85,7 @@ async function scenario(label, rel, mode) {
     const v2 = await p.evaluate(async () => {
       const db = await import("/kissa/js/db.js");
       const d = await new Promise((res, rej) => { const r = indexedDB.open("kissa"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-      const info = { version: d.version, hasStore: d.objectStoreNames.contains("photos"), idx: d.objectStoreNames.contains("photos") ? [...d.transaction("photos").objectStore("photos").indexNames] : [] };
+      const info = { version: d.version, rulesStore: d.objectStoreNames.contains("rules"), hasStore: d.objectStoreNames.contains("photos"), idx: d.objectStoreNames.contains("photos") ? [...d.transaction("photos").objectStore("photos").indexNames] : [] };
       d.close();
       const e = await db.put("entries", { title: "Throwaway", kind: "event", date: "2026-06-01" });
       const c = document.createElement("canvas"); c.width = 40; c.height = 30; c.getContext("2d").fillRect(0, 0, 40, 30);
@@ -95,11 +95,14 @@ async function scenario(label, rel, mode) {
       info.got = (await db.photosOf(await db.get("entries", e.id))).length;
       await db.del("entries", e.id);
       info.left = (await db.photoStats()).count;
+      const rule = await db.put("rules", { text: "Keep the old pages", sources: [], status: "active" });
+      info.rule = (await db.all("rules")).length; await db.del("rules", rule.id); info.ruleGone = (await db.all("rules")).length;
+      info.oldPages = (await db.all("entries")).length;
       return info;
     });
-    assert(v2.version === 2 && v2.hasStore && v2.idx.includes("entryId"), `db v2 shape: ${JSON.stringify(v2)}`);
+    assert(v2.version === 3 && v2.rulesStore && v2.rule === 1 && v2.ruleGone === 0 && v2.oldPages >= 1 && v2.hasStore && v2.idx.includes("entryId"), `db v2 shape: ${JSON.stringify(v2)}`);
     assert(v2.got === 1 && v2.left === 0, `photo add/delete after upgrade: ${JSON.stringify(v2)}`);
-    R.ok(title("db upgraded v1 -> v2: photos store + entryId index, add/delete works, deleting a page removes its photo"));
+    R.ok(title("db upgraded to v3: photos store + entryId index and the new rules store, add/delete works, deleting a page removes its photo"));
 
     // every screen renders on the upgraded book, and offline still works on the new version
     for (const r of ["#/", "#/story", "#/cast", "#/you", "#/more"]) {

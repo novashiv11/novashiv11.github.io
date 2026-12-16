@@ -171,7 +171,7 @@ const TITLES = {
 const KIND_IDS = Object.keys(TITLES);
 
 /** A deterministic fake book (backup object) of `pages` entries ending on `endDay` (YYYY-MM-DD). Rich: forks with roads, reviews, answers, lessons. */
-export function makeBook({ pages = 40, endDay = "2026-06-15", seed = 7, hostile = false, links = false } = {}) {
+export function makeBook({ pages = 40, endDay = "2026-06-15", seed = 7, hostile = false, links = false, keep = false } = {}) {
   const r = rng(seed);
   const day = (back) => { const d = new Date(`${endDay}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - back); return d.toISOString().slice(0, 10); };
   const cast = [];
@@ -205,7 +205,25 @@ export function makeBook({ pages = 40, endDay = "2026-06-15", seed = 7, hostile 
       else if (i === 5) e.body = "A link to [[<script>]] and [[Nobody Yet]].";
     });
   }
+  if (keep) return keepBook({ app: "kissa", schema: 3, exportedAt: `${endDay}T12:00:00.000Z`, entries, cast, settings: [{ key: "seenIntro", value: true }] }, endDay);
   return { app: "kissa", schema: 1, exportedAt: `${endDay}T12:00:00.000Z`, entries, cast, settings: [{ key: "seenIntro", value: true }] };
+}
+
+/** 2.2: confidence and "turned out" on forks, a Second thoughts page and four rules (one due on endDay). Uses no random numbers. */
+function keepBook(book, endDay) {
+  const { entries } = book;
+  const forks = entries.filter((e) => e.kind === "decision");
+  forks.forEach((e, i) => { e.decision = { ...(e.decision || {}), confidence: [50, 60, 70, 80, 90, 100][i % 6] }; if (e.review) e.review.turned = ["yes", "partly", "no"][i % 3]; });
+  const lesson = entries.find((e) => e.review?.lesson);
+  entries.push({ id: "e-belief", kind: "belief", title: "Early nights are not wasted", date: endDay, size: "minor", feel: 1, castIds: [], tags: [], body: "", belief: { before: "Late nights are when I get things done.", after: "I do better work after sleep.", ruleId: "r-old" }, createdAt: `${endDay}T09:00:00.000Z` });
+  const live = (id, text, due, sources, n = 1) => ({ id, text, sources, status: "active", recall: { box: Math.min(n, 5), due, n }, createdAt: `${endDay}T08:00:00.000Z`, updatedAt: `${endDay}T08:00:00.000Z` });
+  book.rules = [
+    live("r-due", "Check twice, send once.", endDay, lesson ? [{ id: lesson.id, field: "lesson" }] : []),
+    live("r-hand", "Say sorry first, explain later.", "2026-12-30", []),
+    live("r-two", "Trust the slow yes.", "2026-12-31", forks[0] ? [{ id: forks[0].id, field: "lesson" }] : [], 2),
+    { id: "r-old", text: "Late nights are when I get things done.", sources: [], status: "retired", retiredAt: endDay, changedBy: "e-belief", createdAt: `${endDay}T07:00:00.000Z`, updatedAt: `${endDay}T09:00:00.000Z` },
+  ];
+  return book;
 }
 
 /** Load a book into the page's IndexedDB through the app's own importer, then reload so the store sees it. */
@@ -215,7 +233,7 @@ export async function loadBook(page, book, { reload = true } = {}) {
 }
 export const setSetting = (page, k, v) => page.evaluate(async ([k, v]) => { const db = await import("/kissa/js/db.js"); await db.setSetting(k, v); }, [k, v]);
 
-export const ROUTES = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/new", "#/new?kind=decision", "#/new?kind=fight", "#/cast/new", "#/search", "#/search?q=work", "#/threads", "#/t/work", "#/t/nothing", "#/ask/work", "#/ask/qqzz"];
+export const ROUTES = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/new", "#/new?kind=decision", "#/new?kind=fight", "#/cast/new", "#/search", "#/search?q=work", "#/threads", "#/t/work", "#/t/nothing", "#/ask/work", "#/ask/qqzz", "#/rules", "#/calibration", "#/new?kind=belief"];
 /** Links to inner pages (entries, cast, edit/review/answer/paths, year) found by crawling Story/Cast. */
 export async function innerRoutes(page, app) {
   const out = [];

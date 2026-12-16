@@ -25,6 +25,7 @@ const ROUTES = [
   [/^year\/(\d{4})$/, () => import("./views/year.js").then((m) => m.default), "you"],
   [/^search$/, () => import("./views/search.js").then((m) => m.default), "story"], [/^threads$/, () => import("./views/threads.js").then((m) => m.list), "story"],
   [/^t\/([^/]+)$/, () => import("./views/threads.js").then((m) => m.theme), "story"], [/^ask\/([^/]+)$/, () => import("./views/threads.js").then((m) => m.dossier), "story"],
+  [/^rules$/, () => import("./views/rules.js").then((m) => m.default), "you"], [/^calibration$/, () => import("./views/rules.js").then((m) => m.calibration), "you"],
   [/^print\/(\d{4})$/, () => import("./views/print.js").then((m) => m.default), "more"],
 ];
 let Lock = null; // views/lock.js, loaded only when a lock is on

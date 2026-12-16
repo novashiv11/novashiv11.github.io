@@ -8,9 +8,9 @@ import * as M from "../js/model.js";
 const NOW = noon("2026-12-07");
 const E = (o) => M.normalizeEntry({ title: "t", ...o }, NOW);
 
-test("lists: 13 kinds in 3 groups, unique ids, story labels", () => {
-  assert.equal(M.KINDS.length, 13);
-  assert.equal(new Set(M.KINDS.map((k) => k.id)).size, 13);
+test("lists: 14 kinds in 3 groups, unique ids, story labels", () => {
+  assert.equal(M.KINDS.length, 14);
+  assert.equal(new Set(M.KINDS.map((k) => k.id)).size, 14);
   for (const k of M.KINDS) assert.ok(M.KIND_GROUPS.some((g) => g.id === k.group) && k.label && k.plain && k.emoji && k.hint);
   assert.equal(M.KINDS.find((k) => k.id === "question").label, "Mystery");
   assert.deepEqual(M.CAST_TYPES.map((c) => c.id), ["person", "pet", "interest", "job", "place", "group", "other"]);
@@ -352,4 +352,33 @@ test("guessKind: Hinglish and Hindi feelings and choices", () => {
     "Aaj ladai ho gayi": "fight", "Bhai se jhagda hua": "fight", "Job chhodun ya nahi, kya karun": "decision", "kya karun": "decision", "क्या करूँ": "decision",
     "Aaj maine kuch naya seekha": "curiosity", "Learned that tea needs less time": "curiosity", "Had a fight with Sam": "fight", "Should I move?": "decision", "Today I walked": "event" };
   for (const [text, kind] of Object.entries(cases)) assert.equal(M.guessKind(text), kind, text);
+});
+
+test("normalizeRule: text required and clamped, sources cleaned, active rules always have a schedule, retired ones do not", () => {
+  assert.throws(() => M.normalizeRule({ text: "   " }), /text/);
+  assert.equal(M.normalizeRule({ text: "x".repeat(900) }).text.length, 500);
+  const r = M.normalizeRule({ text: "Sleep on it", sources: [{ id: "p1", field: "lesson" }, { id: "p1", field: "lesson" }, { id: "../x" }, { id: "p2", field: "nope" }, "junk", null], recall: { box: 99, due: "never", n: -1 } }, NOW);
+  assert.deepEqual(r.sources, [{ id: "p1", field: "lesson" }, { id: "p2", field: "" }]);
+  assert.equal(r.status, "active"); assert.deepEqual(r.recall, { box: 5, due: "2026-12-07", n: 0 });
+  assert.equal(M.normalizeRule({ text: "t" }, NOW).recall.due, "2026-12-08");
+  const old = M.normalizeRule({ text: "Old", status: "retired", retiredAt: "2026-03-01", changedBy: "b1", recall: { box: 1 } }, NOW);
+  assert.equal(old.status, "retired"); assert.equal(old.retiredAt, "2026-03-01"); assert.equal(old.changedBy, "b1"); assert.ok(!("recall" in old));
+  assert.equal(M.normalizeRule({ text: "t", status: "wizard" }, NOW).status, "active");
+  assert.equal(M.normalizeRule({ text: "t", sources: Array.from({ length: 40 }, (_, i) => ({ id: `p${i}` })) }, NOW).sources.length, 20);
+});
+
+test("the belief kind: before, after and the rule it retires; other kinds have none", () => {
+  const e = E({ kind: "belief", title: "Slow mornings", belief: { before: "Early is best", after: "Slow is fine", ruleId: "r1" } });
+  assert.deepEqual(e.belief, { before: "Early is best", after: "Slow is fine", ruleId: "r1" });
+  assert.deepEqual(E({ kind: "belief" }).belief, { before: "", after: "", ruleId: null });
+  assert.deepEqual(E({ kind: "belief", belief: { ruleId: "has space" } }).belief.ruleId, null);
+  assert.ok(!("belief" in E({ kind: "event", belief: { before: "x" } })));
+  const k = M.kindOf("belief"); assert.ok(k.emoji && k.label && k.plain && k.hint && k.group === "mind");
+});
+
+test("parseBackup: rules are read (schema 3), repaired and counted; older files have none", () => {
+  const b = M.parseBackup({ app: "kissa", schema: 3, entries: [], cast: [], settings: [], rules: [{ id: "r1", text: "Keep it simple", sources: [{ id: "p1", field: "lesson" }], createdAt: "2026-01-01T10:00:00.000Z" }, { id: "r2", text: "" }, "junk"] });
+  assert.equal(b.rules.length, 1); assert.equal(b.rules[0].createdAt, "2026-01-01T10:00:00.000Z"); assert.equal(b.skipped, 2);
+  assert.deepEqual(M.parseBackup({ app: "kissa", schema: 2, entries: [] }).rules, []);
+  assert.deepEqual(M.parseBackup({ app: "kissa", entries: [] }).rules, []);
 });

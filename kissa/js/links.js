@@ -80,6 +80,7 @@ export function entryTexts(e) {
   if (d) for (const k of ["options", "chose", "why", "expect"]) add(`decision.${k}`, d[k]);
   const f = e.fight;
   if (f) for (const k of ["about", "myPart", "howResolved"]) add(`fight.${k}`, f[k]);
+  if (e.belief) { add("belief.before", e.belief.before); add("belief.after", e.belief.after); }
   if (e.review) { add("review.what", e.review.what); add("review.lesson", e.review.lesson); }
   if (e.answer) add("answer", e.answer.text);
   return out;

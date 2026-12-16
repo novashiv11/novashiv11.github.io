@@ -37,9 +37,9 @@ export function offerYear(entries, today) {
 
 /**
  * The story of one year: { year, pages, ready, cards: [{ id, ...data }] }. Card ids, in order:
- * cover, busiest, kinds, cast, forks, felt, learned, pictures, closing. `ready` is false with fewer than MIN_PAGES pages (no cards then).
+ * cover, busiest, kinds, cast, forks, felt, learned, rules (only when rules were written that year), pictures, closing. `ready` is false with fewer than MIN_PAGES pages (no cards then).
  */
-export function yearStory(entries, cast, year) {
+export function yearStory(entries, cast, year, rules = []) {
   const y = String(year), list = pagesOf(entries, y);
   const out = { year: y, pages: list.length, ready: list.length >= MIN_PAGES, cards: [] };
   if (!out.ready) return out;
@@ -89,6 +89,10 @@ export function yearStory(entries, cast, year) {
   // 7. what you learned: up to 3 morals / answers, as written
   const l = lessons(list);
   if (l.ready && l.items.length) cards.push({ id: "learned", items: l.items.map((x) => ({ type: x.type, kind: x.kind, title: x.title, text: String(x.text || "").replace(/\[\[|\]\]/g, ""), id: x.id })) });
+
+  // 7a. rules written this year (up to 3, newest first), when there are any
+  const mine = (rules || []).filter((r) => r && r.status !== "retired" && r.text && String(r.createdAt || "").startsWith(`${y}-`)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)) || cmpKey(a.id, b.id));
+  if (mine.length) cards.push({ id: "rules", count: mine.length, items: mine.slice(0, 3).map((r) => ({ text: String(r.text).replace(/\[\[|\]\]/g, "") })) });
 
   // 7b. pictures of the year: up to 6 photo ids (newest pages first) when the year has 3 or more photos
   const pics = []; let total = 0;

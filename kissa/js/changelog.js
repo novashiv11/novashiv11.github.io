@@ -1,7 +1,35 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "2.1.0";
+export const VERSION = "2.2.0";
 
 export const CHANGELOG = [
+  {
+    v: "2.2.0",
+    date: "2026-12-16",
+    title: "Keep what you learn",
+    lines: [
+      "A new book of your own rules, \"Rules I live by\", under Protagonist. Tap \"Make it a rule\" on any moral to keep it, then edit it, merge two rules into one, or retire one with \"Changed my mind\". Retired rules stay in a quieter \"Rules I outgrew\" section, with the page that changed them.",
+      "Rules and the mysteries you solved come back after 1, 3, 7, 21, 60 and 180 days with \"Still true?\": Yes, Changed my mind or Not sure. At most one card a day on Today, you can always skip it, and nothing shows when nothing is due.",
+      "Forks can hold a prediction (\"I expect...\") and how sure you are, from 50% to 100%. When you write the epilogue, say whether it turned out as you expected, and \"How sure was I?\" shows how often you were right at each level. There is also a new kind of page, \"Second thoughts\", for what you used to think and what you think now. Rules are in search, backups and the printed book. All of it is worked out on this phone.",
+    ],
+    tr: {
+      hi: { title: "जो सीखा, उसे सँजोइए", lines: [
+        "आपके अपने नियमों की नई किताब, \"जीने के मेरे नियम\", प्रोटैगनिस्ट के नीचे। किसी भी सबक़ पर \"इसे नियम बनाइए\" दबाकर उसे रख लीजिए, फिर उसे बदलिए, दो नियमों को एक में मिलाइए, या \"राय बदल गई\" से किसी को हटाइए। हटाए गए नियम \"पीछे छूटे नियम\" नाम के शांत हिस्से में रहते हैं, उस पन्ने के साथ जिसने उन्हें बदला।",
+        "नियम और आपकी सुलझाई पहेलियाँ 1, 3, 7, 21, 60 और 180 दिन बाद \"क्या अब भी सच है?\" के साथ लौटते हैं: हाँ, राय बदल गई या पक्का नहीं। आज के पन्ने पर दिन में बस एक कार्ड, उसे हमेशा छोड़ा जा सकता है, और कुछ बाक़ी न हो तो कुछ नहीं दिखता।",
+        "दोराहों में अनुमान (\"मुझे लगता है…\") और भरोसा, 50% से 100% तक, लिखा जा सकता है। उपसंहार लिखते समय बताइए कि नतीजा वैसा ही निकला या नहीं, और \"कितना भरोसा सही निकला?\" दिखाता है कि हर स्तर पर आप कितनी बार सही थे। एक नए तरह का पन्ना भी है, \"दूसरी सोच\", पहले क्या सोचते थे और अब क्या सोचते हैं, इसके लिए। नियम खोज, बैकअप और छपी किताब में भी हैं। सब कुछ इसी फ़ोन पर तैयार होता है।" ] },
+      hinglish: { title: "Jo seekha, use sanjoyo", lines: [
+        "Tumhare apne rules ki nayi book, \"Jeene ke mere rules\", Protagonist ke neeche. Kisi bhi seekh par \"Isse rule banao\" dabao aur use rakh lo, phir use badlo, do rules ko ek mein milao, ya \"Mind change ho gaya\" se kisi ko hata do. Hataye gaye rules \"Peeche chhoote rules\" naam ke shaant hisse mein rehte hain, us page ke saath jisne unhe badla.",
+        "Rules aur tumhari suljhayi paheliyan 1, 3, 7, 21, 60 aur 180 din baad \"Ab bhi sach hai?\" ke saath wapas aate hain: Haan, Mind change ho gaya ya Pakka nahi. Today par din mein bas ek card, use hamesha skip kar sakte ho, aur kuch baaki na ho toh kuch nahi dikhta.",
+        "Forks mein prediction (\"Mujhe lagta hai…\") aur bharosa, 50% se 100% tak, likha ja sakta hai. Epilogue likhte waqt batao ki result waisa hi nikla ya nahi, aur \"Kitna bharosa sahi nikla?\" dikhata hai ki har level par tum kitni baar sahi the. Ek naye tarah ka page bhi hai, \"Dusri soch\", pehle kya sochte the aur ab kya sochte ho, uske liye. Rules search, backup aur printed book mein bhi hain. Sab kuch isi phone par banta hai." ] },
+      es: { title: "Conserva lo que aprendes", lines: [
+        "Un libro nuevo con tus propias reglas, «Reglas con las que vivo», en Protagonista. Toca «Hacer de esto una regla» en cualquier moraleja para conservarla; luego edítala, une dos reglas en una o déjala atrás con «Cambié de opinión». Las reglas retiradas quedan en una sección más discreta, «Reglas que dejé atrás», con la página que las cambió.",
+        "Las reglas y los misterios que resolviste vuelven a los 1, 3, 7, 21, 60 y 180 días con «¿Sigue siendo cierto?»: Sí, Cambié de opinión o Aún no lo sé. Como mucho una tarjeta al día en Hoy, siempre se puede omitir, y no aparece nada si no toca nada.",
+        "Las encrucijadas pueden llevar una predicción («Espero que…») y cuánta seguridad tienes, del 50 % al 100 %. Al escribir el epílogo, di si salió como esperabas, y «¿Cuánta seguridad acertó?» muestra cuántas veces acertaste en cada nivel. También hay un nuevo tipo de página, «Segundos pensamientos», para lo que pensabas antes y lo que piensas ahora. Las reglas están en la búsqueda, las copias de seguridad y el libro impreso. Todo se calcula en este teléfono." ] },
+      ar: { title: "احتفظ بما تتعلمه", lines: [
+        "كتاب جديد لقواعدك أنت، «قواعد أعيش بها»، تحت بطل الحكاية. اضغط «اجعلها قاعدة» على أي عبرة لتحتفظ بها، ثم عدّلها، أو ادمج قاعدتين في واحدة، أو تجاوزها بـ«غيّرتُ رأيي». تبقى القواعد المتجاوَزة في قسم أهدأ اسمه «قواعد تجاوزتُها»، مع الصفحة التي غيّرتها.",
+        "تعود القواعد والألغاز التي حللتَها بعد 1 و3 و7 و21 و60 و180 يومًا مع «هل ما زال هذا صحيحًا؟»: نعم، أو غيّرتُ رأيي، أو لا أدري. بطاقة واحدة على الأكثر في اليوم في «اليوم»، ويمكن تخطّيها دائمًا، ولا يظهر شيء إن لم يحن موعد شيء.",
+        "يمكن أن يحمل مفترق الطرق توقّعًا («أتوقّع أن…») ودرجة ثقة من 50% إلى 100%. وعند كتابة الخاتمة قل إن كانت النتيجة كما توقّعت، ويعرض «ما مدى صواب ثقتي؟» كم مرة كنتَ على صواب عند كل مستوى. وهناك نوع جديد من الصفحات، «إعادة نظر»، لما كنتَ تظنّه من قبل وما تظنّه الآن. القواعد موجودة في البحث والنسخ الاحتياطية والكتاب المطبوع. وكل ذلك يُحسب على هذا الهاتف." ] },
+    },
+  },
   {
     v: "2.1.0",
     date: "2026-12-16",
