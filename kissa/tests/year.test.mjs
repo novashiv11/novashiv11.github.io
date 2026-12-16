@@ -108,3 +108,14 @@ test("pictures: a card with up to 6 photo ids, newest pages first, only with 3 o
   assert.equal(s.cards.at(-2).id, "pictures"); assert.equal(s.cards.at(-1).id, "closing");
   assert.deepEqual(Y.yearStory(es, [], 2026), Y.yearStory([...es].reverse(), [], 2026));
 });
+
+test("rules: a card only when rules were written that year, up to 3, newest first, retired ones left out", () => {
+  const R = (id, createdAt, extra = {}) => ({ id, text: `Rule ${id} [[x]]`, status: "active", createdAt, ...extra });
+  const rules = [R("a", "2026-02-01T10:00:00Z"), R("b", "2026-05-01T10:00:00Z"), R("c", "2026-07-01T10:00:00Z"), R("d", "2026-09-01T10:00:00Z"), R("old", "2025-12-31T10:00:00Z"), R("gone", "2026-03-01T10:00:00Z", { status: "retired" })];
+  const s = Y.yearStory(many(10), [], 2026, rules);
+  const c = s.cards.find((x) => x.id === "rules");
+  assert.equal(c.count, 4); assert.deepEqual(c.items.map((i) => i.text), ["Rule d x", "Rule c x", "Rule b x"]);
+  assert.deepEqual(s.cards.map((x) => x.id).filter((x) => x === "rules" || x === "closing"), ["rules", "closing"]);
+  assert.ok(!Y.yearStory(many(10), [], 2026).cards.some((x) => x.id === "rules"));
+  assert.ok(!Y.yearStory(many(10), [], 2026, [rules[4]]).cards.some((x) => x.id === "rules"));
+});

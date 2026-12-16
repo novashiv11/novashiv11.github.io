@@ -79,7 +79,7 @@ async function focusAudit(page, stops = 14) {
 
 const { context, page } = await openPage(browser, srv.origin, { day: "2026-06-15", seed: 4 });
 await boot(page, srv.app);
-await loadBook(page, makeBook({ pages: 40, seed: 13, endDay: "2026-06-15", links: true }));
+await loadBook(page, makeBook({ pages: 40, seed: 13, endDay: "2026-06-15", links: true, keep: true }));
 const screens = [...ROUTES.filter((r) => r !== "#/new"), "#/new?open=1", "#/year/2025", "#/print/2025", "#/e/e-0000", "#/e/e-0008", "#/cast/c-p0", ...await innerRoutes(page, srv.app)];
 
 for (const r of screens) {

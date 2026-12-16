@@ -118,7 +118,7 @@ test("badges: full deck, time traveller, rabbit hole, remembered, weigher, maste
   list.push(P("2026-06-01", { kind: "decision", pros: ["a", "b", "c"], cons: ["d", "e", "f"] }));
   const b = Object.fromEntries(G.badges(list, cast, "2026-12-07").map((x) => [x.id, x]));
   assert.equal(b["full-deck"].earned, true);
-  assert.equal(b["full-deck"].earnedAt, "2026-02-01T10:22:00.000Z");
+  assert.equal(b["full-deck"].earnedAt, "2026-02-01T10:23:00.000Z"); // the 13 original kinds: the 14th ("belief") is not needed
   assert.equal(b["time-traveller"].earned, true);
   assert.equal(b["rabbit-hole"].earned, true);
   assert.equal(b["rabbit-hole"].earnedAt, noon("2026-04-05"));

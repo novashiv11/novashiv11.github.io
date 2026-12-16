@@ -40,7 +40,7 @@ function tokenNorm(raw) {
 }
 
 // exact weight, folded weight per field; anything not listed counts as "other"
-const FW = { title: [10, 6], tags: [5, 3], "review.lesson": [4, 2.5], body: [3, 2], cast: [3, 2], caption: [3, 2] };
+const FW = { title: [10, 6], rule: [8, 5], tags: [5, 3], "review.lesson": [4, 2.5], body: [3, 2], cast: [3, 2], caption: [3, 2] };
 const OTHER = [2.5, 1.5];
 const weights = (name) => FW[name] || OTHER;
 const DAY = 86400000;
@@ -57,7 +57,7 @@ function open(e) {
  * Builds the index. `photos` (optional) are photo rows [{entryId, caption}]; an entry's own `photos: [{caption}]` also works.
  * Pages are found by every text field plus their characters' names and notes; characters are found by name, relation and note.
  */
-export function buildIndex(entries, cast, photos = []) {
+export function buildIndex(entries, cast, photos = [], rules = []) {
   const castById = new Map((cast || []).filter((c) => c && c.id).map((c) => [c.id, c]));
   const caps = new Map();
   for (const p of photos || []) if (p && p.entryId) { if (!caps.has(p.entryId)) caps.set(p.entryId, []); if (p.caption) caps.get(p.entryId).push(p.caption); }
@@ -100,6 +100,9 @@ export function buildIndex(entries, cast, photos = []) {
     const fields = [{ name: "title", text: c.name || "" }, { name: "body", text: [c.relation, c.note].filter(Boolean).join("\n") }].filter((f) => f.text);
     if (fields.length) index({ type: "cast", id: c.id, kind: null, date: "", day: 0, feel: null, castIds: new Set([c.id]), themes: new Set(), hasPhoto: false, open: false }, fields);
   }
+  for (const r of rules || []) { // "Rules I live by": found like characters, never by entry-only filters
+    if (r && r.id && r.text) index({ type: "rule", id: r.id, kind: null, date: "", day: 0, feel: null, castIds: new Set(), themes: new Set(), hasPhoto: false, open: false }, [{ name: "rule", text: r.text }]);
+  }
   const maxDay = docs.reduce((m, d) => (d.day > m ? d.day : m), 0);
   const sorted = (map) => [...map.keys()].sort();
   return { docs, exact, folded, exactKeys: sorted(exact), foldedKeys: sorted(folded), maxDay };
@@ -116,7 +119,7 @@ function prefixRange(keys, p) {
 function passes(d, f) {
   if (!f) return true;
   const entryOnly = f.kinds?.length || f.themes?.length || f.feel || f.from || f.to || f.hasPhoto || f.openLoop;
-  if (d.type === "cast" && entryOnly) return false;
+  if (d.type !== "entry" && entryOnly) return false;
   if (f.kinds?.length && !f.kinds.includes(d.kind)) return false;
   if (f.castIds?.length && !f.castIds.every((id) => d.castIds.has(id))) return false;
   if (f.themes?.length && !f.themes.every((t) => d.themes.has(refKey(String(t).replace(/^\s*#+/, ""))))) return false;

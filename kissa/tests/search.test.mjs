@@ -150,3 +150,14 @@ test("perf: 2000 entries", () => {
   assert.ok(build < 150, `build ${build}`);
   assert.ok(worst < 10, `query ${worst}`);
 });
+
+test("rules are indexed and found by their words, never by entry-only filters", () => {
+  const rules = [{ id: "r1", text: "Always sleep on big decisions" }, { id: "r2", text: "Call Mum on Sundays" }];
+  const idx = buildIndex([{ id: "e1", title: "Sleeping badly", kind: "event", date: "2026-01-01" }], [], [], rules);
+  const hit = query(idx, "decisions");
+  assert.deepEqual(hit.map((h) => [h.type, h.id, h.field]), [["rule", "r1", "rule"]]);
+  assert.deepEqual(query(idx, "sleep").map((h) => h.id).sort(), ["e1", "r1"].sort());
+  assert.deepEqual(query(idx, "sundays", { kinds: ["event"] }), []);
+  assert.deepEqual(query(idx, "", { kinds: ["event"] }).map((h) => h.id), ["e1"]);
+  assert.equal(buildIndex([], [], [], null).docs.length, 0);
+});

@@ -8,6 +8,7 @@ import { term, gloss } from "../term.js";
 import { flyToCover, inkRise, tick, play, reduced } from "../motion.js";
 import { dueRoads, roadLabel } from "./paths.js";
 import { askButton, openAsk } from "./ask.js";
+import { recallCard, todaysItem } from "./rulekit.js";
 import * as I from "../insights.js";
 import { offerYear } from "../year.js";
 import { install, pageCount, happened, store, saveEntry, snapshot, reward, toast, kindPicker, fmtDate, fmtShort, addMonths, monthsAgo, entryRow, entryById } from "../core.js";
@@ -66,6 +67,7 @@ export default async function today({ query } = {}) {
   const root = h("div", { class: "stack" });
   const first = entries.length === 0;
   const installDismissed = await db.getSetting("installDismissed", false);
+  let recallDay = await db.getSetting("recallDay", null); // the day the one "Still true?" card was answered or skipped
   const coverDay = await db.getSetting("coverDay", null), foldSaved = await db.getSetting("todayFold", false), yearSeen = String(await db.getSetting("yearSeen", "") || "").split(",");
   const fullCover = first || coverDay !== d; // the big cover: an empty book, and the first open of each day
   if (coverDay !== d) db.setSetting("coverDay", d).catch(() => {});
@@ -193,7 +195,7 @@ export default async function today({ query } = {}) {
   refreshBelow();
   return root;
 
-  /** Hero first, then at most two "today" blocks by priority (finale, a due cliffhanger or epilogue, a due moral, today's plot hooks, the opening line); the rest sits behind "From your book". */
+  /** Hero first, then at most two "today" blocks by priority (finale, a due cliffhanger or epilogue, the "Still true?" card, today's plot hooks, the opening line); the rest sits behind "From your book". */
   function buildBelow(promptDoneOn) {
     const out = [];
     const { entries, cast } = store;
@@ -204,8 +206,9 @@ export default async function today({ query } = {}) {
     const loops = M.openLoops(entries, d);
     const items = [...loops.dueReviews.map((e) => ["review", e]), ...loops.openQuestions.map((e) => ["answer", e]), ...loops.unresolvedFights.map((e) => ["fight", e])];
     if (items.length) blocks.push(loopsCard(loops, items));
-    const lessons = M.dueLessons(entries, d);
-    if (lessons.length) blocks.push(moralsCard(lessons));
+    const due = todaysItem(recallDay, d); // at most one "Still true?" card a day, and nothing at all when nothing is due
+    const rc = due && recallCard(due, () => { recallDay = d; refreshBelow(); });
+    if (rc) blocks.push(rc);
     blocks.push(hooksCard());
     if (promptDoneOn !== d) {
       const p = G.promptOfDay(d);
@@ -342,28 +345,5 @@ export default async function today({ query } = {}) {
       h("p", { class: "narrator" }, t(`finale.line.${fin.line}`)),
       h("button", { type: "button", class: "btn sm", onclick: () => { fin = null; card.remove(); } }, t("finale.done")));
     return card;
-  }
-
-  function moralsCard(lessons) {
-    let i = 0;
-    const box = h("section", { class: "card review-card" });
-    const draw = () => {
-      if (i >= lessons.length) { box.replaceChildren(h("p", { class: "muted" }, t("morals.done"))); return; }
-      const e = lessons[i];
-      box.replaceChildren(h("h2", {}, term("moral", t("morals.title", { n: lessons.length }))), h("p", { class: "lead quote" }, e.review.lesson),
-        h("p", { class: "muted small" }, t("morals.from", { title: e.title, date: fmtDate(e.date) })),
-        h("div", { class: "row" },
-          h("button", { type: "button", class: "btn primary", onclick: async () => {
-            const before = snapshot();
-            await saveEntry({ ...e, recall: M.nextRecall(e.recall, true, d) });
-            reward(before, { recall: true }); i++; draw();
-          } }, t("morals.true")),
-          h("button", { type: "button", class: "btn", onclick: async () => {
-            await saveEntry({ ...e, recall: M.nextRecall(e.recall, false, d) }); location.hash = `#/e/${e.id}/review`;
-          } }, t("morals.changed")),
-          h("button", { type: "button", class: "btn ghost", onclick: () => { i++; draw(); } }, t("morals.skip"))));
-    };
-    draw();
-    return box;
   }
 }

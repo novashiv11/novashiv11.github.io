@@ -8,7 +8,7 @@ import { t, dateLocale } from "./i18n.js";
 import { h, sheet } from "./ui.js";
 import { haptic, reduced } from "./motion.js";
 
-export const store = { entries: [], cast: [], looks: 0 };
+export const store = { entries: [], cast: [], rules: [], looks: 0 };
 /** Route counter (app.js bumps it): lets Back use history only when the previous screen is inside the app. */
 export const nav = { n: 0 };
 /** The browser's deferred "install" prompt (Chrome), kept for the home-screen card on Today. */
@@ -30,8 +30,8 @@ export const happened = (e) => !e.status || e.status === "happened";
 export const pageCount = () => store.entries.filter(happened).length;
 
 export async function load() {
-  const [entries, cast] = await Promise.all([db.all("entries"), db.all("cast")]);
-  store.entries = entries; store.cast = cast;
+  const [entries, cast, rules] = await Promise.all([db.all("entries"), db.all("cast"), db.all("rules")]);
+  store.entries = entries; store.cast = cast; store.rules = rules;
   const looks = await db.getSetting("twigLooks", 0);
   store.looks = Number.isFinite(looks) ? looks : 0;
 }
@@ -41,6 +41,9 @@ export function putLocal(key, row) {
 }
 export async function saveEntry(raw) { const row = await db.put("entries", raw); putLocal("entries", row); return row; }
 export async function saveCast(raw) { const row = await db.put("cast", raw); putLocal("cast", row); return row; }
+export async function saveRule(raw) { const row = await db.put("rules", raw); putLocal("rules", row); return row; }
+export async function delRule(id) { await db.del("rules", id); store.rules = store.rules.filter((r) => r.id !== id); }
+export const ruleById = (id) => store.rules.find((r) => r.id === id) || null;
 export const entryById = (id) => store.entries.find((e) => e.id === id) || null;
 export const castById = (id) => store.cast.find((c) => c.id === id) || null;
 

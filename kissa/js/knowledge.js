@@ -5,7 +5,7 @@ import { store } from "./core.js";
 import { buildGraph, refKey } from "./links.js";
 import { buildIndex } from "./search.js";
 
-const stamp = () => `${db.rev.n}|${store.entries.length}|${store.cast.length}`;
+const stamp = () => `${db.rev.n}|${store.entries.length}|${store.cast.length}|${store.rules.length}`;
 let gKey = "", G = null, T = null;
 let iKey = "", I = null, building = null;
 
@@ -30,7 +30,7 @@ export async function searchIndex() {
   for (let tries = 0; tries < 3; tries++) {
     const k = stamp();
     if (I && iKey === k) return I;
-    if (!building) building = (async () => { const caps = await db.captions().catch(() => []); I = buildIndex(store.entries, store.cast, caps); iKey = k; })().finally(() => { building = null; });
+    if (!building) building = (async () => { const caps = await db.captions().catch(() => []); I = buildIndex(store.entries, store.cast, caps, store.rules); iKey = k; })().finally(() => { building = null; });
     await building;
   }
   return I;

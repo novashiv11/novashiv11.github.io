@@ -47,12 +47,13 @@ for (const [file, exp] of Object.entries(EXPECT.files)) {
     const txt = await restore(page, path.join(FIX, file), { pass: exp.sealed ? EXPECT.passphrase : undefined, wrongFirst: !!exp.sealed });
     const want = `Restored ${exp.pages} pages and ${exp.cast} characters.${exp.skipped ? ` ${exp.skipped} skipped.` : ""}`;
     assert(txt.trim() === want, `toast "${txt.trim()}" != "${want}"`);
-    const counts = await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); return { e: (await db.all("entries")).length, c: (await db.all("cast")).length }; });
+    const counts = await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); return { e: (await db.all("entries")).length, c: (await db.all("cast")).length, r: (await db.all("rules")).length }; });
     assert(counts.e === exp.pages && counts.c === exp.cast, `stored ${counts.e}/${counts.c}`);
+    assert(counts.r === (exp.rules || 0), `stored ${counts.r} rules, wanted ${exp.rules || 0}`);
     R.ok(`${file}: restored through the UI, counts match (${exp.pages} pages, ${exp.cast} cast, ${exp.skipped} skipped)`);
 
     await page.reload(); await page.locator("#main").waitFor();
-    const routes = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/year/2025", "#/year/2026", ...await innerRoutes(page, srv.app)];
+    const routes = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/rules", "#/calibration", "#/year/2025", "#/year/2026", ...await innerRoutes(page, srv.app)];
     const bad = [];
     for (const r of routes) {
       await page.goto(srv.app + r); await page.waitForTimeout(250); await settle(page);

@@ -22,6 +22,9 @@ export default async function you() {
     h("span", { class: "emoji", "aria-hidden": "true" }, s.emoji), h("span", { class: "label" }, s.label), h("span", { class: "track", role: "img", "aria-label": `${s.label} ${s.value} / 100` }, h("span", { class: "fill" })), h("span", { class: "value" }, s.value)))));
   root.append(h("p", { class: "muted small legend" }, t("you.legend")), askButton({ light: true }));
   root.append(branchesCard());
+  const live = store.rules.filter((r) => r.status !== "retired").length;
+  root.append(h("section", { class: "card stack", id: "rules-card" }, h("h2", { class: "section-title" }, t("you.rules")), h("p", { class: "muted" }, live ? t("you.rulesLine", { n: live }) : t("you.rulesNone")),
+    h("div", { class: "actions" }, h("a", { class: "btn primary", href: "#/rules" }, t("rules.open")), h("a", { class: "btn", href: "#/calibration" }, t("cal.title")))));
   const years = yearsAvailable(entries);
   if (years.length) { // the year story is always here, for any year with enough pages
     const pick = h("select", { id: "year-pick", class: "year-pick" }, years.map((y) => h("option", { value: y }, y)));

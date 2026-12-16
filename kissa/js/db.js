@@ -6,16 +6,16 @@
 import { reencodeBytes } from "./photos.js";
 import { toB64 } from "./seal.js";
 import { MAX_PER_PAGE } from "./photoutil.js";
-import { normalizeEntry, normalizeCast, normalizeSetting, parseBackup, storageErrorMessage, MESSAGES } from "./model.js";
+import { normalizeEntry, normalizeCast, normalizeRule, normalizeSetting, parseBackup, storageErrorMessage, MESSAGES } from "./model.js";
 
 export const DB_NAME = "kissa";
-export const SCHEMA = 2; // 2: the `photos` store (pages keep `photoIds`)
-export const DATA_STORES = ["entries", "cast", "settings"];
+export const SCHEMA = 3; // 2: the `photos` store (pages keep `photoIds`); 3: the `rules` store ("Rules I live by")
+export const DATA_STORES = ["entries", "cast", "settings", "rules"];
 export const STORES = [...DATA_STORES, "photos"];
 
 /** A friendly Error for the UI (validation errors are returned as they are). */
 function friendly(err, fallback) {
-  if (err && (err.message === "title" || err.message === "name")) return err;
+  if (err && (err.message === "title" || err.message === "name" || err.message === "text")) return err;
   const e = new Error(storageErrorMessage(err, fallback));
   e.cause = err;
   return e;
@@ -24,7 +24,7 @@ function friendly(err, fallback) {
 let dbp = null;
 /** Bumped after every write to pages, characters or photos: derived data (the search index, the link graph) is rebuilt when it changes. */
 export const rev = { n: 0 };
-const WATCHED = new Set(["entries", "cast", "photos"]);
+const WATCHED = new Set(["entries", "cast", "photos", "rules"]);
 
 /** The one cached connection (opened on first use; reset if the browser closes it or another tab upgrades). */
 export function open() {
@@ -47,6 +47,8 @@ export function open() {
       if (!db.objectStoreNames.contains("settings")) db.createObjectStore("settings", { keyPath: "key" });
       // v2: photos {id, entryId, blob, thumb, w, h, caption, createdAt}. Existing stores and rows are left exactly as they are.
       if (!db.objectStoreNames.contains("photos")) db.createObjectStore("photos", { keyPath: "id" }).createIndex("entryId", "entryId");
+      // v3: rules {id, text, sources, status, recall, ...}. Existing stores and rows are left exactly as they are.
+      if (!db.objectStoreNames.contains("rules")) db.createObjectStore("rules", { keyPath: "id" });
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -108,7 +110,7 @@ export async function get(store, id) {
 export async function put(store, obj) {
   let row;
   try {
-    row = store === "entries" ? normalizeEntry(obj) : store === "cast" ? normalizeCast(obj) : store === "settings" ? normalizeSetting(obj) : obj;
+    row = store === "entries" ? normalizeEntry(obj) : store === "cast" ? normalizeCast(obj) : store === "settings" ? normalizeSetting(obj) : store === "rules" ? normalizeRule(obj) : obj;
   } catch (err) { throw friendly(err, MESSAGES.save); }
   if (!row) throw new Error(MESSAGES.save);
   await run(store, "readwrite", (tx) => { tx.objectStore(store).put(row); });
@@ -205,7 +207,9 @@ export async function exportBackup({ photos = false } = {}) {
   const box = {};
   const ss = photos ? STORES : DATA_STORES; // blobs are only read when they go into the file
   await run(ss, "readonly", (tx) => ss.forEach((s) => into(tx.objectStore(s).getAll(), box, s)));
-  const out = { app: "kissa", schema: photos ? SCHEMA : 1, exportedAt: new Date().toISOString(), cast: box.cast || [], settings: box.settings || [] };
+  const rules = box.rules || []; // a file with rules says schema 3, so an older Kissa refuses it instead of silently dropping them
+  const out = { app: "kissa", schema: rules.length ? SCHEMA : photos ? 2 : 1, exportedAt: new Date().toISOString(), cast: box.cast || [], settings: box.settings || [] };
+  if (rules.length) out.rules = rules;
   if (!photos) { // without photos the file is the old format exactly: no photo links either
     out.entries = (box.entries || []).map((e) => { const { photoIds, ...rest } = e; return rest; });
     return out;
@@ -223,7 +227,7 @@ export async function exportBackup({ photos = false } = {}) {
 /** What a backup would weigh, in bytes: without photos (rows only) and with them (photos as base64 inside the file). */
 export async function backupEstimate() {
   const { count, bytes } = await (async () => { let c = 0, b = 0; await run("photos", "readonly", (tx) => { const rq = tx.objectStore("photos").openCursor(); rq.onsuccess = () => { const cur = rq.result; if (!cur) return; c++; b += cur.value.blob ? cur.value.blob.size : 0; cur.continue(); }; }); return { count: c, bytes: b }; })();
-  const rows = JSON.stringify({ e: await all("entries"), c: await all("cast") }).length;
+  const rows = JSON.stringify({ e: await all("entries"), c: await all("cast"), r: await all("rules") }).length;
   return { plain: rows + 2048, withPhotos: rows + 2048 + Math.ceil((bytes * 4) / 3), count };
 }
 
@@ -237,7 +241,7 @@ export async function importBackup(obj, { mode = "merge" } = {}) {
   let data;
   try { data = parseBackup(obj); } catch (err) { throw friendly(err, MESSAGES.notKissa); }
   // "Replace" with a file that holds no usable page or character would only wipe the book: refuse it instead.
-  if (mode === "replace" && !data.entries.length && !data.cast.length && (data.skipped || !Array.isArray(obj.entries))) throw friendly(new Error("not-kissa"), MESSAGES.notKissa);
+  if (mode === "replace" && !data.entries.length && !data.cast.length && !data.rules.length && (data.skipped || !Array.isArray(obj.entries))) throw friendly(new Error("not-kissa"), MESSAGES.notKissa);
   // Photos: re-encode every one (async work, so before the transaction opens). One that can't be read is skipped and counted.
   let skipped = data.skipped;
   const photos = [];
@@ -259,10 +263,11 @@ export async function importBackup(obj, { mode = "merge" } = {}) {
     if (mode === "replace") STORES.forEach((s) => tx.objectStore(s).clear());
     entries.forEach((r) => tx.objectStore("entries").put(r));
     data.cast.forEach((r) => tx.objectStore("cast").put(r));
+    data.rules.forEach((r) => tx.objectStore("rules").put(r));
     data.settings.forEach((r) => tx.objectStore("settings").put(r));
     photos.forEach((r) => tx.objectStore("photos").put(r));
   });
-  return { entries: data.entries.length, cast: data.cast.length, photos: photos.length, skipped };
+  return { entries: data.entries.length, cast: data.cast.length, rules: data.rules.length, photos: photos.length, skipped };
 }
 
 // ---------- storage health ----------

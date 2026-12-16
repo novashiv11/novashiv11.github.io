@@ -168,7 +168,8 @@ const BADGES = [
   { id: "full-deck", emoji: "🃏", check: (c) => {
     const first = new Map();
     for (const e of c.entries) if (e.createdAt && (!first.has(e.kind) || e.createdAt < first.get(e.kind))) first.set(e.kind, e.createdAt);
-    return nth(KINDS.map((k) => first.get(k.id)), KINDS.length);
+    const deck = KINDS.filter((k) => k.id !== "belief"); // the original 13: "Changed my mind" (2.2) never un-earns a Full Deck
+    return nth(deck.map((k) => first.get(k.id)), deck.length);
   } },
   { id: "loop-closer", emoji: "➰", check: (c) => nth(c.entries.map((e) => e.review && e.review.at), 1) },
   { id: "oracle", emoji: "🔮", check: (c) => nth(c.entries.map((e) => e.review && e.review.result === "better" && e.review.at), 5) },

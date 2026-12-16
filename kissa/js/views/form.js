@@ -6,7 +6,8 @@ import { t } from "../i18n.js";
 import { attachPicker } from "../picker.js";
 import { roadLabel } from "./paths.js";
 import { photoEditor } from "./photoedit.js";
-import { store, guard, hookBanner, hookCheck, goReplace, saveEntry, saveCast, entryById, snapshot, reward, toast, kindPicker, addMonths } from "../core.js";
+import * as RU from "../rules.js";
+import { store, guard, hookBanner, hookCheck, goReplace, saveEntry, saveCast, saveRule, entryById, ruleById, snapshot, reward, toast, kindPicker, addMonths } from "../core.js";
 
 const DRAFT = () => ({ kind: "event", title: "", date: M.today(), size: "minor", feel: null, area: null, castIds: [], body: "", tags: [], pros: [], cons: [], reframe: "" });
 
@@ -33,6 +34,12 @@ export default async function form({ params, query }) {
   if (questId === "major") s.size = "major";
   if ((questId === "long-ago" || questId === "old-change") && (!editing || M.daysBetween(s.date, M.today()) < 365)) s.date = addMonths(M.today(), -13);
   s.decision = s.decision || { options: "", chose: "", why: "", expect: "", reviewBy: null };
+  s.belief = s.belief || { before: "", after: "", ruleId: null };
+  if (!editing && s.kind === "belief") { // from "Still true? Changed my mind": the old belief is already written, and the rule it retires is linked
+    const rule = ruleById(query.get("rule")), src = entryById(query.get("from"));
+    if (rule) { s.belief.before = rule.text; s.belief.ruleId = rule.id; }
+    else if (src) s.belief.before = query.get("field") === "answer" ? (src.answer && src.answer.text) || "" : (src.review && src.review.lesson) || "";
+  }
   s.fight = s.fight || { about: "", myPart: "", resolved: false, howResolved: "" };
   let mode = !editing ? "1m" : s.decision.reviewBy ? "keep" : "none";
   let dirty = false, saving = false;
@@ -146,8 +153,8 @@ export default async function form({ params, query }) {
   function kindChanged() {
     const k = M.kindOf(s.kind);
     hintEl.textContent = t(`kindHint.${s.kind}`);
-    if (s.kind === "decision" || s.kind === "fight") details.open = true;
-    titleLabel.textContent = ["question"].includes(s.kind) ? t("form.titleQuestion") : ["thought", "pattern", "meta"].includes(s.kind) ? t("form.titleMind") : t("form.title");
+    if (s.kind === "decision" || s.kind === "fight" || s.kind === "belief") details.open = true;
+    titleLabel.textContent = ["question"].includes(s.kind) ? t("form.titleQuestion") : ["thought", "pattern", "meta", "belief"].includes(s.kind) ? t("form.titleMind") : t("form.title");
     titleIn.placeholder = t(`ph.${s.kind}`);
     sectionHost.replaceChildren();
     if (s.kind === "decision") {
@@ -160,7 +167,14 @@ export default async function form({ params, query }) {
       draw();
       sectionHost.append(h("fieldset", { class: "fieldset", "data-kind": "decision" }, h("legend", {}, t("form.fork")),
         bind(s.decision, "options", t("form.options"), t("form.optionsPh")), bind(s.decision, "chose", t("form.chose"), t("form.chosePh")),
-        bind(s.decision, "why", t("form.why"), t("form.whyPh")), bind(s.decision, "expect", t("form.expect"), t("form.expectPh")), rev, opts, dateWrap));
+        bind(s.decision, "why", t("form.why"), t("form.whyPh")), bind(s.decision, "expect", t("form.expect"), t("form.expectPh")),
+        seg(t("form.confidence"), "confidence", [["", t("common.skip")], ...M.CONFIDENCES.map((c) => [String(c), `${c}%`])], () => String(s.decision.confidence || ""), (v) => { s.decision.confidence = v ? Number(v) : null; }, t("form.confidenceHelp")), rev, opts, dateWrap));
+    }
+    if (s.kind === "belief") {
+      const live = store.rules.filter((r) => r.status !== "retired" || r.id === s.belief.ruleId);
+      const pick = h("select", { onchange: (e) => { s.belief.ruleId = e.target.value || null; markDirty(); } }, h("option", { value: "" }, t("form.belief.ruleNone")), live.map((r) => h("option", { value: r.id, selected: r.id === s.belief.ruleId }, r.text.slice(0, 80))));
+      sectionHost.append(h("fieldset", { class: "fieldset", "data-kind": "belief" }, h("legend", {}, t("form.belief")),
+        bind(s.belief, "before", t("form.belief.before"), t("form.belief.beforePh"), true), bind(s.belief, "after", t("form.belief.after"), t("form.belief.afterPh"), true), field(t("form.belief.rule"), pick, { optional: t("common.optional") }).el));
     }
     if (s.kind === "fight") {
       const how = h("div", {});
@@ -197,6 +211,7 @@ export default async function form({ params, query }) {
         raw.decision = { ...s.decision, reviewBy: by };
       } else delete raw.decision;
       if (s.kind !== "fight") delete raw.fight;
+      if (s.kind !== "belief") delete raw.belief;
       if (editing) { raw.id = orig.id; raw.createdAt = orig.createdAt; }
       if (planned) { raw.parentId = s.parentId; raw.status = "planned"; }
       const before = snapshot();
@@ -206,6 +221,11 @@ export default async function form({ params, query }) {
       let row;
       try { row = await saveEntry(raw); } catch (err) { await photoEd.rollback().catch(() => {}); throw err; }
       await photoEd.finish().catch(() => {});
+      if (row.kind === "belief" && row.belief && row.belief.ruleId) { // the page that changed my mind retires its rule
+        const rule = ruleById(row.belief.ruleId);
+        if (rule && rule.status !== "retired") { await saveRule(RU.retire(rule, row.id, M.today())); toast(t("rules.retired")); }
+      }
+      if (query.get("rule") || query.get("from")) await db.setSetting("recallDay", M.today()); // answering "Still true?" counts as today's card
       dirty = false;
       if (prompt) await db.setSetting("promptDone", M.today());
       if (editing) { toast(t("form.revised")); goReplace(`#/e/${row.id}`); hookCheck(questId, row); }
