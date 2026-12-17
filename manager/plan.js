@@ -33,7 +33,7 @@
     render();
   }
   var roots = document.querySelectorAll("[data-plan]"); if (!roots.length) return;
-  fetch(new URL("plan.json", document.currentScript ? document.currentScript.src : location.href), { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (j) {
+  (window.MGRDATA ? MGRDATA("plan.json") : fetch(new URL("plan.json", document.currentScript ? document.currentScript.src : location.href), { cache: "no-cache" }).then(function (r) { return r.json(); })).then(function (j) {
     roots.forEach(function (r) { mount(r, j); });
   }).catch(function () { roots.forEach(function (r) { r.innerHTML = '<p class="goal">Couldn\'t load the plan. Pull to refresh.</p>'; }); });
 })();

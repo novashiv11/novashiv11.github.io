@@ -1,0 +1,43 @@
+// Owner mode. This page is public: visitors (and every demo) see the public showcase plan.json and pulse.json next to it.
+// Only Shiv, on his own laptop, unlocks the real plan and pulse from the PRIVATE repo novashiv11/tijori with a
+// read-only key (fine-grained token: that one repo, Contents read-only). The key stays on this device; Lock wipes it.
+// Owner-only parts (Ideas tab, Do next, streak) show only when <html> has class "owner".
+(function () {
+  var KEY = "mgr-key", REPO = "novashiv11/tijori", D = window.DEMO || {};
+  var key = ""; try { key = D.on ? "" : localStorage.getItem(KEY) || ""; } catch (e) {} // a demo never shows private data
+  var bad = ""; // why the key failed, shown in the owner panel
+  document.documentElement.classList.toggle("owner", !!key);
+  // Every reader of plan.json / pulse.json goes through here.
+  var memo = {}; // one fetch per file per page load, however many parts read it
+  window.MGRDATA = function (name) { return memo[name] || (memo[name] = load(name)); };
+  function load(name) {
+    var pub = function () { return fetch(name, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
+    if (!key || !/^(plan|pulse)\.json$/.test(name)) return pub();
+    return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" } })
+      .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
+      .catch(function (s) { bad = s === 401 ? "Key expired or wrong. Make a new one." : s === 404 ? "Key can't see " + REPO + " (or the file isn't there yet)." : "Couldn't reach GitHub (" + s + ")."; mark(); return pub(); });
+  }
+  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var row = document.querySelector("header .row"); if (!row || D.on) return;
+  var btn = document.createElement("button"); btn.id = "own"; row.prepend(btn);
+  var box = document.createElement("div"); box.className = "ownbox"; box.hidden = true; document.querySelector("header").after(box);
+  function mark() { if (!btn) return;
+    btn.textContent = key ? (bad ? "⚠️ Owner" : "🔓 Owner") : "🔑";
+    btn.title = key ? "Owner mode: your real plan from the private repo. Tap to lock." : "Owner sign-in (only Shiv). Visitors see the public showcase.";
+    btn.setAttribute("aria-label", btn.title);
+    if (!box.hidden) draw();
+  }
+  function draw() {
+    box.innerHTML = key
+      ? "<b>🔓 Owner mode</b><p>Plan and Pulse come from your private repo " + REPO + ". Ideas and Do next are only shown to you." + (bad ? ' <span class="bad">' + esc(bad) + "</span>" : "") + '</p><p><button class="btn" data-lock>🔒 Lock (wipe key from this laptop)</button></p>'
+      : "<b>🔑 Owner sign-in</b><p>Visitors see the public showcase. Your real plan, ideas and Do next live in the private repo " + REPO + ".</p>" +
+        '<ol><li><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">Make a key ↗</a>: Fine-grained · Only select repositories: <b>tijori</b> · Contents: <b>Read-only</b> · 90 days.</li><li>Paste it here. It stays on this laptop only.</li></ol>' +
+        '<p class="row"><input id="ownk" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="Read-only key"><button class="btn" data-save>Unlock</button></p>';
+  }
+  btn.onclick = function () { box.hidden = !box.hidden; if (!box.hidden) draw(); };
+  box.onclick = function (e) {
+    if (e.target.closest("[data-lock]")) { try { localStorage.removeItem(KEY); } catch (x) {} location.reload(); }
+    if (e.target.closest("[data-save]")) { var v = (box.querySelector("#ownk").value || "").trim(); if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)) { box.querySelector("#ownk").setCustomValidity("That doesn't look like a GitHub key"); box.querySelector("#ownk").reportValidity(); return; } try { localStorage.setItem(KEY, v); } catch (x) {} location.reload(); }
+  };
+  mark();
+})();

@@ -3,7 +3,7 @@
   var root = document.querySelector("[data-pulse]"); if (!root) return;
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var T = { idea: ["💡", "Ideas", "var(--hot)"], ask: ["🙋", "Asks", "#8a7dff"], ship: ["🚀", "Ships", "#2fd16b"], pass: ["✅", "Tests passed", "#1fa955"], fail: ["❌", "Failures", "#ff4d4d"], block: ["🚧", "Needs you", "#f5a524"] };
-  fetch(new URL("pulse.json", document.currentScript ? document.currentScript.src : location.href), { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (P) {
+  (window.MGRDATA ? MGRDATA("pulse.json") : fetch(new URL("pulse.json", document.currentScript ? document.currentScript.src : location.href), { cache: "no-cache" }).then(function (r) { return r.json(); })).then(function (P) {
     var E = P.events.slice().reverse(), flt = "all", open = -1;
     function n(k) { return E.filter(function (e) { return e.k === k; }).length; }
     function render() {

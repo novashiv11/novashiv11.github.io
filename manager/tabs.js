@@ -2,7 +2,7 @@
 (function () {
   var TABS = ["apps", "walk", "pulse", "plan", "ideas"];
   function tab(t) {
-    if (TABS.indexOf(t) < 0) t = "apps";
+    if (TABS.indexOf(t) < 0 || t === "ideas" && !document.documentElement.classList.contains("owner")) t = "apps"; // Ideas is owner-only
     document.body.dataset.tab = t;
     document.querySelectorAll("[data-tab]").forEach(function (a) { a.setAttribute("aria-selected", a.dataset.tab === t); });
     if (location.hash !== "#" + t && t !== "apps") history.replaceState(null, "", location.pathname + location.search + "#" + t);

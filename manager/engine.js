@@ -10,9 +10,9 @@
       ST.map(function (s, i) { return (i ? '<i class="ln"><em></em></i>' : "") + '<button class="node" data-stage="' + s[0] + '" title="' + s[2] + '"><span class="ic">' + s[1] + "</span><b>" + (n[s[0]] == null ? "·" : n[s[0]]) + "</b><small>" + s[2] + "</small></button>"; }).join("") + "</div>";
   }
   var n = {}; draw(n);
-  var ideas = 0; try { ideas = (JSON.parse(localStorage.getItem("mgr-ideas")) || []).length; } catch (e) {}
-  Promise.all([fetch("plan.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).catch(function () { return null; }),
-    fetch("pulse.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).catch(function () { return null; })]).then(function (r) {
+  var ideas = 0; if (document.documentElement.classList.contains("owner")) try { ideas = (JSON.parse(localStorage.getItem("mgr-ideas")) || []).length; } catch (e) {}
+  Promise.all([MGRDATA("plan.json").catch(function () { return null; }),
+    MGRDATA("pulse.json").catch(function () { return null; })]).then(function (r) {
     var plan = r[0], pulse = r[1], items = [];
     if (plan) plan.phases.forEach(function (p) { items = items.concat(p.items); });
     var ev = pulse ? pulse.events : [], c = function (k) { return ev.filter(function (e) { return e.k === k; }).length; };
@@ -26,6 +26,7 @@
   box.addEventListener("click", function (e) {
     var b = e.target.closest("[data-stage]"); if (!b) return;
     var s = ST.filter(function (x) { return x[0] === b.dataset.stage; })[0];
+    if (s[0] === "idea" && !document.documentElement.classList.contains("owner")) s = ["idea", "", "", "pulse", "idea"]; // visitors: the public ideas in Pulse
     if (window.TAB) TAB(s[3]);
     if (s[4]) { var p = document.querySelector("[data-pulse]"); if (p && p._pulse) p._pulse.filter(s[4]); }
     if (s[0] === "build") { var r = document.querySelector("[data-plan]"); if (r && r._plan) r._plan.filter("next"); }

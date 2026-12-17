@@ -73,7 +73,7 @@
     ".demo-ring::after{content:'';position:absolute;inset:-4px;border-radius:16px;border:3px solid #ffd84d;animation:demoPulse 1.4s ease-out infinite}" +
     "@keyframes demoPulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.12)}}" +
     ".demo-tip{position:fixed;left:50%;transform:translateX(-50%);z-index:2147483550;width:min(380px,calc(100vw - 20px));background:#fff;color:#14161a;border-radius:18px;padding:16px 16px 12px;box-shadow:0 16px 48px rgba(0,0,0,.35);font:15px/1.45 system-ui,-apple-system,sans-serif}" +
-    ".demo-tip.dt-top{top:calc(env(safe-area-inset-top,0px) + 52px)}.demo-tip.dt-bot{bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}" +
+    ".demo-tip.dt-side{transform:none;transition:top .25s ease}.demo-tip.dt-top{top:calc(env(safe-area-inset-top,0px) + 52px)}.demo-tip.dt-bot{bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}" +
     ".demo-tip .n{font:700 11px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a6d00;margin-bottom:6px}.demo-tip h3{margin:0 0 6px;font:700 18px/1.2 system-ui,sans-serif}.demo-tip p{margin:0 0 12px}" +
     ".demo-tip .a{display:flex;gap:8px;justify-content:flex-end}.demo-tip button{font:600 14px/1 system-ui,sans-serif;border:0;border-radius:10px;padding:0 14px;min-height:40px;cursor:pointer;background:#eceef1;color:#14161a}.demo-tip button.y{background:#14161a;color:#fff}.demo-tip button.q{margin-right:auto;background:none;color:#5b626c;padding:0 4px}" +
     ".demo-tip .pb{height:4px;border-radius:4px;background:#eceef1;margin:0 0 10px;overflow:hidden}.demo-tip .pb i{display:block;height:100%;width:0;background:#ffd84d}.demo-tip .pb i.run{animation:demoBar linear forwards}@keyframes demoBar{to{width:100%}}.demo-tip button.p{min-width:44px;padding:0 10px}" +
@@ -81,7 +81,7 @@
     ".demo-tip.dt-mini{width:auto;padding:6px;border-radius:99px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);top:auto}.demo-tip.dt-mini>*:not(.a),.demo-tip.dt-mini .a>*:not(.r){display:none}" +
     ".demo-tip .r{display:none}.demo-tip.dt-mini .r{display:inline-flex;align-items:center;gap:6px;background:#ffd84d;color:#14161a;border-radius:99px;padding:0 18px;min-height:46px;font-weight:800;animation:dtNudge 1.6s ease-in-out infinite}" +
     "@keyframes dtNudge{0%{box-shadow:0 0 0 0 rgba(255,216,77,.8)}100%{box-shadow:0 0 0 14px rgba(255,216,77,0)}}" +
-    "@media (prefers-reduced-motion:reduce){.demo-ring{transition:none}.demo-ring::after{animation:none}.demo-tip.dt-mini .r{animation:none}}";
+    "@media (prefers-reduced-motion:reduce){.demo-ring,.demo-tip.dt-side{transition:none}.demo-ring::after{animation:none}.demo-tip.dt-mini .r{animation:none}}";
 
   var ring = null, tip = null, idx = -1, raf = 0, target = null;
   var $ = function (sel) { var l = [].concat(sel || []); for (var i = 0; i < l.length; i++) { try { var all = document.querySelectorAll(l[i]); for (var j = 0; j < all.length; j++) if (all[j].getClientRects().length && !all[j].closest("#demo-pill,.demo-tip")) return all[j]; } catch (x) {} } return null; };
@@ -101,8 +101,15 @@
       var b = target.getBoundingClientRect(), pad = 6, H = innerHeight;
       var top = Math.max(b.top - pad, 4), bot = Math.min(b.bottom + pad, H - 4); // clip to the screen
       ring.style.cssText = "left:" + (b.left - pad) + "px;top:" + top + "px;width:" + (b.width + pad * 2) + "px;height:" + Math.max(0, bot - top) + "px";
-      tip.className = "demo-tip dt-" + (top > H - bot ? "top" : "bot") + (free ? " dt-mini" : ""); // the tip goes where there is more room
-    } else { ring.style.cssText = "left:50%;top:40%;width:0;height:0"; tip.className = "demo-tip dt-bot" + (free ? " dt-mini" : ""); }
+      var W = innerWidth, rR = W - b.right - pad - 40, rL = b.left - pad - 40, x = -1, tw = 0;
+      if (!free && W >= 1000 && Math.max(rR, rL) >= 290) { // laptop: put the tip beside the spotlight, not over the app
+        tw = Math.min(380, Math.max(rR, rL)); x = rR >= rL ? b.right + pad + 20 : b.left - pad - 20 - tw;
+      }
+      if (x >= 0) {
+        var th = tip.offsetHeight || 200, y = Math.min(Math.max(top, 56), H - th - 14);
+        tip.className = "demo-tip dt-side"; tip.style.cssText = "left:" + x + "px;top:" + Math.max(y, 8) + "px;width:" + tw + "px";
+      } else { tip.style.cssText = ""; tip.className = "demo-tip dt-" + (top > H - bot ? "top" : "bot") + (free ? " dt-mini" : ""); } // the tip goes where there is more room
+    } else { ring.style.cssText = "left:50%;top:40%;width:0;height:0"; tip.style.cssText = ""; tip.className = "demo-tip dt-bot" + (free ? " dt-mini" : ""); }
     raf = requestAnimationFrame(place);
   }
   // ---------- autoplay: every step plays by itself; Pause, a tap in the app, or Space stops it ----------
