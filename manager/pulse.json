@@ -155,6 +155,24 @@
    "k": "pass",
    "t": "Owner 24/24 · matrix 116/116 · explore · autoplay · OSS",
    "x": "Visitor, owner, bad key, demo and Lock all checked with GitHub mocked."
+  },
+  {
+   "d": "2026-12-17",
+   "k": "ship",
+   "t": "Kissa 2.4.0 live with the laptop demo fix",
+   "x": "All 6 apps now keep the tour card beside the spotlight on laptops."
+  },
+  {
+   "d": "2026-12-17",
+   "k": "fail",
+   "t": "Parivaar deploy: duplicate site package",
+   "x": "Cause: a re-run uploads a second 'github-pages' package. Fix: start a fresh run instead. The daily check now does that."
+  },
+  {
+   "d": "2026-12-17",
+   "k": "pass",
+   "t": "Parivaar deploy green",
+   "x": "A fresh run deployed fine."
   }
  ]
 }
