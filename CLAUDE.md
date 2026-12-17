@@ -8,6 +8,7 @@ Read README.md first: it has the folder, pull-before-push and demo-file rules.
 - **Modular.** Small files with one job each; shared pieces live once and are copied in, not rewritten per app.
 - **No gaps.** Before saying "done": tests green, live or mirror checked, loose ends listed.
 - **Never permanently delete anything critical.** Repos, branches, history, data, files, sessions and the founder's apps: archive, disable, back up or make a restore point first, so every step can be undone. No force-push, no history rewrite, no emptying the recycle bin. If something can only be removed for good, stop and ask.
+- **Never share secrets.** Passwords, 2-step codes, recovery codes, tokens and keys never go into chat, commits, logs, issues, test files or any site. Keys stay on the founder's own device; scan for them before every ship.
 - **Commit as the founder** (author `Shiv <340319757+novashiv11@users.noreply.github.com>`), so every change is tracked as his work; Claude goes only in the Co-Authored-By line.
 - **Front door.** Every new feature in any app gets: a stop on the App Manager journey strip (`manager/index.html` `.journey`), an item in the plan (tijori `plan.json`), and a 💡 `w` note quoting the founder idea behind it.
 - Replies: short, phone-friendly, end with the single next action.
