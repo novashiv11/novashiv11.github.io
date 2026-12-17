@@ -1,28 +1,61 @@
-// Ideas tab: jot thoughts any time. Saved on this device; "Send" opens a prefilled issue in your
-// private repo novashiv11/tijori so Claude reviews it on the daily check. No token, nothing stored online by this page.
+// Ideas tab: a chat with your second brain. Type, press Enter: the idea goes straight into the PRIVATE repo
+// novashiv11/tijori as an issue labelled "idea" (GitHub API, owner key from owner.js; needs Issues: Read and write).
+// Claude's evening check replies on the issue; replies show here as chat bubbles. Unsent ideas wait on this device
+// and retry on their own. Nothing is sent anywhere else; a demo never runs this (owner only).
 (function () {
   var root = document.querySelector("[data-ideas]"); if (!root) return;
-  var K = "mgr-ideas", OK = "mgr-inbox-ok", L = []; try { L = JSON.parse(localStorage.getItem(K)) || []; } catch (e) {}
+  var REPO = "novashiv11/tijori", API = "https://api.github.com/repos/" + REPO, Q = "mgr-ideas", key = "";
+  try { key = (window.DEMO || {}).on ? "" : localStorage.getItem("mgr-key") || ""; } catch (e) {}
+  var queue = []; try { queue = (JSON.parse(localStorage.getItem(Q)) || []).filter(function (x) { return !x.sent; }); } catch (e) {}
+  var hist = [], note = "", busy = false;
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  function save() { try { localStorage.setItem(K, JSON.stringify(L)); } catch (e) {} }
-  function url(t) { return "https://github.com/novashiv11/tijori/issues/new?labels=idea&title=" + encodeURIComponent(t.split("\n")[0].slice(0, 70)) + "&body=" + encodeURIComponent(t + "\n\n(from App Manager, " + new Date().toISOString().slice(0, 10) + ")"); }
-  function ready() { try { return document.documentElement.classList.contains("owner") || localStorage.getItem(OK) === "1"; } catch (e) { return false; } }
-  function render() {
-    var on = ready();
-    root.innerHTML = '<h2>💭 Ideas</h2><p class="psub">Type anything, like a chat. Claude reviews sent ideas every evening.</p>' +
-      '<textarea id="idea" rows="3" placeholder="An idea, a gripe, a question…" style="width:100%;border-radius:12px;padding:10px;font:inherit;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)"></textarea>' +
-      '<div class="row" style="margin:8px 0 14px"><button class="btn" id="isave" style="background:var(--hot);color:#fff;border-color:var(--hot)">' + (on ? "Save + send ↗" : "Save") + '</button><button class="btn" id="icopy">Copy all</button></div>' +
-      '<ol style="list-style:none;padding:0;margin:0;display:grid;gap:8px">' + L.map(function (x, i) { return '<li style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><small style="color:var(--mut)">' + esc(x.d) + (x.sent ? " · sent ✓" : " · saved on this phone") + "</small><div>" + esc(x.t) + '</div><div class="row" style="margin-top:6px">' + (on ? '<a class="btn" style="min-height:34px" href="' + url(x.t) + '" target="_blank" rel="noopener" data-sent="' + i + '">Send ↗</a>' : "") + '<button class="btn" style="min-height:34px" data-del="' + i + '">Delete</button></div></li>'; }).join("") + "</ol>" +
-      (on ? '<p class="psub" style="margin-top:12px">Sending to your private repo novashiv11/tijori. <button class="btn" id="ireset" style="min-height:30px;font-size:12px">Inbox not working?</button></p>'
-      : '<div style="margin-top:14px;padding:12px;border-radius:12px;border:1px dashed var(--hot)"><b>One-time setup (2 taps)</b><p class="psub">1. <a href="https://github.com/new?name=tijori&visibility=private" target="_blank" rel="noopener">Create the private repo "tijori"</a> on GitHub.<br>2. Then tap: <button class="btn" id="iready" style="min-height:32px">Done, it exists ✓</button></p><p class="psub">Until then, ideas are saved on this phone only. Copy all pastes them into a chat.</p></div>');
+  var day = function (s) { return String(s || new Date().toISOString()).slice(0, 10); };
+  function keep() { try { localStorage.setItem(Q, JSON.stringify(queue)); } catch (e) {} }
+  function gh(path, opt) {
+    opt = opt || {}; opt.headers = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" };
+    if (opt.body) opt.headers["Content-Type"] = "application/json";
+    return fetch(API + path, opt).then(function (r) { if (!r.ok) throw r.status; return r.json(); });
   }
-  root.addEventListener("click", function (e) {
-    if (e.target.id === "isave") { var v = root.querySelector("#idea").value.trim(); if (!v) return; L.unshift({ t: v, d: new Date().toISOString().slice(0, 10), sent: ready() }); save(); if (ready()) window.open(url(v), "_blank", "noopener"); return render(); }
-    if (e.target.id === "icopy") { var t = L.map(function (x) { return "- " + x.t; }).join("\n"); navigator.clipboard && navigator.clipboard.writeText(t).then(function () { e.target.textContent = "Copied ✓"; }); return; }
-    if (e.target.id === "iready") { try { localStorage.setItem(OK, "1"); } catch (x) {} return render(); }
-    if (e.target.id === "ireset") { try { localStorage.removeItem(OK); } catch (x) {} return render(); }
-    var d = e.target.closest("[data-del]"); if (d) { L.splice(+d.dataset.del, 1); save(); return render(); }
-    var s = e.target.closest("[data-sent]"); if (s) { L[+s.dataset.sent].sent = true; save(); setTimeout(render, 300); }
-  });
-  render();
+  function why(s) { return s === 401 ? "Key expired or wrong: make a new one (🔑 at the top)." : s === 403 || s === 404 ? 'Your key can read but not post. Edit it: Issues → <b>Read and write</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Offline or GitHub busy. Saved here; it retries by itself."; }
+  function bubble(me, text, meta, extra) {
+    return '<div class="ib ' + (me ? "me" : "cl") + '"><div>' + esc(text).replace(/\n/g, "<br>") + "</div><small>" + meta + "</small>" + (extra || "") + "</div>";
+  }
+  function render() {
+    var rows = [];
+    hist.slice().reverse().forEach(function (i) {
+      rows.push(bubble(true, i.body ? i.body.replace(/\n*\(from (App Manager|ShivOps)[^)]*\)\s*$/, "") : i.title, day(i.created_at) + (i.state === "closed" ? " · sorted ✓" : " · sent ✓")));
+      (i.replies || []).forEach(function (c) { rows.push(bubble(false, c.body, "Claude · " + day(c.created_at))); });
+    });
+    queue.forEach(function (x, n) { rows.push(bubble(true, x.t, day(x.d) + " · waiting to send", ' <button class="btn" data-drop="' + n + '">Delete</button>')); });
+    root.innerHTML = '<h2>💭 Ideas</h2><p class="psub">Chat with your second brain. Enter sends it to your private repo; Claude replies here after the evening check.</p>' +
+      '<div class="ichat" aria-live="polite">' + (rows.join("") || '<p class="psub">No ideas yet. Say anything below.</p>') + "</div>" +
+      (note ? '<p class="inote">' + note + "</p>" : "") +
+      '<form class="isend"><textarea id="idea" rows="1" placeholder="An idea, a gripe, a question… (Enter sends, Shift+Enter new line)" aria-label="New idea"></textarea><button class="btn" ' + (busy ? "disabled" : "") + ">Send</button></form>";
+    var c = root.querySelector(".ichat"); c.scrollTop = c.scrollHeight;
+  }
+  function load() {
+    if (!key) return render();
+    gh("/issues?labels=idea&state=all&per_page=20").then(function (list) {
+      hist = list.filter(function (i) { return !i.pull_request; });
+      return Promise.all(hist.filter(function (i) { return i.comments; }).map(function (i) {
+        return gh("/issues/" + i.number + "/comments?per_page=10").then(function (cs) { i.replies = cs; }).catch(function () {});
+      }));
+    }).then(function () { note = ""; render(); flush(); }).catch(function (s) { note = why(s); render(); });
+  }
+  function flush() {
+    if (!key || busy || !queue.length) return;
+    var x = queue[0]; busy = true;
+    gh("/issues", { method: "POST", body: JSON.stringify({ title: x.t.split("\n")[0].slice(0, 70), body: x.t + "\n\n(from ShivOps, " + day(x.d) + ")", labels: ["idea"] }) })
+      .then(function (i) { queue.shift(); keep(); hist.unshift(i); note = ""; busy = false; render(); flush(); })
+      .catch(function (s) { busy = false; note = why(s); render(); });
+  }
+  function send() {
+    var box = root.querySelector("#idea"), v = box.value.trim(); if (!v) return;
+    queue.push({ t: v, d: new Date().toISOString() }); keep(); box.value = ""; render(); flush();
+  }
+  root.addEventListener("submit", function (e) { e.preventDefault(); send(); });
+  root.addEventListener("keydown", function (e) { if (e.target.id === "idea" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+  root.addEventListener("click", function (e) { var d = e.target.closest("[data-drop]"); if (d) { queue.splice(+d.dataset.drop, 1); keep(); render(); } });
+  window.addEventListener("online", flush);
+  load();
 })();

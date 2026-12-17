@@ -1,6 +1,6 @@
 // Owner mode. This page is public: visitors (and every demo) see the public showcase plan.json and pulse.json next to it.
 // Only Shiv, on his own laptop, unlocks the real plan and pulse from the PRIVATE repo novashiv11/tijori with a
-// read-only key (fine-grained token: that one repo, Contents read-only). The key stays on this device; Lock wipes it.
+// key (fine-grained token: that one repo, Contents read-only, Issues read+write so the Ideas chat can post). The key stays on this device; Lock wipes it.
 // Owner-only parts (Ideas tab, Do next, streak) show only when <html> has class "owner".
 (function () {
   var KEY = "mgr-key", REPO = "novashiv11/tijori", D = window.DEMO || {};
@@ -31,7 +31,7 @@
     box.innerHTML = key
       ? "<b>🔓 Owner mode</b><p>Plan and Pulse come from your private repo " + REPO + ". Ideas and Do next are only shown to you." + (bad ? ' <span class="bad">' + esc(bad) + "</span>" : "") + '</p><p><button class="btn" data-lock>🔒 Lock (wipe key from this laptop)</button></p>'
       : "<b>🔑 Owner sign-in</b><p>Visitors see the public showcase. Your real plan, ideas and Do next live in the private repo " + REPO + ".</p>" +
-        '<ol><li><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">Make a key ↗</a>: Fine-grained · Only select repositories: <b>tijori</b> · Contents: <b>Read-only</b> · 90 days.</li><li>Paste it here. It stays on this laptop only.</li></ol>' +
+        '<ol><li><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">Make a key ↗</a>: Fine-grained · Only select repositories: <b>tijori</b> · Contents: <b>Read-only</b> · Issues: <b>Read and write</b> (Ideas chat) · 90 days.</li><li>Paste it here. It stays on this laptop only.</li></ol>' +
         '<p class="row"><input id="ownk" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="Read-only key"><button class="btn" data-save>Unlock</button></p>';
   }
   btn.onclick = function () { box.hidden = !box.hidden; if (!box.hidden) draw(); };
