@@ -20,10 +20,10 @@
     md.split(/\r?\n/).forEach(function (l) {
       var st = l.match(/^#\s*status:\s*(.*)$/i); if (st) st[1].split("|").forEach(function (kv) { var p = kv.split("="); if (p[1]) q.status[p[0].trim()] = p.slice(1).join("=").trim(); });
       if (/^##\s/.test(l)) sec = l.toLowerCase();
-      var m = l.match(/^\[( |x|~)\]\s*([A-Z]\d+)\s*\|\s*(\w+)\s*\|\s*(.*)$/); if (!m || m[1] === "x") return;
+      var m = l.match(/^\[( |x|~)\]\s*([A-Z]\d+[a-z]?)\s*\|\s*(?:(Shiv|Claude)\s*\|\s*)?(.*)$/i); if (!m || m[1] === "x") return;
       var rest = m[4].split(" | "), link = (rest[0].match(/->\s*(https:\/\/\S+)/) || [])[1];
       var it = { st: m[1], id: m[2], t: rest[0].replace(/\s*->\s*https:\/\/\S+/, ""), note: rest.slice(1).join(" · "), link: link };
-      (m[3].toLowerCase() === "shiv" ? q.you : sec.indexOf("pc") > -1 || m[3].toLowerCase() === "claude" ? q.claude : q.claude).push(it);
+      ((m[3] ? m[3].toLowerCase() === "shiv" : m[2][0] === "S") ? q.you : q.claude).push(it);
     });
     return q;
   }
