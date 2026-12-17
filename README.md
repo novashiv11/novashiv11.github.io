@@ -55,4 +55,4 @@ More than one Claude Code session pushes to this repo, so:
 - "Update the description of LifeOS in apps.json."
 - "Hide Kissa from the homepage (set hidden to true in apps.json)."
 - "Check all my apps in apps.json still load and fix any that don't."
-- After changing anything in `manager/`, bump `VERSION` in `manager/sw.js`.
+- After changing anything in `manager/`, bump `VERSION` in `manager/sw.js` AND the `?v=` on the script tags in `manager/index.html` (same number), so phones never mix old and new scripts.

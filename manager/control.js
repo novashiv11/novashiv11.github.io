@@ -35,10 +35,9 @@
     var did = ev.filter(function (e) { return e.d === today; }), doing = q.claude.filter(function (i) { return i.st === "~"; });
     var reset = q.status.reset;
     root.innerHTML = '<h2>🎛 Control Room' + (DEMO ? ' <small>(demo: sample data)</small>' : '') + '</h2><p class="psub">Everything Claude did, what\'s left, and the few taps only you can do. Updates every time you open it.</p>' +
-      '<details class="cr-how"><summary>⚙️ The DevOps engine for my life: how it works</summary><ol><li><b>🗺 Plan</b> Dump any thought; Claude sorts it into one plan.</li><li><b>🛠 Build</b> Claude builds and fixes the apps for you.</li><li><b>🧪 Test</b> Nothing ships until every test is green.</li><li><b>🚀 Ship</b> One command, signed as you, live in minutes.</li><li><b>📡 Monitor</b> Pulse, security scans and your deadlines, all watched.</li><li><b>🔧 Maintain</b> Backups, PC cleanup, reminders, and work that resumes by itself.</li></ol></details>' + '<div class="cr-k"><div><b>' + did.length + '</b><small>done today</small></div><div><b>' + q.claude.length + '</b><small>Claude jobs left (' + doing.length + ' doing)</small></div><div class="' + (q.you.length ? "hot" : "") + '"><b>' + q.you.length + '</b><small>waiting on you</small></div>' +
+      '<details class="cr-how"><summary>⚙️ The DevOps engine for my life: how it works</summary><ol><li><b>🗺 Plan</b> Dump any thought; Claude sorts it into one plan.</li><li><b>🛠 Build</b> Claude builds and fixes the apps for you.</li><li><b>🧪 Test</b> Nothing ships until every test is green.</li><li><b>🚀 Ship</b> One command, signed as you, live in minutes.</li><li><b>📡 Monitor</b> Pulse, security scans and your deadlines, all watched.</li><li><b>🔧 Maintain</b> Backups, PC cleanup, reminders, and work that resumes by itself.</li></ol></details>' + '<div class="cr-k"><div><b>' + did.length + '</b><small>done today</small></div><div><b>' + q.claude.length + '</b><small>Claude jobs left (' + doing.length + ' doing)</small></div><div class="' + (q.you.length ? "cr-hot" : "") + '"><b>' + q.you.length + '</b><small>waiting on you</small></div>' +
       '<div><b>' + (reset ? until(reset) : "–") + '</b><small>' + (reset ? "till limit resets · " + esc(reset.replace("T", " ")) : "limit: no reset logged") + "</small></div></div>" +
-      (note ? '<p class="inote">' + note + "</p>" : "") +
-      "<h3>👉 Your taps</h3>" + (q.you.length ? '<ol class="cr-l">' + q.you.map(function (i) {
+      "<h3>👉 Your taps</h3>" + (note ? '<p class="inote" role="alert">' + note + "</p>" : "") + (q.you.length ? '<ol class="cr-l">' + q.you.map(function (i) {
         return '<li><span><b>' + esc(i.id) + "</b> " + esc(i.t) + (i.note ? "<small>" + esc(i.note) + "</small>" : "") + '</span><span class="row">' +
           (i.link && !DEMO ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(i.link) + '">Open ↗</a>' : "") +
           '<button class="btn" data-done="' + esc(i.id) + '"' + (sent[i.id] ? " disabled" : "") + ">" + (sent[i.id] ? "Sent ✓" : "Done ✓") + "</button></span></li>";
@@ -55,7 +54,7 @@
     var pulse = first && window.MGRDATA ? MGRDATA("pulse.json") : get("pulse.json", true); first = false;
     Promise.all([get("QUEUE.md"), pulse.catch(function () { return { events: [] }; })])
       .then(function (r) { last = [parse(r[0]), (r[1].events || []).filter(function (e) { return e && e.t; })]; draw(last[0], last[1]); })
-      .catch(function (s) { root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote">' + (s === 401 ? "Key expired: make a new one (🔑)." : "Couldn't load your queue (" + esc(s) + ").") + "</p>"; });
+      .catch(function (s) { root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote">' + (s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(s) + ").") + "</p>"; });
   }
   root.addEventListener("click", function (e) {
     var b = e.target.closest("[data-done]"); if (!b) return; var id = b.dataset.done; b.disabled = true;
