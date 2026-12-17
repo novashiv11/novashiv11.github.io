@@ -77,7 +77,11 @@
     ".demo-tip .n{font:700 11px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a6d00;margin-bottom:6px}.demo-tip h3{margin:0 0 6px;font:700 18px/1.2 system-ui,sans-serif}.demo-tip p{margin:0 0 12px}" +
     ".demo-tip .a{display:flex;gap:8px;justify-content:flex-end}.demo-tip button{font:600 14px/1 system-ui,sans-serif;border:0;border-radius:10px;padding:0 14px;min-height:40px;cursor:pointer;background:#eceef1;color:#14161a}.demo-tip button.y{background:#14161a;color:#fff}.demo-tip button.q{margin-right:auto;background:none;color:#5b626c;padding:0 4px}" +
     ".demo-tip .pb{height:4px;border-radius:4px;background:#eceef1;margin:0 0 10px;overflow:hidden}.demo-tip .pb i{display:block;height:100%;width:0;background:#ffd84d}.demo-tip .pb i.run{animation:demoBar linear forwards}@keyframes demoBar{to{width:100%}}.demo-tip button.p{min-width:44px;padding:0 10px}" +
-    "@media (prefers-reduced-motion:reduce){.demo-ring{transition:none}.demo-ring::after{animation:none}}";
+    ".demo-ring.dt-free{box-shadow:0 0 0 3px rgba(255,216,77,.85)}.demo-ring.dt-free::after{animation:none;border-style:dashed;opacity:.7}" +
+    ".demo-tip.dt-mini{width:auto;padding:6px;border-radius:99px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);top:auto}.demo-tip.dt-mini>*:not(.a),.demo-tip.dt-mini .a>*:not(.r){display:none}" +
+    ".demo-tip .r{display:none}.demo-tip.dt-mini .r{display:inline-flex;align-items:center;gap:6px;background:#ffd84d;color:#14161a;border-radius:99px;padding:0 18px;min-height:46px;font-weight:800;animation:dtNudge 1.6s ease-in-out infinite}" +
+    "@keyframes dtNudge{0%{box-shadow:0 0 0 0 rgba(255,216,77,.8)}100%{box-shadow:0 0 0 14px rgba(255,216,77,0)}}" +
+    "@media (prefers-reduced-motion:reduce){.demo-ring{transition:none}.demo-ring::after{animation:none}.demo-tip.dt-mini .r{animation:none}}";
 
   var ring = null, tip = null, idx = -1, raf = 0, target = null;
   var $ = function (sel) { var l = [].concat(sel || []); for (var i = 0; i < l.length; i++) { try { var all = document.querySelectorAll(l[i]); for (var j = 0; j < all.length; j++) if (all[j].getClientRects().length && !all[j].closest("#demo-pill,.demo-tip")) return all[j]; } catch (x) {} } return null; };
@@ -97,14 +101,21 @@
       var b = target.getBoundingClientRect(), pad = 6, H = innerHeight;
       var top = Math.max(b.top - pad, 4), bot = Math.min(b.bottom + pad, H - 4); // clip to the screen
       ring.style.cssText = "left:" + (b.left - pad) + "px;top:" + top + "px;width:" + (b.width + pad * 2) + "px;height:" + Math.max(0, bot - top) + "px";
-      tip.className = "demo-tip dt-" + (top > H - bot ? "top" : "bot"); // the tip goes where there is more room
-    } else { ring.style.cssText = "left:50%;top:40%;width:0;height:0"; tip.className = "demo-tip dt-bot"; }
+      tip.className = "demo-tip dt-" + (top > H - bot ? "top" : "bot") + (free ? " dt-mini" : ""); // the tip goes where there is more room
+    } else { ring.style.cssText = "left:50%;top:40%;width:0;height:0"; tip.className = "demo-tip dt-bot" + (free ? " dt-mini" : ""); }
     raf = requestAnimationFrame(place);
   }
   // ---------- autoplay: every step plays by itself; Pause, a tap in the app, or Space stops it ----------
-  var timer = 0, lock = null;
+  var timer = 0, lock = null, free = false, ty = null;
+  // Explore mode: you scroll or tap outside the spotlight on purpose -> the tour pauses, the page lights up,
+  // and a bouncing "Resume" pill waits. Resume = tap the pill, tap inside the outlined area, or press Space.
+  function freeMode(on) { free = !!on; if (ring) ring.classList.toggle("dt-free", free); if (tip) tip.classList.toggle("dt-mini", free); }
+  function explore() { if (idx < 0 || free) return; freeMode(true); try { ss.setItem(PLAY, "0"); } catch (e) {} if (idx >= 0) arm(idx); }
+  function resume() { freeMode(false); try { ss.setItem(PLAY, "1"); } catch (e) {} if (idx >= 0) show(idx); }
+  function onWheel(e) { if (e.isTrusted && Math.abs(e.deltaY) > 30) explore(); }
+  function onTouch(e) { if (!e.isTrusted || e.target.closest && e.target.closest(".demo-tip,#demo-pill")) return; var y = e.touches[0].clientY; if (e.type === "touchstart") ty = y; else if (ty != null && Math.abs(y - ty) > 40) { ty = null; explore(); } }
   var playing = function () { try { return ss.getItem(PLAY) !== "0"; } catch (e) { return true; } };
-  var setPlaying = function (v) { try { ss.setItem(PLAY, v ? "1" : "0"); } catch (e) {} if (idx >= 0) arm(idx); };
+  var setPlaying = function (v) { if (v && free) return resume(); try { ss.setItem(PLAY, v ? "1" : "0"); } catch (e) {} if (idx >= 0) arm(idx); };
   function wake(on) { try { if (on && !lock && navigator.wakeLock) navigator.wakeLock.request("screen").then(function (l) { lock = l; }, function () {}); if (!on && lock) { lock.release(); lock = null; } } catch (e) {} }
   function arm(i) { // (re)start the countdown for step i, or stop it when paused / on the last step
     clearTimeout(timer); if (!tip) return;
@@ -116,10 +127,16 @@
     if (bar) { bar.style.animationDuration = ms + "ms"; bar.classList.add("run"); }
     timer = setTimeout(function () { if (idx === i && playing()) show(i + 1); }, ms);
   }
-  function userTap(e) { if (e.isTrusted && idx >= 0 && playing() && !e.target.closest(".demo-tip,#demo-pill")) setPlaying(false); } // you took over: pause
+  function userTap(e) { // inside the spotlight: pause (or resume when exploring); outside it: explore mode
+    if (!e.isTrusted || idx < 0 || e.target.closest(".demo-tip,#demo-pill")) return;
+    var inT = target && target.contains(e.target);
+    if (free) { if (inT) resume(); return; }
+    if (inT) { if (playing()) setPlaying(false); } else explore();
+  }
   function end() {
     clearTimeout(timer); wake(false); document.removeEventListener("pointerdown", userTap, true);
-    cancelAnimationFrame(raf); idx = -1; target = null;
+    cancelAnimationFrame(raf); idx = -1; target = null; free = false;
+    removeEventListener("wheel", onWheel); removeEventListener("touchstart", onTouch); removeEventListener("touchmove", onTouch);
     if (ring) ring.remove(); if (tip) tip.remove(); ring = tip = null;
     document.removeEventListener("keydown", onKey);
   }
@@ -130,8 +147,8 @@
   async function show(i) {
     var st = D.steps[i]; if (!st) return end();
     if (st.page && location.pathname !== st.page) { try { ss.setItem(STEP, String(i)); } catch (e) {} location.href = st.page; return; }
-    idx = i; clearTimeout(timer);
-    if (!ring) { ring = el("div", "demo-ring"); tip = el("div", "demo-tip dt-bot"); tip.setAttribute("role", "dialog"); tip.setAttribute("aria-live", "polite"); document.body.append(ring, tip); document.addEventListener("keydown", onKey); document.addEventListener("pointerdown", userTap, true); raf = requestAnimationFrame(place); }
+    idx = i; clearTimeout(timer); freeMode(false);
+    if (!ring) { ring = el("div", "demo-ring"); tip = el("div", "demo-tip dt-bot"); tip.setAttribute("role", "dialog"); tip.setAttribute("aria-live", "polite"); document.body.append(ring, tip); document.addEventListener("keydown", onKey); document.addEventListener("pointerdown", userTap, true); addEventListener("wheel", onWheel, { passive: true }); addEventListener("touchstart", onTouch, { passive: true }); addEventListener("touchmove", onTouch, { passive: true }); raf = requestAnimationFrame(place); }
     tip.innerHTML = "<p>Loading…</p>";
     try {
       if (typeof st.go === "function") await st.go(); else if (st.go && location.hash !== st.go) location.hash = st.go;
@@ -148,8 +165,9 @@
     if (target && target.getBoundingClientRect().top < 60) scrollBy(0, target.getBoundingClientRect().top - 60);
     var last = i === D.steps.length - 1;
     tip.innerHTML = '<div class="n">✨ Best features · ' + (i + 1) + " of " + D.steps.length + '</div><div class="pb"><i></i></div><h3>' + esc(st.title) + "</h3><p>" + esc(st.text) + '</p><div class="a"><button class="q">' + (last ? "Replay" : "Skip tour") + "</button>" +
-      (last ? "" : '<button class="p"></button>') + (i > 0 ? "<button class=\"b\">Back</button>" : "") + '<button class="y">' + (last ? "Explore" : "Next") + "</button></div>";
+      (last ? "" : '<button class="p"></button>') + (i > 0 ? "<button class=\"b\">Back</button>" : "") + '<button class="y">' + (last ? "Explore" : "Next") + '</button><button class="r" aria-label="Resume the tour">▶ Resume tour · ' + (i + 1) + "/" + D.steps.length + "</button></div>";
     tip.querySelector(".q").onclick = last ? function () { setPlaying(true); show(0); } : end;
+    tip.querySelector(".r").onclick = resume;
     var pp = tip.querySelector(".p"); if (pp) pp.onclick = function () { setPlaying(!playing()); };
     var bb = tip.querySelector(".b"); if (bb) bb.onclick = function () { show(i - 1); };
     tip.querySelector(".y").onclick = function () { last ? end() : show(i + 1); };
