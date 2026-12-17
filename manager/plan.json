@@ -112,14 +112,12 @@
    "items": [
     {
      "t": "Daily triage run: sorts the inbox, updates status",
-     "s": "later",
-     "you": true,
+     "s": "done",
      "w": "\"A second brain on autoplay is the goal.\""
     },
     {
      "t": "Weekly security scan: security.json plus fix-it prompts",
-     "s": "later",
-     "you": true,
+     "s": "next",
      "w": "\"Can someone come and destroy all, or take advantage?\" Then: make a security agent."
     },
     {
