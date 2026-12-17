@@ -131,6 +131,12 @@
       "k": "block",
       "t": "LifeOS PR #25 waits for your OK",
       "x": "Checks green; auto mode needs you to allow the merge."
+    },
+    {
+      "d": "2026-12-17",
+      "k": "ship",
+      "t": "LifeOS PR #25 merged",
+      "x": "LifeOS demo gets explore mode and made-up money. Kissa 2.3.0 also live with the new engine."
     }
   ]
 }
