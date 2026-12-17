@@ -6,13 +6,14 @@ import { attachPicker } from "../picker.js";
 import { rich } from "../richtext.js";
 import { mentionedIn } from "../linkui.js";
 import { term } from "../term.js";
+import { lastSceneEl, rememberEl, datesEl, arcEl } from "./peoplebook.js";
 import { goReplace, trackDirty, store, load, castById, saveCast, toast, confirmSheet, entryRow, fmtDate, feelEl } from "../core.js";
 
 const typeOf = (id) => M.CAST_TYPES.find((x) => x.id === id) || M.CAST_TYPES[0];
 const avatar = (c, cls = "") => h("span", { class: `avatar ${cls}`.trim(), "data-type": c.type, "aria-hidden": "true" }, typeOf(c.type).emoji);
 
 export async function list() {
-  const root = h("div", { class: "stack" }, h("header", { class: "page-head" }, h("h1", {}, term("character", t("cast.title"))), h("p", { class: "plain" }, t("head.cast")), h("p", { class: "narrator" }, t("cast.sub"))),
+  const root = h("div", { class: "stack" }, h("header", { class: "page-head" }, h("h1", {}, term("character", t("cast.title"))), h("p", { class: "plain" }, t("head.cast")), h("p", { class: "narrator" }, t("cast.sub")), h("a", { class: "btn ghost sm", id: "map-link", href: "#/map" }, t("map.open"))),
     h("a", { class: "btn primary", href: "#/cast/new" }, t("cast.add")));
   if (!store.cast.length) { root.append(h("div", { class: "empty card" }, h("h2", {}, t("cast.empty.title")), h("p", {}, t("cast.empty.text")))); return root; }
   const groups = [];
@@ -49,11 +50,13 @@ export async function detail({ params }) {
     h("div", { class: "stat" }, h("div", { class: "n value" }, st.avgFeel === null ? "–" : feelEl(Math.round(st.avgFeel))), h("div", { class: "label" }, t("cast.statFeel")))));
   if (c.since || c.until) root.append(h("p", { class: "muted small" }, [c.since ? t("cast.since", { date: fmtDate(c.since) }) : "", c.until ? t("cast.until", { date: fmtDate(c.until) }) : ""].filter(Boolean).join(" · ")));
   if (c.note) root.append(h("p", { class: "prose card flat" }, rich(c.note)));
+  root.append(lastSceneEl(c));
   root.append(h("div", { class: "actions" }, h("a", { class: "btn primary", href: `#/new?cast=${c.id}` }, t("cast.write")), h("a", { class: "btn", href: `#/cast/${c.id}/edit` }, t("cast.edit")), h("a", { class: "btn", href: `#/ask/${encodeURIComponent(c.name)}` }, t("ask.about", { q: c.name })),
     h("button", { type: "button", class: "btn danger ghost", onclick: async () => {
       if (!(await confirmSheet({ title: t("cast.remove"), text: t("cast.removeText"), ok: t("cast.removeOk"), danger: true }))) return;
       try { await db.deleteCast(c.id); await load(); toast(t("cast.removed")); location.hash = "#/cast"; } catch (err) { toast(M.storageErrorMessage(err)); }
     } }, t("cast.remove"))));
+  root.append(datesEl(c), rememberEl(c), arcEl(c));
   root.append(h("h2", { class: "section-title" }, t("cast.theirPages")), pages.length ? h("ul", { class: "entries" }, pages.map((e) => entryRow(e))) : h("p", { class: "muted" }, t("cast.noPages")));
   root.append(mentionedIn(c.id));
   return root;

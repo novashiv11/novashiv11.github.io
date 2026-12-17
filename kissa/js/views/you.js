@@ -25,6 +25,7 @@ export default async function you() {
   const live = store.rules.filter((r) => r.status !== "retired").length;
   root.append(h("section", { class: "card stack", id: "rules-card" }, h("h2", { class: "section-title" }, t("you.rules")), h("p", { class: "muted" }, live ? t("you.rulesLine", { n: live }) : t("you.rulesNone")),
     h("div", { class: "actions" }, h("a", { class: "btn primary", href: "#/rules" }, t("rules.open")), h("a", { class: "btn", href: "#/calibration" }, t("cal.title")))));
+  root.append(h("section", { class: "card stack", id: "map-card" }, h("h2", { class: "section-title" }, t("map.title")), h("p", { class: "muted" }, t("map.sub")), h("div", { class: "actions" }, h("a", { class: "btn", href: "#/map" }, t("map.open")))));
   const years = yearsAvailable(entries);
   if (years.length) { // the year story is always here, for any year with enough pages
     const pick = h("select", { id: "year-pick", class: "year-pick" }, years.map((y) => h("option", { value: y }, y)));

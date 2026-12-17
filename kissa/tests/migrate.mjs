@@ -111,6 +111,46 @@ for (const [file, exp] of Object.entries(EXPECT.files)) {
   await context.close();
 }
 
+// ------------------------------------------------------------ 2c. 2.4 data: people book fields, hostile values repaired, plain and sealed
+for (const [file, pass] of [["backup-2.4.json", undefined], ["backup-2.4-sealed.json", EXPECT.passphrase]]) {
+  const { context, page, issues } = await openPage(browser, srv.origin, { day: "2026-06-15", seed: 9 });
+  try {
+    await boot(page, srv.app);
+    await restore(page, path.join(FIX, file), { pass });
+    const rows = await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); return (await db.all("cast")).sort((a, b) => (a.id < b.id ? -1 : 1)); });
+    const [a, b, c] = rows;
+    assert(a.remember.length === 4 && a.remember[0] === "Likes oat milk" && a.remember.includes("Kids: Mira and Leo") && a.remember.every((x) => Array.from(x).length <= 160), `remember ${JSON.stringify(a.remember)}`);
+    assert(a.days.map((d) => `${d.kind}:${d.m}-${d.d}:${d.y}`).join() === "birthday:6-15:1990,anniversary:2-29:null,day:9-3:2019,day:7-4:null,birthday:2-29:null", `days ${JSON.stringify(a.days)}`);
+    assert(b.remember.join() === "one,two,three" && b.days.length === 0 && c.remember.length === 30, "string split, bad list emptied, long list capped");
+    assert(rows.every((r) => Array.isArray(r.remember) && Array.isArray(r.days)), "every restored character has both fields");
+    await go(page, `#/cast/${a.id}`); await page.locator("#remember").waitFor();
+    assert(/<img src=x/.test(await page.locator("#remember").innerText()) && /<script>/.test(await page.locator("#dates").innerText()), "hostile text shown as plain text");
+    assert((await page.locator("#main img[src=x]").count()) === 0 && !(await page.evaluate(() => window.__pwned)), "hostile note ran");
+    const out = await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); const b = await db.exportBackup(); await db.clearAll(); await db.importBackup(b, { mode: "replace" }); return (await db.all("cast")).find((x) => x.id === "pc0"); });
+    assert(JSON.stringify(out.remember) === JSON.stringify(a.remember) && JSON.stringify(out.days) === JSON.stringify(a.days), "export then restore keeps both fields");
+    assert(!issues.length, issues[0]);
+    R.ok(`${file}: remember and days restored, hostile values repaired or shown as text, survive export and restore`);
+  } catch (e) { R.bad(file, e.message); }
+  await context.close();
+}
+// an older file (2.3) has none of it: characters restore with empty lists, and merging a 2.3 file over a 2.4 book keeps the file's copy (same rule as ever)
+{
+  const { context, page } = await openPage(browser, srv.origin, { day: "2026-06-15", seed: 9 });
+  try {
+    await boot(page, srv.app);
+    await restore(page, path.join(FIX, "backup-2.3.json"));
+    const rows = await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); return (await db.all("cast")).map((c) => [Array.isArray(c.remember) && c.remember.length, Array.isArray(c.days) && c.days.length]); });
+    assert(rows.length === 3 && rows.every((r) => r[0] === 0 && r[1] === 0), JSON.stringify(rows));
+    await clearToasts(page);
+    await restore(page, path.join(FIX, "backup-2.4.json"), { mode: "merge" });
+    await page.waitForTimeout(500);
+    const m = await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); return (await db.all("cast")).find((c) => c.id === "pc0").remember.length; });
+    assert(m === 4, `merge brought ${m} notes`);
+    R.ok("2.3 -> 2.4: old characters get empty lists; merging a 2.4 file brings the notes in");
+  } catch (e) { R.bad("2.3 -> 2.4", e.message); }
+  await context.close();
+}
+
 // ------------------------------------------------------------ 3. hostile files
 const J = (o) => ({ name: "x.json", mimeType: "application/json", buffer: Buffer.from(typeof o === "string" ? o : JSON.stringify(o)) });
 const many = (n) => ({ app: "kissa", schema: 1, entries: Array.from({ length: n }, (_, i) => ({ title: `t${i}`, id: `r${i}` })), cast: [] });

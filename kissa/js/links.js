@@ -215,6 +215,19 @@ export function related(entryId, entries, cast, n = 5) {
   return rows.slice(0, Math.max(0, n)).map(({ date, ...r }) => r);
 }
 
+/** Average feel per month of the pages that have a feel: [{month "YYYY-MM", avg (1 decimal), n}], oldest first. Used by theme pages and the people book. */
+export function feelByMonthOf(list) {
+  const months = new Map();
+  for (const e of list) {
+    if (typeof e.feel !== "number") continue;
+    const m = (e.date || "").slice(0, 7);
+    if (!months.has(m)) months.set(m, []);
+    months.get(m).push(e.feel);
+  }
+  return [...months].sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([month, f]) => ({ month, avg: Math.round((f.reduce((a, b) => a + b, 0) / f.length) * 10) / 10, n: f.length }));
+}
+
 /**
  * One theme page: { tag (display form), key, count, first, last, feelByMonth [{month, avg, n}], kinds {kind: n},
  * decisions [{id, title, date, result}], lessons [{id, title, date, lesson}], entryIds (oldest first) }.
@@ -225,17 +238,9 @@ export function themeSummary(tag, entries) {
   const themes = entryThemes(es);
   const mine = es.filter((e) => themes.get(e.id).has(key));
   const display = mine.length ? themes.get(mine[0].id).get(key) : String(tag || "").replace(/^\s*#+/, "").trim();
-  const months = new Map(), kinds = {};
-  for (const e of mine) {
-    kinds[e.kind] = (kinds[e.kind] || 0) + 1;
-    if (typeof e.feel === "number") {
-      const m = (e.date || "").slice(0, 7);
-      if (!months.has(m)) months.set(m, []);
-      months.get(m).push(e.feel);
-    }
-  }
-  const feelByMonth = [...months].sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([month, f]) => ({ month, avg: Math.round((f.reduce((a, b) => a + b, 0) / f.length) * 10) / 10, n: f.length }));
+  const kinds = {};
+  for (const e of mine) kinds[e.kind] = (kinds[e.kind] || 0) + 1;
+  const feelByMonth = feelByMonthOf(mine);
   return {
     tag: display, key, count: mine.length,
     first: mine.length ? mine[0].date : null, last: mine.length ? mine[mine.length - 1].date : null,

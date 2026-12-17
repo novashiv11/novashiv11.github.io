@@ -87,6 +87,18 @@ function v23() {
   ];
   return { file: "backup-2.3.json", obj: { ...o, schema: 4, exportedAt: T("2026-06-12"), voice, inbox }, pages: o.entries.length, cast: 3, skipped: 3 + 3 + 3, rules: 3, voice: 2, inbox: 3 };
 }
+// ---- 2.4: the 2.3 book whose characters gained things to remember and dates (hostile values: repaired or dropped, never run)
+function v24() {
+  const o = v23().obj;
+  const cast = o.cast.map((c) => ({ ...c }));
+  cast[0].remember = ["Likes oat milk", "  likes OAT milk  ", "<img src=x onerror=window.__pwned=1>", "x".repeat(400), 42, null, "Kids: Mira and Leo"];
+  cast[0].days = [{ kind: "birthday", m: 6, d: 15, y: 1990 }, { kind: "anniversary", m: 2, d: 29 }, { kind: "day", label: "<script>window.__pwned=1</script>", m: 9, d: 3, y: 2019 },
+    { kind: "birthday", m: 2, d: 30 }, { kind: "birthday", m: 13, d: 1 }, { kind: "day", m: 5, d: 5 }, { kind: "wizard", label: "Odd kind", m: "7", d: "4", y: "99999" }, "junk", { kind: "birthday", m: 2, d: 29, y: 2001 }];
+  cast[1].remember = "one\ntwo\nthree"; // a string is split into lines
+  cast[1].days = "not a list";
+  cast[2].remember = Array.from({ length: 60 }, (_, i) => `note ${i}`);
+  return { file: "backup-2.4.json", obj: { ...o, exportedAt: T("2026-12-17"), cast }, pages: o.entries.length, cast: 3, skipped: 3 + 3 + 3, rules: 3, voice: 2, inbox: 3 };
+}
 // ---- 1.6+: the 1.5 shape, sealed with a passphrase
 async function v16() {
   const f = v15();
@@ -95,8 +107,8 @@ async function v16() {
 }
 
 const out = {};
-const f22 = v22(), f23 = v23();
-for (const f of [v10(), v13(), v15(), await v16(), v21(), f22, { file: "backup-2.2-sealed.json", raw: await Seal.seal(f22.obj, PASS, { iter: 20000 }), pages: f22.pages, cast: f22.cast, skipped: f22.skipped, rules: f22.rules }, f23, { file: "backup-2.3-sealed.json", raw: await Seal.seal(f23.obj, PASS, { iter: 20000 }), pages: f23.pages, cast: f23.cast, skipped: f23.skipped, rules: f23.rules, voice: f23.voice, inbox: f23.inbox }]) {
+const f22 = v22(), f23 = v23(), f24 = v24();
+for (const f of [v10(), v13(), v15(), await v16(), v21(), f22, { file: "backup-2.2-sealed.json", raw: await Seal.seal(f22.obj, PASS, { iter: 20000 }), pages: f22.pages, cast: f22.cast, skipped: f22.skipped, rules: f22.rules }, f23, { file: "backup-2.3-sealed.json", raw: await Seal.seal(f23.obj, PASS, { iter: 20000 }), pages: f23.pages, cast: f23.cast, skipped: f23.skipped, rules: f23.rules, voice: f23.voice, inbox: f23.inbox }, f24, { file: "backup-2.4-sealed.json", raw: await Seal.seal(f24.obj, PASS, { iter: 20000 }), pages: f24.pages, cast: f24.cast, skipped: f24.skipped, rules: f24.rules, voice: f24.voice, inbox: f24.inbox }]) {
   fs.writeFileSync(path.join(HERE, f.file), f.raw || JSON.stringify(f.obj, null, 1) + "\n");
   out[f.file] = { pages: f.pages, cast: f.cast, skipped: f.skipped, sealed: !!f.raw, ...(f.rules !== undefined ? { rules: f.rules } : {}), ...(f.voice !== undefined ? { voice: f.voice, inbox: f.inbox } : {}) };
 }

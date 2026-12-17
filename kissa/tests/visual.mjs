@@ -118,6 +118,16 @@ for (const [vname, v] of VARIANTS) {
     await page.keyboard.press("Escape");
     await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); for (const r of await db.all("inbox")) await db.del("inbox", r.id); });
     await open("#/inbox"); await snap("inbox-empty");
+    // 2.4 "People": a birthday on Today, the people book on a character page, the Kissa map (zoomed, as a list), the print opt-in
+    const folks = makeBook({ pages: 70, seed: 17, endDay: DAY, links: true, people: true }); folks.settings.push({ key: "lang", value: v.lang });
+    await loadBook(page, folks);
+    await open("#/"); await page.locator("#people-today").scrollIntoViewIfNeeded(); await snap("today-birthday");
+    await open("#/cast/c-p0"); await snap("cast-detail-people");
+    await page.evaluate(() => window.scrollTo(0, 99999)); await snap("cast-detail-people-bottom");
+    await open("#/map"); await snap("map");
+    await page.locator("#map-in").dispatchEvent("click"); await page.locator("#map-in").dispatchEvent("click"); await page.waitForTimeout(200); await snap("map-zoomed");
+    await page.locator("#map-toggle").dispatchEvent("click"); await snap("map-list");
+    await open("#/print/2026"); await page.locator("#print-people").check(); await page.locator("#p-people").scrollIntoViewIfNeeded(); await snap("print-people");
     await page.goto("about:blank");
     assert(!issues.length, issues[0]);
   } catch (e) { R.bad(`${vname} capture`, e.message); }

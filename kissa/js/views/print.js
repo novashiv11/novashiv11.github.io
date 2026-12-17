@@ -9,6 +9,7 @@ import { rich } from "../richtext.js";
 import { fmtLen } from "../capture.js";
 import { photoUrl } from "../photoview.js";
 import * as RU from "../rules.js";
+import { peopleAppendix } from "./peoplebook.js";
 import { store, happened, fmtDate, pageNo, castById, entryById } from "../core.js";
 
 const para = (text) => String(text || "").split(/\n+/).filter(Boolean).map((p) => h("p", {}, rich(p)));
@@ -68,7 +69,9 @@ export default async function print({ params }) {
   root.append(bar);
   if (!list.length) { bar.append(h("p", { class: "muted empty" }, t("print.empty", { year }))); return root; }
   const printBtn = h("button", { type: "button", class: "btn primary", id: "print-now", onclick: () => window.print() }, t("print.now"));
-  bar.append(printBtn, h("p", { class: "hint" }, t("print.hint")));
+  // Private people notes (dates, things to remember) go into the book only when asked for, and never stay ticked.
+  const people = h("input", { type: "checkbox", id: "print-people", onchange: () => { const cur = book.querySelector("#p-people"); if (cur) cur.remove(); if (people.checked) book.append(peopleAppendix(store.cast)); } });
+  bar.append(printBtn, h("p", { class: "hint" }, t("print.hint")), h("div", { class: "field check print-people" }, people, h("label", { for: "print-people" }, t("print.people.opt"), h("span", { class: "hint block" }, t("print.people.help")))));
   voices.clear();
   for (const v of await db.all("voice")) voices.set(v.entryId, [...(voices.get(v.entryId) || []), v]);
   const groups = M.groupByMonth(list).reverse();

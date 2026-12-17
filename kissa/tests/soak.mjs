@@ -145,11 +145,12 @@ async function audit(i) {
   const label = `day ${i + 1} (${dayStr(i)})`;
   const bad = [];
   const pages = await dbq((db) => db.all("entries").then((a) => a.length)); perf.pages = pages;
-  const routes = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/rules", "#/calibration", "#/new", "#/new?kind=decision", "#/new?kind=belief", "#/inbox"];
+  const routes = ["#/", "#/story", "#/cast", "#/map", "#/you", "#/more", "#/rules", "#/calibration", "#/new", "#/new?kind=decision", "#/new?kind=belief", "#/inbox"];
   const ids = await dbq((db) => db.all("entries").then((a) => a.slice(-3).map((e) => e.id)));
   const casts = await dbq((db) => db.all("cast").then((a) => a.slice(0, 1).map((c) => c.id)));
   for (const id of ids) routes.push(`#/e/${id}`, `#/e/${id}/edit`);
   for (const id of casts) routes.push(`#/cast/${id}`);
+  routes.push("#/cast/soak-bd");
   for (const r of routes) {
     await go(page, r); await page.waitForTimeout(250); await settle(page);
     const l = await leaks(page), s = await sideways(page);
@@ -178,6 +179,13 @@ async function audit(i) {
 
 // ---- the year
 await loadDay(0);
+// 2.4: a character with a birthday on 15 Feb (with a year) and a 29 Feb day (kept on 28 Feb in 2026): the Today line must show on exactly those days
+await dbq((db) => db.put("cast", { id: "soak-bd", name: "Soak Birthday", type: "person", remember: ["Soak gift idea"], days: [{ kind: "birthday", m: 2, d: 15, y: 1990 }, { kind: "day", label: "Leap day", m: 2, d: 29 }] }));
+const birthdayLine = async (i) => {
+  const want = ["02-15", "02-28"].includes(dayStr(i).slice(5)), has = (await page.locator("#people-today").count()) > 0;
+  if (want !== has) throw new Error(`Today ${has ? "shows" : "misses"} the people line on ${dayStr(i)}`);
+  if (has && !/Soak Birthday/.test(await page.locator("#people-today").innerText())) throw new Error("people line has the wrong text");
+};
 const t0 = Date.now();
 let pagesWritten = 0;
 for (let i = 0; i < DAYS; i++) {
@@ -185,6 +193,7 @@ for (let i = 0; i < DAYS; i++) {
     await loadDay(i);
     if (rand.chance(1 / 14)) { const lang = rand.pick(["en", "hi", "hinglish", "es", "ar", "en"]); note(`lang ${lang}`); await setSetting(page, "lang", lang); await page.reload(); await page.locator("#main").waitFor(); await unlockIfNeeded(); await settle(page); }
     if (rand.chance(1 / 12)) { const th = rand.pick(["system", "light", "dark"]); note(`theme ${th}`); await setSetting(page, "theme", th); await page.emulateMedia({ colorScheme: rand.pick(["light", "dark"]) }); await page.reload(); await page.locator("#main").waitFor(); await unlockIfNeeded(); }
+    if (!locked && DAYS > 46) await birthdayLine(i);
     if (i === lockFrom && !locked) await setLock(true);
     if (i === lockTo && locked) { await setLock(false); }
     if (i === fillAt && !filled) {
