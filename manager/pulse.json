@@ -173,6 +173,12 @@
    "k": "pass",
    "t": "Parivaar deploy green",
    "x": "A fresh run deployed fine."
+  },
+  {
+   "d": "2026-12-17",
+   "k": "ship",
+   "t": "Control Room live",
+   "x": "did / left / limit reset / one-tap jobs; demo step added. Suite: control 23, ow 24, ideas 15, lap 6 apps, oss 60. auto tap-pause pre-existing."
   }
  ]
 }

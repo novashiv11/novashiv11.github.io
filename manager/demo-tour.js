@@ -2,6 +2,8 @@
 window.DEMO && DEMO.on && DEMO.tour([
   { go: () => MGR.reset(), sel: "header", title: "50 projects, one screen",
     text: "The top 5 are real, with what it took to build each. The other 45 are a future vision. Your real list is kept separate." },
+  { go: () => TAB("control"), sel: "#control", wait: 500, title: "Control Room",
+    text: "One screen: what Claude did today, the work left, when the AI limit resets, and the few one-tap jobs only you can do." },
   { go: () => { TAB("walk"); var w = document.querySelector("[data-walk]"); w && w._walk && w._walk.go(1); }, sel: "#walk", wait: 1300, title: "The Walk",
     text: "The months of building as a walk: climbs, side paths and the retreats, each with its lesson. Walk on to earn XP." },
   { go: () => { TAB("pulse"); var p = document.querySelector("[data-pulse]"); p && p._pulse && p._pulse.filter("fail"); }, sel: "#pulse", title: "Pulse: what's happening",

@@ -55,6 +55,11 @@
    "why": "See and steer every app from one screen.",
    "items": [
     {
+     "t": "Control Room: what Claude did, work left, limit reset, your one-tap jobs (demo too)",
+     "s": "done",
+     "w": "\"I go to ShivOps and see what you did, tokens, new limit, how much work, what I must do, and do it from there in one click.\""
+    },
+    {
      "t": "Each app card shows Plan → Build → Test → Deploy → Live",
      "s": "next",
      "w": "\"Next planning, pushing, deploying, like a real CI/CD.\""
