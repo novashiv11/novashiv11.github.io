@@ -109,6 +109,15 @@ for (const [vname, v] of VARIANTS) {
     await open("#/calibration"); await snap("calibration");
     await open("#/e/e-belief"); await snap("page-second-thoughts");
     await open("#/new?kind=belief&rule=r-two"); await snap("new-second-thoughts");
+    // 2.3 "Capture anywhere": Loose pages, a page with voice notes, a loose page turned into a page, the backup choice
+    await open("#/inbox"); await page.locator("article.loose").first().waitFor(); await snap("inbox");
+    await open("#/e/e-0000"); await page.locator(".voice-item audio").first().waitFor(); await snap("page-voice-notes");
+    await open("#/new?inbox=lp-a"); await page.locator(".photo-item").waitFor().catch(() => {}); await snap("new-from-loose"); await page.goto("about:blank"); // the form holds unsaved photos: leave it for good
+    await open("#/more"); await page.evaluate(() => document.querySelectorAll("details.group").forEach((d) => { d.open = true; }));
+    await page.locator("#g-backup .btn.primary").first().dispatchEvent("click"); await page.locator("dialog[open] .photo-choice:not([hidden])").waitFor(); await snap("backup-choice");
+    await page.keyboard.press("Escape");
+    await page.evaluate(async () => { const db = await import("/kissa/js/db.js"); for (const r of await db.all("inbox")) await db.del("inbox", r.id); });
+    await open("#/inbox"); await snap("inbox-empty");
     await page.goto("about:blank");
     assert(!issues.length, issues[0]);
   } catch (e) { R.bad(`${vname} capture`, e.message); }

@@ -6,6 +6,7 @@ import { t } from "../i18n.js";
 import { roadLabel } from "./paths.js";
 import * as db from "../db.js";
 import { rich } from "../richtext.js";
+import { fmtLen } from "../capture.js";
 import { photoUrl } from "../photoview.js";
 import * as RU from "../rules.js";
 import { store, happened, fmtDate, pageNo, castById, entryById } from "../core.js";
@@ -28,6 +29,7 @@ function treeList(e) {
     h("ul", {}, parent ? h("li", {}, t("print.tree.from", { title: parent.title }), h("ul", {}, here)) : here));
 }
 
+const voices = new Map(); // page id -> voice notes (no blobs are read)
 function entryEl(e) {
   const k = M.kindOf(e.kind), cast = e.castIds.map(castById).filter(Boolean);
   const el = h("article", { class: "p-entry", "data-kind": e.kind },
@@ -35,6 +37,7 @@ function entryEl(e) {
     h("h3", { class: "p-title" }, e.title), h("p", { class: "p-narr" }, narrate(e, store.cast)),
     cast.length ? h("p", { class: "p-cast" }, cast.map((c) => c.name).join(" · ")) : null,
     e.body ? h("div", { class: "p-body" }, para(e.body)) : null,
+    (voices.get(e.id) || []).map((v) => h("p", { class: "p-voice" }, t("voice.printLine", { len: fmtLen(v.ms) }))),
     e.photoIds && e.photoIds.length ? h("div", { class: "p-photos" }, e.photoIds.map((id, i) => h("figure", { class: "p-photo" }, h("img", { "data-photo": id, alt: t("photo.alt", { title: e.title, n: i + 1 }) }), h("figcaption", { "data-cap": id, hidden: true })))) : null);
   if (e.pros.length || e.cons.length) el.append(h("div", { class: "p-pc" },
     e.pros.length ? h("div", {}, h("p", { class: "p-label" }, t("form.pros")), h("ul", {}, e.pros.map((x) => h("li", {}, rich(x))))) : null,
@@ -66,6 +69,8 @@ export default async function print({ params }) {
   if (!list.length) { bar.append(h("p", { class: "muted empty" }, t("print.empty", { year }))); return root; }
   const printBtn = h("button", { type: "button", class: "btn primary", id: "print-now", onclick: () => window.print() }, t("print.now"));
   bar.append(printBtn, h("p", { class: "hint" }, t("print.hint")));
+  voices.clear();
+  for (const v of await db.all("voice")) voices.set(v.entryId, [...(voices.get(v.entryId) || []), v]);
   const groups = M.groupByMonth(list).reverse();
   const book = h("div", { class: "p-book" });
   book.append(h("section", { class: "p-cover" }, h("p", { class: "p-brand" }, t("brand.name")), h("h1", { class: "p-arc" }, volumeTitle(year, store.entries)),

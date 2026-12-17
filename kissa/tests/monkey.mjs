@@ -9,8 +9,8 @@ const LOCALES = opt("locales", "en,hi,ar").split(","), THEMES = opt("themes", "l
 const R = reporter(`monkey(${SECS}s x ${LOCALES.length * THEMES.length}, seed ${SEED})`);
 const srv = await serve();
 const browser = await launch();
-const SKIP = /close the book|replace|बंद|cerrar el libro|إغلاق الكتاب|delete|clear/i; // never wipe the book
-const ROUTES = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/new", "#/new?kind=decision", "#/new?kind=fight&open=1", "#/cast/new", "#/year/2026", "#/print/2026", "#/e/nope", "#/search", "#/search?q=work", "#/threads", "#/t/work", "#/ask/work", "#/ask/%E0%A4", "#/e/e-0000", "#/e/e-0000/edit", "#/rules", "#/calibration", "#/new?kind=belief", "#/e/e-belief"];
+const SKIP = /close the book|replace|बंद|cerrar el libro|إغلاق الكتاب|delete|clear|record|रिकॉर्ड|grabar|سجّل/i; // the monkey never starts the microphone // never wipe the book
+const ROUTES = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/new", "#/new?kind=decision", "#/new?kind=fight&open=1", "#/cast/new", "#/year/2026", "#/print/2026", "#/e/nope", "#/search", "#/search?q=work", "#/threads", "#/t/work", "#/ask/work", "#/ask/%E0%A4", "#/e/e-0000", "#/e/e-0000/edit", "#/rules", "#/calibration", "#/new?kind=belief", "#/e/e-belief", "#/inbox", "#/inbox?full=1", "#/new?inbox=lp-a", "#/new?inbox=lp-b"];
 
 let combo = 0;
 for (const lang of LOCALES) for (const theme of THEMES) {

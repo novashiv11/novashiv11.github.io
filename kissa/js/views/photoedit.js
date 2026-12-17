@@ -9,7 +9,8 @@ import { MAX_PER_PAGE, MAX_CAPTION } from "../photoutil.js";
 
 const ERR = { "too-big": "photo.tooBig", "not-image": "photo.notImage", unreadable: "photo.unreadable" };
 
-export async function photoEditor({ ids = [], onChange }) {
+/** `files`: raw pictures to take in right away (from a loose page): they are re-encoded here, like any picked photo. */
+export async function photoEditor({ ids = [], files = [], onChange }) {
   const items = []; // {id, row, url, caption, isNew}
   for (const id of ids) {
     const row = await db.getPhoto(id).catch(() => null);
@@ -51,12 +52,14 @@ export async function photoEditor({ ids = [], onChange }) {
     draw();
   }
   draw();
+  const ready = files.length ? addFiles(files) : Promise.resolve();
   const el = h("fieldset", { class: "fieldset photos" }, h("legend", {}, t("photo.title")),
     list, h("div", { class: "row" }, addBtn, input), h("p", { class: "hint" }, t("photo.privacy")), status);
   return {
     el, count: () => items.length,
     /** Write new photos and caption changes; returns the page's photoIds in order. */
     async commit(entryId) {
+      await ready;
       const now = new Date().toISOString(), rows = [];
       for (const it of items) {
         if (it.isNew) rows.push({ id: it.id, entryId, blob: it.row.blob, thumb: it.row.thumb, w: it.row.w, h: it.row.h, caption: it.caption.trim(), createdAt: now });

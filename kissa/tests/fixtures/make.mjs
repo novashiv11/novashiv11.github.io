@@ -66,6 +66,27 @@ function v22() {
   ];
   return { file: "backup-2.2.json", obj: { ...o, schema: 3, exportedAt: T("2026-06-10"), entries, rules }, pages: entries.length, cast: 3, skipped: 1 + 2, rules: 3 };
 }
+// ---- 2.3: schema 4 = the 2.2 book plus voice notes and loose pages (hostile text, a fake image and fake audio that must be refused)
+const PNG1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+const b64 = (s) => Buffer.from(s).toString("base64");
+const WEBM = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.from("fake audio for tests, not playable")]).toString("base64");
+function v23() {
+  const o = v22().obj;
+  const voice = [
+    { id: "vn-1", entryId: "a0", ms: 83000, mime: "audio/webm", createdAt: T("2026-06-11"), data: WEBM },
+    { id: "vn-2", entryId: "a0", ms: 9e12, mime: "audio/webm", createdAt: T("2026-06-12"), data: WEBM },
+    { id: "vn-html", entryId: "a0", ms: 1000, mime: "audio/webm", data: b64("<html><script>window.__pwned=1</script></html>") },
+    { id: "vn-ghost", entryId: "no-such-page", ms: 1000, data: WEBM },
+    { id: "../vn-bad", entryId: "a0", ms: 1000, data: WEBM },
+  ];
+  const inbox = [
+    { id: "lp-1", text: "Remember the spare key code is on the fridge", url: "https://example.com/some/long/path?x=1", src: "share", receivedAt: T("2026-06-09"), images: [] },
+    { id: "lp-2", title: "<script>window.__pwned=1</script>", text: "<img src=x onerror=window.__pwned=1> " + "long ".repeat(1200), url: "javascript:window.__pwned=1", src: "share", receivedAt: T("2026-06-10"), notes: { big: 2, extra: 0, cut: true }, images: [{ data: PNG1 }, { data: b64("<svg xmlns='http://www.w3.org/2000/svg' onload='window.__pwned=1'></svg>") }] },
+    { id: "lp-3", text: "A quick note typed in", src: "note", receivedAt: T("2026-06-11"), images: [] },
+    { id: "lp-empty", text: "   ", images: [] }, "garbage row",
+  ];
+  return { file: "backup-2.3.json", obj: { ...o, schema: 4, exportedAt: T("2026-06-12"), voice, inbox }, pages: o.entries.length, cast: 3, skipped: 3 + 3 + 3, rules: 3, voice: 2, inbox: 3 };
+}
 // ---- 1.6+: the 1.5 shape, sealed with a passphrase
 async function v16() {
   const f = v15();
@@ -74,10 +95,10 @@ async function v16() {
 }
 
 const out = {};
-const f22 = v22();
-for (const f of [v10(), v13(), v15(), await v16(), v21(), f22, { file: "backup-2.2-sealed.json", raw: await Seal.seal(f22.obj, PASS, { iter: 20000 }), pages: f22.pages, cast: f22.cast, skipped: f22.skipped, rules: f22.rules }]) {
+const f22 = v22(), f23 = v23();
+for (const f of [v10(), v13(), v15(), await v16(), v21(), f22, { file: "backup-2.2-sealed.json", raw: await Seal.seal(f22.obj, PASS, { iter: 20000 }), pages: f22.pages, cast: f22.cast, skipped: f22.skipped, rules: f22.rules }, f23, { file: "backup-2.3-sealed.json", raw: await Seal.seal(f23.obj, PASS, { iter: 20000 }), pages: f23.pages, cast: f23.cast, skipped: f23.skipped, rules: f23.rules, voice: f23.voice, inbox: f23.inbox }]) {
   fs.writeFileSync(path.join(HERE, f.file), f.raw || JSON.stringify(f.obj, null, 1) + "\n");
-  out[f.file] = { pages: f.pages, cast: f.cast, skipped: f.skipped, sealed: !!f.raw, ...(f.rules !== undefined ? { rules: f.rules } : {}) };
+  out[f.file] = { pages: f.pages, cast: f.cast, skipped: f.skipped, sealed: !!f.raw, ...(f.rules !== undefined ? { rules: f.rules } : {}), ...(f.voice !== undefined ? { voice: f.voice, inbox: f.inbox } : {}) };
 }
 fs.writeFileSync(path.join(HERE, "expect.json"), JSON.stringify({ passphrase: PASS, files: out }, null, 1) + "\n");
 console.log("fixtures written", out);

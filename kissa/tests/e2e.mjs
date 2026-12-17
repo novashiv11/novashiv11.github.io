@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import * as PU from "../js/photoutil.js";
 import { threadsGroup, threadsPerfGroup } from "./e2e-threads.mjs";
 import { recallGroup } from "./e2e-recall.mjs";
+import { shareGroup, swipeGroup, voiceGroup, noRecorderGroup } from "./e2e-capture.mjs";
 import { makeBook } from "./lab.mjs";
 
 const require = createRequire(import.meta.url);
@@ -18,18 +19,20 @@ const PORT = 8765, ORIGIN = `http://127.0.0.1:${PORT}`, APP = `${ORIGIN}/kissa/`
 const LH_ORIGIN = `http://localhost:${PORT}`, LH = `${LH_ORIGIN}/kissa/`; // WebAuthn needs a real host name, not an IP
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png" };
 
+const serverLog = []; // every request the static server saw (the share target must never reach it)
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, ORIGIN).pathname);
   if (p.endsWith("/")) p += "index.html";
   const f = path.join(ROOT, p);
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end("nf"); return; }
+  serverLog.push(`${req.method} ${p}`);
   res.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" });
   fs.createReadStream(f).pipe(res);
 });
 await new Promise((r, j) => { server.once("error", j); server.listen(PORT, "127.0.0.1", r); });
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "kissa-e2e-"));
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] }); // fake microphone for the voice-note cases
 let pass = 0, fail = 0;
 const failures = [];
 const ok = (n) => { pass++; console.log(`✓ ${n}`); };
@@ -1343,7 +1346,7 @@ async function photoGroup(c) {
     const dlg = page.getByRole("dialog"); await dlg.waitFor();
     await dlg.locator(".photo-choice").waitFor();
     const opts = await dlg.locator(".photo-choice label").allInnerTexts();
-    assert(opts.length === 2 && /With photos \(\d+\) · about [\d.]+ (KB|MB)/.test(opts[0]) && /Without photos \(smaller\) · about/.test(opts[1]), opts.join(" | "));
+    assert(opts.length === 2 && /With photos and voice notes \(\d+\) · about [\d.]+ (KB|MB)/.test(opts[0]) && /Without photos and voice notes \(smaller\) · about/.test(opts[1]), opts.join(" | "));
     assert(await dlg.locator('input[name="bk-photos"][value="with"]').isChecked(), "with photos should be the default");
     await dlg.locator("#seal-on").uncheck();
     const dl = async (without) => {
@@ -1376,9 +1379,10 @@ async function photoGroup(c) {
     assert(PU.sniff(b) === "jpeg" && !PU.hasMetadata(b) && !PU.hasExifText(b) && !PU.jpegMarkers(b).includes(0xe1), "restored photo kept its EXIF");
     const d = await page.evaluate(async () => { const r = await (await import("/kissa/js/db.js")).getPhoto("good1"); return [r.w, r.h]; }); assert(d[0] === 200 && d[1] === 400, `restored upright ${d}`);
   });
-  await c.check("CSP: images may come from blob: and data: only besides self; inline script and style are still blocked", async () => {
+  await c.check("CSP: images may come from blob: and data: only besides self, audio only from self and blob:; inline script and style are still blocked", async () => {
     const csp = await page.evaluate(async () => (await (await fetch("/kissa/index.html")).text()).match(/Content-Security-Policy" content="([^"]+)"/)[1]);
-    assert(/img-src 'self' data: blob:;/.test(csp), csp);
+    assert(/img-src 'self' data: blob:;/.test(csp) && /media-src 'self' blob:;/.test(csp), csp);
+    assert(csp.split(";").length === 12 && !/frame-src|child-src|data:[^;]*media/.test(csp), `CSP changed beyond media-src: ${csp}`);
     assert(!/unsafe-inline|unsafe-eval|\*/.test(csp) && /script-src 'self';/.test(csp) && /style-src 'self';/.test(csp) && /connect-src 'self'/.test(csp), csp);
     const p2 = await context.newPage(); await p2.goto(APP); await p2.locator("#main").waitFor(); // a separate page: the blocked script is logged as a console error there
     const blocked = await p2.evaluate(async () => {
@@ -1452,7 +1456,7 @@ async function photoPrivacyGroup(c) {
     assert((await photoRows(page)).length === 2, "photos before");
     await page.getByRole("button", { name: "Close the book" }).first().dispatchEvent("click");
     const dlg = page.getByRole("dialog");
-    assert(/Your photos are deleted too\./.test(await dlg.innerText()), "no photo note");
+    assert(/Your photos, voice notes and loose pages are deleted too\./.test(await dlg.innerText()), "no photo note");
     await dlg.locator("input[type=text]").fill("CLOSE");
     await dlg.getByRole("button").filter({ hasText: /Close the book/ }).last().click();
     await page.waitForFunction(() => location.hash === "#/");
@@ -2335,6 +2339,12 @@ await group("ask-seeded", {}, askSeededGroup);
 await group("threads", { viewport: { width: 392, height: 800 } }, (c) => threadsGroup(c, { APP, assert }));
 await group("threads-perf", { viewport: { width: 392, height: 800 } }, (c) => threadsPerfGroup(c, { assert, book: makeBook({ pages: 2000, seed: 5, endDay: "2026-06-15" }) }));
 await group("recall", { viewport: { width: 392, height: 800 } }, (c) => recallGroup(c, { APP, assert }));
+await group("capture-share", { viewport: { width: 392, height: 800 } }, (c) => shareGroup(c, { APP, assert, serverLog }));
+await group("capture-swipe", { viewport: { width: 392, height: 800 } }, (c) => swipeGroup(c, { APP, assert }));
+await group("capture-swipe-reduced", { viewport: { width: 392, height: 800 }, reducedMotion: "reduce" }, (c) => swipeGroup(c, { APP, assert, reduced: true }));
+await group("capture-swipe-ar", { viewport: { width: 392, height: 800 } }, (c) => swipeGroup(c, { APP, assert, rtl: true }));
+await group("capture-voice", { viewport: { width: 392, height: 800 } }, (c) => voiceGroup(c, { APP, assert }));
+await group("capture-no-recorder", { viewport: { width: 392, height: 800 } }, (c) => noRecorderGroup(c, { APP, assert }));
 await group("finale", {}, finaleGroup);
 await group("unsaved-guard", {}, guardGroup);
 await group("ask-arabic", {}, askArabicGroup);

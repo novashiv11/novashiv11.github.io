@@ -71,7 +71,7 @@ test("parseBackup: schema 2 is read, schema 4 is refused, photos for unknown pag
   const e = { id: "e1", title: "T", kind: "event", date: "2026-01-02", photoIds: ["p1", "p9"] };
   const b = M.parseBackup({ app: "kissa", schema: 2, entries: [e], cast: [], settings: [], photos: [row("p1", "e1", jpeg()), row("p2", "zz", jpeg()), row("p3", "e1", new Uint8Array(40))] });
   assert.equal(b.photos.length, 1); assert.equal(b.photos[0].id, "p1"); assert.equal(b.skipped, 2);
-  assert.throws(() => M.parseBackup({ app: "kissa", schema: 4, entries: [] }), /newer-schema/);
+  assert.throws(() => M.parseBackup({ app: "kissa", schema: 5, entries: [] }), /newer-schema/);
   assert.equal(M.parseBackup({ app: "kissa", schema: 1, entries: [e] }).photos.length, 0);
   assert.ok(M.BACKUP_LIMITS.photoBytes >= 300 * 1024 * 1024);
 });
