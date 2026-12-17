@@ -85,6 +85,11 @@
      "w": "\"Make a planning way for all my brain chaos.\""
     },
     {
+     "t": "Ideas chat: Enter sends straight to tijori, Claude replies inline",
+     "s": "done",
+     "w": "\"We need a chat-like interactive GUI, not submit an issue one at a time on GitHub.\""
+    },
+    {
      "t": "Triage board: Now / Next / Later / Parked",
      "s": "later"
     },
