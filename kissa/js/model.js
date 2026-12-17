@@ -7,7 +7,7 @@ import { parsePhotoRows, MAX_PER_PAGE, PHOTO_BACKUP_BYTES } from "./photoutil.js
 import { t, tl, dateLocale } from "./i18n.js";
 import { LEVELS } from "./calibrate.js";
 
-export const LIMITS = { title: 140, name: 80, text: 4000, answer: 10000, reframe: 1000, rule: 500, belief: 600, short: 80, tag: 40, tags: 20, item: 200, items: 20, castIds: 50, id: 100 };
+export const LIMITS = { title: 140, name: 80, text: 4000, answer: 10000, reframe: 1000, rule: 500, belief: 600, short: 80, tag: 40, tags: 20, item: 200, items: 20, castIds: 50, id: 100, notes: 30, note: 160, days: 12 };
 
 // Story wording (BRIEF v4): `label` is the story label shown in the UI; `plain` keeps the everyday word. Ids never change.
 // All words live in i18n/*.js; the objects below read them lazily (getters), so they follow the active language.
@@ -368,6 +368,29 @@ export function normalizeRule(raw, now) {
   return rule;
 }
 
+const DAY_KINDS = ["birthday", "anniversary", "day"];
+/**
+ * Dates on a character: [{kind: birthday|anniversary|day, label, m 1..12, d 1..31, y|null}] (max 12). Day and month are real (29 Feb is fine),
+ * the year is optional (1000..9999), a plain "day" needs a label. Anything else is dropped.
+ */
+export function normalizeDays(v) {
+  const out = [], seen = new Set();
+  for (const x of Array.isArray(v) ? v : []) {
+    if (out.length >= LIMITS.days) break;
+    if (!isObj(x)) continue;
+    const m = Number(x.m), d = Number(x.d);
+    if (!Number.isInteger(m) || !Number.isInteger(d) || m < 1 || m > 12 || d < 1 || new Date(Date.UTC(2000, m - 1, d)).getUTCMonth() !== m - 1) continue;
+    const kind = oneOf(x.kind, DAY_KINDS, "day"), label = text(x.label, LIMITS.short);
+    if (kind === "day" && !label) continue;
+    const yn = Number(x.y), leap = (yn % 4 === 0 && yn % 100 !== 0) || yn % 400 === 0;
+    const y = x.y !== null && x.y !== undefined && x.y !== "" && Number.isInteger(yn) && yn >= 1000 && yn <= 9999 && (m !== 2 || d !== 29 || leap) ? yn : null; // 29 Feb of a year that had none: keep the day, drop the year
+    const k = `${kind}|${label.toLocaleLowerCase()}|${m}|${d}|${y}`;
+    if (seen.has(k)) continue;
+    seen.add(k); out.push({ kind, label, m, d, y });
+  }
+  return out;
+}
+
 /** A clean cast member; throws Error("name") if the name is empty. Unknown type becomes "person" (the form default). */
 export function normalizeCast(raw, now) {
   const r = isObj(raw) ? raw : {};
@@ -383,6 +406,8 @@ export function normalizeCast(raw, now) {
     until: validDate(r.until),
     note: text(r.note),
     archived: bool(r.archived),
+    remember: list(r.remember, LIMITS.notes, LIMITS.note, "\n"),
+    days: normalizeDays(r.days),
     createdAt: validIso(r.createdAt) || iso,
     updatedAt: iso,
   };
@@ -605,7 +630,7 @@ export function insights(entries, cast, today, fmt = monthLabel) {
  * A valid updatedAt from the file is kept. Duplicate ids inside the file: the last one wins.
  */
 /** The only settings a backup may bring back. */
-export const SETTING_KEYS = ["theme", "lang", "gender", "seenIntro", "lastBackup", "finaleSeen", "promptDone", "twigLooks", "seenTropes", "fourthWallFound", "recentSearches", "savedSearches"];
+export const SETTING_KEYS = ["theme", "lang", "gender", "seenIntro", "lastBackup", "finaleSeen", "promptDone", "twigLooks", "seenTropes", "fourthWallFound", "recentSearches", "savedSearches", "peopleLead"];
 /** A backup bigger than this (bytes or rows) is refused before it is read into the book. */
 export const BACKUP_LIMITS = { bytes: 20 * 1024 * 1024, rows: 50000, photoBytes: PHOTO_BACKUP_BYTES };
 

@@ -21,6 +21,7 @@ const ROUTES = [
   [/^e\/([^/]+)\/paths$/, () => import("./views/paths.js").then((m) => m.playIt), "story"],
   [/^cast$/, () => import("./views/cast.js").then((m) => m.list), "cast"], [/^cast\/new$/, () => import("./views/cast.js").then((m) => m.edit), "cast"],
   [/^cast\/([^/]+)$/, () => import("./views/cast.js").then((m) => m.detail), "cast"], [/^cast\/([^/]+)\/edit$/, () => import("./views/cast.js").then((m) => m.edit), "cast"],
+  [/^map$/, () => import("./views/map.js").then((m) => m.default), "cast"],
   [/^you$/, () => import("./views/you.js").then((m) => m.default), "you"], [/^more$/, () => import("./views/more.js").then((m) => m.default), "more"],
   [/^year\/(\d{4})$/, () => import("./views/year.js").then((m) => m.default), "you"],
   [/^search$/, () => import("./views/search.js").then((m) => m.default), "story"], [/^threads$/, () => import("./views/threads.js").then((m) => m.list), "story"],

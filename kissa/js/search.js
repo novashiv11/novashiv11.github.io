@@ -97,7 +97,7 @@ export function buildIndex(entries, cast, photos = [], rules = []) {
     }, fields.map((f) => ({ name: f.field, text: f.text })));
   }
   for (const c of castById.values()) {
-    const fields = [{ name: "title", text: c.name || "" }, { name: "body", text: [c.relation, c.note].filter(Boolean).join("\n") }].filter((f) => f.text);
+    const fields = [{ name: "title", text: c.name || "" }, { name: "body", text: [c.relation, c.note].filter(Boolean).join("\n") }, { name: "remember", text: (c.remember || []).join("\n") }, { name: "days", text: (c.days || []).map((d) => d.label).filter(Boolean).join("\n") }].filter((f) => f.text);
     if (fields.length) index({ type: "cast", id: c.id, kind: null, date: "", day: 0, feel: null, castIds: new Set([c.id]), themes: new Set(), hasPhoto: false, open: false }, fields);
   }
   for (const r of rules || []) { // "Rules I live by": found like characters, never by entry-only filters

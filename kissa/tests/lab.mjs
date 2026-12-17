@@ -171,13 +171,18 @@ const TITLES = {
 const KIND_IDS = Object.keys(TITLES);
 
 /** A deterministic fake book (backup object) of `pages` entries ending on `endDay` (YYYY-MM-DD). Rich: forks with roads, reviews, answers, lessons. */
-export function makeBook({ pages = 40, endDay = "2026-06-15", seed = 7, hostile = false, links = false, keep = false } = {}) {
+export function makeBook({ pages = 40, endDay = "2026-06-15", seed = 7, hostile = false, links = false, keep = false, people = false } = {}) {
   const r = rng(seed);
   const day = (back) => { const d = new Date(`${endDay}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - back); return d.toISOString().slice(0, 10); };
   const cast = [];
   NAMES.slice(0, 5).forEach((n, i) => cast.push({ id: `c-p${i}`, name: n, type: "person", relation: i % 2 ? "friend" : "sibling", note: i === 0 ? "Always late, always fun." : "", archived: false, createdAt: `${day(300)}T09:00:00.000Z` }));
   PETS.slice(0, 1).forEach((n, i) => cast.push({ id: `c-pet${i}`, name: n, type: "pet", relation: "our cat", createdAt: `${day(300)}T09:00:00.000Z` }));
   INTERESTS.forEach((n, i) => cast.push({ id: `c-i${i}`, name: n, type: "interest", createdAt: `${day(300)}T09:00:00.000Z` }));
+  if (people) { // 2.4: dates and things to remember (a birthday on endDay, so Today shows the line); uses no random numbers
+    const [, m, d] = endDay.split("-").map(Number);
+    cast[0].days = [{ kind: "birthday", label: "", m, d, y: 1990 }, { kind: "anniversary", label: "", m: 2, d: 29, y: null }, { kind: "day", label: "Moved to the coast", m: 9, d: 3, y: 2019 }];
+    cast[0].remember = ["Likes oat milk", "Kids: Mira and Leo", "Gift idea: a kite"]; cast[1].remember = ["Allergic to nuts"];
+  }
   const entries = [];
   for (let i = 0; i < pages; i++) {
     const kind = i % 9 === 0 ? "decision" : i % 7 === 0 ? "question" : r.pick(KIND_IDS);
@@ -242,7 +247,7 @@ export async function loadBook(page, book, { reload = true } = {}) {
 }
 export const setSetting = (page, k, v) => page.evaluate(async ([k, v]) => { const db = await import("/kissa/js/db.js"); await db.setSetting(k, v); }, [k, v]);
 
-export const ROUTES = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/new", "#/new?kind=decision", "#/new?kind=fight", "#/cast/new", "#/search", "#/search?q=work", "#/threads", "#/t/work", "#/t/nothing", "#/ask/work", "#/ask/qqzz", "#/rules", "#/calibration", "#/new?kind=belief", "#/inbox", "#/inbox?full=1", "#/inbox?err=1"];
+export const ROUTES = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/new", "#/new?kind=decision", "#/new?kind=fight", "#/cast/new", "#/search", "#/search?q=work", "#/threads", "#/t/work", "#/t/nothing", "#/ask/work", "#/ask/qqzz", "#/rules", "#/calibration", "#/new?kind=belief", "#/inbox", "#/inbox?full=1", "#/inbox?err=1", "#/map"];
 /** Links to inner pages (entries, cast, edit/review/answer/paths, year) found by crawling Story/Cast. */
 export async function innerRoutes(page, app) {
   const out = [];

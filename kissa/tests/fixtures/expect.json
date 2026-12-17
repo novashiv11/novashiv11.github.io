@@ -63,6 +63,24 @@
    "rules": 3,
    "voice": 2,
    "inbox": 3
+  },
+  "backup-2.4.json": {
+   "pages": 20,
+   "cast": 3,
+   "skipped": 9,
+   "sealed": false,
+   "rules": 3,
+   "voice": 2,
+   "inbox": 3
+  },
+  "backup-2.4-sealed.json": {
+   "pages": 20,
+   "cast": 3,
+   "skipped": 9,
+   "sealed": true,
+   "rules": 3,
+   "voice": 2,
+   "inbox": 3
   }
  }
 }

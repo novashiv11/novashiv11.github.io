@@ -8,6 +8,7 @@ import { t, LANGS, localeId } from "../i18n.js";
 import { setLang, savedPref, setGender, savedGender } from "../lang.js";
 import { term, TERMS } from "../term.js";
 import { showTour } from "../tour.js";
+import { leadOf } from "../people.js";
 import { store, load, toast, confirmSheet, fmtDate, setLight, applyTheme } from "../core.js";
 
 export { applyTheme };
@@ -151,6 +152,11 @@ export default async function more() {
   G.look.append(h("fieldset", { class: "seg" }, h("legend", {}, t("more.theme")), h("div", { class: "opts" }, M.THEMES.map((v) =>
     h("label", {}, h("input", { type: "radio", name: "theme", value: v, checked: theme === v, onchange: async () => { applyTheme(v); try { await db.setSetting("theme", v); } catch (err) { toast(M.storageErrorMessage(err)); } } }), h("span", {}, t(`more.theme.${v}`))))),
     h("p", { class: "hint" }, t("more.themeHelp"))));
+  // dates of the people in your book, shown gently on Today (0 = on the day only)
+  const lead = leadOf(await db.getSetting("peopleLead", 0));
+  const leadSel = h("select", { id: "people-lead", onchange: async (e) => { try { await db.setSetting("peopleLead", Number(e.target.value)); } catch (err) { toast(M.storageErrorMessage(err)); } } },
+    [0, 1, 2, 3, 4, 5, 6, 7].map((n) => h("option", { value: n, selected: n === lead }, n === 0 ? t("people.set.0") : t("people.set.n", { n }))));
+  G.look.append(h("div", { class: "stack" }, field(t("people.set.label"), leadSel, { hint: t("people.set.help") }).el));
   // storage
   const stor = h("section", { class: "card stack" }, h("h2", { class: "section-title" }, t("more.storage")));
   const drawStor = async () => {

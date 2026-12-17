@@ -10,7 +10,7 @@ const R = reporter(`monkey(${SECS}s x ${LOCALES.length * THEMES.length}, seed ${
 const srv = await serve();
 const browser = await launch();
 const SKIP = /close the book|replace|बंद|cerrar el libro|إغلاق الكتاب|delete|clear|record|रिकॉर्ड|grabar|سجّل/i; // the monkey never starts the microphone // never wipe the book
-const ROUTES = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/new", "#/new?kind=decision", "#/new?kind=fight&open=1", "#/cast/new", "#/year/2026", "#/print/2026", "#/e/nope", "#/search", "#/search?q=work", "#/threads", "#/t/work", "#/ask/work", "#/ask/%E0%A4", "#/e/e-0000", "#/e/e-0000/edit", "#/rules", "#/calibration", "#/new?kind=belief", "#/e/e-belief", "#/inbox", "#/inbox?full=1", "#/new?inbox=lp-a", "#/new?inbox=lp-b"];
+const ROUTES = ["#/", "#/story", "#/cast", "#/you", "#/more", "#/new", "#/new?kind=decision", "#/new?kind=fight&open=1", "#/cast/new", "#/year/2026", "#/print/2026", "#/e/nope", "#/search", "#/search?q=work", "#/threads", "#/t/work", "#/ask/work", "#/ask/%E0%A4", "#/e/e-0000", "#/e/e-0000/edit", "#/rules", "#/calibration", "#/new?kind=belief", "#/e/e-belief", "#/inbox", "#/inbox?full=1", "#/new?inbox=lp-a", "#/new?inbox=lp-b", "#/map", "#/cast/c-p0"];
 
 let combo = 0;
 for (const lang of LOCALES) for (const theme of THEMES) {
@@ -20,7 +20,7 @@ for (const lang of LOCALES) for (const theme of THEMES) {
   const act = (s) => { trail.push(s); if (trail.length > 30) trail.shift(); };
   try {
     await boot(page, srv.app);
-    const book = makeBook({ pages: 60, seed: seed + 100, endDay: "2026-12-11", hostile: true, links: true, keep: true }); book.settings.push({ key: "lang", value: lang }, { key: "theme", value: theme });
+    const book = makeBook({ pages: 60, seed: seed + 100, endDay: "2026-12-11", hostile: true, links: true, keep: true, people: true }); book.settings.push({ key: "lang", value: lang }, { key: "theme", value: theme });
     await loadBook(page, book);
     await page.evaluate(() => { document.addEventListener("keydown", () => {}, true); });
     const end = Date.now() + SECS * 1000; let n = 0, overlaySince = 0, fail = "";

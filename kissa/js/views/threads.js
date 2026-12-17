@@ -12,8 +12,8 @@ import { pageRow } from "../linkui.js";
 const back = (href, label) => h("a", { class: "btn ghost sm", href }, h("span", { class: "dir-icon" }, "‹"), " ", label);
 const sec = (title, ...kids) => h("section", { class: "stack" }, h("h2", { class: "section-title" }, title), ...kids);
 const askLink = (q) => h("a", { class: "btn", href: `#/ask/${encodeURIComponent(q)}` }, t("ask.about", { q }));
-const feelWord = (v) => M.FEELS.find((f) => f.value === Math.max(-2, Math.min(2, Math.round(v)))).label;
-const monthName = (m) => { const [y, mo] = m.split("-").map(Number); return new Date(y, mo - 1, 1).toLocaleDateString(dateLocale(), { month: "short", year: "numeric" }); };
+export const feelWord = (v) => M.FEELS.find((f) => f.value === Math.max(-2, Math.min(2, Math.round(v)))).label;
+export const monthName = (m) => { const [y, mo] = m.split("-").map(Number); return new Date(y, mo - 1, 1).toLocaleDateString(dateLocale(), { month: "short", year: "numeric" }); };
 const span = (first, last) => (first && last ? (first === last ? fmtDate(first) : t("th.span", { first: fmtDate(first), last: fmtDate(last) })) : "");
 
 function peopleOf(list) {
@@ -29,7 +29,7 @@ const decisionsEl = (list) => h("ul", { class: "mention-list" }, list.map((d) =>
 const lessonsEl = (list) => h("ul", { class: "lesson-list" }, list.map((l) => h("li", {}, h("p", { class: "quote" }, rich(l.lesson)), h("a", { class: "small", href: `#/e/${encodeURIComponent(l.id)}`, dir: "auto" }, `${l.title} · ${fmtDate(l.date)}`))));
 
 /** A tiny line of the month-by-month feel, as inline SVG with a text summary for screen readers. */
-function sparkline(months) {
+export function sparkline(months) {
   const W = 160, H = 40, pad = 8, n = months.length;
   const x = (i) => (n === 1 ? W / 2 : pad + (i * (W - 2 * pad)) / (n - 1)), y = (v) => H - 4 - ((Math.max(-2, Math.min(2, v)) + 2) / 4) * (H - 8);
   const label = n === 1 ? t("th.trend1", { month: monthName(months[0].month), to: feelWord(months[0].avg) }) : t("th.trendN", { n, from: feelWord(months[0].avg), to: feelWord(months[n - 1].avg), first: monthName(months[0].month), last: monthName(months[n - 1].month) });

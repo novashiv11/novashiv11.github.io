@@ -1,7 +1,44 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "2.3.0";
+export const VERSION = "2.4.0";
 
 export const CHANGELOG = [
+  {
+    v: "2.4.0",
+    date: "2026-12-17",
+    title: "People",
+    lines: [
+      "Characters become a private people book. Each page shows your last scene together (\"3 weeks ago\"), a short list of things to remember (gift ideas, their kids' names, allergies) that you can add to, edit, delete and reorder, their birthday, anniversary or any day you name (day and month are enough; the year is optional, and ages only show when you give it), and how the pages with them have felt over time. The notes are searchable and travel in backups.",
+      "Today shows a gentle line on the day itself (\"Asha's birthday today\"), with a link to their page. In Backstage you can choose to see it up to 7 days ahead. No notifications, nothing leaves this phone.",
+      "The Kissa map, from Characters and You: your people, #threads and big pages (forks, dark chapters, triumphs) as a constellation, with lines for who and what share pages. Drag to move, pinch, scroll or use the buttons to zoom, tap a dot to open it, or switch to a plain list. Big books show the busiest ones and say so.",
+      "The printed book can add a short \"People in this book\" page with dates and things to remember. It is off until you tick it, because those notes are private.",
+    ],
+    tr: {
+      hi: { title: "लोग", lines: [
+        "किरदार अब आपकी निजी लोगों की किताब बन गए हैं। हर किरदार के पन्ने पर साथ का आख़िरी दृश्य (\"3 हफ़्ते पहले\"), याद रखने की बातों की छोटी सूची (तोहफ़े के ख़याल, बच्चों के नाम, एलर्जी) जिसमें आप जोड़ सकते हैं, बदल सकते हैं, हटा सकते हैं और ऊपर-नीचे कर सकते हैं, उनका जन्मदिन, सालगिरह या कोई भी दिन जिसे आप नाम दें (दिन और महीना काफ़ी हैं; साल चाहें तो, और उम्र तभी दिखती है जब साल दिया हो), और उनके साथ के पन्ने समय के साथ कैसे लगे। ये नोट खोजे जा सकते हैं और बैकअप में साथ जाते हैं।",
+        "आज के पन्ने पर उसी दिन एक हल्की-सी पंक्ति (\"Asha का जन्मदिन आज\"), उनके पन्ने के लिंक के साथ। \"पर्दे के पीछे\" में चाहें तो 7 दिन पहले से दिखवाइए। न कोई सूचना, न कुछ फ़ोन से बाहर।",
+        "Kissa का नक़्शा, किरदार और नायक के पन्नों से: आपके लोग, #धागे और बड़े पन्ने (दोराहे, बुरे दौर, जीतें) एक तारामंडल की तरह, और उन रेखाओं के साथ जो बताती हैं कौन-सी चीज़ें पन्ने साझा करती हैं। खींचकर खिसकाइए; चुटकी, स्क्रॉल या बटनों से ज़ूम कीजिए; किसी बिंदु को छूकर खोलिए, या सादी सूची पर आ जाइए। बड़ी किताब में सबसे ज़्यादा आने वाले दिखते हैं, और यह बताया भी जाता है।",
+        "छपी किताब में तारीख़ों और याद रखने की बातों के साथ “इस किताब के लोग” का एक छोटा पन्ना जुड़ सकता है। जब तक आप निशान न लगाएँ, यह बंद रहता है, क्योंकि ये नोट निजी हैं।",
+      ] },
+      hinglish: { title: "Log", lines: [
+        "Characters ab tumhari private logon ki book ban gaye hain. Har character ke page par saath ka aakhri scene (\"3 hafte pehle\"), yaad rakhne ki baaton ki chhoti list (gift ke idea, bachchon ke naam, allergy) jisme tum jod sakte ho, badal sakte ho, hata sakte ho aur upar-neeche kar sakte ho, unka birthday, anniversary ya koi bhi din jise tum naam do (din aur mahina kaafi hain; saal chaho to, aur umr tabhi dikhti hai jab saal diya ho), aur unke saath ke pages waqt ke saath kaise lage. Ye notes search ho sakte hain aur backup mein saath jaate hain.",
+        "Today par usi din ek halki si line (\"Asha ka birthday aaj\"), unke page ke link ke saath. Backstage mein chaho to 7 din pehle se dikhwao. Na koi notification, na kuch phone se bahar.",
+        "Kissa ka map, Characters aur Hero se: tumhare log, #threads aur bade pages (doraha, bura daur, jeet) ek taramandal ki tarah, un lines ke saath jo batati hain kaun si cheezein pages share karti hain. Kheench kar khisakao; pinch, scroll ya buttons se zoom karo; kisi bindu ko chhookar kholo, ya saadi list par aa jao. Badi book mein sabse zyada aane wale dikhte hain, aur ye bataya bhi jaata hai.",
+        "Print ki hui book mein tareekhon aur yaad rakhne ki baaton ke saath “Is book ke log” ka ek chhota page jud sakta hai. Jab tak tum tick na karo, ye band rehta hai, kyunki ye notes private hain.",
+      ] },
+      es: { title: "Personas", lines: [
+        "Los personajes pasan a ser un libro privado de personas. Cada ficha muestra vuestra última escena compartida («hace 3 semanas»), una lista breve de cosas que recordar (ideas de regalo, nombres de sus hijos, alergias) a la que puedes añadir, editar, borrar y reordenar, su cumpleaños, aniversario o cualquier día al que pongas nombre (basta con día y mes; el año es opcional y las edades solo salen si lo das) y cómo se han sentido con el tiempo las páginas con esa persona. Las notas se pueden buscar y viajan en las copias.",
+        "Hoy muestra una línea suave el propio día («Cumpleaños de Asha hoy»), con un enlace a su ficha. En Bambalinas puedes elegir verla hasta 7 días antes. Sin notificaciones y sin que nada salga de este teléfono.",
+        "El mapa de Kissa, desde Personajes y Tú: tus personas, #hilos y páginas grandes (encrucijadas, capítulos oscuros, triunfos) como una constelación, con líneas para quién y qué comparten páginas. Arrastra para moverte, pellizca, desplaza o usa los botones para acercar, toca un punto para abrirlo o pasa a una lista sencilla. Los libros grandes muestran lo más presente y lo dicen.",
+        "El libro impreso puede añadir una página breve «Personas de este libro» con fechas y cosas que recordar. Viene desactivada hasta que la marques, porque esas notas son privadas.",
+      ] },
+      ar: { title: "الأشخاص", lines: [
+        "تصير الشخصيات كتابًا خاصًا بالأشخاص. تعرض كل صفحة شخصية آخر مشهد جمعكما («قبل 3 أسابيع»)، وقائمة قصيرة بأشياء تستحق التذكّر (أفكار هدايا، أسماء الأبناء، الحساسيات) يمكنك الإضافة إليها وتعديلها وحذفها وإعادة ترتيبها، وعيد ميلادها أو ذكراها السنوية أو أي يوم تسمّيه (يكفي اليوم والشهر؛ والسنة اختيارية ولا تظهر الأعمار إلا إن أعطيتها)، وكيف بدت الصفحات معها عبر الزمن. الملاحظات قابلة للبحث وتسافر مع النسخ الاحتياطية.",
+        "تعرض «اليوم» سطرًا هادئًا في اليوم نفسه («عيد ميلاد Asha اليوم») مع رابط إلى صفحتها. ومن «وراء الكواليس» يمكنك اختيار ظهوره قبل ذلك بحتى 7 أيام. بلا إشعارات، ولا يغادر شيء هذا الهاتف.",
+        "خريطة Kissa، من «الشخصيات» و«البطل»: أشخاصك و#خيوطك وصفحاتك الكبيرة (مفترقات الطرق، الفصول المظلمة، الانتصارات) كوكبةً، وبينها خطوط تبيّن من وما يتشارك الصفحات. اسحب للتحريك، واقرص أو مرّر أو استخدم الأزرار للتكبير، والمس نقطة لفتحها، أو انتقل إلى قائمة بسيطة. وفي الكتب الكبيرة تظهر الأكثر حضورًا مع ذكر ذلك.",
+        "يمكن للكتاب المطبوع أن يضيف صفحة قصيرة «الأشخاص في هذا الكتاب» فيها التواريخ والأشياء التي تستحق التذكّر. وهي متوقفة حتى تضع علامة عليها، لأن هذه الملاحظات خاصة.",
+      ] },
+    },
+  },
   {
     v: "2.3.0",
     date: "2026-12-16",

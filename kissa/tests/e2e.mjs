@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import * as PU from "../js/photoutil.js";
 import { threadsGroup, threadsPerfGroup } from "./e2e-threads.mjs";
 import { recallGroup } from "./e2e-recall.mjs";
+import { peopleGroup } from "./e2e-people.mjs";
 import { shareGroup, swipeGroup, voiceGroup, noRecorderGroup } from "./e2e-capture.mjs";
 import { makeBook } from "./lab.mjs";
 
@@ -254,7 +255,7 @@ async function castGroup(c) {
     assert(/1\s*Pages/i.test(stats.replace(/\n/g, " ")), "pages stat != 1: " + stats.replace(/\n/g, " "));
     assert(/1\s*Conflicts/i.test(stats.replace(/\n/g, " ")), "conflicts stat != 1");
     assert(/1\s*Unresolved/i.test(stats.replace(/\n/g, " ")), "unresolved stat != 1");
-    assert(await page.getByText("Argued about plans").isVisible(), "page not listed on character");
+    assert(await page.locator("ul.entries").getByText("Argued about plans").isVisible(), "page not listed on character");
   });
   await c.check("character page can be edited and written out", async () => {
     await page.getByRole("link", { name: "Edit" }).click();
@@ -2339,6 +2340,7 @@ await group("ask-seeded", {}, askSeededGroup);
 await group("threads", { viewport: { width: 392, height: 800 } }, (c) => threadsGroup(c, { APP, assert }));
 await group("threads-perf", { viewport: { width: 392, height: 800 } }, (c) => threadsPerfGroup(c, { assert, book: makeBook({ pages: 2000, seed: 5, endDay: "2026-06-15" }) }));
 await group("recall", { viewport: { width: 392, height: 800 } }, (c) => recallGroup(c, { APP, assert }));
+await group("people", { viewport: { width: 360, height: 800 } }, (c) => peopleGroup(c, { APP, assert }));
 await group("capture-share", { viewport: { width: 392, height: 800 } }, (c) => shareGroup(c, { APP, assert, serverLog }));
 await group("capture-swipe", { viewport: { width: 392, height: 800 } }, (c) => swipeGroup(c, { APP, assert }));
 await group("capture-swipe-reduced", { viewport: { width: 392, height: 800 }, reducedMotion: "reduce" }, (c) => swipeGroup(c, { APP, assert, reduced: true }));

@@ -11,6 +11,7 @@ import { askButton, openAsk } from "./ask.js";
 import { recallCard, todaysItem } from "./rulekit.js";
 import * as I from "../insights.js";
 import { offerYear } from "../year.js";
+import { dueDays, leadOf, lineText } from "../people.js";
 import { install, pageCount, happened, store, saveEntry, snapshot, reward, toast, kindPicker, fmtDate, fmtShort, addMonths, monthsAgo, entryRow, entryById } from "../core.js";
 
 export function coverSvg(c) {
@@ -68,6 +69,7 @@ export default async function today({ query } = {}) {
   const first = entries.length === 0;
   const installDismissed = await db.getSetting("installDismissed", false);
   let recallDay = await db.getSetting("recallDay", null); // the day the one "Still true?" card was answered or skipped
+  const lead = leadOf(await db.getSetting("peopleLead", 0)); // show a person's day this many days ahead (default: on the day)
   const coverDay = await db.getSetting("coverDay", null), foldSaved = await db.getSetting("todayFold", false), yearSeen = String(await db.getSetting("yearSeen", "") || "").split(",");
   const fullCover = first || coverDay !== d; // the big cover: an empty book, and the first open of each day
   if (coverDay !== d) db.setSetting("coverDay", d).catch(() => {});
@@ -211,6 +213,8 @@ export default async function today({ query } = {}) {
     out.push(h("div", { class: "ask-row" }, h("button", { type: "button", class: "btn ghost sm ask-open", onclick: () => openAsk() }, h("span", { "aria-hidden": "true" }, "🪶 "), t("ask.open"))));
     const blocks = [];
     if (fin) blocks.push(finaleCard());
+    const days = dueDays(cast, d, lead); // a gentle line for a birthday or anniversary: it takes one of the two places, ahead of cliffhangers
+    if (days.length) blocks.push(peopleCard(days));
     const loops = M.openLoops(entries, d);
     const items = [...loops.dueReviews.map((e) => ["review", e]), ...loops.openQuestions.map((e) => ["answer", e]), ...loops.unresolvedFights.map((e) => ["fight", e])];
     if (items.length) blocks.push(loopsCard(loops, items));
@@ -343,6 +347,11 @@ export default async function today({ query } = {}) {
     return h("section", { class: "card year-card", "aria-label": t("year.ready", { year: yr }) }, h("p", { class: "eyebrow" }, t("story.volume", { year: yr })),
       h("h2", { class: "section-title" }, t("year.ready", { year: yr })), h("p", { class: "muted" }, t("year.readySub")),
       h("a", { class: "btn primary", id: "year-open", href: `#/year/${yr}` }, t("year.watch")));
+  }
+
+  function peopleCard(rows) {
+    return h("section", { class: "card people-today", id: "people-today", "aria-label": t("people.today.eyebrow") }, h("p", { class: "eyebrow" }, t("people.today.eyebrow")),
+      h("ul", { class: "list" }, rows.slice(0, 5).map((r) => h("li", {}, h("a", { href: `#/cast/${encodeURIComponent(r.castId)}` }, h("span", { class: "grow" }, lineText(r)), h("span", { class: "go dir-icon", "aria-hidden": "true" }, "›"))))));
   }
 
   function finaleCard() {
