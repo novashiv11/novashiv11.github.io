@@ -1,117 +1,93 @@
 {
-  "intro": "One home for every app, plan and thought. Tap a name to see what it means and how it would look. Star the ones you like.",
+  "intro": "Your life engine's control room needs a name. Tap one to see what it means, hear it, and try it in the header. Star your favourites.",
   "names": [
+    {
+      "n": "ShivOps",
+      "dev": "शिवऑप्स",
+      "say": "SHIV-ops",
+      "m": "Shiv + DevOps: the operations room of your own life.",
+      "fit": "Modern, fun and unmistakably yours. 'DevOps for me', in one word.",
+      "tag": "DevOps, but for Shiv"
+    },
+    {
+      "n": "Sarthi",
+      "dev": "सारथी",
+      "say": "SAAR-thee",
+      "m": "The charioteer: the expert driver who steers the whole chariot.",
+      "fit": "You said 'I'm the expert driver'. Sarthi is exactly that.",
+      "tag": "The driver's seat"
+    },
+    {
+      "n": "Pravah",
+      "dev": "प्रवाह",
+      "say": "pruh-VAAH",
+      "m": "A steady flow, like a river that never stops.",
+      "fit": "Continuous flow is what CI/CD means: ideas flow in, apps flow out.",
+      "tag": "Everything keeps flowing"
+    },
+    {
+      "n": "Yantra",
+      "dev": "यंत्र",
+      "say": "YUN-truh",
+      "m": "An engine or machine; also a precise design.",
+      "fit": "Literally 'the engine'. Short and classy.",
+      "tag": "The engine itself"
+    },
+    {
+      "n": "Prana",
+      "dev": "प्राण",
+      "say": "PRAA-nuh",
+      "m": "Life force: the energy that keeps everything running.",
+      "fit": "The engine of a life, in one word.",
+      "tag": "Life force"
+    },
+    {
+      "n": "Chakra",
+      "dev": "चक्र",
+      "say": "CHUK-ruh",
+      "m": "A wheel that keeps turning.",
+      "fit": "Idea → ship → live → new idea: a loop that never stops.",
+      "tag": "The wheel keeps turning"
+    },
+    {
+      "n": "Dhadkan",
+      "dev": "धड़कन",
+      "say": "DHUD-kun",
+      "m": "Heartbeat.",
+      "fit": "Your Pulse tab, the streak, the daily check: the heartbeat of everything.",
+      "tag": "The heartbeat"
+    },
+    {
+      "n": "Sutradhar",
+      "dev": "सूत्रधार",
+      "say": "SOO-truh-dhaar",
+      "m": "The one who directs the whole show.",
+      "fit": "You direct; Claude performs.",
+      "tag": "You run the show"
+    },
+    {
+      "n": "Kendra",
+      "dev": "केंद्र",
+      "say": "KEN-druh",
+      "m": "The centre; niyantran kendra means control room.",
+      "fit": "The most direct 'control room' word.",
+      "tag": "Control centre"
+    },
+    {
+      "n": "Kaarkhana",
+      "dev": "कारख़ाना",
+      "say": "kaar-KHAA-naa",
+      "m": "A workshop, a factory floor.",
+      "fit": "Fun and desi: where all your apps get made.",
+      "tag": "The workshop"
+    },
     {
       "n": "Shivir",
       "dev": "शिविर",
       "say": "shi-VEER",
-      "m": "A camp; the base you set out from and come back to.",
-      "fit": "Your name is inside it (Shiv-ir). The Walk ends at camp each night. Modern, short, yours.",
-      "tag": "Base camp, with your name in it"
-    },
-    {
-      "n": "Den",
-      "dev": "डेन",
-      "say": "DEN",
-      "m": "The cosy room you build things in; also where a dog rests.",
-      "fit": "Modern and fun: you and Nova, back at the den.",
-      "tag": "Where you and Nova build"
-    },
-    {
-      "n": "Aangan",
-      "dev": "आँगन",
-      "say": "AAN-gun",
-      "m": "The open courtyard in the middle of a house.",
-      "fit": "Every room opens onto it. Every app, plan and thought meets here.",
-      "tag": "Where everything meets"
-    },
-    {
-      "n": "Baithak",
-      "dev": "बैठक",
-      "say": "BAI-thuk",
-      "m": "The sitting room where the family sits down and decides things.",
-      "fit": "Matches Kissa and Parivaar: home words. The place you sit to plan.",
-      "tag": "Sit down, decide, move on"
-    },
-    {
-      "n": "Dhuri",
-      "dev": "धुरी",
-      "say": "DHOO-ree",
-      "m": "The axle or axis a wheel turns around.",
-      "fit": "A true hub: all your apps spin around it.",
-      "tag": "Everything turns around it"
-    },
-    {
-      "n": "Sutra",
-      "dev": "सूत्र",
-      "say": "SOO-truh",
-      "m": "A thread, and a short rule that holds a big idea.",
-      "fit": "It ties every project into one thread, and it runs on rules.",
-      "tag": "The thread through it all"
-    },
-    {
-      "n": "Naksha",
-      "dev": "नक्शा",
-      "say": "NUK-shaa",
-      "m": "A map or blueprint.",
-      "fit": "The master plan: where you are, where you're going.",
-      "tag": "The map of your life's work"
-    },
-    {
-      "n": "Diya",
-      "dev": "दीया",
-      "say": "DEE-yaa",
-      "m": "A small oil lamp.",
-      "fit": "It lights the next step, one at a time. Warm and small.",
-      "tag": "Lights the next step"
-    },
-    {
-      "n": "Chaupal",
-      "dev": "चौपाल",
-      "say": "CHOW-paal",
-      "m": "The village square where people meet and settle matters.",
-      "fit": "Where updates from every app are heard and decided.",
-      "tag": "Where things get settled"
-    },
-    {
-      "n": "Manas",
-      "dev": "मानस",
-      "say": "MAA-nus",
-      "m": "The mind; thinking itself.",
-      "fit": "The most direct 'second brain' name.",
-      "tag": "Your second mind"
-    },
-    {
-      "n": "Smriti",
-      "dev": "स्मृति",
-      "say": "SMRI-tee",
-      "m": "Memory; what is remembered.",
-      "fit": "It remembers so you don't have to.",
-      "tag": "It remembers for you"
-    },
-    {
-      "n": "Bodh",
-      "dev": "बोध",
-      "say": "BODH",
-      "m": "Awareness; a moment of understanding.",
-      "fit": "It shows what's really going on across everything.",
-      "tag": "Know what's happening"
-    },
-    {
-      "n": "Sankalp",
-      "dev": "संकल्प",
-      "say": "SUN-kulp",
-      "m": "A firm resolve or intention.",
-      "fit": "Plan-first and goal-driven.",
-      "tag": "Decide it, then do it"
-    },
-    {
-      "n": "Setu",
-      "dev": "सेतु",
-      "say": "SAY-too",
-      "m": "A bridge.",
-      "fit": "Bridges your head and your apps: thought in, action out.",
-      "tag": "From thought to done"
+      "m": "A camp; the base you set out from.",
+      "fit": "Kept for comparison: warm, but more camp than control room.",
+      "tag": "Base camp"
     }
   ]
 }
