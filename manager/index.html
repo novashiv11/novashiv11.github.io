@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script src="demo.js"></script><script src="demo-seed.js"></script><script src="demo-tour.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>App Manager</title>
+<title>Shivir</title>
 <meta name="description" content="Shiv's app manager: live status, latest updates and notes for every app, straight from GitHub.">
 <meta name="theme-color" content="#0f1216">
 <meta name="robots" content="noindex">
@@ -74,18 +74,19 @@ footer{color:var(--mut);font-size:13px;padding:18px 0 32px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <link rel="stylesheet" href="plan.css"><link rel="stylesheet" href="walk.css"><link rel="stylesheet" href="pulse.css">
-<style>.journey{margin:14px 0 18px;padding:14px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--hot) 14%,var(--soft)),var(--soft));border:1px solid var(--line)}.journey p{margin:0 0 10px;font-weight:600}.journey div{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.journey a{flex:none;display:inline-flex;gap:8px;align-items:center;padding:9px 13px;border-radius:99px;background:var(--bg);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}.journey b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--hot);color:#fff;font-size:12px}html{scroll-behavior:smooth}.hint{margin:-6px 0 12px;font-size:14px;color:var(--mut)}.nudge{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-6px 0 14px;font-size:14px}.nudge .st{font-weight:700;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:4px 10px}.nudge .dn{flex:1 1 100%;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--hot) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--hot) 40%,var(--line))}.journey{position:sticky;top:0;z-index:5;margin:10px 0 14px;padding:8px}.journey a[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}body[data-tab=apps] [data-sec]:not([data-sec=apps]){display:none!important}body[data-tab=walk] [data-sec]:not([data-sec=walk]){display:none!important}body[data-tab=pulse] [data-sec]:not([data-sec=pulse]){display:none!important}body[data-tab=plan] [data-sec]:not([data-sec=plan]){display:none!important}</style>
+<style>.journey{margin:14px 0 18px;padding:14px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--hot) 14%,var(--soft)),var(--soft));border:1px solid var(--line)}.journey p{margin:0 0 10px;font-weight:600}.journey div{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.journey a{flex:none;display:inline-flex;gap:8px;align-items:center;padding:9px 13px;border-radius:99px;background:var(--bg);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}.journey b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--hot);color:#fff;font-size:12px}html{scroll-behavior:smooth}.hint{margin:-6px 0 12px;font-size:14px;color:var(--mut)}.nudge{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-6px 0 14px;font-size:14px}.nudge .st{font-weight:700;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:4px 10px}.nudge .dn{flex:1 1 100%;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--hot) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--hot) 40%,var(--line))}.journey{position:sticky;top:0;z-index:5;margin:10px 0 14px;padding:8px}.journey a[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}body[data-tab=apps] [data-sec]:not([data-sec=apps]){display:none!important}body[data-tab=walk] [data-sec]:not([data-sec=walk]){display:none!important}body[data-tab=pulse] [data-sec]:not([data-sec=pulse]){display:none!important}body[data-tab=plan] [data-sec]:not([data-sec=plan]){display:none!important}body[data-tab=ideas] [data-sec]:not([data-sec=ideas]){display:none!important}</style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div><h1>App Manager</h1><p class="sub" id="sum">Loading from GitHub…</p></div>
+    <div><h1>Shivir <small style="font-size:.5em;color:var(--mut);font-weight:600">शिविर · base camp</small></h1><p class="sub" id="sum">Loading from GitHub…</p></div>
     <div class="row"><button id="refresh">Refresh</button><button id="install" hidden>Install</button></div>
   </header>
   <nav class="journey" aria-label="Sections">
-    <div role="tablist"><a href="#apps" data-tab="apps">📱 Apps</a><a href="#walk" data-tab="walk">🐾 Walk</a><a href="#pulse" data-tab="pulse">📡 Pulse</a><a href="#plan" data-tab="plan">🗺 Plan</a><a href="names.html">✨ Name</a><a href="?demo">▶ Demo</a></div>
+    <div role="tablist"><a href="#apps" data-tab="apps">📱 Apps</a><a href="#walk" data-tab="walk">🐾 Walk</a><a href="#pulse" data-tab="pulse">📡 Pulse</a><a href="#ideas" data-tab="ideas">💭 Ideas</a><a href="#plan" data-tab="plan">🗺 Plan</a><a href="names.html">✨ Name</a><a href="?demo">▶ Demo</a></div>
   </nav>
   <section class="walk" id="walk" data-walk data-sec="walk"></section>
+  <section class="pulse" id="ideas" data-ideas data-sec="ideas"></section>
   <section class="pulse" id="pulse" data-pulse data-sec="pulse"></section>
   <div id="status" aria-live="polite" data-sec="apps"></div>
   <div class="tools" data-sec="apps"><input id="find" type="search" placeholder="Find a project" aria-label="Find a project" autocomplete="off"><div class="chips" id="chips"></div></div>
@@ -268,6 +269,6 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 load(false);
 }
 </script>
-<script src="plan.js"></script><script src="walk.js"></script><script src="pulse.js"></script><script src="tabs.js"></script><script src="nudge.js"></script>
+<script src="plan.js"></script><script src="walk.js"></script><script src="pulse.js"></script><script src="tabs.js"></script><script src="nudge.js"></script><script src="ideas.js"></script>
 </body>
 </html>
