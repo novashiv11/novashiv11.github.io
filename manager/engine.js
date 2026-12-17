@@ -1,4 +1,4 @@
-// The engine: Shivir is the control room of a DevOps engine for a whole life.
+// The engine: ShivOps is the control room of a DevOps engine for a whole life.
 // A live pipeline (idea → plan → build → test → ship → live) with real counts; tap a stage to open it.
 (function () {
   var head = document.querySelector("header"); if (!head) return;

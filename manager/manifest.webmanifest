@@ -1,6 +1,6 @@
 {
-  "name": "Shivir",
-  "short_name": "Shivir",
+  "name": "ShivOps",
+  "short_name": "ShivOps",
   "description": "Live status, latest updates and notes for Shiv's apps, straight from GitHub.",
   "id": "/manager/",
   "start_url": "/manager/",
