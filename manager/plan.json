@@ -1,6 +1,6 @@
 {
   "goal": "You're the expert driver; Claude is the engine. A second brain on autoplay: you dump thoughts, it sorts, plans, builds, tests, ships and reminds. You decide. Tap 💡 to see the idea of yours behind each step.",
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "phases": [
     {
       "id": "foundations",
@@ -81,7 +81,7 @@
       "items": [
         {
           "t": "Dump button: a prefilled note in a private inbox repo",
-          "s": "later",
+          "s": "done",
           "w": "\"Make a planning way for all my brain chaos.\""
         },
         {
@@ -129,8 +129,8 @@
       "why": "Polish and the work version.",
       "items": [
         {
-          "t": "Name the hub (Aangan, Chaupal, Manas…)",
-          "s": "later",
+          "t": "Name the hub: Shivir",
+          "s": "done",
           "you": true,
           "w": "\"Not OSS ONE for the personal one. Something about me, my life. Think like my mind.\""
         },

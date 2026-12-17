@@ -89,6 +89,48 @@
       "k": "idea",
       "t": "Compact context for every session",
       "x": "Sessions start from plan.json + pulse.json, not old chats."
+    },
+    {
+      "d": "2026-12-17",
+      "k": "ship",
+      "t": "Shivir: life engine pipeline",
+      "x": "Idea → Plan → Build → Test → Ship → Live, live counts, tap to open."
+    },
+    {
+      "d": "2026-12-17",
+      "k": "ship",
+      "t": "Demo explore mode",
+      "x": "Scroll or tap outside the spotlight: the tour pauses, the page lights up, a glowing Resume waits."
+    },
+    {
+      "d": "2026-12-17",
+      "k": "ship",
+      "t": "GitHub budget guard",
+      "x": "Unchanged answers are free; checks-left meter; saved info when low."
+    },
+    {
+      "d": "2026-12-17",
+      "k": "ship",
+      "t": "OSS ONE Trust & audit",
+      "x": "Security review answers plus a live audit log. Fictional stack, random prices."
+    },
+    {
+      "d": "2026-12-17",
+      "k": "ship",
+      "t": "Fake money in demos",
+      "x": "LifeOS demo: made-up merchants, random inflated amounts. No real company names."
+    },
+    {
+      "d": "2026-12-17",
+      "k": "pass",
+      "t": "Matrix 116/116 · OSS · autoplay · LifeOS 124 tests",
+      "x": "All demo suites green after explore mode."
+    },
+    {
+      "d": "2026-12-17",
+      "k": "block",
+      "t": "LifeOS PR #25 waits for your OK",
+      "x": "Checks green; auto mode needs you to allow the merge."
     }
   ]
 }
