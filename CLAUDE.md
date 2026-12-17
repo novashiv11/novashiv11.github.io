@@ -11,4 +11,5 @@ Read README.md first: it has the folder, pull-before-push and demo-file rules.
 - **Front door.** Every new feature in any app gets: a stop on the App Manager journey strip (`manager/index.html` `.journey`), an item in `manager/plan.json`, and a 💡 `w` note quoting the founder idea behind it.
 - Replies: short, phone-friendly, end with the single next action.
 - **Self-explanatory.** Every screen, tab and button explains itself in one plain line (like the App Manager tab hints). No manual needed.
+- **Ship with one command.** `tools/ship.sh "message" <paths>` commits as the founder, rebases and pushes with retries (never force). After editing `demo-kit/demo.js`, run `demo-kit/sync.sh`, then bump each app's `sw.js` VERSION.
 - **Compact context.** Start a session by reading only `manager/plan.json` and the last 10 events of `manager/pulse.json` on the github.io repo (`gh api repos/novashiv11/novashiv11.github.io/contents/manager/pulse.json`), not old chats. End it by appending its ideas, ships, fails and blocks to `pulse.json` and updating `plan.json`. Those two files are the shared memory.
