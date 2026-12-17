@@ -16,10 +16,12 @@
   }
   // QUEUE.md lines: "[ ] S4 | Shiv | what to do -> https://link | state"; "# status: reset=2026-12-22T09:00 | ..."
   function parse(md) {
-    var q = { you: [], claude: [], status: {} }, sec = "";
+    var q = { you: [], claude: [], status: {}, dl: [] }, sec = "";
     md.split(/\r?\n/).forEach(function (l) {
       var st = l.match(/^#\s*status:\s*(.*)$/i); if (st) st[1].split("|").forEach(function (kv) { var p = kv.split("="); if (p[1]) q.status[p[0].trim()] = p.slice(1).join("=").trim(); });
       if (/^##\s/.test(l)) sec = l.toLowerCase();
+      var dm = sec.indexOf("deadlines") > -1 && l.match(/^-\s*(\d{4}-\d{2}-\d{2})\s*\|\s*([^|]+?)\s*\|\s*next:\s*(.+?)(?:\s*->\s*(https:\/\/\S+))?\s*$/);
+      if (dm) { q.dl.push({ d: dm[1], t: dm[2], next: dm[3], link: dm[4], id: "D-" + dm[1] }); return; }
       var m = l.match(/^\[( |x|~)\]\s*([A-Z]\d+[a-z]?)\s*\|\s*(?:(Shiv|Claude)\s*\|\s*)?(.*)$/i); if (!m || m[1] === "x") return;
       var rest = m[4].split(" | "), link = (rest[0].match(/->\s*(https:\/\/\S+)/) || [])[1];
       var it = { st: m[1], id: m[2], t: rest[0].replace(/\s*->\s*https:\/\/\S+/, ""), note: rest.slice(1).join(" · "), link: link };
@@ -31,11 +33,17 @@
     var ms = new Date(iso) - new Date(); if (!(ms > 0)) return "now";
     var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5); return (d ? d + "d " : "") + h + "h";
   }
+  function dueCard(dl) {
+    var now = new Date(today), up = dl.filter(function (x) { return new Date(x.d) >= now; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+    if (!up.length) return "";
+    return '<div class="cr-today"><h3>📅 Today</h3>' + up.map(function (x) { var n = Math.round((new Date(x.d) - now) / 864e5);
+      return '<div class="cr-d"><b class="cr-n">' + (n === 0 ? "today" : n + "d") + "</b><span><b>" + esc(x.t) + "</b><small>👉 " + esc(x.next) + "</small></span><span class=\"row\">" + (x.link && !DEMO ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(x.link) + '">Go ↗</a>' : "") + '<button class="btn" data-done="' + esc(x.id) + '"' + (sent[x.id] ? " disabled" : "") + ">" + (sent[x.id] ? "Sent ✓" : "Did it") + "</button></span></div>"; }).join("") + "</div>";
+  }
   function draw(q, ev) {
     var did = ev.filter(function (e) { return e.d === today; }), doing = q.claude.filter(function (i) { return i.st === "~"; });
     var reset = q.status.reset;
     root.innerHTML = '<h2>🎛 Control Room' + (DEMO ? ' <small>(demo: sample data)</small>' : '') + '</h2><p class="psub">Everything Claude did, what\'s left, and the few taps only you can do. Updates every time you open it.</p>' +
-      '<details class="cr-how"><summary>⚙️ The DevOps engine for my life: how it works</summary><ol><li><b>🗺 Plan</b> Dump any thought; Claude sorts it into one plan.</li><li><b>🛠 Build</b> Claude builds and fixes the apps for you.</li><li><b>🧪 Test</b> Nothing ships until every test is green.</li><li><b>🚀 Ship</b> One command, signed as you, live in minutes.</li><li><b>📡 Monitor</b> Pulse, security scans and your deadlines, all watched.</li><li><b>🔧 Maintain</b> Backups, PC cleanup, reminders, and work that resumes by itself.</li></ol></details>' + '<div class="cr-k"><div><b>' + did.length + '</b><small>done today</small></div><div><b>' + q.claude.length + '</b><small>Claude jobs left (' + doing.length + ' doing)</small></div><div class="' + (q.you.length ? "cr-hot" : "") + '"><b>' + q.you.length + '</b><small>waiting on you</small></div>' +
+      dueCard(q.dl) + '<details class="cr-how"><summary>⚙️ The DevOps engine for my life: how it works</summary><ol><li><b>🗺 Plan</b> Dump any thought; Claude sorts it into one plan.</li><li><b>🛠 Build</b> Claude builds and fixes the apps for you.</li><li><b>🧪 Test</b> Nothing ships until every test is green.</li><li><b>🚀 Ship</b> One command, signed as you, live in minutes.</li><li><b>📡 Monitor</b> Pulse, security scans and your deadlines, all watched.</li><li><b>🔧 Maintain</b> Backups, PC cleanup, reminders, and work that resumes by itself.</li></ol></details>' + '<div class="cr-k"><div><b>' + did.length + '</b><small>done today</small></div><div><b>' + q.claude.length + '</b><small>Claude jobs left (' + doing.length + ' doing)</small></div><div class="' + (q.you.length ? "cr-hot" : "") + '"><b>' + q.you.length + '</b><small>waiting on you</small></div>' +
       '<div><b>' + (reset ? until(reset) : "–") + '</b><small>' + (reset ? "till limit resets · " + esc(reset.replace("T", " ")) : "limit: no reset logged") + "</small></div></div>" +
       "<h3>👉 Your taps</h3>" + (note ? '<p class="inote" role="alert">' + note + "</p>" : "") + (q.you.length ? '<ol class="cr-l">' + q.you.map(function (i) {
         return '<li><span><b>' + esc(i.id) + "</b> " + esc(i.t) + (i.note ? "<small>" + esc(i.note) + "</small>" : "") + '</span><span class="row">' +
@@ -46,7 +54,7 @@
       "<h3>📜 Done today</h3>" + (did.length ? '<ol class="cr-l">' + did.slice(-8).reverse().map(function (e) { return "<li><span><b>" + esc(e.t) + "</b><small>" + esc(e.x || "") + "</small></span></li>"; }).join("") + "</ol>" : '<p class="psub">Nothing logged yet today.</p>');
   }
   // Demo: made-up sample work, nothing fetched or sent.
-  var SAMPLE = "# status: reset=" + new Date(Date.now() + 2.6 * 864e5).toISOString().slice(0, 16) + "\n## Shiv\n[ ] S1 | Shiv | Approve the Garden app release -> https://example.com/garden | checks green\n[ ] S2 | Shiv | Pick a name for the Recipe app -> https://example.com/names\n## Claude\n[~] C1 | Testing every app on phone and laptop | 6 of 9 done\n[ ] C2 | Nightly backup of all projects\n[ ] C3 | Weekly security scan\n";
+  var SAMPLE = "# status: reset=" + new Date(Date.now() + 2.6 * 864e5).toISOString().slice(0, 16) + "\n## Deadlines\n- " + new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) + " | Driving test | next: one 10-minute mock test -> https://example.com/mock\n- " + new Date(Date.now() + 12 * 864e5).toISOString().slice(0, 10) + " | Tax refund claim | next: find last year\'s P60\n## Shiv\n[ ] S1 | Shiv | Approve the Garden app release -> https://example.com/garden | checks green\n[ ] S2 | Shiv | Pick a name for the Recipe app -> https://example.com/names\n## Claude\n[~] C1 | Testing every app on phone and laptop | 6 of 9 done\n[ ] C2 | Nightly backup of all projects\n[ ] C3 | Weekly security scan\n";
   var SEV = [{ d: today, k: "ship", t: "Garden app 1.3 live", x: "Watering reminders, 212 checks passed" }, { d: today, k: "pass", t: "Security scan clean", x: "20 checks, 0 high" }, { d: today, k: "ship", t: "Recipe app: shopping list", x: "Tap a recipe, get the list" }];
   var last = null, first = true;
   function load() {
