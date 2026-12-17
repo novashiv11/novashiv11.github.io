@@ -1,7 +1,23 @@
 // Revisions: the app's own story, newest first. VERSION must equal VERSION in sw.js.
-export const VERSION = "2.2.1";
+export const VERSION = "2.2.2";
 
 export const CHANGELOG = [
+  {
+    v: "2.2.2",
+    date: "2026-12-16",
+    title: "The demo plays itself",
+    lines: [
+      "The demo (?demo) now plays its tour by itself, like a short film. Tap anywhere to pause and explore, or press Space. Exit deletes the whole demo book, so nothing is left behind.",
+    ],
+    tr: {
+      hi: { title: "डेमो अपने आप चलता है", lines: [
+        "डेमो (?demo) अब अपनी सैर अपने आप दिखाता है, एक छोटी फ़िल्म की तरह। रोकने के लिए कहीं भी टैप करें या Space दबाएँ। Exit से पूरी डेमो किताब मिट जाती है, कुछ पीछे नहीं छूटता।",
+      ] },
+      hinglish: { title: "Demo khud chalta hai", lines: [
+        "Demo (?demo) ab apna tour khud chalata hai, ek chhoti film ki tarah. Rokne ke liye kahin bhi tap karo ya Space dabao. Exit se poori demo book mit jaati hai, kuch peeche nahi chhootta.",
+      ] },
+    },
+  },
   {
     v: "2.2.1",
     date: "2026-12-16",
