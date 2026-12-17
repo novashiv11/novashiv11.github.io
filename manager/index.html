@@ -74,12 +74,12 @@ footer{color:var(--mut);font-size:13px;padding:18px 0 32px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <link rel="stylesheet" href="plan.css"><link rel="stylesheet" href="walk.css"><link rel="stylesheet" href="pulse.css">
-<style>.journey{margin:14px 0 18px;padding:14px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--hot) 14%,var(--soft)),var(--soft));border:1px solid var(--line)}.journey p{margin:0 0 10px;font-weight:600}.journey div{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.journey a{flex:none;display:inline-flex;gap:8px;align-items:center;padding:9px 13px;border-radius:99px;background:var(--bg);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}.journey b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--hot);color:#fff;font-size:12px}html{scroll-behavior:smooth}.hint{margin:-6px 0 12px;font-size:14px;color:var(--mut)}.nudge{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-6px 0 14px;font-size:14px}.nudge .st{font-weight:700;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:4px 10px}.nudge .dn{flex:1 1 100%;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--hot) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--hot) 40%,var(--line))}.journey{position:sticky;top:0;z-index:5;margin:10px 0 14px;padding:8px}.journey a[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}body[data-tab=apps] [data-sec]:not([data-sec=apps]){display:none!important}body[data-tab=walk] [data-sec]:not([data-sec=walk]){display:none!important}body[data-tab=pulse] [data-sec]:not([data-sec=pulse]){display:none!important}body[data-tab=plan] [data-sec]:not([data-sec=plan]){display:none!important}body[data-tab=ideas] [data-sec]:not([data-sec=ideas]){display:none!important}</style>
+<style>.journey{margin:14px 0 18px;padding:14px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--hot) 14%,var(--soft)),var(--soft));border:1px solid var(--line)}.journey p{margin:0 0 10px;font-weight:600}.journey div{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.journey a{flex:none;display:inline-flex;gap:8px;align-items:center;padding:9px 13px;border-radius:99px;background:var(--bg);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}.journey b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--hot);color:#fff;font-size:12px}html{scroll-behavior:smooth}.engine{margin:10px 0 12px;padding:12px;border-radius:18px;background:linear-gradient(135deg,#14161a,#1d1324);color:#f2f3f5;border:1px solid #2a2f37}.engine .eh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}.engine .eh span{font-size:12px;color:#a3a9b2}.engine .pipe{display:flex;align-items:center}.engine .node{all:unset;cursor:pointer;flex:none;display:grid;justify-items:center;gap:1px;min-width:44px;padding:4px 2px;border-radius:12px;text-align:center}.engine .node:focus-visible{outline:3px solid var(--hot)}.engine .node .ic{font-size:20px}.engine .node b{font-size:15px}.engine .node small{font-size:10px;color:#a3a9b2;text-transform:uppercase;letter-spacing:.04em}.engine .node:hover{background:#ffffff14}.engine .ln{flex:1;height:3px;background:#2a2f37;border-radius:3px;position:relative;overflow:hidden;min-width:8px}.engine .ln em{position:absolute;top:0;left:-30%;width:30%;height:100%;background:linear-gradient(90deg,transparent,var(--hot),transparent);animation:flow 2.2s linear infinite}.engine .ln:nth-of-type(2) em{animation-delay:.35s}.engine .ln:nth-of-type(3) em{animation-delay:.7s}.engine .ln:nth-of-type(4) em{animation-delay:1.05s}.engine .ln:nth-of-type(5) em{animation-delay:1.4s}@keyframes flow{to{left:100%}}@media (prefers-reduced-motion:reduce){.engine .ln em{animation:none;left:0;width:100%;opacity:.4}}.rl{margin:2px 0 8px;font-size:12px;color:var(--mut)}.rl.low{color:var(--bad)}.hint{margin:-6px 0 12px;font-size:14px;color:var(--mut)}.nudge{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-6px 0 14px;font-size:14px}.nudge .st{font-weight:700;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:4px 10px}.nudge .dn{flex:1 1 100%;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--hot) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--hot) 40%,var(--line))}.journey{position:sticky;top:0;z-index:5;margin:10px 0 14px;padding:8px}.journey a[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}body[data-tab=apps] [data-sec]:not([data-sec=apps]){display:none!important}body[data-tab=walk] [data-sec]:not([data-sec=walk]){display:none!important}body[data-tab=pulse] [data-sec]:not([data-sec=pulse]){display:none!important}body[data-tab=plan] [data-sec]:not([data-sec=plan]){display:none!important}body[data-tab=ideas] [data-sec]:not([data-sec=ideas]){display:none!important}</style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div><h1>Shivir <small style="font-size:.5em;color:var(--mut);font-weight:600">शिविर · base camp</small></h1><p class="sub" id="sum">Loading from GitHub…</p></div>
+    <div><h1>Shivir <small style="font-size:.5em;color:var(--mut);font-weight:600">शिविर · control room of my life engine</small></h1><p class="sub" id="sum">Loading from GitHub…</p></div>
     <div class="row"><button id="refresh">Refresh</button><button id="install" hidden>Install</button></div>
   </header>
   <nav class="journey" aria-label="Sections">
@@ -88,7 +88,7 @@ footer{color:var(--mut);font-size:13px;padding:18px 0 32px}
   <section class="walk" id="walk" data-walk data-sec="walk"></section>
   <section class="pulse" id="ideas" data-ideas data-sec="ideas"></section>
   <section class="pulse" id="pulse" data-pulse data-sec="pulse"></section>
-  <div id="status" aria-live="polite" data-sec="apps"></div>
+  <div id="status" aria-live="polite" data-sec="apps"></div><p id="rl" class="rl" data-sec="apps"></p>
   <div class="tools" data-sec="apps"><input id="find" type="search" placeholder="Find a project" aria-label="Find a project" autocomplete="off"><div class="chips" id="chips"></div></div>
   <div class="grid" id="grid" data-sec="apps"><div class="skel"></div><div class="skel"></div></div>
 </div>
@@ -117,7 +117,7 @@ footer{color:var(--mut);font-size:13px;padding:18px 0 32px}
 
 <script>
 {
-const OWNER='novashiv11',SITE='novashiv11.github.io',API='https://api.github.com',CACHE_MS=10*60*1000;
+const OWNER='novashiv11',SITE='novashiv11.github.io',API='https://api.github.com',CACHE_MS=30*60*1000;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hex=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:'#333333';
@@ -197,18 +197,33 @@ function addPrompt(x){
   return `Add a new app to my homepage and App Manager. Edit apps.json in the repo ${OWNER}/${SITE} and add an entry for it:\n- name: (pick a short name from the app's title)\n- live URL: ${x.url}\n- repo: ${x.repo}${x.path?`\n- path: ${x.path}`:''}\n- desc: one short line from its page description\n- emoji, and color/ink from its manifest theme colours\nThen commit and push.`;
 }
 
+// GitHub allows ~60 checks an hour per network without sign-in. Every answer is saved with its ETag and
+// re-asked as "changed since?"; an unchanged (304) answer costs nothing. The budget left is shown and respected.
+const ETAGS='mgr-etag';
+function budget(){return store.get('mgr-rl',{left:60,reset:0})}
+function showBudget(){const b=budget(),el=$('rl');if(!el)return;const ok=b.reset*1000<Date.now();el.textContent=ok?'GitHub checks: plenty left':`GitHub checks left: ${b.left}/60 · resets ${new Date(b.reset*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;el.className='rl'+(!ok&&b.left<15?' low':'')}
+function lowBudget(){const b=budget();return b.reset*1000>Date.now()&&b.left<12}
+// keep only the fields this page reads, so saved answers stay small
+const slim=b=>Array.isArray(b)?b.map(x=>!x?x:x.commit?{commit:{committer:{date:x.commit.committer.date},message:String(x.commit.message||'').split('\n')[0]},html_url:x.html_url}:'has_pages' in x?{name:x.name,has_pages:x.has_pages,fork:x.fork,archived:x.archived}:'type' in x?{name:x.name,type:x.type}:x):b;
 async function getJSON(url){
-  const r=await fetch(url,{headers:{Accept:'application/vnd.github+json'}});
-  if(r.status===403||r.status===429)throw new Error('GitHub limit reached: try again in a bit');
+  const tags=store.get(ETAGS,{}),hit=tags[url],h={Accept:'application/vnd.github+json'};
+  if(hit&&hit.e)h['If-None-Match']=hit.e;
+  const r=await fetch(url,{headers:h});
+  const left=r.headers.get('x-ratelimit-remaining'),reset=r.headers.get('x-ratelimit-reset');
+  if(left!=null){store.set('mgr-rl',{left:+left,reset:+reset});showBudget()}
+  if(r.status===304&&hit)return hit.b;
+  if(r.status===403||r.status===429){if(hit)return hit.b;throw new Error('GitHub limit reached: showing saved info')}
   if(!r.ok)throw new Error('GitHub error '+r.status);
-  return r.json();
+  const b=await r.json(),e=r.headers.get('etag');
+  if(e){tags[url]={e,b:slim(b)};const k=Object.keys(tags);if(k.length>40)delete tags[k[0]];store.set(ETAGS,tags)}
+  return b;
 }
 async function check(url){
   try{const r=await fetch(url,{method:'HEAD',cache:'no-store'});return r.ok}catch(e){return navigator.onLine?false:null}
 }
 async function load(force){
   if(window.MGR_DEMO){const d=MGR_DEMO.build();cfg=d.cfg;gh=d.gh;fresh=d.fresh;$('status').textContent='Demo: a future vision of 50 made-up projects. Your real list is kept separate.';render();return}
-  $('refresh').disabled=true;
+  $('refresh').disabled=true;showBudget();
   try{
     const r=await fetch('../apps.json',{cache:'no-store'});cfg=await r.json();
   }catch(e){const c=store.get('mgr-cfg',null);if(c)cfg=c}
@@ -216,6 +231,7 @@ async function load(force){
   const last=store.get('mgr-at',0);
   if(!force&&Date.now()-last<CACHE_MS&&Object.keys(gh).length){$('status').textContent='Updated '+ago(new Date(last).toISOString())+' (cached)';fresh=store.get('mgr-new',[]);render();$('refresh').disabled=false;return}
   if(!navigator.onLine){$('status').textContent='Offline: showing last saved info';$('refresh').disabled=false;return}
+  if(lowBudget()){$('status').textContent='Saving your GitHub checks: showing saved info until '+new Date(budget().reset*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});fresh=store.get('mgr-new',[]);render();$('refresh').disabled=false;showBudget();return}
   $('status').textContent='Checking GitHub…';
   const since=new Date(Date.now()-30*864e5).toISOString();
   let errs=0;
@@ -224,7 +240,7 @@ async function load(force){
     try{
       const q=`${API}/repos/${repoOf(a)}/commits?per_page=100&since=${since}${a.path?'&path='+encodeURIComponent(a.path):''}`;
       let list=await getJSON(q);g.count=list.length;
-      if(!list.length)list=await getJSON(`${API}/repos/${repoOf(a)}/commits?per_page=1${a.path?'&path='+encodeURIComponent(a.path):''}`);
+      if(!list.length&&!g.date)list=await getJSON(`${API}/repos/${repoOf(a)}/commits?per_page=1${a.path?'&path='+encodeURIComponent(a.path):''}`);
       if(list[0]){g.date=list[0].commit.committer.date;g.msg=String(list[0].commit.message||'').split('\n')[0];g.html=/^https:\/\//.test(list[0].html_url)?list[0].html_url:''}
       g.err='';
     }catch(e){errs++;g.err=e.message}
@@ -240,7 +256,7 @@ async function load(force){
   }catch(e){errs++}
   store.set('mgr-gh',gh);
   if(!errs)store.set('mgr-at',Date.now());
-  $('status').textContent=errs?'Some info could not load (GitHub allows about 60 checks an hour). Showing what we have.':'Up to date · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  $('status').textContent=errs?'Some info could not load. Showing saved info; it fills in on the next check.':'Up to date · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
   render();$('refresh').disabled=false;
 }
 
@@ -269,6 +285,6 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 load(false);
 }
 </script>
-<script src="plan.js"></script><script src="walk.js"></script><script src="pulse.js"></script><script src="tabs.js"></script><script src="nudge.js"></script><script src="ideas.js"></script>
+<script src="plan.js"></script><script src="walk.js"></script><script src="pulse.js"></script><script src="engine.js"></script><script src="tabs.js"></script><script src="nudge.js"></script><script src="ideas.js"></script>
 </body>
 </html>

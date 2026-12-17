@@ -1,7 +1,7 @@
 // App Manager demo tour (only with ?demo): a future vision of 50 projects, every step doing the real thing.
 window.DEMO && DEMO.on && DEMO.tour([
   { go: () => MGR.reset(), sel: "header", title: "50 projects, one screen",
-    text: "A future vision with 50 made-up projects (your real list is kept separate). Live or not, what changed and how busy each one is, at a glance." },
+    text: "The top 5 are real, with what it took to build each. The other 45 are a future vision. Your real list is kept separate." },
   { go: () => { TAB("walk"); var w = document.querySelector("[data-walk]"); w && w._walk && w._walk.go(1); }, sel: "#walk", wait: 1300, title: "The Walk",
     text: "The months of building as a walk: climbs, side paths and the retreats, each with its lesson. Walk on to earn XP." },
   { go: () => { TAB("pulse"); var p = document.querySelector("[data-pulse]"); p && p._pulse && p._pulse.filter("fail"); }, sel: "#pulse", title: "Pulse: what's happening",

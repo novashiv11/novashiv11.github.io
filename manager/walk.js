@@ -3,7 +3,7 @@
 (function () {
   var root = document.querySelector("[data-walk]"); if (!root) return;
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var K = "mgr-walk", GAP = 84, LBL = { climb: "Climb", retreat: "Turned back", detour: "Side path", ahead: "Up ahead" }, XP = { climb: 30, retreat: 50, detour: 20, ahead: 0 };
+  var K = "mgr-walk", GAP = 84, LBL = { climb: "Climb", retreat: "Turned back · rollback", detour: "Side path · parked branch", ahead: "Up ahead" }, XP = { climb: 30, retreat: 50, detour: 20, ahead: 0 };
   var seen = {}; try { seen = JSON.parse(localStorage.getItem(K)) || {}; } catch (e) {}
   fetch(new URL("walk.json", document.currentScript ? document.currentScript.src : location.href), { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (W) {
     var S = W.stops, cur = -1, last = S.filter(function (s) { return s.k !== "ahead"; }).length - 1;

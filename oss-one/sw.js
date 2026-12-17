@@ -1,5 +1,5 @@
 // OSS ONE service worker: the sample works offline (say, on bad conference Wi-Fi). Bump VERSION after any change here.
-const VERSION = "oss-one-1";
+const VERSION = "oss-one-2";
 const FILES = ["./", "index.html", "app.css", "app.js", "demo.js", "demo-tour.js", "icon.svg", "manifest.webmanifest"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("oss-one-") && k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())));

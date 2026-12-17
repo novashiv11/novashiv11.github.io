@@ -24,21 +24,23 @@ const mods = [
   { id: "survey", name: "Site Survey Tracker", live: false, what: "Book and follow site surveys" },
   { id: "inventory", name: "Circuit Inventory", live: false, what: "Look up circuits and where they run" },
 ];
-const rates = { "Out-of-hours callout": 140, "Cable relocation": 95, "Extra cabling": 80, "Missed appointment": 95, "Site re-visit": 110 };
+// Made-up rate card: random and inflated on every load, so no figure can be read as a real price list.
+const fake = (base) => Math.round((base * (1.8 + Math.random() * 1.7)) / 5) * 5;
+const rates = { "Out-of-hours callout": fake(140), "Cable relocation": fake(95), "Extra cabling": fake(80), "Missed appointment": fake(95), "Site re-visit": fake(110) };
 
 // The whole estate: every legacy app, the stage that moves it, and what it runs on today (all made up).
 const APPS = [
-  ["Job Billing", "Launch", "chargeable", ".NET 3.5", "Server 2008 R2"], ["Service Dashboard", "Orbit", "service", ".NET 4.0", "Server 2012 R2"],
-  ["Quote Calculator", "Constellation", "ecalc", ".NET 2.0", "Server 2008"], ["Access Requests", "Constellation", "access", ".NET 4.5", "Server 2012"],
-  ["Site Survey Tracker", "Constellation", "", ".NET 1.1", "Server 2003"], ["Circuit Inventory", "Constellation", "", ".NET 4.6.2", "Server 2016"],
-  ["Fault Reporter", "Constellation", "", ".NET 4.0", "Server 2008 R2"], ["Order Tracker", "Constellation", "", ".NET 4.8", "Server 2016"],
-  ["Number Porting Log", "Constellation", "", ".NET 2.0", "Server 2003"], ["Engineer Rota", "Constellation", "", ".NET 4.5", "Server 2012 R2"],
-  ["Outage Notices", "Constellation", "", ".NET 4.6.2", "Server 2016"], ["Asset Register", "Constellation", "", ".NET 3.5", "Server 2008"],
-  ["Contract Lookup", "Constellation", "", ".NET 4.0", "Server 2012"], ["Spares Stock", "Constellation", "", ".NET 2.0", "Server 2008"],
-  ["Wayleave Tracker", "Constellation", "", ".NET 1.1", "Server 2003"], ["Field Photos", "Constellation", "", ".NET 4.7", "Server 2016"],
-  ["Customer Contacts", "Constellation", "", ".NET 4.5", "Server 2012 R2"], ["Billing Disputes", "Constellation", "", ".NET 3.5", "Server 2008 R2"],
-  ["KPI Reports", "Constellation", "", ".NET 4.8", "Server 2016"], ["Change Calendar", "Constellation", "", ".NET 4.0", "Server 2012"],
-  ["Supplier Portal", "Constellation", "", ".NET 4.6.2", "Server 2016"], ["Training Records", "Constellation", "", ".NET 2.0", "Server 2008"],
+  ["Job Billing", "Launch", "chargeable", "OldFrame 3", "Gen-2b server"], ["Service Dashboard", "Orbit", "service", "OldFrame 4", "Gen-3b server"],
+  ["Quote Calculator", "Constellation", "ecalc", "OldFrame 2", "Gen-2 server"], ["Access Requests", "Constellation", "access", "OldFrame 5", "Gen-3 server"],
+  ["Site Survey Tracker", "Constellation", "", "OldFrame 1", "Gen-1 server"], ["Circuit Inventory", "Constellation", "", "NewFrame 1", "Gen-4 server"],
+  ["Fault Reporter", "Constellation", "", "OldFrame 4", "Gen-2b server"], ["Order Tracker", "Constellation", "", "NewFrame 2", "Gen-4 server"],
+  ["Number Porting Log", "Constellation", "", "OldFrame 2", "Gen-1 server"], ["Engineer Rota", "Constellation", "", "OldFrame 5", "Gen-3b server"],
+  ["Outage Notices", "Constellation", "", "NewFrame 1", "Gen-4 server"], ["Asset Register", "Constellation", "", "OldFrame 3", "Gen-2 server"],
+  ["Contract Lookup", "Constellation", "", "OldFrame 4", "Gen-3 server"], ["Spares Stock", "Constellation", "", "OldFrame 2", "Gen-2 server"],
+  ["Wayleave Tracker", "Constellation", "", "OldFrame 1", "Gen-1 server"], ["Field Photos", "Constellation", "", "NewFrame 1", "Gen-4 server"],
+  ["Customer Contacts", "Constellation", "", "OldFrame 5", "Gen-3b server"], ["Billing Disputes", "Constellation", "", "OldFrame 3", "Gen-2b server"],
+  ["KPI Reports", "Constellation", "", "NewFrame 2", "Gen-4 server"], ["Change Calendar", "Constellation", "", "OldFrame 4", "Gen-3 server"],
+  ["Supplier Portal", "Constellation", "", "NewFrame 1", "Gen-4 server"], ["Training Records", "Constellation", "", "OldFrame 2", "Gen-2 server"],
 ].map(([name, stage, mod, fw, os]) => ({ name, stage, mod, fw, os }));
 
 const seed = () => ({
@@ -78,12 +80,15 @@ const OPEN = ["New", "In progress", "Approved", "Awaiting approval"];
 let user = null;
 const S = { cf: { st: "All", q: "", sel: null, newf: false }, gt: { ty: "All", st: "Open", pri: "", sel: null }, q: "", access: "", scan: null };
 
-function toast(t) { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 2600); }
+// Audit trail: every action is recorded here, in memory only (gone on reload, like everything in this sample).
+const audit = [];
+function log(what) { audit.unshift({ t: new Date().toLocaleTimeString("en-IE", { hour: "2-digit", minute: "2-digit", second: "2-digit" }), who: user ? user.name : "—", what }); if (audit.length > 200) audit.pop(); }
+function toast(t) { log(t); const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 2600); }
 const can = (id) => user && user.mods.includes(id);
 function go(h) { if (location.hash === "#" + h) render(); else location.hash = h; }
 const stTag = (s) => { const c = { Draft: "grey", Submitted: "amb", New: "red", "In progress": "amb", "Awaiting approval": "amb" }[s] || ""; return `<span class="tag ${c}">${esc(s)}</span>`; };
 const priTag = (p) => `<span class="tag ${p === "P1" ? "red" : p === "P2" ? "amb" : "grey"}">${p}</span>`;
-function signIn(k) { user = { key: k, ...roles[k] }; }
+function signIn(k) { user = { key: k, ...roles[k] }; log("Signed in once (single sign-on) as " + user.label); }
 function signOut() { user = null; render(); }
 
 function signin() {
@@ -111,6 +116,7 @@ function shell(inner, cur) {
     <a href="#home" class="${cur === "home" ? "on" : ""}">Home</a>
     <a href="#apps" class="${cur === "apps" ? "on" : ""}">All apps<span class="c">${APPS.length}</span></a>
     <a href="#patch" class="${cur === "patch" ? "on" : ""}">Patch once</a>
+    <a href="#trust" class="${cur === "trust" ? "on" : ""}">Trust &amp; audit<span class="c">${audit.length}</span></a>
     <div class="h">Modules</div>
     ${mods.map((m) => { const ok = can(m.id); return `<a href="#m-${m.id}" class="${cur === m.id ? "on" : ""} ${ok ? "" : "lock"}">${m.name}${!ok ? '<span class="c">locked</span>' : !m.live ? '<span class="c">soon</span>' : counts[m.id] ? `<span class="c">${counts[m.id]}</span>` : ""}</a>`; }).join("")}
    </nav>
@@ -225,7 +231,7 @@ function legacyView(m) {
   const a = APPS.find((x) => x.name === m.name);
   return `<div class="bar"><h2>${m.name}</h2><span class="tag grey">Joins in Constellation</span></div>
   <div class="box"><h3>${m.what}</h3><ul style="margin:10px 0 0;padding-left:20px">
-   <li>Today it’s a separate app on ${esc(a.fw)} and Windows ${esc(a.os)}.</li>
+   <li>Today it’s a separate app on ${esc(a.fw)}, running on a ${esc(a.os)}.</li>
    <li>In Constellation it gets mapped, rebuilt on the shared platform and added here as a module.</li>
    <li>After that: same sign-in, same search, same look as Job Billing.</li></ul></div>`;
 }
@@ -239,11 +245,11 @@ function appsView() {
   const what = { Launch: "1 week · Job Billing first", Orbit: "15 days · incidents and changes", Constellation: "3 months · every other app" };
   return `<div class="bar"><h2>All apps, one plan</h2><span class="sub">${APPS.length} legacy apps become modules, in three stages, with a go / no-go after each.</span></div>
   <div class="stages">${st.map((x) => `<div class="stage"><span class="sub">${what[x.s]}</span><b>${x.s}</b><div class="bar2"><i style="width:${Math.round((x.live / x.n) * 100)}%"></i></div><span class="sub">${x.live} of ${x.n} in OSS ONE</span></div>`).join("")}</div>
-  <div class="applist">${APPS.map((a) => { const m = mods.find((x) => x.id === a.mod && x.live); return `<div class="appc ${m ? "live" : ""}"><b>${esc(a.name)}</b><div class="meta">Today: ${esc(a.fw)} · Windows ${esc(a.os)}</div>${m ? `<a href="#m-${a.mod}" class="tag">Module live →</a>` : `<span class="tag grey">${a.stage}</span>`}</div>`; }).join("")}</div>`;
+  <div class="applist">${APPS.map((a) => { const m = mods.find((x) => x.id === a.mod && x.live); return `<div class="appc ${m ? "live" : ""}"><b>${esc(a.name)}</b><div class="meta">Today: ${esc(a.fw)} · ${esc(a.os)}</div>${m ? `<a href="#m-${a.mod}" class="tag">Module live →</a>` : `<span class="tag grey">${a.stage}</span>`}</div>`; }).join("")}</div>`;
 }
 
 // One control point: the next CVE is one check across the estate, not days of checking app by app.
-const affected = (a) => /^\.NET (1\.1|2\.0|3\.5|4\.0|4\.5)$/.test(a.fw); // made-up rule for a made-up CVE
+const affected = (a) => /^OldFrame [1-5]$/.test(a.fw); // made-up rule for a made-up CVE
 function patchView() {
   const sc = S.scan, done = sc ? sc.n : 0, inOne = (a) => mods.some((m) => m.id === a.mod && m.live);
   const rows = APPS.slice(0, done).map((a) => { const one = inOne(a), hit = affected(a);
@@ -256,7 +262,7 @@ function patchView() {
   ${fin ? `<div class="scanres"><div class="kpi hot"><span>Apps checked</span><b>${APPS.length}</b><span>in ${(sc.ms / 1000).toFixed(1)} seconds</span></div><div class="kpi"><span>Modules in OSS ONE</span><b>${mod}</b><span>fixed by one platform patch</span></div><div class="kpi"><span>Legacy apps still exposed</span><b>${need}</b><span>until Constellation moves them</span></div></div>` : ""}
   ${done ? `<div class="scroll"><table class="stack"><thead><tr><th>App</th><th>Framework</th><th>Server</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}`;
 }
-function scan() {
+function scan() { log("Ran the patch scan across all " + APPS.length + " apps");
   if (S.scan && S.scan.n < APPS.length) return;
   S.scan = { n: 0, t0: Date.now(), ms: 0 };
   const tick = () => { if (!S.scan) return; S.scan.n++; S.scan.ms = Date.now() - S.scan.t0; if (location.hash === "#patch") render(); if (S.scan.n < APPS.length) setTimeout(tick, 70); };
@@ -299,6 +305,20 @@ function route(q) {
   go("search");
 }
 
+function trustView() {
+  const ok = user.key === "admin";
+  const checks = [["One sign-in", "Single sign-on for every module: one password, one place to switch it off when someone leaves."],
+    ["Least privilege", "Your role decides what you see. Billing can't open Access Requests; the desk can't approve forms."],
+    ["Every action audited", "Who did what, and when, in one log. Below, live from this session."],
+    ["Patch once", "Old apps each needed their own fix. On the platform, one fix covers every module."],
+    ["Data stays in-house", "Runs inside the company network. This public sample uses made-up data and stores nothing."]];
+  return `<h1>Trust &amp; audit</h1><p class="sub">What a security or architecture review asks first, answered on one screen.</p>
+  <div class="trust">${checks.map((c) => `<div class="tc"><b>✓ ${c[0]}</b><span>${c[1]}</span></div>`).join("")}</div>
+  <h2>Audit log <span class="sub">(this session)</span></h2>
+  ${ok ? (audit.length ? `<table class="tbl"><thead><tr><th>Time</th><th>Who</th><th>What</th></tr></thead><tbody>${audit.map((a) => `<tr><td>${a.t}</td><td>${esc(a.who)}</td><td>${esc(a.what)}</td></tr>`).join("")}</tbody></table>` : '<p class="sub">Nothing yet. Approve a form or run a scan, then come back.</p>')
+    : '<p class="locked">Only the OSS admin role can read the audit log. That is least privilege at work. Switch role to see it.</p>'}`;
+}
+
 function render() {
   const app = $("#app");
   if (!user) { app.innerHTML = signin(); bind(); return; }
@@ -307,6 +327,7 @@ function render() {
   if (h === "search") inner = searchView();
   else if (h === "apps") { cur = "apps"; inner = appsView(); }
   else if (h === "patch") { cur = "patch"; inner = patchView(); }
+  else if (h === "trust") { cur = "trust"; inner = trustView(); }
   else if (h.startsWith("m-")) {
     const m = mods.find((x) => x.id === h.slice(2)); cur = m ? m.id : "home";
     inner = !m ? home() : !can(m.id) ? lockedView(m) : m.id === "chargeable" ? cfView() : m.id === "service" ? gtView() : m.id === "ecalc" ? ecView() : m.id === "access" ? accView() : legacyView(m);
@@ -385,7 +406,7 @@ window.OSS = {
   signIn(k) { signIn(k); S.q = ""; go("home"); },
   signOut, ask(q) { if (!user) signIn("admin"); S.q = q; route(q); },
   open(id) { if (!user) signIn("admin"); const f = forms.find((x) => x.id === id); if (f && f.st !== "Submitted") f.st = "Submitted"; S.cf.sel = id; S.cf.st = "All"; S.cf.q = ""; go("m-chargeable"); }, // replay-safe: the form is waiting again
-  as(k, h) { signIn(k); go(h); },
+  as(k, h) { if (!user || user.key !== k) signIn(k); go(h); },
 };
 render();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

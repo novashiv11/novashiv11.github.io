@@ -135,3 +135,4 @@ form.panel .act{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
 
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
 .toast.on{opacity:1}
+.trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0 22px}.trust .tc{border:1px solid var(--line,#e3e5e8);border-radius:14px;padding:12px 14px}.trust .tc b{display:block;margin-bottom:4px;color:#1a7f45}.trust .tc span{font-size:14px;opacity:.85}

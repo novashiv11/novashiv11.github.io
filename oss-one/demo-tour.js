@@ -19,4 +19,6 @@ window.DEMO && DEMO.on && DEMO.tour([
     text: "Launch (1 week), Orbit (15 days), Constellation (3 months): 22 made-up apps become modules, with a go / no-go after each stage." },
   { go: () => OSS.as("admin", "patch"), tap: "#scan", wait: 2200, sel: ".scanres", title: "Patch once",
     text: "A new CVE: every app checked from one place in seconds. Modules on the platform are fixed by one patch." },
+  { go: () => OSS.as("admin", "trust"), sel: ".trust", title: "Trust and audit, on one screen",
+    text: "What a security review asks first: one sign-in, least privilege, every action audited, patch once. The log below records this demo, live." },
 ]);
