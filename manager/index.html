@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.github.com https://novashiv11.github.io; base-uri 'self'; form-action 'self'; object-src 'none'">
-<script src="demo.js?v=46"></script><script src="demo-seed.js?v=46"></script><script src="soulforge.js?v=46" defer></script><script src="mode.js?v=46" defer></script><script src="stack.js?v=46" defer></script><script src="demo-tour.js?v=46" defer></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com https://novashiv11.github.io; base-uri 'self'; form-action 'self'; object-src 'none'">
+<script src="safeurl.js?v=49"></script><script src="demo.js?v=49"></script><script src="demo-seed.js?v=49"></script><script src="soulforge.js?v=49" defer></script><script src="mode.js?v=49" defer></script><script src="stack.js?v=49" defer></script><script src="demo-tour.js?v=49" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ShivOps</title>
 <meta name="description" content="Shiv's app manager: live status, latest updates and notes for every app, straight from GitHub.">
@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="ui.css?v=46"><link rel="stylesheet" href="plan.css?v=46">
+<link rel="stylesheet" href="ui.css?v=49"><link rel="stylesheet" href="plan.css?v=49">
 </head>
 <body>
 <div class="wrap">
@@ -99,16 +99,16 @@ function render(){
     return `<article class="card${mo?' open':''}">
       <div class="top">${icon(a)}<div class="nm"><h2>${esc(a.name)}</h2><span class="pill ${st}"><i></i>${st==='soon'?'In build':st==='up'?'Live':st==='down'?'Down':'Checking…'}</span>${g.date?`<small class="ago">${esc(sago(g.date))}</small>`:''}</div>
         <div class="acts">
-        ${a.sample?`<button class="go" data-a="sample" data-id="${esc(a.id)}">Open</button>`:a.soon?'':`<a class="btn go" href="${esc(a.url)}" target="_blank" rel="noopener">Open</a>`}
-        ${a.demo?(a.sample?`<button data-a="sample" data-k="demo" data-id="${esc(a.id)}" aria-label="Demo">✨<span> Demo</span></button>`:`<a class="btn" data-k="demo" href="${esc(demoUrl(a))}" target="_blank" rel="noopener" aria-label="Demo" title="Sample data and a tour">✨<span> Demo</span></a>`):''}
+        ${a.sample?`<button class="go" data-a="sample" data-id="${esc(a.id)}">Open</button>`:a.soon?'':`<a class="btn go" href="${esc(SAFEURL(a.url))}" target="_blank" rel="noopener">Open</a>`}
+        ${a.demo?(a.sample?`<button data-a="sample" data-k="demo" data-id="${esc(a.id)}" aria-label="Demo">✨<span> Demo</span></button>`:`<a class="btn" data-k="demo" href="${esc(SAFEURL(demoUrl(a)))}" target="_blank" rel="noopener" aria-label="Demo" title="Sample data and a tour">✨<span> Demo</span></a>`):''}
         <button class="more" data-a="more" data-id="${esc(a.id)}" aria-label="More for ${esc(a.name)}" aria-expanded="${mo}">⋯${n?'<i class="nd"></i>':''}</button>
         </div></div>
       <div class="menu"${mo?'':' hidden'}>
         <p class="desc">${esc(a.desc)}</p>
-        <div class="upd">${g.date?`<b>Updated ${esc(ago(g.date))}${g.count?` · ${g.count}${g.count>=100?'+':''} changes in 30 days`:''}</b><span>${g.html?`<a href="${esc(g.html)}" target="_blank" rel="noopener">${esc(g.msg)}</a>`:esc(g.msg)}</span>`:`<span>${g.err?esc(g.err):'Getting latest update…'}</span>`}</div>
+        <div class="upd">${g.date?`<b>Updated ${esc(ago(g.date))}${g.count?` · ${g.count}${g.count>=100?'+':''} changes in 30 days`:''}</b><span>${g.html?`<a href="${esc(SAFEURL(g.html))}" target="_blank" rel="noopener">${esc(g.msg)}</a>`:esc(g.msg)}</span>`:`<span>${g.err?esc(g.err):'Getting latest update…'}</span>`}</div>
         <div class="row">
           ${a.soon?'':`<button data-a="link" data-id="${esc(a.id)}">Copy link</button>`}${a.demo?`<button data-a="demolink" data-id="${esc(a.id)}">Copy demo link</button>`:''}
-          <a class="btn" href="${esc(codeUrl(a))}" target="_blank" rel="noopener">Code</a>
+          <a class="btn" href="${esc(SAFEURL(codeUrl(a)))}" target="_blank" rel="noopener">Code</a>
           <button data-a="notes" data-id="${esc(a.id)}" aria-expanded="${openNotes.has(a.id)}">${n?'Notes •':'Notes'}</button>
         </div>
         <div class="notes${openNotes.has(a.id)?' on':''}" data-n="${esc(a.id)}">
@@ -118,7 +118,7 @@ function render(){
       </div>
     </article>`}).join('')||(apps.length?'<p class="none">No project matches.</p>':'<p>No apps in apps.json yet.</p>');
   $('newBand').hidden=!fresh.length;
-  $('newList').innerHTML=fresh.map((x,i)=>`<div class="new"><div><b>${esc(x.name)}</b><span>${x.sample?'Sample project (demo)':esc(x.url)}</span></div><div class="row">${x.sample?'':`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">Open ↗</a>`}<button data-a="add" data-i="${i}">Copy prompt</button></div></div>`).join('');
+  $('newList').innerHTML=fresh.map((x,i)=>`<div class="new"><div><b>${esc(x.name)}</b><span>${x.sample?'Sample project (demo)':esc(x.url)}</span></div><div class="row">${x.sample?'':`<a class="btn" href="${esc(SAFEURL(x.url))}" target="_blank" rel="noopener">Open ↗</a>`}<button data-a="add" data-i="${i}">Copy prompt</button></div></div>`).join('');
   renderMsg();
 }
 function message(){
@@ -126,7 +126,7 @@ function message(){
   const n=apps.length===1?'a little app':`${apps.length} little apps`;
   return `Hey! I've been working on ${n} in my spare time. Still early, but have a look if you get a minute 🙂\n\n`+apps.map(a=>`${a.emoji||'•'} ${a.name}\n${a.desc}\n${a.sample?'(sample project link)':a.url}`).join('\n\n')+`\n\nAll in one place: https://${SITE}/\n\nHonest thoughts welcome!`;
 }
-function renderMsg(){const t=message();$('msg').innerHTML=esc(t).replace(/https:\/\/[^\s<]+/g,m=>`<a href="${m}" target="_blank" rel="noopener">${m}</a>`);$('wa').href='https://wa.me/?text='+encodeURIComponent(t)}
+function renderMsg(){const t=message();$('msg').innerHTML=esc(t).replace(/https:\/\/[^\s<]+/g,m=>`<a href="${SAFEURL(m)}" target="_blank" rel="noopener">${m}</a>`);$('wa').href='https://wa.me/?text='+encodeURIComponent(t)}
 window.TOAST=toast;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
 async function copy(t,ok){
   try{await navigator.clipboard.writeText(t);toast(ok);return}catch(e){}
@@ -231,6 +231,6 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 load(false);
 }
 </script>
-<script src="owner.js?v=46"></script><script src="plan.js?v=46"></script><script src="walk.js?v=46"></script><script src="pulse.js?v=46"></script><script src="engine.js?v=46"></script><script src="tabs.js?v=46"></script><script src="nudge.js?v=46"></script><script src="ideas.js?v=46"></script><script src="control.js?v=46"></script>
+<script src="owner.js?v=49"></script><script src="plan.js?v=49"></script><script src="walk.js?v=49"></script><script src="pulse.js?v=49"></script><script src="engine.js?v=49"></script><script src="tabs.js?v=49"></script><script src="nudge.js?v=49"></script><script src="ideas.js?v=49"></script><script src="control.js?v=49"></script>
 </body>
 </html>

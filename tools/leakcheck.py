@@ -5,8 +5,10 @@
 
 Blocks: GitHub tokens (ghp_, gho_, github_pat_), OpenAI/Anthropic keys (sk-, sk-ant-), AWS keys (AKIA),
 Supabase keys (sbp_, the service-role key name), Google API keys (AIza), JWTs (eyJ.eyJ.), PRIVATE KEY blocks,
-personal emails (gmail/outlook/hotmail/yahoo/icloud/proton) unless a placeholder (firstname@..., you@...).
-Allowed: test fixtures that build fake keys at runtime by concatenation, e.g. "ghp_" + "A1".repeat(20).
+personal emails (gmail/outlook/hotmail/yahoo/icloud/proton) unless a placeholder (firstname@..., you@...),
+phone numbers, PPS-like ID numbers and Irish IBANs (the same ID rules publicize.py uses; publicize imports them from here).
+No skip list: a line is never let off because of what else is on it. Test fixtures stay clean by building fake keys
+at runtime from pieces ("ghp_" + "A1".repeat(20)), so the literal token never appears in the source.
 """
 import re, sys
 from pathlib import Path
@@ -22,10 +24,12 @@ PATTERNS = [
     ("google api key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
     ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*")),
     ("private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+    ("phone number", re.compile(r"\+\d[\d ]{8,}\d|\b0\d{2,3}[ -]?\d{3}[ -]?\d{3,4}\b")),
+    ("id number", re.compile(r"\b\d{7}[A-Z]{1,2}\b")),
+    ("iban", re.compile(r"\bIE\d{2}[A-Z]{4}")),
     ("personal email", re.compile(r"\b([A-Za-z0-9._%+-]+)@(?:gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|proton|protonmail|pm)\.[a-z.]{2,6}\b", re.I)),
 ]
 PLACEHOLDER = re.compile(r"^(?:first(?:name)?(?:[._]?last(?:name)?)?|name|your?(?:[._]?name)?|user(?:name)?|someone|example|test|me|email)$", re.I)
-FIXTURE = re.compile(r"""["'`][A-Za-z0-9]{1,4}["'`]\s*(?:\.repeat\(|\*\s*\d)""")  # "A1".repeat(20) / "A1"*20
 SKIP_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".pdf", ".woff", ".woff2", ".ttf", ".mp4", ".zip"}
 
 
@@ -33,8 +37,6 @@ def scan_text(text):
     """-> [(line_no, kind)] for every leak in text."""
     hits = []
     for no, line in enumerate(text.splitlines(), 1):
-        if FIXTURE.search(line):
-            continue  # fake key built at runtime by concatenation
         for kind, rx in PATTERNS:
             for m in rx.finditer(line):
                 if kind == "personal email" and PLACEHOLDER.match(m.group(1)):

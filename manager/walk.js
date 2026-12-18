@@ -29,7 +29,7 @@
   function card(s) {
     if (s.k === "today") { var nx = N[T + 1] && N[T + 1].k === "due" ? N[T + 1] : null, d = new Date();
       return "<small>Today · " + DAY[d.getDay()] + " " + d.getDate() + " " + MON[d.getMonth()] + "</small><b>You and Nova are here</b><p>" + (nx ? "Next up: " + nx.i + " " + esc(nx.t) + '<em class="dleft">' + left(nx.n) + (nx.n ? " left" : "") + "</em>" : "Nothing due. Walk on.") + "</p>"; }
-    if (s.k === "due") return "<small>" + dm(s.d) + " · Deadline</small><b>" + s.i + " " + esc(s.t) + '<em class="dleft">' + left(s.n) + (s.n ? " left" : "") + "</em></b><p>👉 " + esc(s.next) + '</p><div class="row">' + (s.link && !demo ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(s.link) + '">Go ↗</a>' : "") + '<a class="btn" href="#control" data-tab="control">Tick it off in Control ›</a></div>';
+    if (s.k === "due") return "<small>" + dm(s.d) + " · Deadline</small><b>" + s.i + " " + esc(s.t) + '<em class="dleft">' + left(s.n) + (s.n ? " left" : "") + "</em></b><p>👉 " + esc(s.next) + '</p><div class="row">' + (s.link && !demo ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(SAFEURL(s.link)) + '">Go ↗</a>' : "") + '<a class="btn" href="#control" data-tab="control">Tick it off in Control ›</a></div>';
     return "<small>" + esc(s.d || "") + " · " + LBL[s.k] + "</small><b>" + esc(s.t) + "</b><p>" + esc(s.s || "") + "</p>" + (s.l ? '<p class="lesson">📜 ' + esc(s.l) + "</p>" : "");
   }
   function go(i, quiet) {
