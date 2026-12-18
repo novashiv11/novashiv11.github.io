@@ -1,0 +1,27 @@
+# Dependabot: once a week GitHub checks whether the tools we pin have newer versions and
+# opens a pull request for each update. Those pull requests run the same checks as any
+# other change, so an update can only land if everything still passes.
+version: 2
+updates:
+  # The actions used in .github/workflows (keeps the pinned SHAs and version comments fresh).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # The test tools for OSS ONE (Playwright, axe-core).
+  - package-ecosystem: "npm"
+    directory: "/oss-one/tests"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "test"

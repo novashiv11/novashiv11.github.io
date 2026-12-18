@@ -1,0 +1,8 @@
+# Code owners: GitHub automatically asks these people to review a pull request that touches
+# the matching files. With branch protection's "Require review from Code Owners" switched on,
+# such a change cannot merge until an owner approves.
+
+/oss-one/   @novashiv11
+
+# The automation itself is as sensitive as the app: changes to it need the owner too.
+/.github/   @novashiv11
