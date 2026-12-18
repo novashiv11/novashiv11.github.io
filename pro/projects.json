@@ -1,0 +1,13 @@
+{
+  "note": "Real apps, from /apps.json and /manager/stack.json. No made-up numbers.",
+  "list": [
+    { "name": "ShivOps", "url": "/manager/", "demo": true, "what": "Shiv's app manager: live status, latest updates and notes for every app, straight from GitHub, plus the master plan.", "stack": ["HTML", "CSS", "JavaScript", "PWA", "GitHub API"], "status": "Live" },
+    { "name": "OSS ONE", "url": "/oss-one/", "demo": true, "what": "A sample: many small legacy ops tools become modules of one app. One sign-in, one search, patch once. Made-up data.", "stack": ["HTML", "CSS", "JavaScript", "PWA"], "status": "Sample" },
+    { "name": "Kissa", "url": "/kissa/", "demo": true, "what": "Your life is the story. Kissa is the book. Nothing leaves your device.", "stack": ["HTML", "CSS", "JavaScript", "PWA"], "status": "Live" },
+    { "name": "RoadTheory IE", "url": "/biketheory-ie/", "demo": true, "what": "Free practice for the Irish driver theory test: car, motorbike, truck and bus. Timed mock tests and weak-topic tracking.", "stack": ["Next.js (static)", "PWA"], "status": "Live" },
+    { "name": "Nova's Pack", "url": "/novas-pack/", "demo": true, "what": "Tiny daily wins with your pet. One minute a day of training, walks or care: your pet levels up and you collect stickers and badges.", "stack": ["JavaScript", "CSS", "HTML", "Java"], "status": "Live" },
+    { "name": "LifeOS", "url": "/lifeos/", "demo": true, "what": "Type anything about your life. LifeOS sorts it, dates it and reminds you.", "stack": ["JavaScript", "HTML"], "status": "Live" },
+    { "name": "Parivaar", "url": "/parivaar/", "demo": false, "what": "Private family app for photos, dates and essentials. Invite-only, English and Hindi.", "stack": ["TypeScript", "React", "Vite", "Supabase", "Tailwind"], "status": "In build" },
+    { "name": "ToolNest", "url": "/Project-1/", "demo": false, "what": "36 free tools that run in the browser: PDF, image, QR and calculators. Files never leave your device.", "stack": ["HTML", "JavaScript", "Python", "CSS"], "status": "In build" }
+  ]
+}

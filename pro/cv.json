@@ -1,0 +1,21 @@
+{
+  "sample": true,
+  "note": "SAMPLE CV. Every line marked SAMPLE is a placeholder for Shiv to replace with his own words. When done, set \"sample\" to false.",
+  "name": "Shiv",
+  "headline": "SAMPLE: Your headline here (one line on what you do)",
+  "summary": "SAMPLE: Two or three lines about you, in your own words.",
+  "experience": [
+    { "role": "SAMPLE: Your role here", "org": "SAMPLE: Your company here", "when": "SAMPLE: Start – End", "points": ["SAMPLE: What you did, in one line", "SAMPLE: A result you're proud of"] },
+    { "role": "SAMPLE: Your earlier role here", "org": "SAMPLE: Company here", "when": "SAMPLE: Start – End", "points": ["SAMPLE: What you did, in one line"] }
+  ],
+  "skills": {
+    "note": "From Shiv's public GitHub repos.",
+    "list": ["JavaScript", "HTML", "CSS", "TypeScript", "Python", "Java", "SQL", "Shell", "React", "Vite", "Supabase", "Tailwind", "Next.js", "Progressive web apps", "Playwright tests", "Working with AI (Claude Code)"]
+  },
+  "education": [
+    { "what": "SAMPLE: Your degree or course here", "where": "SAMPLE: School here", "when": "SAMPLE: Year" }
+  ],
+  "links": [
+    { "label": "GitHub", "url": "https://github.com/novashiv11" }
+  ]
+}
