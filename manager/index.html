@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.github.com https://novashiv11.github.io; base-uri 'self'; form-action 'self'; object-src 'none'">
-<script src="demo.js?v=44"></script><script src="demo-seed.js?v=44"></script><script src="soulforge.js?v=44" defer></script><script src="mode.js?v=44" defer></script><script src="stack.js?v=44" defer></script><script src="demo-tour.js?v=44" defer></script>
+<script src="demo.js?v=46"></script><script src="demo-seed.js?v=46"></script><script src="soulforge.js?v=46" defer></script><script src="mode.js?v=46" defer></script><script src="stack.js?v=46" defer></script><script src="demo-tour.js?v=46" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ShivOps</title>
 <meta name="description" content="Shiv's app manager: live status, latest updates and notes for every app, straight from GitHub.">
@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="ui.css?v=44"><link rel="stylesheet" href="plan.css?v=44">
+<link rel="stylesheet" href="ui.css?v=46"><link rel="stylesheet" href="plan.css?v=46">
 </head>
 <body>
 <div class="wrap">
@@ -23,7 +23,7 @@
     <div class="row"><button id="install" hidden>Install</button></div>
   </header>
   <nav class="journey" aria-label="Sections">
-    <div role="tablist"><a href="#control" data-tab="control">🎛 Control</a><a href="#apps" data-tab="apps">📱 Apps</a><a href="#walk" data-tab="walk">🐾 Path</a><a href="#pulse" data-tab="pulse">📡 Pulse</a><a href="#ideas" data-tab="ideas">💭 Ideas</a><a href="#plan" data-tab="plan">🗺 Plan</a><a href="?demo">▶ Demo</a></div>
+    <div role="tablist"><a href="#control" data-tab="control">🎛 Control</a><a href="#apps" data-tab="apps">📱 Apps</a><a href="#walk" data-tab="walk">🐾 Path</a><a href="#pulse" data-tab="pulse">📡 Pulse</a><a href="#ideas" data-tab="ideas">📮 Dak</a><a href="#plan" data-tab="plan">🗺 Plan</a><a href="?demo">▶ Demo</a></div>
   </nav>
   <section class="walk" id="walk" data-walk data-sec="walk"></section>
   <section class="pulse" id="control" data-control data-sec="control"></section>
@@ -31,7 +31,7 @@
   <section class="pulse" id="pulse" data-pulse data-sec="pulse"></section>
   <div class="apphead" id="apphead" data-sec="apps"><p class="sub" id="sum">Loading…</p><button id="sdot" class="sdot busy" type="button" aria-label="Status details" aria-expanded="false" aria-controls="sinfo"><i></i></button></div>
   <div class="sinfo" id="sinfo" data-sec="apps" hidden><div id="status" aria-live="polite"></div><p id="rl" class="rl"></p><p>Live from GitHub, saved for 30 minutes. Notes stay on this phone. Apps come from apps.json.</p></div>
-  <div id="tijori-card" class="tj" data-sec="apps"><div class="tj-h"><span class="tj-i">🗝️</span><span><b>Tijori</b> <small>🔒 owner only</small><br><small>plans · queue · ideas · pulse</small></span></div><button class="btn tj-lock" type="button" onclick="var o=document.getElementById('own');if(o)o.click()">🔒 Unlock</button><div class="row tj-open"><a class="btn" href="#control" data-tab="control">🎛 Control</a><a class="btn" href="#ideas" data-tab="ideas">💡 Ideas</a><a class="btn" target="_blank" rel="noopener" href="https://github.com/novashiv11/tijori/blob/main/QUEUE.md">Queue ↗</a></div></div>
+  <div id="tijori-card" class="tj" data-sec="apps"><div class="tj-h"><span class="tj-i">🗝️</span><span><b>Tijori</b> <small>🔒 owner only</small><br><small>plans · queue · ideas · pulse</small></span></div><button class="btn tj-lock" type="button" onclick="var o=document.getElementById('own');if(o)o.click()">🔒 Unlock</button><div class="row tj-open"><a class="btn" href="#control" data-tab="control">🎛 Control</a><a class="btn" href="#ideas" data-tab="ideas">📮 Dak</a><a class="btn" target="_blank" rel="noopener" href="https://github.com/novashiv11/tijori/blob/main/QUEUE.md">Queue ↗</a></div></div>
   <div class="tools" data-sec="apps"><input id="find" type="search" placeholder="Find a project" aria-label="Find a project" autocomplete="off"><button id="refresh" type="button" aria-label="Refresh" title="Refresh">↻</button><div class="chips" id="chips"></div></div>
   <div class="grid" id="grid" data-sec="apps"><div class="skel"></div><div class="skel"></div></div>
   <details class="amore" id="appsMore" data-sec="apps">
@@ -231,6 +231,6 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 load(false);
 }
 </script>
-<script src="owner.js?v=44"></script><script src="plan.js?v=44"></script><script src="walk.js?v=44"></script><script src="pulse.js?v=44"></script><script src="engine.js?v=44"></script><script src="tabs.js?v=44"></script><script src="nudge.js?v=44"></script><script src="ideas.js?v=44"></script><script src="control.js?v=44"></script>
+<script src="owner.js?v=46"></script><script src="plan.js?v=46"></script><script src="walk.js?v=46"></script><script src="pulse.js?v=46"></script><script src="engine.js?v=46"></script><script src="tabs.js?v=46"></script><script src="nudge.js?v=46"></script><script src="ideas.js?v=46"></script><script src="control.js?v=46"></script>
 </body>
 </html>

@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-18",
+  "note": "ShivOps can't change GitHub settings itself: its key can only read tijori and post issues. Each Change button opens the exact GitHub page so you flip it there. A key=value on the QUEUE.md status line (for example gate=red) overrides a line here.",
+  "status": [
+    { "id": "site", "q": "Is the website public?", "v": "Yes, on purpose: GitHub Pages on the Free plan needs a public repo. It holds no secrets.", "state": "on", "pill": "Public", "href": "https://github.com/novashiv11/novashiv11.github.io/settings" },
+    { "id": "repos", "q": "Are the other repos private?", "v": "6 of 7 private (only the website repo is public)", "state": "on", "pill": "Private", "href": "https://github.com/novashiv11?tab=repositories" },
+    { "id": "keys", "q": "GitHub keys in use", "v": "1 fine-grained key, tijori only", "expires": "2027-01-17", "state": "on", "pill": "1 key", "href": "https://github.com/settings/personal-access-tokens" },
+    { "id": "audit", "q": "Last security audit", "v": "Full review, findings logged in SECURITY.md", "date": "2026-12-18", "state": "on", "pill": "Done", "href": "https://github.com/novashiv11/tijori/blob/main/SECURITY.md" },
+    { "id": "gate", "q": "Test gate", "v": "Green on the last ship (12 suites, no flag skips it)", "state": "on", "pill": "Green", "href": "https://github.com/novashiv11/tijori/blob/main/tests/gate.sh" },
+    { "id": "csp", "q": "Content Security Policy", "v": "On for ShivOps, the home page and every RoadTheory page", "state": "on", "pill": "On", "href": "https://github.com/novashiv11/novashiv11.github.io/blob/main/manager/index.html" },
+    { "id": "leak", "q": "Leak check before ship", "v": "On: every tracked file is scanned for keys, tokens and private emails", "state": "on", "pill": "On", "href": "https://github.com/novashiv11/novashiv11.github.io/blob/main/tools/leakcheck.py" }
+  ],
+  "faq": [
+    { "q": "Is ShivOps public or private?", "a": "Both, by design. The page and its code are public, so anyone sees the visitor view and the demo with sample data. Your queue, ideas, plan, pulse and costs live in the private tijori repo and only load on a device that holds your key." },
+    { "q": "Can someone use my old key?", "a": "No. A deleted or expired key is refused by GitHub, and ShivOps wipes it and drops owner mode the moment GitHub says no. Keys were only ever kept in your own browser, never in a public file." },
+    { "q": "What was public before the lockdown?", "a": "The website repo has always been public and still is. Before 18 Dec some other repos were public too; now 6 of 7 are private. No key or password was in them (the leak check scans every file), but anyone could have read or copied their code and history while they were public, so treat that code as seen." },
+    { "q": "Why is the site repo public?", "a": "GitHub Pages on the Free plan only publishes public repos. So the site stays public and holds no private data; everything private lives in tijori." },
+    { "q": "How do I unlock on a new phone?", "a": "Make a new fine-grained key for that phone (one key per device, so you can revoke one alone): repository tijori only, Contents read-only, Issues read and write. Open ShivOps on the phone, tap Unlock and paste it." },
+    { "q": "Can ShivOps change these settings for me?", "a": "No. Its key can read tijori and post issues, nothing more. That is deliberate (least privilege): the Change buttons take you to the exact GitHub page instead." }
+  ]
+}
