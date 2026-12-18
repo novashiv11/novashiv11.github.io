@@ -1,5 +1,5 @@
 // App Manager service worker. Bump VERSION after changing any file in /manager/.
-const VERSION = 'mgr-v33';
+const VERSION = 'mgr-v34';
 const SHELL = ['/manager/', '/manager/index.html', '/manager/manifest.webmanifest', '/manager/icon.svg', '/manager/icon-192.png', '/manager/icon-512.png', '/manager/demo.js', '/manager/demo-seed.js', '/manager/demo-tour.js', '/manager/plan.html', '/manager/plan.js', '/manager/plan.json', '/manager/plan.css', '/manager/names.html', '/manager/names.js', '/manager/names.json', '/manager/walk.js', '/manager/walk.css', '/manager/walk.json', '/manager/pulse.js', '/manager/pulse.css', '/manager/pulse.json', '/manager/tabs.js', '/manager/nudge.js', '/manager/ideas.js', '/manager/engine.js', '/manager/owner.js', '/manager/control.js', '/manager/mode.js'];
 
 self.addEventListener('install', e => {
@@ -7,7 +7,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('mgr-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 // Only the manager's own files are handled: network first, cache when offline.
@@ -17,6 +17,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin || !url.pathname.startsWith('/manager/')) return;
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' }).then(res => {
+      // Never let an error page (404/500) replace a good cached copy.
+      if (!res.ok) return caches.match(e.request, { ignoreSearch: true }).then(r => r || res);
       const copy = res.clone();
       caches.open(VERSION).then(c => c.put(e.request, copy));
       return res;
