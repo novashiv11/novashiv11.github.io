@@ -150,7 +150,7 @@
       b.style.gridColumn = p.c; b.style.gridRow = p.r; return b;
     }));
     var marks = h("div", "ms-marks", A.slice(0, 24).map(function (a) { return btn("ms-mark st-" + (a.st || "x"), "", { "data-app": a.i, "aria-label": a.n, title: a.n }); }));
-    open("World map", [world, A.length ? h("p", "ms-dim", "App City landmarks") : "", A.length ? marks : ""], "map");
+    open("World map", [btn("btn ms-trophy", "🏆 " + Object.keys(got).length + "/" + ACH.length + " achievements", { "data-ach-open": "" }), world, A.length ? h("p", "ms-dim", "App City landmarks") : "", A.length ? marks : ""], "map");
   }
   function travel(id) {
     close(); if (!W.TAB) return;
@@ -164,13 +164,12 @@
   var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }); D.body.appendChild(hudEl);
   function hud() {
     var at = here(), P = places(), cells = PL.map(function (p) { var vis = P.indexOf(p) > -1; return h("i", (p.id === at ? "on" : "") + (vis ? "" : " off"), null, { style: "grid-column:" + p.c + ";grid-row:" + p.r }); });
-    var kids = [btn("ms-mini", [h("span", "ms-mg", cells), h("small", "", placeOf(at).s)], { "data-map": "", "aria-label": "Minimap: you are at " + placeOf(at).n + ". Open world map" }),
-      btn("ms-chip", [priv() ? h("b", "ms-n", "LV" + level()) : "", h("span", "ms-n", "🏆" + Object.keys(got).length)], { "data-ach-open": "", "aria-label": "Level and achievements" })];
+    var kids = [btn("ms-mini", [h("span", "ms-mg", cells), h("small", "", placeOf(at).s), priv() ? h("b", "ms-lvb ms-n", "LV" + level()) : ""], { "data-map": "", "aria-label": "Minimap: you are at " + placeOf(at).n + (priv() ? ", level " + level() : "") + ". Open world map" })];
     hudEl.replaceChildren.apply(hudEl, kids);
   }
 
   // ---------- the mission block (owner + demo only) ----------
-  var root = null;
+  var root = null, more = false;
   function render() {
     if (!Q || !priv()) { if (root) root.hidden = true; return; }
     if (!root) { var cr = D.getElementById("control"); if (!cr) return; root = h("section", "ms", null, { id: "mission", "data-sec": "control", "aria-label": "Mission control" }); cr.before(root); unlock("boots"); }
@@ -182,8 +181,9 @@
     var bar = h("div", "ms-bar", P.map(function (p) { return btn("ms-p", [h("i"), h("small", "", p.n), h("b", "ms-n", p.v)], { "data-pill": p.id, "data-lv": p.lv, "aria-label": p.n + " " + p.v }); }), { role: "group", "aria-label": "Status" });
     var al = h("div", "ms-al", A.length ? A.map(function (a) { return btn("ms-a", a.t, { "data-alert": a.go, "data-lv": a.lv }); }) : [h("span", "ms-a ms-clear", "✓ all clear")], { role: "group", "aria-label": "Alerts" });
     var move = h("div", "ms-move", [h("div", "ms-hd", [h("h3", "", "▶ YOUR MOVE"), h("span", "ms-lv", [h("b", "ms-n", "LV " + lv), h("span", "ms-xb", h("i", "", null, { style: "width:" + Math.round(100 * into / PER) + "%" })), h("small", "ms-n", into + "/" + PER + " XP")])]),
-      QS.length ? h("ol", "ms-ql", QS.map(function (q) { var d = !!xs.done[q.id];
-        return h("li", "", btn("ms-q" + (d ? " done" : ""), [h("span", "ms-id ms-n", /^D-/.test(q.id) ? "⏳" : q.id), h("span", "ms-qt", q.t), h("small", "ms-n ms-xp", d ? "✓" : q.due != null ? (q.due ? q.due + "d" : "now") + " · +" + worth(q.id) : "+" + worth(q.id))], { "data-quest": q.id })); })) : h("p", "ms-dim", "🎉 0 quests")]);
+      QS.length ? h("ol", "ms-ql", QS.filter(function (q, n) { return more || n < 4; }).map(function (q) { var d = !!xs.done[q.id];
+        return h("li", "", btn("ms-q" + (d ? " done" : ""), [h("span", "ms-id ms-n", /^D-/.test(q.id) ? "⏳" : q.id), h("span", "ms-qt", q.t), h("small", "ms-n ms-xp", d ? "✓" : q.due != null ? (q.due ? q.due + "d" : "now") + " · +" + worth(q.id) : "+" + worth(q.id))], { "data-quest": q.id })); })) : h("p", "ms-dim", "🎉 0 quests"),
+      QS.length > 4 ? btn("ms-more", more ? "Show less" : "+" + (QS.length - 4) + " more quests", { "data-more": "", "aria-expanded": String(more) }) : ""]);
     var ln = h("div", "ms-lanes", [h("div", "ms-hd", [h("h3", "", "⚙ AGENT LANES"), h("small", "ms-n", Q.claude.filter(function (i) { return i.st === "~"; }).length + " run · " + Q.claude.length + " total")]),
       lanes.length ? h("ol", "ms-ll", lanes.map(function (i) { var p = pct(i), run = i.st === "~";
         return h("li", "", btn("ms-l" + (run ? " run" : ""), [h("span", "ms-id ms-n", i.id), h("span", "ms-qt", i.t), h("span", "ms-pb" + (run && p == null ? " ind" : ""), h("i", "", null, { style: "width:" + (p != null ? p : run ? 100 : 0) + "%" })), h("small", "ms-n", p != null ? p + "%" : run ? "RUN" : "QUE")], { "data-lane": i.id })); })) : h("p", "ms-dim", "idle")]);
@@ -199,6 +199,7 @@
     var x;
     if ((x = t.closest("[data-travel]"))) return travel(x.getAttribute("data-travel"));
     if (t.closest("[data-map]")) return mapSheet();
+    if (t.closest(".ms [data-more]")) { more = !more; return render(); }
     if (t.closest("[data-ach-open]")) return detail("ach");
     if ((x = t.closest(".ms [data-pill]"))) return detail(x.getAttribute("data-pill"));
     if ((x = t.closest(".ms [data-alert]"))) { var g = x.getAttribute("data-alert"); return /^q:/.test(g) ? detail("quest", g.slice(2)) : detail(g); }
