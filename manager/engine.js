@@ -5,6 +5,7 @@
   var box = document.createElement("div"); box.className = "engine"; box.setAttribute("aria-label", "Life engine pipeline");
   head.after(box);
   var ST = [["idea", "💭", "Idea", "ideas", ""], ["plan", "🗺", "Plan", "plan", ""], ["build", "🔨", "Build", "plan", ""], ["test", "✅", "Test", "pulse", "pass"], ["ship", "🚀", "Ship", "pulse", "ship"], ["live", "🌱", "Live", "apps", ""]];
+  var st = document.createElement("style"); st.textContent = ".engine .node.on{outline:2px solid var(--hot);outline-offset:3px;border-radius:12px}"; document.head.appendChild(st);
   function draw(n) {
     box.innerHTML = '<div class="eh"><b>⚙️ Life engine</b><span>every thought runs the same pipeline</span></div><div class="pipe">' +
       ST.map(function (s, i) { return (i ? '<i class="ln"><em></em></i>' : "") + '<button class="node" data-stage="' + s[0] + '" title="' + s[2] + '"><span class="ic">' + s[1] + "</span><b>" + (n[s[0]] == null ? "·" : n[s[0]]) + "</b><small>" + s[2] + "</small></button>"; }).join("") + "</div>";
@@ -28,7 +29,10 @@
     var s = ST.filter(function (x) { return x[0] === b.dataset.stage; })[0];
     if (s[0] === "idea" && !document.documentElement.classList.contains("owner")) s = ["idea", "", "", "pulse", "idea"]; // visitors: the public ideas in Pulse
     if (window.TAB) TAB(s[3]);
-    if (s[4]) { var p = document.querySelector("[data-pulse]"); if (p && p._pulse) p._pulse.filter(s[4]); }
-    if (s[0] === "build") { var r = document.querySelector("[data-plan]"); if (r && r._plan) r._plan.filter("next"); }
+    // every tap sets its own view, so Plan after Build (or Live after Test) visibly changes
+    var p = document.querySelector("[data-pulse]"); if (s[3] === "pulse" && p && p._pulse) p._pulse.filter(s[4] || "all");
+    var r = document.querySelector("[data-plan]"); if (s[3] === "plan" && r && r._plan) r._plan.filter(s[0] === "build" ? "next" : "all");
+    [].forEach.call(box.querySelectorAll("[data-stage]"), function (n) { n.classList.toggle("on", n === b); });
+    var sec = document.querySelector("[data-sec=" + s[3] + "]:not([hidden])"); if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 })();
