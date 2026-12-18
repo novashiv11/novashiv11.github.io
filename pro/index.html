@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Linework · Shiv's work</title>
+<meta name="description" content="Shiv's CV, projects, ideas and how he thinks, as a black-and-white world you walk through. Or read it all as one page.">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css">
+<script src="read.js" defer></script>
+<script src="world.js" defer></script>
+<script src="engine.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#read" id="skipLink">Skip to reading mode</a>
+<header class="bar">
+  <a class="brand" href="./" aria-label="Linework, Shiv's work. Start again">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M7 14h18l-3 3H10z"/><rect x="11" y="17" width="10" height="3"/><path d="M11 19h10l2 9H9z"/><rect x="20" y="4" width="3" height="16" transform="rotate(28 21 12)"/></svg>
+    <span>Linework</span>
+  </a>
+  <p class="where" id="where" aria-live="polite">Loading the world…</p>
+  <div class="tools">
+    <button type="button" id="soundBtn" class="tbtn" aria-pressed="false" title="Sound is off. Tap to turn on small sound effects.">Sound off</button>
+    <button type="button" id="readBtn" class="tbtn main" aria-pressed="false" title="Show everything as a clean page you can read, with no game.">Reading mode</button>
+  </div>
+</header>
+<p class="hint" id="hint">Walk through Shiv's work. Read each sign, solve the small puzzle, open the gate. Prefer a page? Tap <b>Reading mode</b>.</p>
+
+<main>
+  <section id="play" class="play" aria-label="Linework world: a game you can walk through. Everything here is also in reading mode.">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="grain" aria-hidden="true"></div>
+    <div id="sign" class="sign" role="status" aria-live="polite" hidden></div>
+    <p class="keys" id="keys">←/→ walk · Space jump · E use · R read</p>
+    <div class="pad" id="pad" aria-label="Game controls">
+      <button type="button" data-k="left" aria-label="Walk left">◀</button>
+      <button type="button" data-k="right" aria-label="Walk right">▶</button>
+      <span class="gap"></span>
+      <button type="button" data-k="jump" aria-label="Jump">⤒</button>
+      <button type="button" data-k="use" aria-label="Use lever, switch or lamp">✋</button>
+    </div>
+  </section>
+
+  <article id="read" class="read" tabindex="-1" hidden aria-label="Reading mode: Shiv's work as one page"></article>
+</main>
+</body>
+</html>

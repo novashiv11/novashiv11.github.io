@@ -1,0 +1,14 @@
+{
+  "intro": "How I think and decide. These are the rules every one of my apps is built under.",
+  "loop": ["Dump the thought", "Sort it", "Plan", "Build", "Test", "Ship", "Tune"],
+  "list": [
+    { "t": "No regression", "line": "Nothing ships unless every test passes.", "how": "One gate runs every test suite before a release. Red means no ship, and no flag skips it." },
+    { "t": "Security first", "line": "Safe beats fast.", "how": "Every security bug becomes a test before the fix, so the same hole can't quietly come back." },
+    { "t": "Human in the loop", "line": "Machines draft. A person decides.", "how": "AI does the building and checking; anything that goes outward waits for a human yes." },
+    { "t": "Truth over comfort", "line": "Say what's real, even when it's not what I hoped.", "how": "Status shows what is actually live and what is still in build. Samples are labelled as samples." },
+    { "t": "Reversible first", "line": "Prefer moves that can be undone.", "how": "Archive, don't delete. Branch, don't force-push. Make a restore point before anything big." },
+    { "t": "Reuse before build", "line": "Copy what works.", "how": "One shared piece, copied into every app, instead of five slightly different versions." },
+    { "t": "Lean, never cheap", "line": "Spend time and effort carefully, never at the cost of safety.", "how": "Read only what's needed, but never skip a test or a check to save time." },
+    { "t": "Self-explanatory", "line": "Every screen explains itself in one plain line.", "how": "If it needs a manual, the design isn't done yet." }
+  ]
+}
