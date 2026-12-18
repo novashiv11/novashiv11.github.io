@@ -1,0 +1,68 @@
+{
+ "at": "2026-12-17",
+ "repos": [
+  {
+   "repo": "lifeos",
+   "langs": [
+    "JavaScript",
+    "HTML"
+   ],
+   "tech": [],
+   "commits": 63,
+   "claude": 18
+  },
+  {
+   "repo": "novas-pack",
+   "langs": [
+    "JavaScript",
+    "CSS",
+    "HTML",
+    "Java"
+   ],
+   "tech": [],
+   "commits": 161,
+   "claude": 160
+  },
+  {
+   "repo": "novashiv11.github.io",
+   "langs": [
+    "HTML",
+    "JavaScript",
+    "CSS",
+    "Shell"
+   ],
+   "tech": [],
+   "commits": 77,
+   "claude": 74
+  },
+  {
+   "repo": "parivaar",
+   "langs": [
+    "TypeScript",
+    "SQL",
+    "HTML",
+    "JavaScript"
+   ],
+   "tech": [
+    "Vite",
+    "React",
+    "Supabase",
+    "Tailwind"
+   ],
+   "commits": 6,
+   "claude": 6
+  },
+  {
+   "repo": "Project-1",
+   "langs": [
+    "HTML",
+    "JavaScript",
+    "Python",
+    "CSS"
+   ],
+   "tech": [],
+   "commits": 15,
+   "claude": 11
+  }
+ ]
+}
