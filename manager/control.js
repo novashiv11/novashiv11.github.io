@@ -22,7 +22,7 @@
       if (/^##\s/.test(l)) sec = l.toLowerCase();
       var dm = sec.indexOf("deadlines") > -1 && l.match(/^-\s*(\d{4}-\d{2}-\d{2})\s*\|\s*([^|]+?)\s*\|\s*next:\s*(.+?)(?:\s*->\s*(https:\/\/\S+))?\s*$/);
       if (dm) { q.dl.push({ d: dm[1], t: dm[2], next: dm[3], link: dm[4], id: "D-" + dm[1] }); return; }
-      var m = l.match(/^\[( |x|~)\]\s*([A-Z]\d+[a-z]?)\s*\|\s*(?:(Shiv|Claude)\s*\|\s*)?(.*)$/i); if (!m || m[1] === "x") return;
+      var m = l.match(/^\[( |x|~)\]\s*([A-Z]\d+[a-z]?)\s*\|\s*(?:(Shiv|Claude|idea)\s*\|\s*)?(.*)$/i); if (!m || m[1] === "x" || /^idea$/i.test(m[3] || "")) return;
       var rest = m[4].split(" | "), link = (rest[0].match(/->\s*(https:\/\/\S+)/) || [])[1];
       var it = { st: m[1], id: m[2], t: rest[0].replace(/\s*->\s*https:\/\/\S+/, ""), note: rest.slice(1).join(" · "), link: link };
       ((m[3] ? m[3].toLowerCase() === "shiv" : m[2][0] === "S") ? q.you : q.claude).push(it);
@@ -46,7 +46,26 @@
     var pace = String(s.pace || "").toLowerCase(); if (!/^(ok|tight|stop)$/.test(pace)) pace = used >= 95 ? "stop" : !isNaN(el) && used > el * 100 + 10 ? "tight" : "ok";
     var when = rd && !isNaN(rd) ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][rd.getDay()] + " " + ("0" + rd.getHours()).slice(-2) + ":" + ("0" + rd.getMinutes()).slice(-2) : "";
     var lasts = isNaN(el) || !el ? "" : used / el <= 100 ? "At this pace it lasts till the reset." : "At this pace it runs out before the reset.";
-    return '<div class="cr-tok ' + pace + '" data-pace="' + pace + '" title="' + lasts + '"><span class="cr-tl">🔋 <b>' + used + "%</b> used · <em>" + { ok: "on pace", tight: "tight", stop: "stop" }[pace] + "</em>" + (when ? " · resets " + when : "") + '</span><span class="cr-tb"><i style="width:' + Math.min(100, used) + '%"></i>' + (isNaN(el) ? "" : '<u style="left:' + Math.round(el * 100) + '%"></u>') + "</span></div>";
+    return '<div class="cr-tok ' + pace + '" data-pace="' + pace + '" title="' + lasts + '"><span class="cr-tl">🔋 <b>' + used + "%</b> used · <em>" + { ok: "on pace", tight: "tight", stop: "stop" }[pace] + "</em>" + (when ? " · resets " + when : "") + '</span><span class="cr-tb"><i style="width:' + Math.min(100, used) + '%"></i>' + (isNaN(el) ? "" : '<u style="left:' + Math.round(el * 100) + '%"></u>') + "</span>" + limits(s) + "</div>";
+  }
+  // Every limit on the status line, one row each: s5h=38@ISO (5-hour), wkall= / wk<model>= (weekly), ctx=74 (this chat), extra=on|off.
+  // Old status lines without these fields just get no rows.
+  function resetsIn(iso) {
+    var ms = new Date(iso) - new Date(); if (isNaN(ms)) return ""; if (ms <= 0) return "reset due";
+    var m = Math.round(ms / 6e4); return "resets in " + (m < 60 ? m + "m" : m < 2880 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d");
+  }
+  function limits(s) {
+    var rows = [], add = function (k, label, v) {
+      var m = String(v || "").match(/^(\d+(?:\.\d+)?)%?(?:@(\S+))?$/); if (!m) return;
+      var p = Math.max(0, Math.min(100, +m[1])); rows.push({ k: k, label: label, p: p, r: m[2] ? resetsIn(m[2]) : k === "ctx" ? "this chat" : "" });
+    };
+    add("s5h", "5-hour session", s.s5h); add("wkall", "Weekly · all models", s.wkall);
+    Object.keys(s).forEach(function (k) { var m = k.match(/^wk([a-z0-9-]{1,20})$/i); if (m && m[1].toLowerCase() !== "all") add(k, "Weekly · " + m[1].charAt(0).toUpperCase() + m[1].slice(1), s[k]); });
+    add("ctx", "Context window", s.ctx);
+    var ex = String(s.extra || "").toLowerCase(); if (!rows.length && !/^(on|off)$/.test(ex)) return "";
+    return '<ul class="cr-lim" aria-label="All limits">' + rows.map(function (r) { var lv = r.p >= 90 ? "bad" : r.p >= 70 ? "warn" : "ok";
+      return '<li class="lv-' + lv + '" data-lim="' + esc(r.k) + '"><span class="cr-ln">' + esc(r.label) + '</span><span class="cr-lb" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + r.p + '" aria-label="' + esc(r.label) + '"><i style="width:' + r.p + '%"></i></span><b>' + r.p + "%</b><small>" + esc(r.r) + "</small></li>"; }).join("") +
+      (/^(on|off)$/.test(ex) ? '<li class="lv-' + (ex === "on" ? "warn" : "ok") + '" data-lim="extra"><span class="cr-ln">Extra usage</span><span class="sw" data-on="' + (ex === "on") + '" role="img" aria-label="Extra usage ' + ex + '"><i></i>' + ex + "</span><b></b><small>" + (ex === "on" ? "billed past plan" : "capped at plan") + "</small></li>" : "") + "</ul>";
   }
   var EM = { idea: "💡", ask: "🙋", ship: "🚀", pass: "✅", fail: "❌", block: "🚧" }, how = false, act = false;
   function rel(d) { var n = Math.round((new Date(today) - new Date(d)) / 864e5); return n <= 0 ? "today" : n + "d"; }
@@ -66,15 +85,72 @@
       "<div><h3>⚙️ Claude is on</h3>" + (q.claude.length ? '<ol class="cr-l">' + q.claude.slice(0, 6).map(function (i) { return '<li title="' + esc(i.id) + '"><span>' + (i.st === "~" ? "⏳ " : "") + esc(i.t) + "</span></li>"; }).join("") + "</ol>" : '<p class="psub">All clear.</p>') +
       "<h3>📜 Done today</h3>" + (did.length ? '<ol class="cr-l">' + did.slice(-8).reverse().map(function (e) { return "<li><span><b>" + esc(e.t) + "</b><small>" + esc(e.x || "") + "</small></span></li>"; }).join("") + "</ol>" : '<p class="psub">Nothing logged yet today.</p>') +
       '<details class="cr-act"' + (act ? " open" : "") + "><summary>📡 Activity <small>latest " + feed.length + '</small></summary><ol class="cr-ev">' + feed.map(function (e) { return "<li><span>" + (EM[e.k] || "🚀") + "</span><span>" + esc(e.t) + "</span><small>" + esc(rel(e.d)) + "</small></li>"; }).join("") + '</ol><a class="btn" href="#pulse" data-tab="pulse">All activity ›</a></details></div></div>';
+    extras(q);
+  }
+  // ---- Owner-only cards, built with DOM (no HTML strings): Status & FAQ, Cost to build. Never in demo, never for visitors.
+  function h(tag, cls, kids, attrs) {
+    var e = document.createElement(tag); if (cls) e.className = cls;
+    [].concat(kids == null ? [] : kids).forEach(function (k) { if (k != null && k !== "") e.append(k.nodeType ? k : String(k)); });
+    for (var a in attrs || {}) e.setAttribute(a, attrs[a]); return e;
+  }
+  var OPEN = {}, FAQ = null, COST = null, costErr = "";
+  function keep(d, id) { d.setAttribute("data-keep", id); if (OPEN[id]) d.open = true; return d; }
+  function days(d) { return Math.round((new Date(d) - new Date(today)) / 864e5); }
+  function pill(state, label) { return h("span", "sw", [h("i"), label], { "data-on": String(state === "on"), "data-state": state, role: "img", "aria-label": label }); }
+  function go(href, label) { return /^https:\/\/(github\.com|claude\.ai)\//.test(href || "") ? h("a", "btn", label || "Change ↗", { href: href, target: "_blank", rel: "noopener" }) : ""; }
+  // Status lines: facts from status-faq.json (public-safe), overridden by the same key on the QUEUE.md status line (e.g. "gate=red").
+  function statusCard(q) {
+    var d = FAQ; if (!d) return null;
+    var rows = d.status.map(function (f) {
+      var v = q.status[f.id] || f.v, state = /^(off|red|fail|no\b)/i.test(q.status[f.id] || "") ? "off" : f.state || "on", live = "";
+      if (f.expires) { var n = days(f.expires); live = n < 0 ? "expired" : "expires in " + n + "d"; if (n < 7) state = "warn"; }
+      if (f.date) { var a = -days(q.status[f.id] || f.date); live = a <= 0 ? "today" : a + "d ago"; if (a > 35) state = "warn"; }
+      return h("li", "stf-row", [h("span", "stf-q", [f.q, h("small", "", [v, live ? " · " + live : ""])]), pill(state, f.pill || (state === "on" ? "On" : state === "warn" ? "Check" : "Off")), go(f.href)], { "data-status": f.id });
+    });
+    var faq = h("div", "stf-faq", d.faq.map(function (x, i) { return keep(h("details", "", [h("summary", "", x.q), h("p", "", x.a)]), "faq" + i); }));
+    return h("section", "cr-card stf", [h("h3", "", ["🛡 Status & FAQ ", h("small", "", "owner only · as of " + d.at)]), h("ul", "stf-l", rows),
+      h("p", "stf-note", d.note), h("h4", "", "Questions you ask often"), faq], { "data-card": "status" });
+  }
+  // Cost to build: private tijori cost.json (owner key only). Unknown stays unknown: no invented numbers.
+  function costCard(q) {
+    var c = COST, tiles = [];
+    if (!c) return h("section", "cr-card cf", [h("h3", "", "💸 Cost to build"), h("p", "psub", costErr || "Loading…")], { "data-card": "cost" });
+    var t = c.time || {}, unk = function (how, href, label) { return [h("b", "cf-v unk", "Not known yet"), h("small", "", how), go(href, label)]; };
+    var tile = function (id, name, body, method) { tiles.push(h("div", "cf-t", [h("span", "cf-n", name)].concat(body, method ? [keep(h("details", "cf-m", [h("summary", "", "ⓘ method"), h("p", "", method)]), "m-" + id)] : []), { "data-cost": id })); };
+    tile("time", "⏱ Time", t.hours != null ? [h("b", "cf-v", t.hours + " h"), h("small", "", t.active_days + " active days · " + t.commits + " commits · " + t.claude_pct + "% with Claude")] : unk("Run tools/cost.cjs in tijori."), t.method);
+    var subs = c.subscriptions || [], known = subs.filter(function (x) { return x.amount != null; }), sum = known.reduce(function (a, x) { return a + (+x.amount || 0); }, 0);
+    tile("money", "💶 Money", known.length && known.length === subs.length ? [h("b", "cf-v", (subs[0].currency || "€") + sum.toFixed(2)), h("small", "", subs.map(function (x) { return x.plan; }).join(" → "))] :
+      unk("Copy plan prices from your Anthropic billing page, then tell Claude.", "https://claude.ai/settings/billing", "Billing ↗"), "Sum of subscription amounts in cost.json. Claude never guesses prices.");
+    var snap = (c.usage_snapshots || []).slice(-1)[0], wk = parseFloat(q.status.used);
+    tile("tokens", "🔋 Tokens / limits", [h("b", "cf-v", (c.plan_history || []).map(function (x) { return x.plan; }).join(" → ") || "–"),
+      h("small", "", (isNaN(wk) ? "" : "This week " + wk + "% of the weekly limit. ") + (snap ? (c.usage_snapshots.length + " readings logged, last " + snap.at) : "No usage readings logged yet."))],
+      c.tokens_note || "Plans report usage as % of limits, not token counts.");
+    var e = c.energy || {};
+    tile("energy", "⚡ Energy", e.kwh != null ? [h("b", "cf-v", "≈ " + e.kwh + " kWh"), h("small", "", "estimate")] : unk("No clear method yet."), e.method);
+    var o = c.opportunity || {};
+    tile("opp", "⏳ Opportunity cost", c.hourly_rate != null && t.hours != null ? [h("b", "cf-v", (c.currency || "€") + Math.round(t.hours * c.hourly_rate)), h("small", "", t.hours + " h × " + (c.currency || "€") + c.hourly_rate + "/h")] :
+      unk("Set your hourly rate in cost.json (hourly_rate).", "https://github.com/novashiv11/tijori/edit/main/cost.json", "Set rate ↗"), o.method || "Hours × your hourly rate.");
+    return h("section", "cr-card cf", [h("h3", "", ["💸 Cost to build ", h("small", "", "owner only · updated " + (c.updated || "–"))]), h("div", "cf-g", tiles)], { "data-card": "cost" });
+  }
+  function extras(q) {
+    if (DEMO || !key) return;
+    var box = h("div", "cr-x", [costCard(q), statusCard(q)]); root.appendChild(box);
+  }
+  function loadExtras() {
+    if (DEMO || !key || FAQ) return;
+    fetch("status-faq.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (d) { FAQ = d; if (last) draw(last[0], last[1]); }).catch(function () {});
+    if (window.MGRDATA) MGRDATA("cost.json").then(function (d) { COST = d; }, function (s) { costErr = "Couldn't load cost.json from tijori (" + s + ")."; }).then(function () { if (last) draw(last[0], last[1]); });
   }
   // Demo: made-up sample work, nothing fetched or sent.
-  var SAMPLE = "# status: reset=" + new Date(Date.now() + 2.6 * 864e5).toISOString().slice(0, 16) + " | used=58 | pace=ok\n## Deadlines\n- " + new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) + " | Driving test | next: one 10-minute mock test -> https://example.com/mock\n- " + new Date(Date.now() + 12 * 864e5).toISOString().slice(0, 10) + " | Tax refund claim | next: find last year\'s P60\n## Shiv\n[ ] S1 | Shiv | Approve the Garden app release -> https://example.com/garden | checks green\n[ ] S2 | Shiv | Pick a name for the Recipe app -> https://example.com/names\n## Claude\n[~] C1 | Testing every app on phone and laptop | 6 of 9 done\n[ ] C2 | Nightly backup of all projects\n[ ] C3 | Weekly security scan\n";
+  var iso = function (h) { return new Date(Date.now() + h * 36e5).toISOString().slice(0, 16); };
+  var SAMPLE = "# status: reset=" + iso(62.4) + " | used=58 | pace=ok | s5h=41@" + iso(2.5) + " | wkall=58@" + iso(62.4) + " | wkfable=72@" + iso(62.4) + " | ctx=35 | extra=off\n## Deadlines\n- " + new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) + " | Driving test | next: one 10-minute mock test -> https://example.com/mock\n- " + new Date(Date.now() + 12 * 864e5).toISOString().slice(0, 10) + " | Tax refund claim | next: find last year\'s P60\n## Shiv\n[ ] S1 | Shiv | Approve the Garden app release -> https://example.com/garden | checks green\n[ ] S2 | Shiv | Pick a name for the Recipe app -> https://example.com/names\n## Claude\n[~] C1 | Testing every app on phone and laptop | 6 of 9 done\n[ ] C2 | Nightly backup of all projects\n[ ] C3 | Weekly security scan\n";
   var SEV = [{ d: today, k: "ship", t: "Garden app 1.3 live", x: "Watering reminders, 212 checks passed" }, { d: today, k: "pass", t: "Security scan clean", x: "20 checks, 0 high" }, { d: today, k: "ship", t: "Recipe app: shopping list", x: "Tap a recipe, get the list" }];
   var last = null, first = true;
   // Everything that shows "needs you" or deadlines (Do next, Plan, Path) listens to this, so they all agree with this room.
   function tell(q) { window.MGRQ = q; document.dispatchEvent(new CustomEvent("mgr-queue", { detail: q })); }
   function load() {
     if (DEMO) { last = [parse(SAMPLE), SEV]; last[0].demo = true; tell(last[0]); return draw(last[0], last[1]); }
+    loadExtras();
     var pulse = first && window.MGRDATA ? MGRDATA("pulse.json") : get("pulse.json", true); first = false;
     Promise.all([get("QUEUE.md"), pulse.catch(function () { return { events: [] }; })])
       .then(function (r) { last = [parse(r[0]), (r[1].events || []).filter(function (e) { return e && e.t; })]; tell(last[0]); draw(last[0], last[1]); })
@@ -91,7 +167,7 @@
       .catch(function (s) { note = s === 403 || s === 404 ? 'Your key can\'t post yet: give it Issues → Read and write. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Couldn't send, try again."; if (window.TOAST) TOAST("Not sent: see the note above the list"); })
       .then(function () { if (last) draw(last[0], last[1]); });
   });
-  root.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("cr-act")) act = e.target.open; }, true);
+  root.addEventListener("toggle", function (e) { var t = e.target; if (t.classList && t.classList.contains("cr-act")) act = t.open; if (t.getAttribute && t.getAttribute("data-keep")) OPEN[t.getAttribute("data-keep")] = t.open; }, true);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
   load();
 })();

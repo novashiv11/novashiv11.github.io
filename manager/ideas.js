@@ -1,6 +1,6 @@
 // Ideas tab: a chat with your second brain. Type, press Enter: the idea goes straight into the PRIVATE repo
 // novashiv11/tijori as an issue labelled "idea" (GitHub API, owner key from owner.js; needs Issues: Read and write).
-// Claude's evening check replies on the issue; replies show here as chat bubbles. Unsent ideas wait on this device
+// A GitHub Action confirms within ~1 minute and Claude answers in its next session; replies show here as chat bubbles. Unsent ideas wait on this device
 // and retry on their own. Nothing is sent anywhere else; a demo never runs this (owner only).
 (function () {
   var root = document.querySelector("[data-ideas]"); if (!root) return;
@@ -8,6 +8,8 @@
   try { key = (window.DEMO || {}).on ? "" : localStorage.getItem("mgr-key") || ""; } catch (e) {}
   var queue = []; try { queue = (JSON.parse(localStorage.getItem(Q)) || []).filter(function (x) { return !x.sent; }); } catch (e) {}
   var hist = [], note = "", busy = false;
+  // Render into our own box, so other parts living in #ideas (the Soulforge teaser) are never wiped by a re-render.
+  var box = document.createElement("div"); box.className = "ibox"; root.appendChild(box);
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var day = function (s) { return String(s || new Date().toISOString()).slice(0, 10); };
   function keep() { try { localStorage.setItem(Q, JSON.stringify(queue)); } catch (e) {} }
@@ -24,14 +26,14 @@
     var rows = [];
     hist.slice().reverse().forEach(function (i) {
       rows.push(bubble(true, i.body ? i.body.replace(/\n*\(from (App Manager|ShivOps)[^)]*\)\s*$/, "") : i.title, day(i.created_at) + (i.state === "closed" ? " · sorted ✓" : " · sent ✓")));
-      (i.replies || []).forEach(function (c) { rows.push(bubble(false, c.body, "Claude · " + day(c.created_at))); });
+      var seen = {}; (i.replies || []).filter(function (c) { var k = String(c.body || "").trim(); return seen[k] ? false : (seen[k] = 1); }).forEach(function (c) { rows.push(bubble(false, c.body, "Claude · " + day(c.created_at))); });
     });
     queue.forEach(function (x, n) { rows.push(bubble(true, x.t, day(x.d) + " · waiting to send", ' <button class="btn" data-drop="' + n + '">Delete</button>')); });
-    root.innerHTML = '<h2>💭 Ideas</h2><p class="psub">Chat with your second brain. Enter sends it to your private repo; Claude replies here after the evening check.</p>' +
+    box.innerHTML = '<h2>💭 Ideas</h2><p class="psub">Chat with your second brain. Saved instantly to your private repo; Claude answers next session.</p>' +
       '<div class="ichat" aria-live="polite">' + (rows.join("") || '<p class="psub">No ideas yet. Say anything below.</p>') + "</div>" +
       (note ? '<p class="inote">' + note + "</p>" : "") +
       '<form class="isend"><textarea id="idea" rows="1" placeholder="An idea, a gripe, a question… (Enter sends, Shift+Enter new line)" aria-label="New idea"></textarea><button class="btn" ' + (busy ? "disabled" : "") + ">Send</button></form>";
-    var c = root.querySelector(".ichat"); c.scrollTop = c.scrollHeight;
+    var c = box.querySelector(".ichat"); c.scrollTop = c.scrollHeight;
   }
   function load() {
     if (!key) return render();

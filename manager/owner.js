@@ -16,10 +16,12 @@
   window.MGRDATA = function (name) { return memo[name] || (memo[name] = load(name)); };
   function load(name) {
     var pub = function () { return fetch(name, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
-    if (!key || !/^(plan|pulse)\.json$/.test(name)) return pub();
+    // cost.json is private-only (money): no key means no fetch at all, and never a public fallback.
+    if (name === "cost.json" && !key) return Promise.reject(0);
+    if (!key || !/^(plan|pulse|cost)\.json$/.test(name)) return pub();
     return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" } })
       .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
-      .catch(function (s) { if (s === 401) signOut(); bad = s === 401 ? "Key expired or wrong. Make a new one." : s === 404 ? "Key can't see " + REPO + " (or the file isn't there yet)." : "Couldn't reach GitHub (" + s + ")."; mark(); return pub(); });
+      .catch(function (s) { if (s === 401) signOut(); if (name === "cost.json") throw s; bad = s === 401 ? "Key expired or wrong. Make a new one." : s === 404 ? "Key can't see " + REPO + " (or the file isn't there yet)." : "Couldn't reach GitHub (" + s + ")."; mark(); return pub(); });
   }
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var row = document.querySelector("header .row"); if (!row || D.on) return;
