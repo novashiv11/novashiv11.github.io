@@ -9,7 +9,7 @@
   // A revoked or wrong key must never keep the owner look: GitHub said no, so forget it and say so.
   function signOut() { try { localStorage.removeItem(KEY); sessionStorage.setItem("mgr-out", "1"); } catch (e) {} location.reload(); }
   window.MGRSIGNOUT = signOut;
-  try { if (sessionStorage.getItem("mgr-out")) { sessionStorage.removeItem("mgr-out"); setTimeout(function () { alert("Your key was rejected by GitHub (deleted or expired), so ShivOps signed you out. Tap 🔑 to add a new one."); }, 300); } } catch (e) {}
+  var wasOut = false; try { if (sessionStorage.getItem("mgr-out")) { sessionStorage.removeItem("mgr-out"); wasOut = true; } } catch (e) {}
   document.documentElement.classList.toggle("owner", !!key);
   // Every reader of plan.json / pulse.json goes through here.
   var memo = {}; // one fetch per file per page load, however many parts read it
@@ -25,6 +25,16 @@
   var row = document.querySelector("header .row"); if (!row || D.on) return;
   var btn = document.createElement("button"); btn.id = "own"; row.prepend(btn);
   var box = document.createElement("div"); box.className = "ownbox"; box.hidden = true; document.querySelector("header").after(box);
+  if (wasOut) { // calm in-page notice instead of a browser popup
+    var bar = document.createElement("div"); bar.className = "outbar"; bar.setAttribute("role", "status");
+    var mk = function (tag, cls, txt) { var el = document.createElement(tag); if (cls) el.className = cls; if (txt) el.textContent = txt; return el; };
+    var tx = mk("span", "ob-t"); tx.append(mk("b", "", "Signed out for safety"), mk("small", "", "GitHub no longer accepts that key (deleted or expired). Your private data stays locked."));
+    var nb = mk("button", "btn", "Add new key"); nb.setAttribute("data-newkey", "");
+    var xb = mk("button", "ob-x", "✕"); xb.setAttribute("data-obx", ""); xb.setAttribute("aria-label", "Dismiss");
+    bar.append(mk("span", "ob-i", "🔒"), tx, nb, xb);
+    box.before(bar);
+    bar.onclick = function (e) { if (e.target.closest("[data-newkey]")) { bar.remove(); box.hidden = false; draw(); var k = box.querySelector("#ownk"); if (k) k.focus(); } else if (e.target.closest("[data-obx]")) bar.remove(); };
+  }
   function mark() { if (!btn) return;
     btn.textContent = key ? (bad ? "⚠️ Owner" : "🔓 Owner") : "🔑";
     btn.title = key ? "Owner mode: your real plan from the private repo. Tap to lock." : "Owner sign-in (only Shiv). Visitors see the public showcase.";
