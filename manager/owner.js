@@ -6,6 +6,10 @@
   var KEY = "mgr-key", REPO = "novashiv11/tijori", D = window.DEMO || {};
   var key = ""; try { key = D.on ? "" : localStorage.getItem(KEY) || ""; } catch (e) {} // a demo never shows private data
   var bad = ""; // why the key failed, shown in the owner panel
+  // A revoked or wrong key must never keep the owner look: GitHub said no, so forget it and say so.
+  function signOut() { try { localStorage.removeItem(KEY); sessionStorage.setItem("mgr-out", "1"); } catch (e) {} location.reload(); }
+  window.MGRSIGNOUT = signOut;
+  try { if (sessionStorage.getItem("mgr-out")) { sessionStorage.removeItem("mgr-out"); setTimeout(function () { alert("Your key was rejected by GitHub (deleted or expired), so ShivOps signed you out. Tap 🔑 to add a new one."); }, 300); } } catch (e) {}
   document.documentElement.classList.toggle("owner", !!key);
   // Every reader of plan.json / pulse.json goes through here.
   var memo = {}; // one fetch per file per page load, however many parts read it
@@ -15,7 +19,7 @@
     if (!key || !/^(plan|pulse)\.json$/.test(name)) return pub();
     return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" } })
       .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
-      .catch(function (s) { bad = s === 401 ? "Key expired or wrong. Make a new one." : s === 404 ? "Key can't see " + REPO + " (or the file isn't there yet)." : "Couldn't reach GitHub (" + s + ")."; mark(); return pub(); });
+      .catch(function (s) { if (s === 401) signOut(); bad = s === 401 ? "Key expired or wrong. Make a new one." : s === 404 ? "Key can't see " + REPO + " (or the file isn't there yet)." : "Couldn't reach GitHub (" + s + ")."; mark(); return pub(); });
   }
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var row = document.querySelector("header .row"); if (!row || D.on) return;

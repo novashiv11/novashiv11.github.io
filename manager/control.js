@@ -78,7 +78,7 @@
     var pulse = first && window.MGRDATA ? MGRDATA("pulse.json") : get("pulse.json", true); first = false;
     Promise.all([get("QUEUE.md"), pulse.catch(function () { return { events: [] }; })])
       .then(function (r) { last = [parse(r[0]), (r[1].events || []).filter(function (e) { return e && e.t; })]; tell(last[0]); draw(last[0], last[1]); })
-      .catch(function (s) { if (!last) tell(null); root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote">' + (s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(s) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
+      .catch(function (s) { if (s === 401 && window.MGRSIGNOUT) return window.MGRSIGNOUT(); if (!last) tell(null); root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote">' + (s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(s) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
   }
   root.addEventListener("click", function (e) {
     if (e.target.closest("[data-how]")) { how = !how; return last && draw(last[0], last[1]); }

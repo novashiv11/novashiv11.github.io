@@ -16,7 +16,7 @@
     if (opt.body) opt.headers["Content-Type"] = "application/json";
     return fetch(API + path, opt).then(function (r) { if (!r.ok) throw r.status; return r.json(); });
   }
-  function why(s) { return s === 401 ? "Key expired or wrong: make a new one (🔑 at the top)." : s === 403 || s === 404 ? 'Your key can read but not post. Edit it: Issues → <b>Read and write</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Offline or GitHub busy. Saved here; it retries by itself."; }
+  function why(s) { if (s === 401 && window.MGRSIGNOUT) window.MGRSIGNOUT(); return s === 401 ? "Key expired or wrong: make a new one (🔑 at the top)." : s === 403 || s === 404 ? 'Your key can read but not post. Edit it: Issues → <b>Read and write</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Offline or GitHub busy. Saved here; it retries by itself."; }
   function bubble(me, text, meta, extra) {
     return '<div class="ib ' + (me ? "me" : "cl") + '"><div>' + esc(text).replace(/\n/g, "<br>") + "</div><small>" + meta + "</small>" + (extra || "") + "</div>";
   }
