@@ -41,7 +41,7 @@
   btn.onclick = function () { box.hidden = !box.hidden; if (!box.hidden) draw(); };
   box.onclick = function (e) {
     if (e.target.closest("[data-lock]")) { try { localStorage.removeItem(KEY); } catch (x) {} location.reload(); }
-    if (e.target.closest("[data-save]")) { var v = (box.querySelector("#ownk").value || "").trim(); if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)) { box.querySelector("#ownk").setCustomValidity("That doesn't look like a GitHub key"); box.querySelector("#ownk").reportValidity(); return; } try { localStorage.setItem(KEY, v); } catch (x) {} location.reload(); }
+    if (e.target.closest("[data-save]")) { var v = (box.querySelector("#ownk").value || "").trim(); if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test(v)) { box.querySelector("#ownk").setCustomValidity("Use a fine-grained key (starts with github_pat_), tijori only. Classic keys are too powerful."); box.querySelector("#ownk").reportValidity(); return; } try { localStorage.setItem(KEY, v); } catch (x) {} location.reload(); }
   };
   mark();
 })();
