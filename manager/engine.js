@@ -7,7 +7,7 @@
   var ST = [["idea", "💭", "Idea", "ideas", ""], ["plan", "🗺", "Plan", "plan", ""], ["build", "🔨", "Build", "plan", ""], ["test", "✅", "Test", "pulse", "pass"], ["ship", "🚀", "Ship", "pulse", "ship"], ["live", "🌱", "Live", "apps", ""]];
   var st = document.createElement("style"); st.textContent = ".engine .node.on{outline:2px solid var(--hot);outline-offset:3px;border-radius:12px}"; document.head.appendChild(st);
   function draw(n) {
-    box.innerHTML = '<div class="eh"><b>⚙️ Life engine</b><span>every thought runs the same pipeline</span></div><div class="pipe">' +
+    box.innerHTML = '<div class="pipe">' +
       ST.map(function (s, i) { return (i ? '<i class="ln"><em></em></i>' : "") + '<button class="node" data-stage="' + s[0] + '" title="' + s[2] + '"><span class="ic">' + s[1] + "</span><b>" + (n[s[0]] == null ? "·" : n[s[0]]) + "</b><small>" + s[2] + "</small></button>"; }).join("") + "</div>";
   }
   var n = {}; draw(n);

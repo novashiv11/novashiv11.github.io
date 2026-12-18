@@ -9,10 +9,8 @@
     if (location.hash !== "#" + t && t !== (OWN ? "control" : "apps")) history.replaceState(null, "", location.pathname + location.search + "#" + t);
     if (t === (OWN ? "control" : "apps") && location.hash) history.replaceState(null, "", location.pathname + location.search);
     window.scrollTo(0, 0);
+    document.dispatchEvent(new CustomEvent("mgr-tab", { detail: t }));
   }
-  var HINT = { control: "🎛 Control Room: what Claude did, what is left, when the limit resets, and your one-tap jobs.", apps: "🌱 Live: every app you've built. Green = live. Tap a card to open, copy or note an idea.", walk: "🐾 Release history: your months of building as a walk with Nova. Tap Walk on: climbs, side paths and retreats, each with a lesson.", pulse: "📡 Monitoring: everything that happened: ideas, asks, ships, tests, failures. Tap a filter, tap a row for details.", ideas: "💭 Intake: jot any thought like a chat. Save + send puts it in your private inbox for Claude to review.", plan: "🗺 Roadmap: where this is going, in 5 phases. 'Needs you' shows only your part. Tap 💡 to see the idea of yours behind each step." };
-  var hint = document.createElement("p"); hint.className = "hint"; var nv = document.querySelector(".journey"); if (nv) nv.after(hint);
-  var _tab = tab; tab = function (t) { _tab(t); hint.textContent = HINT[document.body.dataset.tab] || ""; };
   window.TAB = tab;
   document.addEventListener("click", function (e) { var a = e.target.closest("a[data-tab]"); if (a) { e.preventDefault(); tab(a.dataset.tab); } });
   addEventListener("hashchange", function () { tab(location.hash.slice(1)); });

@@ -1,40 +1,61 @@
-// The Walk: you and Nova walk the path of what you've built. Tap stops or Walk on.
-// Progress (which stops you've seen) stays on this device only, key "mgr-walk".
+// Life path: what's behind you (ships and their lessons), where you are today, and the deadlines ahead with days left.
+// Past stops come from walk.json plus the latest ships in Pulse; deadlines come from the Control Room queue (owner) or its demo sample.
+// Stores nothing.
 (function () {
   var root = document.querySelector("[data-walk]"); if (!root) return;
-  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var K = "mgr-walk", GAP = 84, LBL = { climb: "Climb", retreat: "Turned back · rollback", detour: "Side path · parked branch", ahead: "Up ahead" }, XP = { climb: 30, retreat: 50, detour: 20, ahead: 0 };
-  var seen = {}; try { seen = JSON.parse(localStorage.getItem(K)) || {}; } catch (e) {}
-  fetch(new URL("walk.json", document.currentScript ? document.currentScript.src : location.href), { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (W) {
-    var S = W.stops, cur = -1, last = S.filter(function (s) { return s.k !== "ahead"; }).length - 1;
-    root.innerHTML = '<h2>🐾 ' + esc(W.title) + '</h2><p class="wsub">' + esc(W.sub) + '</p><div class="hud"></div><div class="trail"><div class="road" style="width:' + (S.length * GAP + 40) + 'px">' +
-      S.map(function (s, i) { return '<button class="st ' + s.k + '" data-i="' + i + '" style="left:' + (30 + i * GAP) + 'px" aria-label="' + esc(s.d + ": " + s.t) + '">' + (s.k === "retreat" ? "↩" : s.k === "ahead" ? "🔒" : "") + "</button>"; }).join("") +
-      '<div class="who" aria-hidden="true"><i><span class="me">🚶</span></i><i><span class="dog">🐕</span></i></div></div></div><div class="wcard" aria-live="polite"></div><div class="ctl"><button class="btn" data-w="back">← Back</button><button class="btn" data-w="next" style="background:var(--hot);color:#fff;border-color:var(--hot)">Walk on →</button></div>';
-    var who = root.querySelector(".who"), trail = root.querySelector(".trail"), card = root.querySelector(".wcard"), hud = root.querySelector(".hud");
-    function stats() {
-      var xp = 0, ls = 0; S.forEach(function (s, i) { if (seen[i]) { xp += XP[s.k]; if (s.l) ls++; } });
-      var tot = S.filter(function (s) { return s.l; }).length;
-      var rt = S.filter(function (s, i) { return seen[i] && s.k === "retreat"; }).length;
-      hud.innerHTML = "<span>⭐ " + xp + " XP</span><span>📜 " + ls + "/" + tot + " lessons</span><span>↩ " + rt + (rt === 1 ? " retreat" : " retreats") + " survived</span>" + (ls === tot ? "<span>🏆 Whole path walked</span>" : "");
-    }
-    function go(i) {
-      i = Math.max(0, Math.min(S.length - 1, i)); var s = S[i], back = i < cur || s.k === "retreat";
-      var gain = !seen[i] && s.k !== "ahead" ? XP[s.k] : 0;
-      if (s.k !== "ahead") { seen[i] = 1; try { localStorage.setItem(K, JSON.stringify(seen)); } catch (e) {} }
-      cur = i; who.classList.toggle("back", back); who.classList.add("go"); who.style.left = (30 + i * GAP) + "px";
-      setTimeout(function () { who.classList.remove("go"); }, 1100);
-      trail.scrollTo({ left: Math.max(0, 30 + i * GAP - trail.clientWidth / 2), behavior: "smooth" });
-      root.querySelectorAll(".st").forEach(function (b, j) { b.classList.toggle("cur", j === i); b.classList.toggle("seen", !!seen[j]); });
-      card.innerHTML = "<small>" + esc(s.d) + " · " + LBL[s.k] + "</small><b>" + esc(s.t) + "</b><p>" + esc(s.s) + "</p>" + (s.l ? '<p class="lesson">📜 Lesson: ' + esc(s.l) + "</p>" : '<p class="lesson">🔒 Not reached yet. Keep walking.</p>');
-      if (gain) { var p = document.createElement("span"); p.className = "pop"; p.textContent = "+" + gain + " XP"; p.style.left = (30 + i * GAP) + "px"; p.style.top = "0"; root.querySelector(".road").appendChild(p); setTimeout(function () { p.remove(); }, 1000); }
-      stats();
-    }
-    root.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-i]"); if (b) return go(+b.dataset.i);
-      var w = e.target.closest("[data-w]"); if (w) go(cur + (w.dataset.w === "next" ? 1 : -1));
-    });
-    root._walk = { go: go };
-    var first = 0; while (seen[first] && first < last) first++;
-    go(first); stats();
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var GAP = 60, PAD = 40, LBL = { climb: "Climb", retreat: "Turned back", detour: "Side path", ahead: "Up ahead", ship: "Shipped", due: "Deadline" };
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var today = new Date().toISOString().slice(0, 10), W = null, ships = [], dl = [], demo = false, N = [], T = 0, cur = -1, info = false;
+  var days = function (d) { return Math.round((new Date(d) - new Date(today)) / 864e5); };
+  var dm = function (d) { var x = new Date(d); return x.getDate() + " " + MON[x.getMonth()]; };
+  var left = function (n) { return n === 0 ? "today" : n + "d"; };
+  function ico(t) { return /bike|motor/i.test(t) ? "🏍️" : /driv|\bcar\b/i.test(t) ? "🚗" : /tax|refund|revenue/i.test(t) ? "🧾" : /exam|test|theory/i.test(t) ? "📝" : /flight|trip|travel/i.test(t) ? "✈️" : "🎯"; }
+  function build() {
+    var past = W.stops.filter(function (s) { return s.k !== "ahead"; }), ahead = W.stops.filter(function (s) { return s.k === "ahead"; });
+    var due = dl.filter(function (x) { return days(x.d) >= 0; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (x) { return { k: "due", d: x.d, t: x.t, next: x.next, link: x.link, n: days(x.d), i: ico(x.t) }; });
+    N = past.concat(ships, [{ k: "today" }], due, ahead); T = past.length + ships.length;
+    var lessons = N.filter(function (s) { return s.l; }).length;
+    root.innerHTML = '<h2>🐾 Life path <button class="info" type="button" data-winfo aria-label="What this is" aria-expanded="' + info + '">ⓘ</button></h2>' +
+      '<p class="wsub"' + (info ? "" : " hidden") + ">Behind you: every ship and what it taught. Ahead: your deadlines, with days left. Tap any stop.</p>" +
+      '<div class="hud"><span class="chip">👣 <b>' + T + '</b> behind</span><span class="chip">📜 <b>' + lessons + "</b> lessons</span>" +
+      due.map(function (x, j) { return '<button type="button" class="chip due" data-i="' + (T + 1 + j) + '">' + x.i + " <b>" + left(x.n) + "</b> " + esc(x.t) + "</button>"; }).join("") + "</div>" +
+      '<div class="trail"><div class="road" style="width:' + ((N.length - 1) * GAP + PAD * 2) + 'px">' +
+      N.map(function (s, i) { return '<button type="button" class="st ' + s.k + '" data-i="' + i + '" style="left:' + (PAD + i * GAP) + 'px" aria-label="' + esc(s.k === "today" ? "Today" : (s.k === "due" ? left(s.n) + " left: " : (s.d || "") + ": ") + s.t) + '">' + (s.k === "retreat" ? "↩" : s.k === "ahead" ? "🔒" : s.k === "due" ? s.i + "<em>" + left(s.n) + "</em>" : "") + "</button>"; }).join("") +
+      '<div class="who" aria-hidden="true"><i><span class="me">🚶</span></i><i><span class="dog">🐕</span></i></div></div></div><div class="wcard" aria-live="polite"></div>' +
+      '<div class="ctl"><button class="btn" type="button" data-w="back">← Back</button><button class="btn" type="button" data-w="today">Today</button><button class="btn hot" type="button" data-w="next">Walk on →</button></div>';
+    cur = -1; go(T, true);
+  }
+  function card(s) {
+    if (s.k === "today") { var nx = N[T + 1] && N[T + 1].k === "due" ? N[T + 1] : null, d = new Date();
+      return "<small>Today · " + DAY[d.getDay()] + " " + d.getDate() + " " + MON[d.getMonth()] + "</small><b>You and Nova are here</b><p>" + (nx ? "Next up: " + nx.i + " " + esc(nx.t) + '<em class="dleft">' + left(nx.n) + (nx.n ? " left" : "") + "</em>" : "Nothing due. Walk on.") + "</p>"; }
+    if (s.k === "due") return "<small>" + dm(s.d) + " · Deadline</small><b>" + s.i + " " + esc(s.t) + '<em class="dleft">' + left(s.n) + (s.n ? " left" : "") + "</em></b><p>👉 " + esc(s.next) + '</p><div class="row">' + (s.link && !demo ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(s.link) + '">Go ↗</a>' : "") + '<a class="btn" href="#control" data-tab="control">Tick it off in Control ›</a></div>';
+    return "<small>" + esc(s.d || "") + " · " + LBL[s.k] + "</small><b>" + esc(s.t) + "</b><p>" + esc(s.s || "") + "</p>" + (s.l ? '<p class="lesson">📜 ' + esc(s.l) + "</p>" : "");
+  }
+  function go(i, quiet) {
+    i = Math.max(0, Math.min(N.length - 1, i)); var who = root.querySelector(".who"), trail = root.querySelector(".trail"); if (!who) return;
+    who.classList.toggle("back", i < cur); who.style.left = (PAD + i * GAP) + "px";
+    if (!quiet) { who.classList.add("go"); setTimeout(function () { who.classList.remove("go"); }, 900); }
+    cur = i; trail.scrollTo({ left: Math.max(0, PAD + i * GAP - trail.clientWidth / 2), behavior: quiet ? "auto" : "smooth" });
+    root.querySelectorAll(".st").forEach(function (b, j) { b.classList.toggle("cur", j === i); });
+    root.querySelector(".wcard").innerHTML = card(N[i]);
+  }
+  root.addEventListener("click", function (e) {
+    if (e.target.closest("[data-winfo]")) { info = !info; var p = root.querySelector(".wsub"); p.hidden = !info; e.target.closest("[data-winfo]").setAttribute("aria-expanded", info); return; }
+    var b = e.target.closest("[data-i]"); if (b) return go(+b.dataset.i);
+    var w = e.target.closest("[data-w]"); if (w) go(w.dataset.w === "today" ? T : cur + (w.dataset.w === "next" ? 1 : -1));
+  });
+  function queue(q) { if (!q || !q.dl) return; var own = document.documentElement.classList.contains("owner"); if (!q.demo && !own) return; dl = q.dl; demo = !!q.demo; if (W) build(); }
+  document.addEventListener("mgr-queue", function (e) { queue(e.detail); });
+  // the tab may be hidden while this draws: centre again when it is opened (tabs.js says when)
+  var recentre = function () { if (cur > -1 && root.querySelector(".trail").clientWidth) go(cur, true); };
+  document.addEventListener("mgr-tab", function (e) { if (e.detail === "walk") recentre(); }); addEventListener("resize", recentre);
+  Object.defineProperty(root, "_walk", { value: { go: function (i) { go(i); }, get today() { return T; } } });
+  var base = document.currentScript ? document.currentScript.src : location.href;
+  Promise.all([fetch(new URL("walk.json", base), { cache: "no-cache" }).then(function (r) { return r.json(); }),
+    window.MGRDATA ? MGRDATA("pulse.json").catch(function () { return null; }) : null]).then(function (r) {
+    W = r[0];
+    ships = ((r[1] || {}).events || []).filter(function (e) { return e && e.k === "ship" && e.t && e.d; }).slice(-5).map(function (e) { return { k: "ship", d: dm(e.d), t: e.t, s: e.x }; });
+    if (window.MGRQ) queue(window.MGRQ); if (!N.length) build();
   });
 })();
