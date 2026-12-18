@@ -1,19 +1,35 @@
-/* Master plan component: used by plan.html and the App Manager home. */
+/* Master plan component: used by plan.html and the ShivOps home. */
 .plan{--amb:#f5a524}
-
-.back{font-size:14px;color:var(--mut);text-decoration:none}.plan h1{margin:8px 0 4px;font-size:28px}.plan .goal{color:var(--mut);margin:0 0 16px}
+.back{font-size:14px;color:var(--mut);text-decoration:none}
+.plan h1{margin:0 0 12px;font-size:20px;display:flex;align-items:center;gap:8px}
+.plan .info{all:unset;cursor:pointer;width:36px;height:36px;display:inline-grid;place-items:center;border-radius:50%;color:var(--mut);font-size:18px}
+.plan .info[aria-expanded=true]{color:var(--hot)}
+.plan .goal{color:var(--mut);margin:0 0 12px;font-size:14px;max-width:70ch}
+.plan .meta{color:var(--mut);margin:8px 0 12px;font-size:14px}.plan .meta b{color:var(--ink);font-size:16px}
 .plan .bar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden}.plan .bar i{display:block;height:100%;background:var(--hot);transition:width .6s}
-.plan .chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.plan .chips button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:99px;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer}
-.plan .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.plan .ph{border:1px solid var(--line);border-radius:16px;margin:12px 0;overflow:hidden}
-.plan .ph>button{all:unset;display:block;width:100%;padding:14px 16px;cursor:pointer;box-sizing:border-box}
-.plan .ph h2{margin:0;font-size:18px;display:flex;justify-content:space-between;gap:8px}.plan .ph h2 small{color:var(--mut);font-weight:500;font-size:14px}
-.plan .ph p{margin:4px 0 10px;color:var(--mut);font-size:14px}
-.plan .ph ul{list-style:none;margin:0;padding:0 16px 12px;display:none}.plan .ph.open ul{display:block}
-.plan .ph li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
-.plan .dot{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px}
+.plan .chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 0 8px}
+.plan .chips button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;min-height:36px;padding:0 12px;font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.plan .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.plan .chips button small{font-weight:500;opacity:.7;margin-left:2px}
+.plan .phs{display:grid;gap:12px;margin-top:12px;align-items:start}
+.plan .ph{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}
+.plan .ph>button{all:unset;display:block;width:100%;padding:12px 14px;cursor:pointer;box-sizing:border-box}
+.plan .ph>button:focus-visible{outline:3px solid var(--hot);outline-offset:-3px}
+.plan .ph h2{margin:0;font-size:16px;display:flex;justify-content:space-between;gap:8px}.plan .ph h2 small{color:var(--mut);font-weight:500;font-size:13px}
+.plan .ph p{margin:2px 0 8px;color:var(--mut);font-size:13px}
+.plan .ph ul{list-style:none;margin:0;padding:0 14px 8px;display:none}.plan .ph.open ul{display:block}
+.plan .ph li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.4}
+.plan .ph li>span:nth-child(2){flex:1}
+.plan .dot{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;margin-top:1px}
 .plan .done .dot{background:var(--ok);color:#000}.plan .doing .dot{background:var(--amb);color:#000}.plan .next .dot{border:2px solid var(--hot)}.plan .later .dot{border:2px solid var(--line)}
-.plan .done .tx{color:var(--mut);text-decoration:line-through}.plan .you{font-size:12px;background:var(--hot);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
-.plan .key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:18px}.plan .key b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
-.plan .built{border-color:var(--hot)}.plan .own{color:var(--mut);font-size:13px;margin-top:14px}
-.plan .wb{all:unset;cursor:pointer;margin-left:6px;font-size:14px}.plan .why{display:none;margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--soft);border-left:3px solid var(--hot);font-size:14px;color:var(--ink)}.plan .showwhy .why{display:block}.plan .done .showwhy,.plan .done span .why{text-decoration:none}
+.plan .done .tx{color:var(--mut)}
+.plan .you{font-size:12px;font-style:normal;font-weight:700;background:var(--hot);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.plan .ty{flex:none;font:600 11px/1 Inter,system-ui,sans-serif;border-radius:99px;padding:4px 7px;white-space:nowrap;margin-top:1px;--tc:var(--mut);color:var(--ink);background:color-mix(in srgb,var(--tc) 16%,transparent);border:1px solid color-mix(in srgb,var(--tc) 40%,transparent)}
+.plan .ty-feature{--tc:#ff2e7e}.plan .ty-fix{--tc:#ff4d4d}.plan .ty-upgrade{--tc:#3b82f6}.plan .ty-security{--tc:#f5a524}.plan .ty-research{--tc:#8a7dff}.plan .ty-chore{--tc:#7a828c}.plan .ty-idea{--tc:#2fd16b}
+.plan .own{color:var(--mut);font-size:12px;margin-top:14px}
+.plan .wb{all:unset;cursor:pointer;margin-left:4px;font-size:14px;color:var(--mut);padding:0 4px}
+.plan .why{display:none;margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--soft);border-left:3px solid var(--hot);font-size:13px;color:var(--ink)}.plan .showwhy .why{display:block}
+.plan .qy .go{flex:none;font:600 13px/1 Inter,system-ui,sans-serif;color:var(--hot);padding:4px 0;text-decoration:none}
+.plan .qy .all{display:inline-flex;margin:0 14px 12px;font:600 13px/1 Inter,system-ui,sans-serif;color:var(--hot);text-decoration:none;min-height:36px;align-items:center}
+.plan .built{margin-top:12px}
+@media (min-width:900px){.plan .phs{grid-template-columns:1fr 1fr;gap:16px}.plan .phs.one{grid-template-columns:1fr}}

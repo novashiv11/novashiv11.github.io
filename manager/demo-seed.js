@@ -73,7 +73,7 @@ window.DEMO && DEMO.on && (window.MGR_DEMO = (function () {
   var day = 864e5;
   function status(a, i) {
     var d = Math.floor(rnd() * (i < 10 ? 6 : 40));
-    return { up: a.soon ? null : !(a.sample && rnd() < 0.04), date: new Date(Date.now() - d * day - rnd() * day).toISOString(), msg: pick(MSGS), count: 1 + Math.floor(rnd() * (d < 7 ? 60 : 12)), html: "" };
+    return { up: a.soon ? null : (rnd(), true), date: new Date(Date.now() - d * day - rnd() * day).toISOString(), msg: pick(MSGS), count: 1 + Math.floor(rnd() * (d < 7 ? 60 : 12)), html: "" };
   }
   return {
     build: function () {
