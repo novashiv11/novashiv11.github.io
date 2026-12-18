@@ -1,18 +1,15 @@
-// 🧰 Stack + who built it: per app, languages/tools and Shiv-vs-Claude split (ideas from Shiv's asks; build from commits with a Claude co-author line).
+// 🧰 Stack: per app, the languages and tools. Credit is simple: owners Shiv & Nova, assisted by Claude (no share numbers).
 (function () {
   var grid = document.getElementById("grid"); if (!grid) return;
   var box = document.createElement("details"); box.className = "stk"; box.setAttribute("data-sec", "apps");
   grid.before(box);
   fetch("stack.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
-    var all = d.repos.reduce(function (a, r) { a.c += r.claude; a.n += r.commits; return a; }, { c: 0, n: 0 }), pc = Math.round(100 * all.c / Math.max(1, all.n));
-    var bar = function (p) { return '<span class="stb"><i style="width:' + p + '%"></i></span>'; };
-    box.innerHTML = "<summary>🧰 Stack &amp; who built it <small>💭 Shiv · 🛠 Claude " + pc + "%</small></summary><table><tr><th>App</th><th>Stack</th><th>💭 Idea</th><th>🛠 Build (Claude)</th></tr>" +
-      d.repos.map(function (r) { var p = Math.round(100 * r.claude / Math.max(1, r.commits));
-        return "<tr><td>" + r.repo + "</td><td>" + r.langs.concat(r.tech).join(" · ") + "</td><td>Shiv</td><td>" + bar(p) + " " + p + "% <small>(" + r.claude + "/" + r.commits + ")</small></td></tr>"; }).join("") +
-      "</table><p><small>Updated " + d.at + ". Ideas = Shiv's asks; build = commits Claude co-wrote.</small></p>";
+    var tb = h("table", "", h("tr", "", [h("th", "", "App"), h("th", "", "Stack")]));
+    d.repos.forEach(function (r) { tb.append(h("tr", "", [h("td", "", r.repo), h("td", "", r.langs.concat(r.tech).join(" · "))])); });
+    box.append(h("summary", "", "🧰 Stack"), tb, h("p", "credit", h("small", "", CREDIT + " · updated " + d.at)));
   }).catch(function () { box.remove(); });
   // How ShivOps is built: a public showcase card at the bottom of the page. Built with DOM + inline SVG (no HTML strings).
-  var NS = "http://www.w3.org/2000/svg";
+  var NS = "http://www.w3.org/2000/svg", CREDIT = "Owners: Shiv & Nova 🐾 · assisted by Claude";
   function h(tag, cls, kids, attrs) {
     var e = document.createElement(tag); if (cls) e.className = cls;
     [].concat(kids == null ? [] : kids).forEach(function (k) { if (k != null) e.append(k.nodeType ? k : String(k)); });
@@ -88,7 +85,7 @@
     h("div", "hw-ly", LAYERS.map(function (l) { return h("div", "hw-lr", [h("span", "hw-ln", l[0]), h("span", "hw-cs", l[1].map(function (c) { return h("span", "chip", c); }))]); })),
     h("h4", "hw-h", "Engineering concepts"),
     h("ul", "hw-cg", CONCEPTS.map(function (c) { return h("li", "hw-c", [h("span", "hw-ci", c[0], { "aria-hidden": "true" }), h("b", "", c[1]), h("small", "", c[2]), h("code", "", c[3])]); })),
-    h("p", "hw-ft", "Suite counts verified by the gate on 2026-12-18. No third-party code runs on this page.")
+    h("p", "hw-ft credit", CREDIT + ". Suite counts verified by the gate on 2026-12-18. No third-party code runs on this page.")
   );
   var ft = document.querySelector('footer'); (ft ? ft.parentNode : document.body).insertBefore(how, ft || null);
   var css = document.createElement("style");

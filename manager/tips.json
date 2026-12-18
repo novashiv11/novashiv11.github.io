@@ -1,0 +1,45 @@
+{
+  "note": "Pro tips for the Control Room. Public-safe text only. Add new tips at the end with a new id; never reuse an id.",
+  "tips": [
+    {
+      "id": "t1",
+      "t": "Ek message = ek kaam + 'done kab maana jaye'. Kam back-and-forth = kam tokens."
+    },
+    {
+      "id": "t2",
+      "t": "Bug? 📮 Dak mein screenshot bhejo. Words se 10x tez."
+    },
+    {
+      "id": "t3",
+      "t": "Bade kaam raat ko do: limit reset se pehle batch karo, agents medium pe chalte hain."
+    },
+    {
+      "id": "t4",
+      "t": "'Haan' ek baar bolo poore batch ke liye: Claude list dega, tum ek reply mein approve karo."
+    },
+    {
+      "id": "t5",
+      "t": "Chat mein lamba paste mat karo: file/link do, Claude khud padhega."
+    },
+    {
+      "id": "t6",
+      "t": "Har chhota sawaal = poora context reload. 3 sawaal ek saath bhejo."
+    },
+    {
+      "id": "t7",
+      "t": "5-hour limit 80% pe? Naye kaam mat do, chal rahe kaam khatam hone do."
+    },
+    {
+      "id": "t8",
+      "t": "Ideas Dak mein daalo, chat mein nahi: Dak 0 tokens leta hai."
+    },
+    {
+      "id": "t9",
+      "t": "Fable sirf final sweep ke liye; roz ka kaam Opus medium pe sasta hai."
+    },
+    {
+      "id": "t10",
+      "t": "Phone se 'Only you' list roz 1 baar dekho: wo Claude ko unblock karti hai."
+    }
+  ]
+}

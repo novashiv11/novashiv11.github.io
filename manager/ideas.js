@@ -1,4 +1,6 @@
-// Ideas tab: a chat with your second brain. Type, press Enter: the idea goes straight into the PRIVATE repo
+// 📮 Dak (Hindi for "post"; tab id stays "ideas"): ideas, bugs, questions. Screenshots ride inside the issue body as a small
+// data-URL JPEG (no extra key rights needed) and get the "bug" label.
+// A chat with your second brain. Type, press Enter: the idea goes straight into the PRIVATE repo
 // novashiv11/tijori as an issue labelled "idea" (GitHub API, owner key from owner.js; needs Issues: Read and write).
 // A GitHub Action confirms within ~1 minute and Claude answers in its next session; replies show here as chat bubbles. Unsent ideas wait on this device
 // and retry on their own. Nothing is sent anywhere else; a demo never runs this (owner only).
@@ -7,7 +9,30 @@
   var REPO = "novashiv11/tijori", API = "https://api.github.com/repos/" + REPO, Q = "mgr-ideas", key = "";
   try { key = (window.DEMO || {}).on ? "" : localStorage.getItem("mgr-key") || ""; } catch (e) {}
   var queue = []; try { queue = (JSON.parse(localStorage.getItem(Q)) || []).filter(function (x) { return !x.sent; }); } catch (e) {}
-  var hist = [], note = "", busy = false;
+  var hist = [], note = "", busy = false, att = "";
+  var IMG = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/, MAXB = 45 * 1024;
+  // Shrink a picked/pasted image: max 720px wide JPEG, quality (then size) stepped down until the data URL is < 45 KB.
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var fr = new FileReader(); fr.onerror = no; fr.onload = function () {
+        var im = new Image(); im.onerror = no; im.onload = function () {
+          var w = Math.min(720, im.naturalWidth || 720), c = document.createElement("canvas"), x = c.getContext("2d"), out = "";
+          for (var tries = 0; tries < 8; tries++, w = Math.round(w * 0.8)) {
+            c.width = w; c.height = Math.max(1, Math.round(im.naturalHeight * w / im.naturalWidth)); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+            for (var q = 0.8; q >= 0.3; q -= 0.1) { out = c.toDataURL("image/jpeg", q); if (out.length < MAXB) return ok(out); }
+          }
+          no("too big");
+        }; im.src = fr.result;
+      }; fr.readAsDataURL(file);
+    });
+  }
+  function attach(file) { if (!file || !/^image\//.test(file.type)) return; shrink(file).then(function (d) { att = d; note = ""; render(); }, function () { note = "Couldn't shrink that image under 45 KB."; render(); }); }
+  // Text with any embedded screenshots split out; only strict data:image/jpeg|png URLs ever become an <img>.
+  function split(body) {
+    var shots = [], text = String(body || "").replace(/!\[[^\]]*\]\(([^)\s]+)\)/g, function (m, u) { if (IMG.test(u)) shots.push(u); return ""; });
+    return { text: text.replace(/\n{3,}/g, "\n\n").trim(), shots: shots };
+  }
+  function pics(shots) { return shots.map(function (u) { return '<img class="ishot" alt="screenshot" src="' + u + '">'; }).join(""); }
   // Render into our own box, so other parts living in #ideas (the Soulforge teaser) are never wiped by a re-render.
   var box = document.createElement("div"); box.className = "ibox"; root.appendChild(box);
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -20,19 +45,22 @@
   }
   function why(s) { if (s === 401 && window.MGRSIGNOUT) window.MGRSIGNOUT(); return s === 401 ? "Key expired or wrong: make a new one (🔑 at the top)." : s === 403 || s === 404 ? 'Your key can read but not post. Edit it: Issues → <b>Read and write</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Offline or GitHub busy. Saved here; it retries by itself."; }
   function bubble(me, text, meta, extra) {
-    return '<div class="ib ' + (me ? "me" : "cl") + '"><div>' + esc(text).replace(/\n/g, "<br>") + "</div><small>" + meta + "</small>" + (extra || "") + "</div>";
+    var sp = split(text);
+    return '<div class="ib ' + (me ? "me" : "cl") + '"><div>' + esc(sp.text).replace(/\n/g, "<br>") + pics(sp.shots) + "</div><small>" + meta + "</small>" + (extra || "") + "</div>";
   }
   function render() {
-    var rows = [];
+    var rows = [], ta0 = box.querySelector("#idea"), draft = ta0 ? ta0.value : "", foc = ta0 && document.activeElement === ta0; if (att && !IMG.test(att)) att = "";
     hist.slice().reverse().forEach(function (i) {
       rows.push(bubble(true, i.body ? i.body.replace(/\n*\(from (App Manager|ShivOps)[^)]*\)\s*$/, "") : i.title, day(i.created_at) + (i.state === "closed" ? " · sorted ✓" : " · sent ✓")));
       var seen = {}; (i.replies || []).filter(function (c) { var k = String(c.body || "").trim(); return seen[k] ? false : (seen[k] = 1); }).forEach(function (c) { rows.push(bubble(false, c.body, "Claude · " + day(c.created_at))); });
     });
-    queue.forEach(function (x, n) { rows.push(bubble(true, x.t, day(x.d) + " · waiting to send", ' <button class="btn" data-drop="' + n + '">Delete</button>')); });
-    box.innerHTML = '<h2>💭 Ideas</h2><p class="psub">Chat with your second brain. Saved instantly to your private repo; Claude answers next session.</p>' +
+    queue.forEach(function (x, n) { rows.push(bubble(true, x.t + (x.img && IMG.test(x.img) ? "\n![screenshot](" + x.img + ")" : ""), day(x.d) + " · waiting to send", ' <button class="btn" data-drop="' + n + '">Delete</button>')); });
+    box.innerHTML = '<h2>📮 Dak</h2><p class="psub">Ideas, bugs, questions. Saved instantly to your private repo; Claude answers next session.</p>' +
       '<div class="ichat" aria-live="polite">' + (rows.join("") || '<p class="psub">No ideas yet. Say anything below.</p>') + "</div>" +
       (note ? '<p class="inote">' + note + "</p>" : "") +
-      '<form class="isend"><textarea id="idea" rows="1" placeholder="An idea, a gripe, a question… (Enter sends, Shift+Enter new line)" aria-label="New idea"></textarea><button class="btn" ' + (busy ? "disabled" : "") + ">Send</button></form>";
+      (att ? '<div class="iatt"><img alt="screenshot preview" src="' + att + '"><span>Screenshot attached · sent as a bug</span><button class="btn" type="button" data-unatt aria-label="Remove screenshot">✕</button></div>' : "") +
+      '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot">📎</button><textarea id="idea" rows="1" placeholder="An idea, a gripe, a question… (Enter sends, Shift+Enter new line)" aria-label="New idea"></textarea><button class="btn" ' + (busy ? "disabled" : "") + ">Send</button></form>";
+    var ta = box.querySelector("#idea"); if (ta && draft) ta.value = draft; if (ta && foc) ta.focus();
     var c = box.querySelector(".ichat"); c.scrollTop = c.scrollHeight;
   }
   function load() {
@@ -47,17 +75,24 @@
   function flush() {
     if (!key || busy || !queue.length) return;
     var x = queue[0]; busy = true;
-    gh("/issues", { method: "POST", body: JSON.stringify({ title: x.t.split("\n")[0].slice(0, 70), body: x.t + "\n\n(from ShivOps, " + day(x.d) + ")", labels: ["idea"] }) })
+    var shot = x.img && IMG.test(x.img) ? x.img : "";
+    gh("/issues", { method: "POST", body: JSON.stringify({ title: (x.t.split("\n")[0] || "Screenshot bug report").slice(0, 70), body: x.t + (shot ? "\n\n![screenshot](" + shot + ")" : "") + "\n\n(from ShivOps, " + day(x.d) + ")", labels: shot ? ["idea", "bug"] : ["idea"] }) })
       .then(function (i) { queue.shift(); keep(); hist.unshift(i); note = ""; busy = false; render(); flush(); })
       .catch(function (s) { busy = false; note = why(s); render(); });
   }
   function send() {
-    var box = root.querySelector("#idea"), v = box.value.trim(); if (!v) return;
-    queue.push({ t: v, d: new Date().toISOString() }); keep(); box.value = ""; render(); flush();
+    var ta = root.querySelector("#idea"), v = ta.value.trim(); if (!v && !att) return;
+    var x = { t: v, d: new Date().toISOString() }; if (att) x.img = att; att = "";
+    queue.push(x); keep(); ta.value = ""; render(); flush();
   }
   root.addEventListener("submit", function (e) { e.preventDefault(); send(); });
   root.addEventListener("keydown", function (e) { if (e.target.id === "idea" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
-  root.addEventListener("click", function (e) { var d = e.target.closest("[data-drop]"); if (d) { queue.splice(+d.dataset.drop, 1); keep(); render(); } });
+  root.addEventListener("change", function (e) { if (e.target.id === "ifile") { attach(e.target.files[0]); e.target.value = ""; } });
+  root.addEventListener("paste", function (e) { var it = [].slice.call((e.clipboardData || {}).items || []).filter(function (i) { return /^image\//.test(i.type); })[0]; if (it) { e.preventDefault(); attach(it.getAsFile()); } });
+  root.addEventListener("click", function (e) {
+    if (e.target.closest("[data-clip]")) return root.querySelector("#ifile").click();
+    if (e.target.closest("[data-unatt]")) { att = ""; return render(); }
+    var d = e.target.closest("[data-drop]"); if (d) { queue.splice(+d.dataset.drop, 1); keep(); render(); } });
   window.addEventListener("online", flush);
   load();
 })();

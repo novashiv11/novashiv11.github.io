@@ -10,9 +10,14 @@
   if (DEMO) document.documentElement.classList.add("cr-demo");
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var today = new Date().toISOString().slice(0, 10), sent = {}, note = "";
+  // Live owner data: conditional GETs with the last ETag, so an unchanged file comes back as 304 (free, not rate limited).
+  var tags = {}, vals = {};
   function get(file, json) {
-    return fetch(API + "/contents/" + file + "?t=" + Date.now(), { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" } })
-      .then(function (r) { if (!r.ok) throw r.status; return json ? r.json() : r.text(); });
+    var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" }; if (tags[file] && vals[file] !== undefined) hd["If-None-Match"] = tags[file];
+    return fetch(API + "/contents/" + file, { cache: "no-store", headers: hd }).then(function (r) {
+      if (r.status === 304) return vals[file]; if (!r.ok) throw r.status; var et = r.headers.get("ETag");
+      return (json ? r.json() : r.text()).then(function (v) { if (et) { tags[file] = et; vals[file] = v; } return v; });
+    });
   }
   // QUEUE.md lines: "[ ] S4 | Shiv | what to do -> https://link | state"; "# status: reset=2026-12-22T09:00 | ..."
   function parse(md) {
@@ -22,10 +27,10 @@
       if (/^##\s/.test(l)) sec = l.toLowerCase();
       var dm = sec.indexOf("deadlines") > -1 && l.match(/^-\s*(\d{4}-\d{2}-\d{2})\s*\|\s*([^|]+?)\s*\|\s*next:\s*(.+?)(?:\s*->\s*(https:\/\/\S+))?\s*$/);
       if (dm) { q.dl.push({ d: dm[1], t: dm[2], next: dm[3], link: dm[4], id: "D-" + dm[1] }); return; }
-      var m = l.match(/^\[( |x|~)\]\s*([A-Z]\d+[a-z]?)\s*\|\s*(?:(Shiv|Claude|idea)\s*\|\s*)?(.*)$/i); if (!m || m[1] === "x" || /^idea$/i.test(m[3] || "")) return;
+      var m = l.match(/^\[( |x|~)\]\s*([A-Z]\d+[a-z]?)\s*\|\s*(?:(Shiv|Claude|idea)\s*\|\s*)?(.*)$/i); if (!m || m[1] === "x") return;
       var rest = m[4].split(" | "), link = (rest[0].match(/->\s*(https:\/\/\S+)/) || [])[1];
       var it = { st: m[1], id: m[2], t: rest[0].replace(/\s*->\s*https:\/\/\S+/, ""), note: rest.slice(1).join(" · "), link: link };
-      ((m[3] ? m[3].toLowerCase() === "shiv" : m[2][0] === "S") ? q.you : q.claude).push(it);
+      ((m[3] ? m[3].toLowerCase() === "shiv" : m[2][0] === "S") ? q.you : q.claude).push(it); // idea lines (I<n>) are Claude's to answer
     });
     return q;
   }
@@ -72,7 +77,7 @@
   function draw(q, ev) {
     var did = ev.filter(function (e) { return e.d === today; }), doing = q.claude.filter(function (i) { return i.st === "~"; });
     var reset = q.status.reset, due = dueCard(q.dl), feed = ev.slice(-8).reverse();
-    root.innerHTML = '<h2>🎛 Control Room' + (DEMO ? ' <small>(demo: sample data)</small>' : '') + ' <button class="info" type="button" data-how aria-label="How it works" aria-expanded="' + how + '">ⓘ</button></h2>' +
+    root.innerHTML = '<h2>🎛 Control Room' + (DEMO ? ' <small>(demo: sample data)</small>' : '') +  (DEMO ? "" : ' <span class="cr-live"><small class="cr-up" aria-live="off">' + ago() + '</small><button class="info" type="button" data-refresh aria-label="Refresh now">↻</button></span>') + ' <button class="info" type="button" data-how aria-label="How it works" aria-expanded="' + how + '">ⓘ</button></h2>' +
       '<div class="cr-how"' + (how ? "" : " hidden") + '><p>The DevOps engine for my life: every thought runs the same pipeline.</p><ol><li>🗺 Plan: dump a thought</li><li>🛠 Build: Claude builds</li><li>🧪 Test: all green or no ship</li><li>🚀 Ship: signed as you</li><li>📡 Monitor: pulse + deadlines</li><li>🔧 Maintain: backups, cleanup</li></ol></div>' +
       '<div class="cr-top' + (due ? "" : " solo") + '">' + due +
       '<div class="cr-k"><div><b>' + did.length + '</b><small>✅ done today</small></div><div><b>' + q.claude.length + '</b><small>⚙️ Claude jobs' + (doing.length ? " · " + doing.length + " doing" : "") + '</small></div><div class="' + (q.you.length ? "cr-hot" : "") + '"><b>' + q.you.length + '</b><small>👉 waiting on you</small></div>' +
@@ -117,7 +122,7 @@
     if (!c) return h("section", "cr-card cf", [h("h3", "", "💸 Cost to build"), h("p", "psub", costErr || "Loading…")], { "data-card": "cost" });
     var t = c.time || {}, unk = function (how, href, label) { return [h("b", "cf-v unk", "Not known yet"), h("small", "", how), go(href, label)]; };
     var tile = function (id, name, body, method) { tiles.push(h("div", "cf-t", [h("span", "cf-n", name)].concat(body, method ? [keep(h("details", "cf-m", [h("summary", "", "ⓘ method"), h("p", "", method)]), "m-" + id)] : []), { "data-cost": id })); };
-    tile("time", "⏱ Time", t.hours != null ? [h("b", "cf-v", t.hours + " h"), h("small", "", t.active_days + " active days · " + t.commits + " commits · " + t.claude_pct + "% with Claude")] : unk("Run tools/cost.cjs in tijori."), t.method);
+    tile("time", "⏱ Time", t.hours != null ? [h("b", "cf-v", t.hours + " h"), h("small", "", t.active_days + " active days · " + t.commits + " commits")] : unk("Run tools/cost.cjs in tijori."), t.method);
     var subs = c.subscriptions || [], known = subs.filter(function (x) { return x.amount != null; }), sum = known.reduce(function (a, x) { return a + (+x.amount || 0); }, 0);
     tile("money", "💶 Money", known.length && known.length === subs.length ? [h("b", "cf-v", (subs[0].currency || "€") + sum.toFixed(2)), h("small", "", subs.map(function (x) { return x.plan; }).join(" → "))] :
       unk("Copy plan prices from your Anthropic billing page, then tell Claude.", "https://claude.ai/settings/billing", "Billing ↗"), "Sum of subscription amounts in cost.json. Claude never guesses prices.");
@@ -132,7 +137,36 @@
       unk("Set your hourly rate in cost.json (hourly_rate).", "https://github.com/novashiv11/tijori/edit/main/cost.json", "Set rate ↗"), o.method || "Hours × your hourly rate.");
     return h("section", "cr-card cf", [h("h3", "", ["💸 Cost to build ", h("small", "", "owner only · updated " + (c.updated || "–"))]), h("div", "cf-g", tiles)], { "data-card": "cost" });
   }
+  // 💡 Pro tip strip (owner + demo, public-safe tips.json): one at a time, ← → or swipe, rotates per visit, "Got it" hides it for good.
+  var TIPS = null, tipAt = 0, tipEl = null, hid = []; try { hid = JSON.parse(localStorage.getItem("mgr-tips-hid")) || []; } catch (e) {}
+  function tipList() { return (TIPS || []).filter(function (x) { return hid.indexOf(x.id) < 0; }); }
+  function tipFill() {
+    var l = tipList(); if (!tipEl) return; tipEl.hidden = !l.length; if (!l.length) return;
+    tipAt = (tipAt % l.length + l.length) % l.length; var t = l[tipAt];
+    tipEl.querySelector(".tip-t").textContent = t.t; tipEl.querySelector(".tip-n").textContent = (tipAt + 1) + "/" + l.length; tipEl.setAttribute("data-tip", t.id);
+  }
+  function tipStrip() {
+    if (!TIPS) return null; if (tipEl) { tipFill(); return tipEl; }
+    var btn = function (a, label, txt) { return h("button", "btn tip-b", txt, { type: "button", "data-tipgo": a, "aria-label": label }); };
+    tipEl = h("div", "tip", [h("span", "tip-k", "💡 Pro tip"), h("p", "tip-t", "", { "aria-live": "polite" }), h("span", "tip-c", [btn("-1", "Previous tip", "←"), h("small", "tip-n"), btn("1", "Next tip", "→"), btn("hide", "Got it: hide this tip", "Got it")])], { role: "region", "aria-label": "Pro tip" });
+    tipEl.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-tipgo]"); if (!b) return; var a = b.getAttribute("data-tipgo");
+      if (a === "hide") { hid.push(tipEl.getAttribute("data-tip")); try { localStorage.setItem("mgr-tips-hid", JSON.stringify(hid)); } catch (x) {} } else tipAt += +a;
+      tipFill();
+    });
+    var x0 = null; tipEl.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    tipEl.addEventListener("touchend", function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) { tipAt += dx < 0 ? 1 : -1; tipFill(); } }, { passive: true });
+    tipFill(); return tipEl;
+  }
+  function loadTips() {
+    if (TIPS) return; TIPS = [];
+    var n = 0; try { n = +localStorage.getItem("mgr-tip-n") || 0; localStorage.setItem("mgr-tip-n", n + 1); } catch (e) {} tipAt = n;
+    fetch("tips.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (d) {
+      TIPS = (d.tips || []).filter(function (x) { return x && x.id && x.t; }); if (last) draw(last[0], last[1]);
+    }).catch(function () {});
+  }
   function extras(q) {
+    var ts = tipStrip(), hd = root.querySelector("h2"); if (ts && hd) hd.after(ts);
     if (DEMO || !key) return;
     var box = h("div", "cr-x", [costCard(q), statusCard(q)]); root.appendChild(box);
   }
@@ -145,20 +179,27 @@
   var iso = function (h) { return new Date(Date.now() + h * 36e5).toISOString().slice(0, 16); };
   var SAMPLE = "# status: reset=" + iso(62.4) + " | used=58 | pace=ok | s5h=41@" + iso(2.5) + " | wkall=58@" + iso(62.4) + " | wkfable=72@" + iso(62.4) + " | ctx=35 | extra=off\n## Deadlines\n- " + new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) + " | Driving test | next: one 10-minute mock test -> https://example.com/mock\n- " + new Date(Date.now() + 12 * 864e5).toISOString().slice(0, 10) + " | Tax refund claim | next: find last year\'s P60\n## Shiv\n[ ] S1 | Shiv | Approve the Garden app release -> https://example.com/garden | checks green\n[ ] S2 | Shiv | Pick a name for the Recipe app -> https://example.com/names\n## Claude\n[~] C1 | Testing every app on phone and laptop | 6 of 9 done\n[ ] C2 | Nightly backup of all projects\n[ ] C3 | Weekly security scan\n";
   var SEV = [{ d: today, k: "ship", t: "Garden app 1.3 live", x: "Watering reminders, 212 checks passed" }, { d: today, k: "pass", t: "Security scan clean", x: "20 checks, 0 high" }, { d: today, k: "ship", t: "Recipe app: shopping list", x: "Tap a recipe, get the list" }];
-  var last = null, first = true;
+  var last = null, first = true, sig = "", lastAt = 0, inflight = false, TICK = +window.MGR_TICK || 6e4;
+  function ago() { if (!lastAt) return "loading…"; var s = Math.round((Date.now() - lastAt) / 1e3); return "updated " + (s < 60 ? s + "s" : Math.round(s / 60) + "m") + " ago"; }
+  function stamp() { var e = root.querySelector(".cr-up"); if (e) e.textContent = ago(); }
   // Everything that shows "needs you" or deadlines (Do next, Plan, Path) listens to this, so they all agree with this room.
   function tell(q) { window.MGRQ = q; document.dispatchEvent(new CustomEvent("mgr-queue", { detail: q })); }
   function load() {
+    loadTips();
     if (DEMO) { last = [parse(SAMPLE), SEV]; last[0].demo = true; tell(last[0]); return draw(last[0], last[1]); }
-    loadExtras();
+    if (inflight) return; inflight = true; loadExtras();
     var pulse = first && window.MGRDATA ? MGRDATA("pulse.json") : get("pulse.json", true); first = false;
     Promise.all([get("QUEUE.md"), pulse.catch(function () { return { events: [] }; })])
-      .then(function (r) { last = [parse(r[0]), (r[1].events || []).filter(function (e) { return e && e.t; })]; tell(last[0]); draw(last[0], last[1]); })
-      .catch(function (s) { if (s === 401 && window.MGRSIGNOUT) return window.MGRSIGNOUT(); if (!last) tell(null); root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote">' + (s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(s) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
+      .then(function (r) {
+        inflight = false; lastAt = Date.now(); var ev = (r[1].events || []).filter(function (e) { return e && e.t; }), now = r[0] + "\u0000" + JSON.stringify(ev);
+        if (now === sig && last) return stamp(); // nothing changed: no re-render, no flicker
+        sig = now; last = [parse(r[0]), ev]; tell(last[0]); var y = window.scrollY; draw(last[0], last[1]); if (window.scrollY !== y) window.scrollTo(0, y);
+      })
+      .catch(function (s) { inflight = false; if (s === 401 && window.MGRSIGNOUT) return window.MGRSIGNOUT(); if (last) { var u = root.querySelector(".cr-up"); if (u) u.textContent = "offline · " + ago(); return; } tell(null); root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote">' + (s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(s) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
   }
   root.addEventListener("click", function (e) {
     if (e.target.closest("[data-how]")) { how = !how; return last && draw(last[0], last[1]); }
-    if (e.target.closest("[data-retry]")) return load();
+    if (e.target.closest("[data-retry],[data-refresh]")) return load();
     var li = e.target.closest(".cr-l li"); if (li && !e.target.closest("a,button")) return li.classList.toggle("open");
     var b = e.target.closest("[data-done]"); if (!b) return; var id = b.dataset.done; b.disabled = true;
     if (DEMO) { sent[id] = 1; return draw(last[0], last[1]); }
@@ -168,6 +209,12 @@
       .then(function () { if (last) draw(last[0], last[1]); });
   });
   root.addEventListener("toggle", function (e) { var t = e.target; if (t.classList && t.classList.contains("cr-act")) act = t.open; if (t.getAttribute && t.getAttribute("data-keep")) OPEN[t.getAttribute("data-keep")] = t.open; }, true);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+  // Live while visible: refetch on return (visibility, focus, back/forward cache) and every TICK; paused when hidden.
+  var soon = function () { if (!document.hidden && Date.now() - lastAt > 3e3) load(); };
+  document.addEventListener("visibilitychange", soon); window.addEventListener("focus", soon); window.addEventListener("pageshow", function (e) { if (e.persisted) soon(); });
+  if (!DEMO) { setInterval(function () { if (!document.hidden) load(); }, TICK); setInterval(stamp, 5e3); }
+  // Pull to refresh (phone): drag down from the top of the page.
+  var y0 = null; root.addEventListener("touchstart", function (e) { y0 = window.scrollY <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+  root.addEventListener("touchend", function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 80) load(); y0 = null; }, { passive: true });
   load();
 })();
