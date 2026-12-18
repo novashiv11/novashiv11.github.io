@@ -23,6 +23,12 @@
       .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
       .catch(function (s) { if (s === 401) signOut(); if (name === "cost.json") throw s; bad = s === 401 ? "Key expired or wrong. Make a new one." : s === 404 ? "Key can't see " + REPO + " (or the file isn't there yet)." : "Couldn't reach GitHub (" + s + ")."; mark(); return pub(); });
   }
+  // Soulforge's private text files (soul/ in tijori): allow-listed, read-only GET, owner key only, never a public fallback.
+  window.MGRSOUL = function (name) {
+    if (!key || !/^soul\/(SOUL\.md|decisions\.jsonl|timeline\.md)$/.test(name)) return Promise.reject(0);
+    return memo[name] || (memo[name] = fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" } })
+      .then(function (r) { if (r.status === 401) signOut(); if (!r.ok) throw r.status; return r.text(); }));
+  };
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var row = document.querySelector("header .row"); if (!row || D.on) return;
   var btn = document.createElement("button"); btn.id = "own"; row.prepend(btn);
