@@ -17,13 +17,14 @@
   function typing() {
     var a = doc.activeElement;
     if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return true;
-    // an unsent Dak draft survives a hidden tab too: never reload over it
+    // an unsent Dak draft survives a hidden tab too: never reload over it. An attached, unsent screenshot is a draft as well (M6).
+    if (doc.querySelector("#ideas .iatt")) return true;
     return [].some.call(doc.querySelectorAll("#ideas textarea, #ideas input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=button]):not([type=submit]):not([type=color])"), function (e) { return e.value.trim() !== ""; }); // only fields a person types words into: a slider always has a value
   }
   function sheet() { // an OPEN sheet only: Codex and Mission keep their (hidden) dialog in the page all the time
     return [].some.call(doc.querySelectorAll("dialog[open], [aria-modal=true], .ownbox:not([hidden])"), function (e) { return !e.hidden && e.getClientRects().length > 0; });
   }
-  function safe() { return !typing() && (doc.hidden || (Date.now() - last >= IDLE && !sheet())); }
+  function safe() { return !typing() && !sheet() && (doc.hidden || Date.now() - last >= IDLE); } // M6: an open sheet is never reloaded away, hidden tab or not
   function seen(v) { // a newer SW version is in control
     var n = num(v); if (!n || n <= PAGE || n <= want) return;
     if (+get("mgr-upd") >= n) return; // already reloaded once for this version: never loop
@@ -58,7 +59,7 @@
   //   idle   (over 10 min)  grey "idle since HH:MM", amber "last heard 15m ago"
   // A 1s timer re-judges it, so a heartbeat grows old on screen even when no new answer arrives.
   // Phone (H5): task (ellipsised) then percent + ETA pinned at the right; tap the strip for a sheet with everything.
-  var LATE = 18e4;
+  var LATE = 18e4, SKEW = 12e4;
   var css = "html{scroll-padding-top:calc(var(--demo-pill-h,0px) + 29px)}.cl-live{position:sticky;top:var(--demo-pill-h,0px);z-index:9;display:flex;align-items:center;gap:8px;min-height:25px;box-sizing:border-box;padding:0 12px;font:600 12px/1.3 system-ui,sans-serif;background:var(--bg,#fff);color:var(--ink,#111);border-bottom:1px solid var(--line,#ddd);white-space:nowrap;overflow:hidden}" +
     ".cl-live .cl-o{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:25px;cursor:pointer;-webkit-tap-highlight-color:transparent}.cl-live .cl-o:focus-visible{outline:2px solid var(--hot,#ff2e7e);outline-offset:-2px}" +
     ".cl-live .cl-t{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}.cl-live .cl-n{flex:none;font-variant-numeric:tabular-nums}.cl-live .cl-n:empty{display:none}.cl-live .cl-b{flex:0 0 60px;height:4px;border-radius:2px;background:var(--line,#ddd);overflow:hidden}" +
@@ -79,24 +80,29 @@
   var age = mk("span", "cl-a"), syn = mk("span", "cl-s"); age.setAttribute("data-hb-age", ""); age.setAttribute("aria-live", "off"); syn.setAttribute("data-sync", ""); syn.setAttribute("aria-live", "off");
   open.append(dot, txt, nums, pb); bar.append(open, syn, age);
   doc.body.prepend(bar);
+  // M3 (demo): the strip sticks below the demo pill, so its own row must start below the pill too, or at scroll 0 it slides over the
+  // header. The room is the pill's tallest size and never shrinks: when the pill collapses, the page under it does not jump.
+  var lift = 0, root = doc.documentElement, liftUp = function () { var h = parseFloat(getComputedStyle(root).getPropertyValue("--demo-pill-h")) || 0; if (h > lift) { lift = h; bar.style.marginTop = lift + "px"; } };
+  if (W.DEMO && W.DEMO.on && W.MutationObserver) { new MutationObserver(liftUp).observe(root, { attributes: true, attributeFilter: ["style"] }); liftUp(); }
   var hhmm = function (d) { return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); };
   var ago = function (ms) { var s = Math.max(0, Math.floor(ms / 1e3)); return (s < 60 ? s + "s" : s < 3600 ? Math.floor(s / 60) + "m" : s < 172800 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d") + " ago"; };
   var put = function (el, t) { if (el.textContent !== t) el.textContent = t; };
   // v: what the strip is showing right now (also what the sheet and the tests read). okAt = last answer from GitHub, bad = the last ask failed.
   var cur = null, sample = false, okAt = 0, bad = false, v = W.MGRSTRIP = { state: "none", hbAge: null };
   function draw() {
-    var j = cur, now = Date.now(), at = j ? Date.parse(j.at) : NaN, hb = isNaN(at) ? null : Math.max(0, now - at);
-    var state = !j ? "none" : sample ? "fresh" : hb === null || hb > STALE ? "idle" : hb > LATE || (bad && now - okAt > 6e4) ? "late" : "fresh";
-    v.state = state; v.hbAge = hb; v.at = isNaN(at) ? 0 : at; v.bad = bad;
-    bar.classList.toggle("idle", state === "idle" || state === "none"); bar.classList.toggle("late", state === "late"); bar.classList.toggle("sample", sample); bar.setAttribute("data-hb", state);
+    var j = cur, now = Date.now(), at = j ? Date.parse(j.at) : NaN, skew = !sample && !isNaN(at) && at - now > SKEW, hb = isNaN(at) || skew ? null : Math.max(0, now - at);
+    // M8: a heartbeat stamped more than 2 minutes in the future cannot be aged: "clock mismatch", amber, never live or "0s old".
+    var state = !j ? "none" : sample ? "fresh" : skew ? "skew" : hb === null || hb > STALE ? "idle" : hb > LATE || (bad && now - okAt > 6e4) ? "late" : "fresh";
+    v.state = state; v.hbAge = hb; v.at = isNaN(at) ? 0 : at; v.bad = bad; v.skew = skew;
+    bar.classList.toggle("idle", state === "idle" || state === "none"); bar.classList.toggle("late", state === "late" || skew); bar.classList.toggle("sample", sample); bar.setAttribute("data-hb", state);
     put(who, "Claude" + (sample ? " (sample)" : "") + ": ");
     var pct = j ? Math.max(0, Math.min(100, +j.pct || 0)) : 0, ag = j && Array.isArray(j.agents) ? j.agents : [], live = state === "fresh";
-    put(task, !j ? "no heartbeat yet" : state === "idle" ? "idle since " + (hb === null ? "?" : hhmm(new Date(at))) : String(j.task || "working"));
+    put(task, !j ? "no heartbeat yet" : skew ? "clock mismatch (heartbeat is dated " + hhmm(new Date(at)) + ", in the future)" : state === "idle" ? "idle since " + (hb === null ? "?" : hhmm(new Date(at))) : String(j.task || "working"));
     put(stp, live && j.step ? " · " + j.step : "");
     put(nn, live ? [pct + "%", j.eta ? "~" + String(j.eta).replace(/^~/, "") : ""].filter(Boolean).join(" · ") : ""); // an old heartbeat's percent and ETA are not shown: they are no longer true
     put(ags, live && ag.length ? " · " + ag.length + " agent" + (ag.length > 1 ? "s" : "") : "");
     if (live) fill.style.width = pct + "%";
-    put(age, !j || sample || hb === null ? "" : live ? "updated " + ago(hb) : "last heard " + ago(hb));
+    put(age, skew ? "clock mismatch" : !j || sample || hb === null ? "" : live ? "updated " + ago(hb) : "last heard " + ago(hb));
     age.setAttribute("data-age-lv", live ? "ok" : "amber");
     bar.title = !j ? "" : !live ? (j.task ? "Last: " + j.task : "") : (j.session ? j.session + " · " : "") + ag.map(function (a) { return a.name + ": " + a.task + (a.pct != null ? " " + a.pct + "%" : ""); }).join(" | ");
     open.setAttribute("aria-label", "Claude status: " + task.textContent + (nn.textContent ? ", " + nn.textContent : "") + (live || !age.textContent ? "" : ", " + age.textContent.replace(/\d+s ago/, "under a minute ago")) + ". Open details"); // no ticking seconds in the name
@@ -111,7 +117,7 @@
     rows.push(["Progress", live ? Math.max(0, Math.min(100, +j.pct || 0)) + "%" : "not known (heartbeat is old)", live ? "" : "amber"]);
     rows.push(["ETA", live ? (j.eta ? "~" + String(j.eta).replace(/^~/, "") : "not given") : "not known (heartbeat is old)", live ? "" : "amber"]);
     if (live && ag.length) rows.push(["Agents", ag.map(function (a) { return a.name + ": " + a.task + (a.pct != null ? " " + a.pct + "%" : ""); }).join("\n")]);
-    rows.push(["Heartbeat", sample ? "sample, not live data" : v.hbAge === null ? "none yet" : (live ? "" : v.state === "idle" ? "idle · last heard " : "late · last heard ") + ago(v.hbAge) + " (" + hhmm(new Date(v.at)) + ")" + (bad ? " · last check failed" : ""), live && !bad ? "" : "amber"]);
+    rows.push(["Heartbeat", sample ? "sample, not live data" : v.skew ? "clock mismatch: stamped " + hhmm(new Date(v.at)) + ", which is in the future, so its age cannot be told" : v.hbAge === null ? "none yet" : (live ? "" : v.state === "idle" ? "idle · last heard " : "late · last heard ") + ago(v.hbAge) + " (" + hhmm(new Date(v.at)) + ")" + (bad ? " · last check failed" : ""), live && !bad ? "" : "amber"]);
     if (j.session) rows.push(["Session", j.session]);
     rows.push(["Sync", sample ? "off (sample)" : (S.label || S.mode || "off") + (S.why ? " · " + S.why : ""), !sample && S.mode && S.mode !== "live" ? "amber" : ""]);
     var kids = []; rows.forEach(function (r) { var dd = mk("dd", "", r[1]); dd.setAttribute("data-k", r[0].toLowerCase()); if (r[2]) dd.setAttribute("data-lv", r[2]); kids.push(mk("dt", "", r[0]), dd); });

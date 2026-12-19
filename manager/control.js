@@ -27,7 +27,7 @@
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" }; if (tags[file] && vals[file] !== undefined) hd["If-None-Match"] = tags[file];
     return fetch(API + "/contents/" + file, { cache: "no-store", headers: hd }).then(function (r) {
       var seen = function () { if (window.MGRFRESH) MGRFRESH.mark(file.replace(/\.\w+$/, "").toLowerCase()); }; // "queue", "pulse": real fetch time
-      if (r.status === 304) { seen(); return vals[file]; } if (!r.ok) throw r.status; var et = r.headers.get("ETag");
+      if (r.status === 304) { seen(); return vals[file]; } if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } var et = r.headers.get("ETag");
       return (json ? r.json().catch(function () { throw "unreadable file"; }) : r.text()).then(function (v) {
         if (!json) { var u = unreadable(v); if (u) throw { unreadable: u }; } else if (!v || typeof v !== "object") throw "unreadable file";
         if (et) { tags[file] = et; vals[file] = v; } seen(); return v; });
@@ -63,6 +63,7 @@
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function age(iso) {
     var d = iso ? new Date(iso) : null, now = Date.now(); if (!d || isNaN(d)) return { t: "age unknown · stale", stale: true };
+    if (d - now > 12e4) return { t: "as of " + two(d.getHours()) + ":" + two(d.getMinutes()) + " · clock mismatch · stale", stale: true, skew: true }; // M8: stamped in the future = unreadable
     var m = Math.max(0, Math.floor((now - d) / 6e4)), stale = m >= 10;
     return { stale: stale, t: "as of " + (d.toDateString() === new Date(now).toDateString() ? "" : d.getDate() + " " + MON[d.getMonth()] + " ") + two(d.getHours()) + ":" + two(d.getMinutes()) +
       " · " + (m < 60 ? m + "m" : m < 2880 ? Math.floor(m / 60) + "h" : Math.floor(m / 1440) + "d") + " ago" + (stale ? " · stale" : "") };
@@ -221,14 +222,16 @@
   // What the last read of the queue really was. ok=false: the screen shows the last good copy (or nothing), never "all clear".
   var QS = window.MGRQSTATE = { ok: false, why: "not loaded yet", at: 0 };
   function state(ok, why) { QS.ok = ok; QS.why = why || ""; QS.at = lastAt; root.toggleAttribute("data-old", !ok && !!last); document.dispatchEvent(new CustomEvent("mgr-queue-state", { detail: QS })); }
-  var reason = function (s) { return typeof s === "number" && s ? String(s) : typeof s === "string" && s ? s : navigator.onLine === false ? "offline" : "no connection"; };
+  var reason = function (s) { return s && s.rl ? s.msg : typeof s === "number" && s ? String(s) : typeof s === "string" && s ? s : navigator.onLine === false ? "offline" : "no connection"; };
   function ago() { if (!lastAt) return "loading…"; var s = Math.round((Date.now() - lastAt) / 1e3); return "updated " + (s < 60 ? s + "s" : Math.round(s / 60) + "m") + " ago"; }
   function stamp() { var e = root.querySelector(".cr-up"); if (e) { e.removeAttribute("data-age-pre"); e.textContent = ago(); } if (window.MGRFRESH) MGRFRESH.tick(); }
   // Everything that shows "needs you" or deadlines (Do next, Plan, Path) listens to this, so they all agree with this room.
   function tell(q, ev) { if (q) q.ev = ev || []; window.MGRQ = q; document.dispatchEvent(new CustomEvent("mgr-queue", { detail: q })); }
-  function load() {
+  var rlTill = 0, rlTimer = 0;
+  function load(force) {
     loadTips();
     if (DEMO) { last = [parse(SAMPLE), SEV]; last[0].demo = true; tell(last[0], last[1]); return draw(last[0], last[1]); }
+    if (rlTill && Date.now() < rlTill && !force) return; // M1: GitHub asked us to wait: no request until then (a tap on "Try again" may ask once)
     if (inflight) { again = true; return; } inflight = true; loadExtras(); // a change seen mid-load is loaded right after, never dropped
     var pulse = first && window.MGRDATA ? MGRDATA("pulse.json") : get("pulse.json", true); first = false;
     var pErr = "";
@@ -243,27 +246,28 @@
         sig = now; last = [parse(r[0]), ev]; last[0].evErr = pErr; last[0].evAt = pErr ? evAt : 0; tell(last[0], ev); var y = window.scrollY; draw(last[0], last[1]); stamp(); if (window.scrollY !== y) window.scrollTo(0, y);
       })
       .catch(function (s) { inflight = false; again = false; if (s === 401 && window.MGRSIGNOUT) return window.MGRSIGNOUT();
-        var un = s && s.unreadable, why = un ? "queue could not be read (" + un + ")" : navigator.onLine === false ? "offline" : "could not load (" + reason(s) + ")";
+        var un = s && s.unreadable, rl = s && s.rl, why = un ? "queue could not be read (" + un + ")" : rl ? s.msg : navigator.onLine === false ? "offline" : "could not load (" + reason(s) + ")";
         state(false, why);
+        if (rl) { rlTill = s.rl; clearTimeout(rlTimer); rlTimer = setTimeout(function () { rlTill = 0; if (!document.hidden) load(); }, Math.max(1e3, s.rl - Date.now() + 500)); } // M1: wait it out, then ask again by itself
         if (last) { var u = root.querySelector(".cr-up"), pre = why + " · last good " + hhmm(lastAt) + " · "; if (u) { u.setAttribute("data-age-pre", pre); u.textContent = pre + ago(); } return; }
         tell(null);
-        root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote"' + (un ? " data-queue-bad" : "") + '>' + (un ? "⚠️ QUEUE.md could not be read: " + esc(un) + ". Nothing is shown, because an unreadable queue is not an empty one." : s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(reason(s)) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
+        root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote"' + (un ? " data-queue-bad" : "") + '>' + (un ? "⚠️ QUEUE.md could not be read: " + esc(un) + ". Nothing is shown, because an unreadable queue is not an empty one." : rl ? '<span data-rl>⏳ ' + esc(s.msg) + ". Your key is fine: GitHub is asking this device to slow down.</span>" : s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(reason(s)) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
   }
   root.addEventListener("click", function (e) {
     if (e.target.closest("[data-how]")) { how = !how; return last && draw(last[0], last[1]); }
-    if (e.target.closest("[data-retry],[data-refresh]")) return load();
+    if (e.target.closest("[data-retry],[data-refresh]")) return load(true);
     var li = e.target.closest(".cr-l li"); if (li && !e.target.closest("a,button")) return li.classList.toggle("open");
     var b = e.target.closest("[data-done]"); if (!b) return; var id = b.dataset.done; b.disabled = true;
     if (DEMO) { sent[id] = 1; return draw(last[0], last[1]); }
     fetch(API + "/issues", { method: "POST", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ title: "done " + id, body: "Shiv tapped Done on " + id + " in the Control Room. Claude: verify, then tick it in QUEUE.md.", labels: ["idea"] }) })
-      .then(function (r) { if (!r.ok) throw r.status; sent[id] = 1; note = ""; if (window.TOAST) TOAST("Sent ✓ Claude will tick it"); })
-      .catch(function (s) { note = s === 403 || s === 404 ? 'Your key can\'t post yet: give it Issues → Read and write. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Couldn't send, try again."; if (window.TOAST) TOAST("Not sent: see the note above the list"); })
+      .then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } sent[id] = 1; note = ""; if (window.TOAST) TOAST("Sent ✓ Claude will tick it"); })
+      .catch(function (s) { note = s && s.rl ? esc(s.msg) + ". Not sent: tap Done again after that." : s === 403 || s === 404 ? 'Your key can\'t post yet: give it Issues → Read and write. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Couldn't send, try again."; if (window.TOAST) TOAST("Not sent: see the note above the list"); })
       .then(function () { if (last) draw(last[0], last[1]); });
   });
   root.addEventListener("toggle", function (e) { var t = e.target; if (t.classList && t.classList.contains("cr-act")) act = t.open; if (t.getAttribute && t.getAttribute("data-keep")) OPEN[t.getAttribute("data-keep")] = t.open; }, true);
   // Live while visible: refetch on return (visibility, focus, back/forward cache) and every TICK; paused when hidden.
   var soon = function () { if (!document.hidden && Date.now() - lastAt > 3e3) load(); };
-  document.addEventListener("visibilitychange", soon); window.addEventListener("focus", soon); window.addEventListener("pageshow", function (e) { if (e.persisted) soon(); });
+  document.addEventListener("visibilitychange", soon); window.addEventListener("focus", soon); window.addEventListener("online", soon); // L1: back online = ask now, not at the next tick window.addEventListener("pageshow", function (e) { if (e.persisted) soon(); });
   if (!DEMO) { setInterval(function () { if (!document.hidden) load(); }, TICK); if (!window.MGRFRESH) setInterval(stamp, 5e3); }
   if (!DEMO && window.MGRSYNC && MGRSYNC.on) MGRSYNC.on(load); // beacon saw a new commit: reload QUEUE.md + pulse.json now (ETag: unchanged files are free)
   // H4: everything on this screen that depends on the clock is repainted while the page stays open, even when the files never change.

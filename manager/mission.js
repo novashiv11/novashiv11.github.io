@@ -128,7 +128,15 @@
   // today's fails that still stand: on main, with no pass or ship after them
   function openFails() { var E = evs(), cut = -1; E.forEach(function (e, i) { if (e.k === "ship" || (e.k === "pass" && onMain(e))) cut = i; });
     var t = today(); return E.filter(function (e, i) { return i > cut && e.k === "fail" && e.d === t && onMain(e); }); }
-  function pills() {
+  // M2: GATE, AGENTS and LIMITS are read from the queue + pulse. When that source is stale (no good check for 5 minutes: sync.js) or its
+  // last read failed, they lose their colour: grey dot, the last value with its age. Never green over data nobody could refresh.
+  function qOld() {
+    if (demo()) return null; var f = W.MGRFRESH && W.MGRFRESH.info ? W.MGRFRESH.info("queue") : null, qs = W.MGRQSTATE;
+    if (f && f.lv === "stale") return { at: f.at, age: span(Date.now() - f.at) + " old" };
+    return qs && !qs.ok && qs.at ? { at: qs.at, age: span(Date.now() - qs.at) + " old" } : null;
+  }
+  function pills() { var P = pills0(), o = qOld(); if (o) P.forEach(function (p) { if (p.id === "site" || p.v === "–" || p.v === "?") return; p.lv = "idle"; p.old = true; p.at = p.at || o.at; p.v += " · " + o.age; p.age = false; }); return P; }
+  function pills0() {
     var si = siteInfo(), up = si.up, dn = si.dn;
     var gate = gateInfo().lv;
     var run = Q ? Q.claude.filter(function (i) { return i.st === "~"; }).length : 0, jobs = Q ? Q.claude.length : 0;
@@ -161,9 +169,24 @@
 
   // ---------- drill-in sheet ----------
   var sheet = null, back = null, prev = null, opens = get("mgr-sheets", 0);
-  function close() { if (!sheet) return; sheet.remove(); back.remove(); sheet = back = null; D.body.classList.remove("ms-lock"); if (prev && prev.focus) prev.focus(); }
+  // M9: focus goes back to the control that opened the sheet. That control is often redrawn while the sheet is open (pills, minimap,
+  // tiles), so it is found again by what it is (prevSel + index), not by the old node.
+  var prevSel = "", prevIdx = 0, KEYS = ["data-pill", "data-quest", "data-lane", "data-alert", "data-ship", "data-map", "data-ach-open", "data-ask-chip", "data-tab"];
+  function mark(el) {
+    prevSel = ""; prevIdx = 0; if (!el || !el.getAttribute || el === D.body) return;
+    var k = KEYS.filter(function (a) { return el.hasAttribute(a); })[0];
+    if (k) prevSel = "[" + k + '="' + String(el.getAttribute(k)).replace(/["\\]/g, "\\$&") + '"]'; else if (el.matches("#control .cr-k > div")) prevSel = "#control .cr-k > div"; else if (el.id) prevSel = "#" + el.id; else return;
+    prevIdx = Math.max(0, [].filter.call(D.querySelectorAll(prevSel), function (x) { return !sheet || !sheet.contains(x); }).indexOf(el));
+  }
+  function refocus() {
+    var t = prev && prev.isConnected ? prev : null, c;
+    if (!t && prevSel) { try { c = D.querySelectorAll(prevSel); t = c[prevIdx] || c[0] || null; } catch (e) {} }
+    if (t && t.focus) t.focus({ preventScroll: true });
+    if (!t || D.activeElement !== t) { c = D.querySelector(".ms-hud .ms-mini"); if (c) c.focus({ preventScroll: true }); } // opener gone or hidden: the minimap, never <body>
+  }
+  function close() { if (!sheet) return; sheet.remove(); back.remove(); sheet = back = null; D.body.classList.remove("ms-lock"); refocus(); }
   function open(title, kids, kind) {
-    close(); prev = D.activeElement;
+    var a = D.activeElement; if (sheet && sheet.contains(a)) close(); else { close(); prev = a; mark(a); } // a sheet opened from a sheet returns to the first opener
     back = h("div", "ms-back", null, { "data-ms-close": "" });
     sheet = h("div", "ms-sheet", [h("div", "ms-grab", null, { "aria-hidden": "true" }), h("div", "ms-sh", [h("h3", "", title), btn("ms-x", "✕", { "aria-label": "Close", "data-ms-close": "" })]), h("div", "ms-sb", kids)],
       { role: "dialog", "aria-modal": "true", "aria-label": title, "data-kind": kind || "" });
@@ -225,11 +248,13 @@
   }
 
   // ---------- HUD: minimap + level + trophies (fixed corner) ----------
-  var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }); D.body.appendChild(hudEl);
+  // M7: on a phone the HUD is docked in the page (its own row under the header, see ui.css), so it never floats over content or a control.
+  var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }), hdr0 = D.querySelector(".wrap > header"); if (hdr0) hdr0.after(hudEl); else D.body.appendChild(hudEl);
   function hud() {
     var at = here(), P = places(), cells = PL.filter(function (p) { return !p.forge || P.indexOf(p) > -1; }).map(function (p) { var vis = P.indexOf(p) > -1; return h("i", (p.id === at ? "on" : "") + (vis ? "" : " off"), null, { style: "grid-column:" + p.c + ";grid-row:" + p.r }); });
     var kids = [btn("ms-mini", [h("span", "ms-mg", cells), h("small", "", placeOf(at).s), priv() ? h("b", "ms-lvb ms-n", "LV" + level()) : ""], { "data-map": "", "aria-label": "Minimap: you are at " + placeOf(at).n + (priv() ? ", level " + level() : "") + ". Open world map" })];
-    hudEl.replaceChildren.apply(hudEl, kids);
+    var had = hudEl.contains(D.activeElement); hudEl.replaceChildren.apply(hudEl, kids);
+    if (had) kids[0].focus({ preventScroll: true }); // M9: a redraw never drops keyboard focus to <body>
   }
 
   // ---------- the mission block (owner + demo only) ----------
@@ -285,6 +310,12 @@
   D.addEventListener("touchstart", function (e) { var w = e.target.closest && e.target.closest(".ms-tw"); if (!w) return; w.classList.add("hold"); clearTimeout(w._h); w._h = setTimeout(function () { w.classList.remove("hold"); }, 4000); }, { passive: true });
   D.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && sheet) return close();
+    if (e.key === "Tab" && sheet) { // M9: Tab and Shift+Tab stay inside the open sheet
+      var f = [].filter.call(sheet.querySelectorAll("button,a[href],input,select,textarea,summary,[tabindex]:not([tabindex='-1'])"), function (x) { return !x.disabled && x.getClientRects().length > 0; }), a = f[0], z = f[f.length - 1], cur = D.activeElement;
+      if (!a) { e.preventDefault(); return; }
+      if (e.shiftKey && cur === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && cur === z) { e.preventDefault(); a.focus(); } else if (!sheet.contains(cur)) { e.preventDefault(); (e.shiftKey ? z : a).focus(); }
+      return;
+    }
     if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("#control .cr-k > div")) { e.preventDefault(); tile(e.target); }
   });
   // Control Room number tiles are tappable too.
@@ -312,6 +343,7 @@
   }
   if (grid) new MutationObserver(function () { if (gp || !root || root.hidden) return; gp = requestAnimationFrame(sitePaint); }).observe(grid, { childList: true, subtree: true });
   D.addEventListener("mgr-apps", sitePaint); // index.html: an app check finished, went old, or the device went offline/online
+  var oKey = ""; setInterval(function () { if (!root || root.hidden || D.hidden) return; var o = qOld(), k = o ? o.age : ""; if (k !== oKey) { oKey = k; render(); } }, 1e3); // M2: the pills go grey (and their age moves) by the clock
   var qKey = ""; D.addEventListener("mgr-queue-state", function (e) { var k = e.detail.ok + "|" + e.detail.why; if (k !== qKey) { qKey = k; render(); } });
 
   D.addEventListener("mgr-queue", function (e) { Q = e.detail; render(); });

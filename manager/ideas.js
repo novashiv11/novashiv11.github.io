@@ -51,9 +51,12 @@
   function gh(path, opt) {
     opt = opt || {}; opt.headers = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" };
     if (opt.body) opt.headers["Content-Type"] = "application/json";
-    return fetch(API + path, opt).then(function (r) { if (!r.ok) throw r.status; return r.json(); });
+    return fetch(API + path, opt).then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } return r.json(); });
   }
-  function why(s) { if (s === 401 && window.MGRSIGNOUT) window.MGRSIGNOUT(); return s === 401 ? "Key expired or wrong: make a new one (🔑 at the top)." : s === 403 || s === 404 ? 'Your key can read but not post. Edit it: Issues → <b>Read and write</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Offline or GitHub busy. Saved here; it retries by itself."; }
+  // M1: a rate limit is never the key's fault; "can read but not post" is only said for a failed POST (post = true).
+  function why(s, post) { if (s === 401 && window.MGRSIGNOUT) window.MGRSIGNOUT(); if (s && s.rl) return '<span data-rl>⏳ ' + esc(s.msg) + ". Your key is fine." + (post ? " Saved here; tap Retry after that." : "") + "</span>";
+    if (!post && (s === 403 || s === 404)) return "Your key can't read Dak (" + s + "). Edit it: Issues → <b>Read and write</b>. <a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/settings/personal-access-tokens\">Edit key ↗</a>";
+    return s === 401 ? "Key expired or wrong: make a new one (🔑 at the top)." : s === 403 || s === 404 ? 'Your key can read but not post. Edit it: Issues → <b>Read and write</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Offline or GitHub busy. Saved here; it retries by itself."; }
   function bubble(me, text, meta, extra) {
     var sp = split(text);
     return '<div class="ib ' + (me ? "me" : "cl") + '"><div>' + esc(sp.text).replace(/\n/g, "<br>") + pics(sp.shots) + "</div><small>" + meta + "</small>" + (extra || "") + "</div>";
@@ -78,7 +81,7 @@
   function list() { // null = 304: nothing changed since the last answer
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" }; if (etag) hd["If-None-Match"] = etag;
     return fetch(API + "/issues?labels=idea&state=all&per_page=20", { cache: "no-store", headers: hd }).then(function (r) {
-      if (r.status === 304) return null; if (!r.ok) throw r.status; var et = r.headers.get("ETag") || "";
+      if (r.status === 304) return null; if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } var et = r.headers.get("ETag") || "";
       return r.json().then(function (j) { return { et: et, list: j }; });
     });
   }
@@ -93,14 +96,14 @@
       })).then(function () { hist = nh; if (bad) { etag = ""; throw { replies: bad }; } etag = a.et; return true; });
     }).then(function (changed) { loading = false; if (window.MGRFRESH) MGRFRESH.mark("dak"); if (changed || note) { note = ""; render(); } if (!started) { started = true; flush(); } })
       .catch(function (s) { loading = false; if (window.MGRFRESH && MGRFRESH.miss) MGRFRESH.miss("dak");
-        var n = s && s.replies ? (s.replies === 401 ? why(401) : "Couldn't load Claude's replies. Trying again in a minute.") : why(s); note = n; render(); // the list itself did load: show it, with the note
+        var n = s && s.replies ? (s.replies === 401 ? why(401) : s.replies.rl ? why(s.replies) : "Couldn't load Claude's replies. Trying again in a minute.") : why(s); note = n; render(); // the list itself did load: show it, with the note
         if (!started) { started = true; flush(); } });
   }
   // the once-a-minute rule: only the owner, only while Dak is the open tab of a visible, online page
   function check() { if (key && document.body.dataset.tab === "ideas" && !document.hidden && navigator.onLine !== false && Date.now() - lastTry >= MIN) load(); }
   // true when this exact note is already in the repo (an earlier try did arrive although its answer was lost)
   function arrived(x) { var b = body(x); return list0().then(function (l) { var hit = l.filter(function (i) { return !i.pull_request && String(i.body || "").replace(/\r\n/g, "\n") === b; })[0]; return hit || null; }); }
-  function list0() { return fetch(API + "/issues?labels=idea&state=all&per_page=20", { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" } }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); }
+  function list0() { return fetch(API + "/issues?labels=idea&state=all&per_page=20", { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" } }).then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } return r.json(); }); }
   function shotOf(x) { return x.img && IMG.test(x.img) ? x.img : ""; }
   function body(x) { var shot = shotOf(x); return x.t + (shot ? "\n\n![screenshot](" + shot + ")" : "") + "\n\n(from ShivOps, " + day(x.d) + ")"; }
   function flush() {
@@ -113,7 +116,7 @@
         var n = queue.indexOf(x); if (n > -1) queue.splice(n, 1); keep(); if (!hist.some(function (h) { return h.number === i.number; })) hist.unshift(i); note = ""; busy = false;
         if (boxed === x) { boxed = null; var ta = root.querySelector("#idea"); if (ta && ta.value.trim() === x.t) ta.value = ""; } // GitHub confirmed: only now the box is cleared
         render(); flush(); })
-      .catch(function (s) { busy = false; failed = true; note = why(s); render(); });
+      .catch(function (s) { busy = false; failed = true; note = why(s, true); render(); });
   }
   function send() {
     var ta = root.querySelector("#idea"), v = ta.value.trim();
