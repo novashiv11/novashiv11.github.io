@@ -15,6 +15,10 @@
   var memo = {}, tags = {}, vals = {}; // one fetch per file per page load, however many parts read it
   // fresh=true re-asks with the last ETag (a 304 is free): the live strip uses it for live.json.
   window.MGRDATA = function (name, fresh) { return (!fresh && memo[name]) || (memo[name] = load(name)); };
+  // Sync beacon (sync.js): one conditional GET of the branch ref. The key never leaves this closure; no key (visitor, demo) = no function.
+  window.MGRREF = key ? function (etag) { var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" }; if (etag) hd["If-None-Match"] = etag;
+    return fetch("https://api.github.com/repos/" + REPO + "/git/ref/heads/main", { cache: "no-store", headers: hd }); } : null;
+  var fresh = function (name) { if (window.MGRFRESH) MGRFRESH.mark(name.replace(/\.json$/, "")); }; // real fetch time, for the "updated 12s ago" counters
   function load(name) {
     var pub = function () { return fetch(name, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
     // cost.json is private-only (money): no key means no fetch at all, and never a public fallback.
@@ -23,8 +27,8 @@
     if (!key || !/^(plan|pulse|cost|live)\.json$/.test(name)) return pub();
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" }; if (tags[name] && vals[name] !== undefined) hd["If-None-Match"] = tags[name];
     return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: hd })
-      .then(function (r) { if (r.status === 304) return vals[name]; if (!r.ok) throw r.status; var et = r.headers.get("ETag"); return r.json().then(function (j) { if (et) { tags[name] = et; vals[name] = j; } return j; }); })
-      .catch(function (s) { if (s === 401) signOut(); if (name === "cost.json" || name === "live.json") throw s; bad = s === 401 ? "Key expired or wrong. Make a new one." : s === 404 ? "Key can't see " + REPO + " (or the file isn't there yet)." : "Couldn't reach GitHub (" + s + ")."; mark(); return pub(); });
+      .then(function (r) { if (r.status === 304) { fresh(name); return vals[name]; } if (!r.ok) throw r.status; var et = r.headers.get("ETag"); return r.json().then(function (j) { if (et) { tags[name] = et; vals[name] = j; } fresh(name); return j; }); })
+      .catch(function (s) { if (s === 401) signOut(); if (name === "cost.json" || name === "live.json") throw s; if (vals[name] !== undefined) return vals[name]; /* a failed refresh keeps the last good private copy, never swaps in the showcase */ bad = s === 401 ? "Key expired or wrong. Make a new one." : s === 404 ? "Key can't see " + REPO + " (or the file isn't there yet)." : "Couldn't reach GitHub (" + s + ")."; mark(); return pub(); });
   }
   // Soulforge's private text files (soul/ in tijori): allow-listed, read-only GET, owner key only, never a public fallback.
   window.MGRSOUL = function (name) {

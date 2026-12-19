@@ -36,7 +36,7 @@
         }).join("");
       root.innerHTML = (root.dataset.title ? "<h1>🗺 " + esc(root.dataset.title) + ' <button class="info" data-pinfo aria-label="What this plan is for" aria-expanded="' + info + '">ⓘ</button></h1>' : "") +
         '<p class="goal"' + (info ? "" : " hidden") + ">" + esc(plan.goal) + '</p><div class="bar" aria-label="Overall progress"><i style="width:' + pct + '%"></i></div>' +
-        '<p class="meta"><b>' + pct + "%</b> · " + done + "/" + all.length + " steps · updated " + esc(String(plan.updated).replace(/^\d{4}-(\d\d)-(\d\d)$/, function (m, a, b) { return +b + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][a - 1]; })) + "</p>" +
+        '<p class="meta"><b>' + pct + "%</b> · " + done + "/" + all.length + " steps · updated " + esc(String(plan.updated).replace(/^\d{4}-(\d\d)-(\d\d)$/, function (m, a, b) { return +b + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][a - 1]; })) + '</p><small class="fresh" data-age-of="plan" data-age-word="checked"></small>' +
         '<div class="chips">' + F.map(function (f) { return '<button data-pf="' + f[0] + '" aria-pressed="' + (flt === f[0]) + '">' + f[1] + (f[0] === "you" ? " <small>" + ny + "</small>" : "") + "</button>"; }).join("") + "</div>" +
         '<div class="chips types" aria-label="Filter by type"><button data-pt="all" aria-pressed="' + (typ === "all") + '">All types</button>' + Object.keys(TY).filter(function (t) { return n[t]; }).map(function (t) { return '<button data-pt="' + t + '" aria-pressed="' + (typ === t) + '">' + TY[t] + " " + t + " <small>" + n[t] + "</small></button>"; }).join("") + "</div>" +
         '<div class="phs' + (flt === "you" && you ? " one" : "") + '">' + (body || '<p class="goal">Nothing matches.</p>') + "</div>" +
@@ -49,7 +49,7 @@
       var w = e.target.closest(".wb"); if (w) { w.parentNode.classList.toggle("showwhy"); return; }
       var b = e.target.closest(".ph>button"); if (b) { var s = b.parentNode; s.classList.toggle("open"); b.setAttribute("aria-expanded", s.classList.contains("open")); }
     });
-    root._plan = { filter: function (f) { flt = f; typ = "all"; render(); }, type: function (t) { flt = "all"; typ = t; render(); } };
+    root._plan = { filter: function (f) { flt = f; typ = "all"; render(); }, type: function (t) { flt = "all"; typ = t; render(); }, set: function (j) { if (JSON.stringify(j) === JSON.stringify(plan)) return; plan = j; render(); } };
     // one "needs you" source: the owner's queue, when the Control Room has it
     var q = function (d) { you = d && !d.demo && document.documentElement.classList.contains("owner") ? d.you : null; render(); };
     document.addEventListener("mgr-queue", function (e) { q(e.detail); });
@@ -58,5 +58,7 @@
   var roots = document.querySelectorAll("[data-plan]"); if (!roots.length) return;
   (window.MGRDATA ? MGRDATA("plan.json") : fetch(new URL("plan.json", document.currentScript ? document.currentScript.src : location.href), { cache: "no-cache" }).then(function (r) { return r.json(); })).then(function (j) {
     roots.forEach(function (r) { mount(r, j); });
+    // sync beacon saw a new commit: re-ask plan.json (ETag) and repaint in place
+    if (window.MGRSYNC && MGRSYNC.on && window.MGRDATA) MGRSYNC.on(function () { MGRDATA("plan.json", true).then(function (n) { if (n && n.phases) roots.forEach(function (r) { if (r._plan) r._plan.set(n); }); }, function () {}); });
   }).catch(function () { roots.forEach(function (r) { r.innerHTML = '<p class="goal">Couldn\'t load the plan. Pull to refresh.</p>'; }); });
 })();

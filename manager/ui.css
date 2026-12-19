@@ -391,3 +391,7 @@ div.mode{margin:0 0 var(--s2);padding:4px 6px 4px 12px;min-height:36px}.mode but
 /* full-row tap: the whole app row opens the app; Demo and ⋯ sit above the row link */
 .card .top{position:relative}.card .top a.go::after{content:"";position:absolute;inset:0;border-radius:inherit}
 .card .top .acts>:not(a.go),.card .top .ico{position:relative;z-index:1}
+/* Freshness counters (sync.js): "updated 12s ago" on every data surface. Fixed width + tabular numbers = no layout shift; colour only, no motion. */
+[data-age-of]{display:inline-block;min-width:15ch;font-variant-numeric:tabular-nums!important;white-space:nowrap;color:var(--mut);font-size:var(--t-xs);font-weight:500;letter-spacing:0}
+[data-age-of]:empty{display:none}[data-age-of][data-age-lv=amber]{color:var(--ambt)}[data-age-of][data-age-lv=stale]{color:var(--badt);font-weight:700}
+.fresh,.ms-fresh,.cr-ck{display:block;margin:2px 0}.pulse>h2+.fresh{margin:-8px 0 var(--s2)}
