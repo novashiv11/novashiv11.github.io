@@ -96,7 +96,7 @@
     var out = [];
     function scan(p) { [].forEach.call(p.children, function (c) {
       if (c === shut || c === foot || c.id === "road" || c.classList.contains("calm-row") || c.classList.contains("journey") || c.classList.contains("nudge") || c.tagName === "SCRIPT" || c.tagName === "STYLE") return;
-      if (c.matches(GAME)) return;
+      if (c.matches(GAME) || c.id === "le-soon") return; // the visitor Dak placeholder is never folded into a row (owner: hidden; visitor: the sample post office replaces it)
       if (c.matches(COMPOSITE)) return scan(c);
       out.push(c); }); }
     scan(list); return out;
