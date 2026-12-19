@@ -135,7 +135,7 @@
     if (f && f.lv === "stale") return { at: f.at, age: span(Date.now() - f.at) + " old" };
     return qs && !qs.ok && qs.at ? { at: qs.at, age: span(Date.now() - qs.at) + " old" } : null;
   }
-  function pills() { var P = pills0(), o = qOld(); if (o) P.forEach(function (p) { if (p.id === "site" || p.v === "–" || p.v === "?") return; p.lv = "idle"; p.old = true; p.at = p.at || o.at; p.v += " · " + o.age; p.age = false; }); return P; }
+  function pills() { var P = pills0(), o = qOld(); if (o) P.forEach(function (p) { if (p.id === "site" || p.v === "–" || p.v === "?") return; p.lv = "idle"; p.old = true; p.at = p.at || o.at; p.v = (p.id === "agents" ? p.v.replace(" of ", "/") : p.v) + " · " + o.age; p.age = false; }); return P; }
   function pills0() {
     var si = siteInfo(), up = si.up, dn = si.dn;
     var gate = gateInfo().lv;
@@ -144,7 +144,7 @@
     return [
       { id: "site", n: "SITE", v: (dn ? dn + " down" : up ? up + " live" : "…") + (si.old ? " · " + si.age : si.pv ? " · " + si.pv + " 🔒" : ""), lv: si.lv, old: si.old, at: si.at },
       { id: "gate", n: "GATE", v: gate === "ok" ? "green" : gate === "bad" ? "red" : "?", lv: gate, old: !!(Q && Q.evErr), at: Q && Q.evErr ? Q.evAt : 0 },
-      { id: "agents", n: "AGENTS", v: run + "/" + jobs, lv: run ? "ok" : jobs ? "warn" : "idle", old: !!(W.MGRQSTATE && !W.MGRQSTATE.ok && !demo()), at: W.MGRQSTATE ? W.MGRQSTATE.at : 0 },
+      { id: "agents", n: "JOBS", v: run + " of " + jobs + " running", lv: run ? "ok" : jobs ? "warn" : "idle", old: !!(W.MGRQSTATE && !W.MGRQSTATE.ok && !demo()), at: W.MGRQSTATE ? W.MGRQSTATE.at : 0 },
       { id: "limits", n: "LIMITS", v: top < 0 ? "–" : top + "%", lv: top < 0 ? "idle" : lvOf(top), age: top >= 0 }];
   }
   function alerts() {
@@ -206,7 +206,7 @@
     if (kind === "site") { var si = siteInfo(); return open("Site", [cause(si.why, si.lv), list(apps().map(function (a) { var live = a.st === "up" || a.st === "down"; return row(a.n, stName(a.st) + (si.old && live ? " · " + si.age : ""), si.old && live ? "idle" : stLv(a.st)); })),
       si.pv ? h("p", "ms-dim", "🔒 Private: the repo is private, so its page is off on purpose. Not checked, not counted as down.") : "", goBtn("apps")], "site"); }
     if (kind === "gate") return open("Gate", [gateLine(), list(evs().filter(function (e) { return e.k === "pass" || e.k === "fail" || e.k === "ship"; }).slice(-6).reverse().map(function (e) { return row(evName(e) + (e.k !== "ship" && !onMain(e) ? " (branch run, not counted)" : ""), whenEl(e), e.k === "fail" ? (onMain(e) ? "bad" : "idle") : "ok"); })), goBtn("pulse")], "gate");
-    if (kind === "agents") return open("Agents", [Q && Q.claude.length && !Q.claude.some(function (i) { return i.st === "~"; }) ? cause(Q.claude.length + " queued, none running right now.", "warn") : "", list(Q ? Q.claude.map(function (i) { var p = pct(i); return row((i.st === "~" ? "▶ " : "· ") + i.t, p != null ? p + "%" : i.st === "~" ? "RUN" : "QUEUE", i.st === "~" ? "ok" : "idle"); }) : [])], "agents");
+    if (kind === "agents") return open("Claude's jobs", [h("p", "ms-dim ms-what", (Q ? Q.claude.filter(function (i) { return i.st === "~"; }).length + " of " + Q.claude.length : "0 of 0") + " jobs in Claude's queue are running now. The rest are waiting their turn."), Q && Q.claude.length && !Q.claude.some(function (i) { return i.st === "~"; }) ? cause(Q.claude.length + " queued, none running right now.", "warn") : "", list(Q ? Q.claude.map(function (i) { var p = pct(i); return row((i.st === "~" ? "▶ " : "· ") + i.t, p != null ? p + "%" : i.st === "~" ? "RUN" : "QUEUE", i.st === "~" ? "ok" : "idle"); }) : [])], "agents");
     if (kind === "limits") { var L = lims(), worst = L.filter(function (x) { return x.k !== "ctx"; }).sort(function (a, b) { return b.p - a.p; })[0], ag = ageOf();
       open("Limits", [h("div", "ms-lim" + (ag.stale ? " stale" : ""), [worst && worst.p >= 70 ? cause((worst.p >= 90 ? "Red" : "Amber") + " because " + worst.n + " is at " + worst.p + "%.", lvOf(worst.p)) : "",
         h("p", "ms-dim ms-age", ag.t, { "data-age-t": "" }), list(L.map(function (x) { return row(x.n, x.p + "%", lvOf(x.p)); }))], { "data-age": upd() }),
@@ -269,9 +269,9 @@
     if (!ships.length) ships = ev.map(function (e, i) { return [e, i]; }).slice(-6).reverse();
     if (!open_.length) unlock("zero");
     var bar = h("div", "ms-bar", P.map(function (p) { var at = { "data-pill": p.id, "data-lv": p.lv, "aria-label": p.n + " " + p.v };
-      if (p.age) { at["data-age"] = upd(); at["data-age-l"] = at["aria-label"]; } // limits: greyed and labelled "stale" once the snapshot is old
+      if (p.age) { at["data-age"] = upd(); at["data-age-l"] = at["aria-label"]; } // limits: the title stays LIMITS; the value gets " · as of HH:MM" (grey) from 10 minutes, "stale" (amber) from 60
       if (p.old) { at["data-old"] = p.at ? new Date(p.at).toISOString() : "unknown"; at["aria-label"] += ", not checked recently" + (p.at ? ", last good " + hhmm(p.at) : ""); }
-      return btn("ms-p" + (p.old ? " stale" : ""), [h("i"), h("small", "", p.n, p.age ? { "data-age-w": p.n } : null), h("b", "ms-n", p.v)], at); }), { role: "group", "aria-label": "Status" });
+      return btn("ms-p" + (p.old ? " stale" : ""), [h("i"), h("small", "", p.n), h("b", "ms-n", p.v, p.age ? { "data-age-v": p.v } : null)], at); }), { role: "group", "aria-label": "Status" });
     var al = h("div", "ms-al", A.length ? A.map(function (a) { return a.age ? btn("ms-a", [a.t, h("span", "", null, { "data-age-w": "" })], { "data-alert": a.go, "data-lv": a.lv, "data-age": upd() }) : btn("ms-a", a.t, a.src ? { "data-alert": a.go, "data-lv": a.lv, "data-src": a.src } : { "data-alert": a.go, "data-lv": a.lv }); }) : [h("span", "ms-a ms-clear", "✓ all clear")], { role: "group", "aria-label": "Alerts" });
     var move = h("div", "ms-move", [h("div", "ms-hd", [h("h3", "", "▶ YOUR MOVE"), h("span", "ms-lv", [h("b", "ms-n", "LV " + lv), h("span", "ms-xb", h("i", "", null, { style: "width:" + Math.round(100 * into / PER) + "%" })), h("small", "ms-n", into + "/" + PER + " XP")])]),
       QS.length ? h("ol", "ms-ql", QS.filter(function (q, n) { return more || n < 4; }).map(function (q) { var d = !!xs.done[q.id];

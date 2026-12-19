@@ -59,9 +59,10 @@
   // ---- beacon ----
   var STEPS = [2e3, 5e3, 15e3, 6e4], LOW = 50, lvl = 0, timer = 0, busy = false, etag = "", resumeAt = 0, subs = [], HOUR = 36e5, waitTill = 0, waitWhy = "", ra = 0;
   var REF = W.MGRREF, killed = false; try { killed = !!localStorage.getItem("mgr-nosync"); } catch (e) {}
-  var WORD = { live: "live", paused: "paused", limited: "sync off · limit low", off: "sync off" };
+  // The chip always says what it is: the 2-second sync with GitHub, never the bare word "live" (that read as "Claude is live" beside an old heartbeat).
+  var WORD = { live: "sync ✓", paused: "sync paused", limited: "sync off · limit low", off: "sync off" };
   function show() {
-    var sec = Math.round(S.delay / 1e3), t = !REF ? "" : S.mode === "backoff" ? "retry " + (sec < 120 ? sec + "s" : Math.ceil(sec / 60) + "m") : WORD[S.mode] || "";
+    var sec = Math.round(S.delay / 1e3), t = !REF ? "" : S.mode === "backoff" ? "sync retry " + (sec < 120 ? sec + "s" : Math.ceil(sec / 60) + "m") : WORD[S.mode] || "";
     var rf = !!REF && S.failed.length > 0 && S.mode === "live", attr = rf ? "reload" : S.mode, why = rf ? "Changed on GitHub, but reloading " + S.failed.join(", ") + " failed. Trying again by itself." : S.why;
     if (rf) t = "reload failed · retrying"; S.label = t;
     // C63f: tap the chip to see what the beacon costs. "4987 left · -0 in 5m" means the 2s checks are free (304s do not count).
