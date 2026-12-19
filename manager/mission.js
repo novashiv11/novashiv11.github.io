@@ -169,9 +169,24 @@
 
   // ---------- drill-in sheet ----------
   var sheet = null, back = null, prev = null, opens = get("mgr-sheets", 0);
-  function close() { if (!sheet) return; sheet.remove(); back.remove(); sheet = back = null; D.body.classList.remove("ms-lock"); if (prev && prev.focus) prev.focus(); }
+  // M9: focus goes back to the control that opened the sheet. That control is often redrawn while the sheet is open (pills, minimap,
+  // tiles), so it is found again by what it is (prevSel + index), not by the old node.
+  var prevSel = "", prevIdx = 0, KEYS = ["data-pill", "data-quest", "data-lane", "data-alert", "data-ship", "data-map", "data-ach-open", "data-ask-chip", "data-tab"];
+  function mark(el) {
+    prevSel = ""; prevIdx = 0; if (!el || !el.getAttribute || el === D.body) return;
+    var k = KEYS.filter(function (a) { return el.hasAttribute(a); })[0];
+    if (k) prevSel = "[" + k + '="' + String(el.getAttribute(k)).replace(/["\\]/g, "\\$&") + '"]'; else if (el.matches("#control .cr-k > div")) prevSel = "#control .cr-k > div"; else if (el.id) prevSel = "#" + el.id; else return;
+    prevIdx = Math.max(0, [].filter.call(D.querySelectorAll(prevSel), function (x) { return !sheet || !sheet.contains(x); }).indexOf(el));
+  }
+  function refocus() {
+    var t = prev && prev.isConnected ? prev : null, c;
+    if (!t && prevSel) { try { c = D.querySelectorAll(prevSel); t = c[prevIdx] || c[0] || null; } catch (e) {} }
+    if (t && t.focus) t.focus({ preventScroll: true });
+    if (!t || D.activeElement !== t) { c = D.querySelector(".ms-hud .ms-mini"); if (c) c.focus({ preventScroll: true }); } // opener gone or hidden: the minimap, never <body>
+  }
+  function close() { if (!sheet) return; sheet.remove(); back.remove(); sheet = back = null; D.body.classList.remove("ms-lock"); refocus(); }
   function open(title, kids, kind) {
-    close(); prev = D.activeElement;
+    var a = D.activeElement; if (sheet && sheet.contains(a)) close(); else { close(); prev = a; mark(a); } // a sheet opened from a sheet returns to the first opener
     back = h("div", "ms-back", null, { "data-ms-close": "" });
     sheet = h("div", "ms-sheet", [h("div", "ms-grab", null, { "aria-hidden": "true" }), h("div", "ms-sh", [h("h3", "", title), btn("ms-x", "✕", { "aria-label": "Close", "data-ms-close": "" })]), h("div", "ms-sb", kids)],
       { role: "dialog", "aria-modal": "true", "aria-label": title, "data-kind": kind || "" });
@@ -294,6 +309,12 @@
   D.addEventListener("touchstart", function (e) { var w = e.target.closest && e.target.closest(".ms-tw"); if (!w) return; w.classList.add("hold"); clearTimeout(w._h); w._h = setTimeout(function () { w.classList.remove("hold"); }, 4000); }, { passive: true });
   D.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && sheet) return close();
+    if (e.key === "Tab" && sheet) { // M9: Tab and Shift+Tab stay inside the open sheet
+      var f = [].filter.call(sheet.querySelectorAll("button,a[href],input,select,textarea,summary,[tabindex]:not([tabindex='-1'])"), function (x) { return !x.disabled && x.getClientRects().length > 0; }), a = f[0], z = f[f.length - 1], cur = D.activeElement;
+      if (!a) { e.preventDefault(); return; }
+      if (e.shiftKey && cur === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && cur === z) { e.preventDefault(); a.focus(); } else if (!sheet.contains(cur)) { e.preventDefault(); (e.shiftKey ? z : a).focus(); }
+      return;
+    }
     if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("#control .cr-k > div")) { e.preventDefault(); tile(e.target); }
   });
   // Control Room number tiles are tappable too.
