@@ -25,7 +25,7 @@
         builders: [{ name: "garden-reminders", age_min: 12, as_of: iso(0) }, { name: "recipe-list", age_min: 4, as_of: iso(0) }] },
       live: { at: iso(-0.2), task: "Building garden reminders", step: "tests running" },
       patrol: { as_of: iso(-40), findings_by_severity: { critical: 0, high: 1, normal: 3 } },
-      stages: { as_of: iso(-60), stages: [{ id: "S1", name: "Neev", gloss: "truth floor", percent: 100, checks_total: 4, checks_proven: 4 }, { id: "S2", name: "Deewar", gloss: "walls up", percent: 34, checks_total: 6, checks_proven: 2, here: true }, { id: "S3", name: "Chhat", gloss: "roof on", percent: 0, checks_total: 5, checks_proven: 0 }] },
+      stages: { as_of: iso(-60), stages: [{ id: "S1", name: "Base camp", gloss: "truth floor", percent: 100, checks_total: 4, checks_proven: 4 }, { id: "S2", name: "Watchtower", gloss: "walls up", percent: 34, checks_total: 6, checks_proven: 2, here: true }, { id: "S3", name: "Engine room", gloss: "roof on", percent: 0, checks_total: 5, checks_proven: 0 }] },
       forecast: { as_of: iso(-5), limits: { five_hour: { name: "5-hour", percent_used: 41, verdict: "lasts", resets_at: iso(150), points: [{ at: iso(-120), percent: 20 }, { at: iso(-60), percent: 31 }, { at: iso(-5), percent: 41 }], basis: { age_min: 5 } },
         week_all: { name: "Week (all)", percent_used: 58, verdict: "lasts", resets_at: iso(3700), safe_per_day: 14, basis: { age_min: 5 } }, week_fable: { name: "Fable week", percent_used: 72, verdict: "runs_out", runs_out_at: iso(2000), resets_at: iso(3700), safe_per_day: 9, basis: { age_min: 5 } } },
         queue: { verdict: "shrinking", days_to_clear: 3.5, as_of: iso(-5) } },

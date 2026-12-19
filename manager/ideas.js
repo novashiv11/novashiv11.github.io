@@ -18,7 +18,9 @@
   var root = document.querySelector("[data-ideas]"); if (!root) return;
   var REPO = "novashiv11/tijori", API = "https://api.github.com/repos/" + REPO, Q = "mgr-ideas", key = "";
   try { key = (window.DEMO || {}).on ? "" : localStorage.getItem("mgr-key") || ""; } catch (e) {}
-  var queue = []; try { queue = (JSON.parse(localStorage.getItem(Q)) || []).filter(function (x) { return !x.sent; }); } catch (e) {}
+  // unsent notes saved on this device are the owner's own words: read (and so rendered) only with the key. Without it (visitor, demo,
+  // a phone after Lock) they stay in storage untouched, never deleted, never put in the page.
+  var queue = []; if (key) try { queue = (JSON.parse(localStorage.getItem(Q)) || []).filter(function (x) { return !x.sent; }); } catch (e) {}
   var hist = [], note = "", busy = false, att = "", MIN = 6e4, lastTry = 0, etag = "", loading = false, boxed = null, failed = false, started = false;
   var IMG = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/, MAXB = 45 * 1024;
   // Shrink a picked/pasted image: max 720px wide JPEG, quality (then size) stepped down until the data URL is < 45 KB.
@@ -49,7 +51,7 @@
   var put = function (el, html) { el.innerHTML = html; };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var day = function (s) { return String(s || new Date().toISOString()).slice(0, 10); };
-  function keep() { try { localStorage.setItem(Q, JSON.stringify(queue)); } catch (e) {} }
+  function keep() { if (!key) return; try { localStorage.setItem(Q, JSON.stringify(queue)); } catch (e) {} } // without the key the saved notes are never touched
   function gh(path, opt) {
     opt = opt || {}; opt.headers = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" };
     if (opt.body) opt.headers["Content-Type"] = "application/json";
