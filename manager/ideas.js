@@ -61,7 +61,7 @@
     return s === 401 ? "Key expired or wrong: make a new one (🔑 at the top)." : s === 403 || s === 404 ? 'Your key can read but not post. Edit it: Issues → <b>Read and write</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Offline or GitHub busy. Saved here; it retries by itself."; }
   function bubble(me, text, meta, extra) {
     var sp = split(text);
-    return '<div class="ib ' + (me ? "me" : "cl") + '"><div>' + esc(sp.text).replace(/\n/g, "<br>") + pics(sp.shots) + "</div><small>" + meta + "</small>" + (extra || "") + "</div>";
+    return '<div class="ib ' + (me ? "me" : "cl") + '"><div>' + esc(sp.text).replace(/\n/g, "<br>") + pics(sp.shots) + "</div>" + (meta ? "<small>" + meta + "</small>" : "") + (extra || "") + "</div>";
   }
   // ---------- Dak as a post office (C-dak): cards grouped by day, a postmark per item, a thread sheet per card ----------
   // Status is read, never guessed: closed + "not planned"/"parked" = Parked; closed = Shipped (green ONLY when a reply carries a proof
@@ -95,18 +95,18 @@
       if (d !== last) { groups.push('<h3 class="dk-day">' + dayName(d) + "</h3>"); last = d; }
       var rs = uniq(i.replies), r = rs[rs.length - 1];
       groups.push('<article class="dk-card dk-c-' + s.k + '" data-dk="' + i.number + '" tabindex="0" role="button" aria-label="Open thread: ' + esc(String(i.title || "").slice(0, 60)) + '">' + stamp(s) +
-        bubble(true, mine(i), day(i.created_at) + (i.state === "closed" ? " · sorted" : " · sent")) + (r ? bubble(false, r.body, "Claude · " + day(r.created_at) + (rs.length > 1 ? " · " + rs.length + " replies" : "")) : "") +
+        bubble(true, mine(i), "") + (r ? bubble(false, r.body, "") : "") + (mine(i).length > 120 || (r && String(r.body).length > 90) || rs.length > 1 ? '<span class="dk-more">Read all' + (rs.length > 1 ? " · " + rs.length + " replies" : "") + "</span>" : "") +
         (waiting(i) ? '<span class="dk-you">Waiting on you</span>' : "") + "</article>"); });
     stampSig = sig.join(",");
     var un = queue.map(function (x, n) { if (x === boxed) return "";
       return '<article class="dk-card dk-c-unsent">' + '<span class="dk-pm dk-unsent" data-stamp="unsent">' + PM + "<b>Not sent</b></span>" +
-        bubble(true, x.t + (x.img && IMG.test(x.img) ? "\n![screenshot](" + x.img + ")" : ""), day(x.d) + " · not sent", '<span class="dk-row"><button class="btn" data-retry>Retry</button><button class="btn" data-drop="' + n + '">Delete</button></span>') + "</article>"; }).join("");
+        bubble(true, x.t + (x.img && IMG.test(x.img) ? "\n![screenshot](" + x.img + ")" : ""), "", '<span class="dk-row"><button class="btn" data-retry>Retry</button><button class="btn" data-drop="' + n + '">Delete</button></span>') + "</article>"; }).join("");
     var st = !boxed ? "" : busy ? '<p class="istat" role="status">sending…</p>' : failed ? '<p class="istat bad" role="status"><b>not sent · retry</b> <button class="btn" type="button" data-retry>Retry</button> <button class="btn" type="button" data-unbox aria-label="Stop trying to send this note, keep the text">Cancel</button></p>' : "";
-    put(box, '<div class="dk-head"><h2>Dak</h2><small class="fresh" data-age-of="dak" data-age-word="checked"></small></div><p class="psub">Anything for Claude: ideas, bugs, questions. Saved instantly to your private repo; Claude answers next session.</p>' +
+    put(box, '<div class="dk-head"><h2>Dak</h2><small class="fresh" data-age-of="dak" data-age-word="checked"></small></div>' +
       chips() + '<div class="ichat dk-stream" aria-live="polite">' + un + (groups.join("") || '<p class="psub dk-empty">' + (hist.length ? "Nothing here under this filter." : "No notes yet. Say anything below.") + "</p>") + "</div>" +
       '<div class="dk-dock">' + (note ? '<p class="inote">' + note + "</p>" : "") + st +
       (att ? '<div class="iatt"><img alt="screenshot preview" src="' + att + '"><span>Screenshot attached · sent as a bug</span><button class="btn" type="button" data-unatt aria-label="Remove screenshot">Remove</button></div>' : "") +
-      '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg></button><textarea id="idea" rows="1" placeholder="Anything for Claude…" aria-label="New note for Claude"' + (busy && boxed ? " readonly" : "") + '></textarea><button class="btn dk-send" ' + (busy ? "disabled" : "") + ">Send</button></form></div>");
+      '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg></button><textarea id="idea" rows="1" placeholder="Anything for Claude…" aria-label="Note for Claude. Saved instantly to your private repo; Claude answers next session."' + (busy && boxed ? " readonly" : "") + '></textarea><button class="btn dk-send" ' + (busy ? "disabled" : "") + ">Send</button></form></div>");
     var ta = box.querySelector("#idea"); if (ta && draft) ta.value = draft; if (ta && foc) ta.focus();
     if (sheetN) openSheet(sheetN); if (window.MGRFRESH) MGRFRESH.tick();
   }
@@ -122,14 +122,17 @@
     sheetN = n; document.documentElement.classList.add("dk-on");
     put(sheet, '<div class="dk-sh"><button type="button" class="dk-x" data-dkclose aria-label="Close thread"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3>Thread</h3>' + stamp(s) + "</div>" +
       '<div class="dk-sb"><h4>You said</h4>' + bubble(true, mine(i), dayName(day(i.created_at))) +
-      "<h4>What the engine understood</h4>" + (q ? '<p class="dk-u"><b class="dk-qid">' + esc(q.id) + "</b> " + esc(q.t) + (q.note ? "<small>" + esc(q.note) + "</small>" : "") + "</p>" : '<p class="dk-u dk-q0">Not in the queue yet. Claude reads it next session.</p>') +
-      (rs.length ? "<h4>Replies</h4>" + rs.map(function (c) { return bubble(false, c.body, "Claude · " + day(c.created_at)); }).join("") : "") +
-      '<h4>Status history</h4><ol class="dk-hist">' + H.map(function (h) { return "<li><b>" + esc(h[1]) + "</b><small>" + (h[0] ? esc(day(h[0])) : "from QUEUE.md") + "</small></li>"; }).join("") + "</ol>" +
+      "<h4>What the engine understood</h4>" + (q ? '<p class="dk-u"><b class="dk-qid">' + esc(q.id) + "</b> " + esc(q.t) + "</p>" : '<p class="dk-u dk-q0">Not in the queue yet. Claude reads it next session.</p>') +
+      (rs.length ? "<h4>Replies</h4>" + rs.map(function (c) { return bubble(false, c.body, "Claude · " + dayName(day(c.created_at))); }).join("") : "") +
+      '<h4>Status history</h4><ol class="dk-hist">' + H.map(function (h) { return "<li><b>" + esc(h[1]) + "</b><small>" + (h[0] ? esc(dayName(day(h[0]))) : "in Claude's queue") + "</small></li>"; }).join("") + "</ol>" +
       '<a class="btn dk-gh" target="_blank" rel="noopener" href="https://github.com/' + REPO + "/issues/" + (+i.number) + '">Open on GitHub</a></div>');
     var x = sheet.querySelector(".dk-x"); if (x && document.activeElement !== x) x.focus();
   }
   // "Decisions for you": the QUEUE.md lines that are Shiv's (control.js MGRQ.you; no extra request), as swipe cards with big buttons.
   // Open = the line's own https link; Answer = puts "S16: " in the composer (the existing send, nothing new on the network); Next = the next card.
+  // short human line for a decision title (shared rule: say.js MGRSAY when present): first clause, max 60 chars at a word boundary
+  var W0 = window; W0.MGRSAY = W0.MGRSAY || function (t) { var s = String(t || "").replace(/\s+/g, " ").trim(), c = s.split(/: | \(|; /)[0] || s;
+    if (c.length <= 60) return c; var k = c.slice(0, 61).lastIndexOf(" "); return c.slice(0, k > 20 ? k : 60).replace(/[,.;:-]+$/, "") + "…"; };
   var dec = document.createElement("section"); dec.className = "dk-dec"; dec.setAttribute("aria-label", "Decisions for you"); root.insertBefore(dec, box);
   var decSig = null;
   function decisions() {
@@ -137,10 +140,11 @@
     if (sg === decSig) return; decSig = sg;
     if (!you || !you.length) { put(dec, you ? '<h3 class="dk-dh">Decisions for you <small>none waiting</small></h3>' : ""); dec.hidden = !you; return; }
     dec.hidden = false;
-    put(dec, '<h3 class="dk-dh">Decisions for you <small>' + you.length + ' waiting · from QUEUE.md <span class="fresh" data-age-of="queue" data-age-word="updated"></span></small></h3><div class="dk-swipe">' +
-      you.map(function (x, n) { return '<div class="dk-dc" data-dkdec="' + esc(x.id) + '"><span class="dk-qid">' + esc(x.id) + (x.st === "~" ? " · started" : "") + '</span><p>' + esc(x.t) + "</p>" + (x.note ? "<small>" + esc(x.note) + "</small>" : "") +
-        '<div class="dk-dbtn">' + (x.link && /^https:\/\//.test(x.link) ? '<a class="btn dk-go" target="_blank" rel="noopener" href="' + esc(SAFEURL(x.link)) + '">Open</a>' : "") +
-        '<button type="button" class="btn dk-ans" data-dkans="' + esc(x.id) + '">Answer</button>' + (you.length > 1 ? '<button type="button" class="btn" data-dknext="' + n + '">Next</button>' : "") + "</div></div>"; }).join("") + "</div>");
+    var say = W0.MGRSAY;
+    put(dec, '<h3 class="dk-dh">Decisions for you <small>' + you.length + ' waiting <span class="fresh" data-age-of="queue" data-age-word="updated"></span></small></h3><div class="dk-swipe">' +
+      you.map(function (x, n) { var link = x.link && /^https:\/\//.test(x.link) ? SAFEURL(x.link) : "", t = esc(say(x.t));
+        return '<div class="dk-dc" data-dkdec="' + esc(x.id) + '">' + (link ? '<a class="dk-dt" target="_blank" rel="noopener" href="' + esc(SAFEURL(link)) + '">' + t + "</a>" : '<p class="dk-dt">' + t + "</p>") +
+        '<div class="dk-dbtn"><button type="button" class="btn dk-ans" data-dkans="' + esc(x.id) + '">Answer</button>' + (you.length > 1 ? '<button type="button" class="btn dk-skip" data-dknext="' + n + '">Skip</button>' : "") + "</div></div>"; }).join("") + "</div>");
     if (window.MGRFRESH) MGRFRESH.tick();
   }
   document.addEventListener("mgr-queue", decisions); document.addEventListener("mgr-queue-state", decisions); decisions();

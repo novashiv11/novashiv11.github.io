@@ -12,7 +12,7 @@
   function svg(vb, parts, cls) { var s = D.createElementNS(NS, "svg"); s.setAttribute("viewBox", vb); s.setAttribute("aria-hidden", "true"); if (cls) s.setAttribute("class", cls);
     parts.forEach(function (p) { var e = D.createElementNS(NS, p[0]); for (var k in p[1]) e.setAttribute(k, p[1][k]); s.appendChild(e); }); return s; }
   function ago(t) { var ms = Date.now() - new Date(t); if (!(ms >= 0)) return ""; var m = Math.round(ms / 6e4); return m < 60 ? m + "m" : m < 2880 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d"; }
-  var stamp = function (src, at) { return h("small", "yo-age", [src, at ? " · " + ago(at) + " old" : " · age unknown"], { "data-yo-age": at || "" }); };
+  var stamp = function (sample, at) { return h("small", "yo-age", [sample ? "made-up sample" : "learned from your words", at ? " · " + ago(at) + " ago" : ""], { "data-yo-age": at || "" }); };
 
   // ---------- sample (visitor / demo): obviously made up ----------
   var SAMPLE = { sample: true, name: "Sample person", digested: new Date(Date.now() - 2 * 864e5).toISOString(),
@@ -30,30 +30,31 @@
       var SF = W.SOULFORGE || {}, md = String(r[0] || ""), nodes = SF.parseSoul ? SF.parseSoul(md) : [], ds = SF.parseDecisions ? SF.parseDecisions(r[1]) : [];
       var nm = (md.match(/^#\s*SOUL:\s*([^(\n]+)/m) || [])[1], dg = (md.match(/Digested:\s*(\d{4}-\d{2}-\d{2})/) || [])[1], nu = (md.match(/newest utterance:\s*(\S+)/) || [])[1];
       data = { name: (nm || "").trim() || "You", digested: dg ? dg + "T12:00:00Z" : "", newest: nu || "", nodes: nodes, decisions: ds, decoder: null }; err = ""; paint();
-    }, function (s) { err = "Couldn't read soul/ from tijori (" + (s || "offline") + "). Nothing private is shown."; asked = false; paint(); });
+    }, function (s) { err = "Could not read what you have taught it (" + (s || "offline") + "). Nothing private is shown."; asked = false; paint(); });
   }
 
   // ---------- paint ----------
   var box = h("div", "yo"); root.replaceChildren(box);
   function hero(d) {
-    var mode = h("p", "yo-role", "", { id: "le-mode" }); // tabs.js writes who is viewing into #le-mode
-    mode.textContent = demo() ? "Demo: made-up sample data. Nothing here is real." : own() ? "Owner: this device holds your key." : "Visitor: you see the public parts.";
-    var known = d ? [h("b", "", String(d.nodes.length)), " beliefs and ", h("b", "", String(d.decisions.length)), " decisions on record"] : ["Reading your soul file…"];
+    var mode = h("p", "yo-role", demo() ? "Demo: made-up data, nothing here is real" : own() ? "This phone is unlocked" : "Visitor: you see the public parts");
+    var cnt = d ? [[d.nodes.length, "beliefs"], [d.decisions.length, "decisions"]].filter(function (c) { return c[0] > 0; }) : [], known = [];
+    cnt.forEach(function (c, i) { if (i) known.push(" and "); known.push(h("b", "", String(c[0])), " " + c[1]); }); if (cnt.length) known.push(" on record"); else if (!d) known.push("Reading what you have taught it…");
+    var few = d ? needCards(d) : []; few = few.length < 2 ? few : [];
     return h("section", "yo-hero", [
       svg("0 0 96 96", [["circle", { cx: 48, cy: 48, r: 44, class: "yo-r1" }], ["circle", { cx: 48, cy: 48, r: 36, class: "yo-r2" }], ["circle", { cx: 48, cy: 38, r: 12, class: "yo-f" }], ["path", { d: "M24 74c4-12 14-17 24-17s20 5 24 17", class: "yo-f" }]], "yo-av"),
-      h("div", "yo-hw", [h("h2", "", d ? d.name : "You"), mode, h("p", "yo-known", known), d ? stamp(d.sample ? "sample" : "soul/SOUL.md digested", d.digested) : ""])]);
+      h("div", "yo-hw", [h("h2", "", d ? d.name : "You"), mode, known.length ? h("p", "yo-known", known) : "", few.length ? h("div", "yo-chips", few.map(function (n) { return h("span", "yo-chip", n.text); })) : "", d ? stamp(d.sample, d.digested) : ""])]);
   }
-  function block(title, src, at, kids, cls) { return h("section", "yo-b " + (cls || ""), [h("h3", "", title), stamp(src, at)].concat(kids)); }
+  function block(title, smp, at, kids, cls) { return h("section", "yo-b " + (cls || ""), [h("h3", "", title), stamp(smp, at)].concat(kids)); }
   var NEED = ["Energy / attention", "What delights him", "Recurring frustrations", "Goals over time"];
-  function needs(d) { // no numbers in the data: cards, not rings
-    var cards = NEED.map(function (s) { var ns = d.nodes.filter(function (n) { return n.sec === s; }); if (!ns.length) return null;
-      var n = ns.filter(function (x) { return x.conf === "high"; })[0] || ns[0];
-      return h("div", "yo-need", [h("span", "yo-k", s), h("p", "", n.text), h("small", "yo-conf yo-" + n.conf, n.conf + " confidence" + (ns.length > 1 ? " · " + ns.length + " notes" : ""))]); }).filter(Boolean);
-    return cards.length ? block("Needs and drives", d.sample ? "sample" : "soul/SOUL.md", d.digested, [h("div", "yo-needs", cards)]) : null;
+  function needCards(d) { return NEED.map(function (s) { var ns = d.nodes.filter(function (n) { return n.sec === s; }); if (!ns.length) return null;
+      var n = ns.filter(function (x) { return x.conf === "high"; })[0] || ns[0]; return { sec: s, text: W.MGRSAY ? W.MGRSAY(n.text) : n.text, conf: n.conf }; }).filter(Boolean); }
+  function needs(d) { // no numbers in the data: cards, not rings; fewer than 2 ride in the hero as chips
+    var cs = needCards(d); if (cs.length < 2) return null;
+    return block("Needs and drives", d.sample, d.digested, [h("div", "yo-needs", cs.map(function (n) { return h("div", "yo-need", [h("span", "yo-k", n.sec), h("p", "", n.text), h("small", "yo-conf yo-" + n.conf, n.conf + " confidence")]); }))]);
   }
   function decoder(d) {
     if (!d.decoder || !d.decoder.length) return null; // the real say-want decoder is not loaded by the app today: hidden, never made up
-    return block("Say → want", d.sample ? "sample" : "decoder", d.digested, [h("p", "yo-hint", "Tap a card to flip it."), h("div", "yo-flips", d.decoder.map(function (x, i) {
+    return block("Say → want", d.sample, d.digested, [h("p", "yo-hint", "Tap a card to flip it."), h("div", "yo-flips", d.decoder.map(function (x, i) {
       return h("button", "yo-flip", [h("span", "yo-front", [h("small", "", "He says"), h("b", "", x[0])]), h("span", "yo-back", [h("small", "", "He wants"), h("b", "", x[1])])], { type: "button", "aria-pressed": "false", "data-flip": String(i), "aria-label": "Says " + x[0] + ". Tap to see what he wants." }); }))]);
   }
   function stars(d) {
@@ -63,16 +64,17 @@
     vs.forEach(function (n, i) { path.append(h("div", "yo-step yo-s" + (i % 2), [h("button", "yo-star yo-" + n.conf + (pick === i ? " on" : ""), svg("0 0 24 24", [["path", { d: "M12 2l3 7 7 .6-5.3 4.7L18.4 22 12 18l-6.4 4 1.7-7.7L2 9.6 9 9z" }]]), { type: "button", "data-star": String(i), "aria-pressed": String(pick === i), "aria-label": n.text }),
       h("span", "yo-sl", n.text.split(/[.:;]/)[0])])); });
     var n = vs[pick] || null, det = h("div", "yo-det", n ? [h("p", "", n.text), h("small", "", n.conf + " confidence · " + (n.ev || "no source noted"))] : [h("p", "yo-hint", "Tap a star to see why Soulforge believes it.")], { "aria-live": "polite" });
-    return block("Values", d.sample ? "sample" : "soul/SOUL.md", d.digested, [path, det], "yo-cons");
+    return block("Values", d.sample, d.digested, [path, det], "yo-cons");
   }
   function tiles() {
     var T = [], sy = W.MGRSYNC || {};
     var tile = function (id, name, val, at, href) { var kids = [svg("0 0 24 24", [["path", { d: ICON[id] }]]), h("b", "", name), h("small", "", val)];
       return href ? h("a", "yo-tile", kids, Object.assign({ href: href, "data-yo-tile": id }, at || {})) : h("button", "yo-tile", kids, Object.assign({ type: "button", "data-yo-tile": id }, at || {})); };
     if (own()) {
-      T.push(tile("lock", "Lock", locking ? "Tap again: wipes the key here" : "Wipes the key from this device", { "aria-pressed": String(!!locking) }));
-      T.push(tile("device", "Device", "Key on this device · manage"));
-      T.push(tile("sync", "Sync", sy.label || sy.mode || "not checked yet", { "aria-disabled": "true", tabindex: "-1" }));
+      T.push(tile("lock", "Lock", locking ? "Tap again to lock this phone" : "Lock this phone", { "aria-pressed": String(!!locking) }));
+      T.push(tile("device", "Device", "This phone is unlocked · manage"));
+      var sw = sy.mode === "backoff" || /fail/.test(sy.label || "") ? "Sync is having trouble" : sy.lastCheck ? "Last synced " + ago(sy.lastCheck) + " ago" : "Syncing";
+      T.push(tile("sync", "Sync", sw, { "aria-disabled": "true", tabindex: "-1" })); // sync.js has no public retry: no button
     } else T.push(tile("device", "Owner sign-in", "Only Shiv: add the key"));
     T.push(tile("demo", demo() ? "Leave demo" : "Demo", demo() ? "Back to the real app" : "Made-up data, same screens", null, demo() ? "./" : "?demo"));
     return h("section", "yo-b yo-ctl", [h("h3", "", "Controls"), h("div", "yo-tiles", T)]);

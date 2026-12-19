@@ -46,9 +46,7 @@ body[data-tab=ideas],body[data-tab=you]{background:#0A0C12;color:#F3EFE6;color-s
 .dk-c-running{border-color:#2b5375}.dk-c-shipped{border-color:#1f5c3d}.dk-c-unsent{border-color:#6b2f2a}
 .dk-empty{padding:18px;border:1px dashed var(--ln);border-radius:16px;text-align:center}
 /* composer: docked at the bottom, above the tab bar, never under it */
-body[data-tab=ideas] #ideas{padding-bottom:150px}
-.dk-dock{position:fixed;left:0;right:0;bottom:var(--le-bottom);z-index:calc(var(--z-nav,50) - 1);padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));background:rgba(10,12,18,.96);border-top:1px solid var(--ln);backdrop-filter:blur(8px)}
-.dk-dock>*{max-width:720px;margin-left:auto;margin-right:auto}
+.dk-dock{position:sticky;bottom:var(--le-bottom);z-index:5;margin-top:12px;padding:8px 0;background:rgba(10,12,18,.96);border-top:1px solid var(--ln);backdrop-filter:blur(8px)}
 #ideas .dk-dock .isend{position:static;background:transparent;padding:0;align-items:flex-end}
 #ideas .isend textarea{min-height:48px;background:var(--s1);border:1px solid var(--ln);color:var(--tx);font-size:16px}
 #ideas .isend .btn{min-height:48px}
@@ -84,12 +82,12 @@ html.dk-on,html.dk-on body{overflow:hidden}
 .yo-hw{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
 .yo-hw h2{margin:0;font:800 28px/1.1 system-ui,sans-serif;color:var(--tx)}
 .yo-role,.yo-known{margin:0;font-size:15px;line-height:1.4;color:var(--tx)}.yo-known b{color:var(--own)}
-.yo-age{display:block;font:600 12px/1.3 ui-monospace,Consolas,monospace;color:var(--qt)}
+.yo-age{display:block;font:500 13px/1.3 system-ui,sans-serif;color:var(--qt)}
 .yo-b{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:20px;background:var(--s1);border:1px solid var(--ln)}
 .yo-b>h3{margin:0;font:800 18px/1.2 system-ui,sans-serif;color:var(--tx)}
 .yo-err{margin:0;padding:12px;border-radius:14px;border:1px solid var(--bad);color:var(--bad)}
 .yo-hint{margin:0;color:var(--qt);font-size:14px}
-.yo-needs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.yo-needs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .yo-need{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:16px;background:var(--s2);border:1px solid var(--ln)}
 .yo-need p{margin:0;font-size:15px;line-height:1.4}
 .yo-k{font:700 12px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--own)}
@@ -127,3 +125,13 @@ html.dk-on,html.dk-on body{overflow:hidden}
 .yo-tile:focus-visible{outline:2px solid var(--own);outline-offset:2px}
 @media (min-width:760px){.yo-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #ideas button,#ideas .btn,#you button,#you .btn,.dk-sheet button,.dk-sheet .btn{white-space:normal}
+/* text budget: his words max 3 lines, Claude's reply max 2 on a card; the card tap opens the full thread */
+.dk-card .ib>div{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:3;line-clamp:3}
+.dk-card .ib.cl>div{-webkit-line-clamp:2;line-clamp:2}
+.dk-card .ib.me{min-height:0}
+.dk-more{align-self:flex-start;font:600 13px/1.2 system-ui,sans-serif;color:var(--run)}
+.dk-dt{margin:0;font:600 16px/1.4 system-ui,sans-serif;color:var(--tx);text-decoration:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;min-height:44px}
+a.dk-dt{text-decoration:underline;text-decoration-color:var(--ln);text-underline-offset:4px}
+.dk-dbtn .dk-skip{flex:0 1 30%;background:transparent;border-color:transparent;color:var(--qt)}
+.dk-dbtn .dk-ans{flex:1 1 60%}
+.yo-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.yo-chip{font-size:13px;line-height:1.3;padding:6px 10px;border-radius:99px;background:var(--s2);border:1px solid var(--ln);color:var(--tx)}
