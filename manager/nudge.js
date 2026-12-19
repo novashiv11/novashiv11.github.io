@@ -12,11 +12,11 @@
   if (days[days.length - 1] !== today) { days.push(today); days = days.slice(-60); try { localStorage.setItem(K, JSON.stringify(days)); } catch (e) {} }
   var streak = 1; for (var i = days.length - 1; i > 0; i--) { if ((new Date(days[i]) - new Date(days[i - 1])) / 864e5 <= 2) streak++; else break; }
   var own = function () { return document.documentElement.classList.contains("owner"); };
-  chips.onclick = function (e) { if (e.target.closest("[data-go]") && window.TAB) TAB("plan"); };
+  chips.onclick = function (e) { if (!window.TAB) return; if (e.target.closest("[data-go]")) TAB("plan"); else if (e.target.closest("[data-soul]")) TAB("soul"); };
   MGRDATA("plan.json").then(function (p) {
     var all = [], done = 0; p.phases.forEach(function (ph) { all = all.concat(ph.items); });
     all.forEach(function (i) { if (i.s === "done") done++; });
-    chips.innerHTML = (own() ? '<span class="chip" title="' + streak + '-day streak">🔥 ' + streak + "</span>" : "") + '<button type="button" class="chip" data-go title="' + done + " of " + all.length + ' plan steps done">✅ ' + done + "/" + all.length + "</button>";
+    chips.innerHTML = (own() ? '<button type="button" class="chip" data-soul title="' + streak + '-day streak" aria-label="' + streak + '-day streak. Open Soulforge">🔥 ' + streak + "</button>" : "") + '<button type="button" class="chip" data-go title="' + done + " of " + all.length + ' plan steps done">✅ ' + done + "/" + all.length + "</button>";
     if (!own()) return;
     var next = all.filter(function (i) { return i.you && i.how && i.s !== "done" && doneL.indexOf(i.t) < 0; })[0];
     function fromPlan() { // fallback only: the queue could not be read
