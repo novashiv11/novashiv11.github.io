@@ -42,8 +42,12 @@
   var WORD = { live: "live", paused: "paused", limited: "sync off · limit low", off: "sync off" };
   function show() {
     var sec = Math.round(S.delay / 1e3), t = !REF ? "" : S.mode === "backoff" ? "retry " + (sec < 120 ? sec + "s" : Math.ceil(sec / 60) + "m") : WORD[S.mode] || "";
+    // C63f: tap the chip to see what the beacon costs. "4987 left · -0 in 5m" means the 2s checks are free (304s do not count).
+    if (verbose && t && S.remaining !== null) { if (rem0 === null) { rem0 = S.remaining; t0 = now(); } t += " · " + S.remaining + " left · -" + Math.max(0, rem0 - S.remaining) + " in " + Math.max(1, Math.round((now() - t0) / 6e4)) + "m"; }
     [].forEach.call(D.querySelectorAll("[data-sync]"), function (el) { if (el.textContent !== t) el.textContent = t; el.setAttribute("data-sync", S.mode); el.title = S.why; });
   }
+  var verbose = false, rem0 = null, t0 = 0;
+  D.addEventListener("click", function (e) { var el = e.target && e.target.closest && e.target.closest("[data-sync]"); if (!el || !REF) return; verbose = !verbose; if (!verbose) rem0 = null; show(); });
   function set(mode, why) { var ch = S.mode !== mode || S.why !== (why || ""); S.mode = mode; S.why = why || ""; show(); if (ch) D.dispatchEvent(new CustomEvent("mgr-sync", { detail: S })); }
   var can = function () { return !D.hidden && navigator.onLine !== false; };
   function plan(ms) { clearTimeout(timer); S.delay = ms; timer = setTimeout(tick, ms); }
