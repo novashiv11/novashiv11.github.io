@@ -93,7 +93,7 @@
   function units() {
     var out = [];
     function scan(p) { [].forEach.call(p.children, function (c) {
-      if (c === shut || c === foot || c.classList.contains("calm-row") || c.classList.contains("journey") || c.classList.contains("nudge") || c.tagName === "SCRIPT" || c.tagName === "STYLE") return;
+      if (c === shut || c === foot || c.id === "road" || c.classList.contains("calm-row") || c.classList.contains("journey") || c.classList.contains("nudge") || c.tagName === "SCRIPT" || c.tagName === "STYLE") return;
       if (c.matches(COMPOSITE)) return scan(c);
       out.push(c); }); }
     scan(list); return out;
