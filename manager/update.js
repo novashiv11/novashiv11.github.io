@@ -30,13 +30,23 @@
     if (+get("mgr-upd") >= n) return; // already reloaded once for this version: never loop
     want = n; try_();
   }
+  // M6: the reload is re-judged the moment a block can go away (a sheet or attachment leaves the page, a field loses focus, the idle
+  // time is up), never only on the next timer tick. Watching runs only while an update is waiting.
+  var tm = 0, mo = null;
+  function arm() {
+    clearTimeout(tm);
+    if (!want) { if (mo) { mo.disconnect(); mo = null; } return; }
+    if (!mo && W.MutationObserver) { mo = new MutationObserver(function () { try_(); }); mo.observe(doc.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["open", "hidden", "aria-modal"] }); }
+    if (!doc.hidden) tm = setTimeout(try_, Math.max(0, last + IDLE - Date.now()) + 20);
+  }
   function try_() {
-    if (!want || !safe()) return;
-    try { if (localStorage.getItem("mgr-noupd")) return; } catch (e) {} // kill switch: set mgr-noupd to stop auto-reloads
-    set("mgr-upd", String(want)); set("mgr-upd-toast", String(want)); want = 0;
+    if (!want) return arm();
+    if (!safe()) return arm();
+    try { if (localStorage.getItem("mgr-noupd")) { want = 0; return arm(); } } catch (e) {} // kill switch: set mgr-noupd to stop auto-reloads
+    set("mgr-upd", String(want)); set("mgr-upd-toast", String(want)); want = 0; arm();
     location.reload();
   }
-  setInterval(try_, 1e3); doc.addEventListener("visibilitychange", try_);
+  setInterval(try_, 1e3); doc.addEventListener("visibilitychange", try_); doc.addEventListener("focusout", function () { if (want) setTimeout(try_, 0); }, true); // the interval is only a backstop
   W.MGRUPDATE = seen; // tests and the SW message both land here
   var SW = navigator.serviceWorker;
   if (SW) {
