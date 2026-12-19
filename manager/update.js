@@ -60,7 +60,7 @@
   // A 1s timer re-judges it, so a heartbeat grows old on screen even when no new answer arrives.
   // Phone (H5): task (ellipsised) then percent + ETA pinned at the right; tap the strip for a sheet with everything.
   var LATE = 18e4, SKEW = 12e4;
-  var css = "html{scroll-padding-top:calc(var(--demo-pill-h,0px) + 29px)}.cl-live{position:sticky;top:var(--demo-pill-h,0px);margin-top:var(--demo-pill-h,0px);z-index:9;display:flex;align-items:center;gap:8px;min-height:25px;box-sizing:border-box;padding:0 12px;font:600 12px/1.3 system-ui,sans-serif;background:var(--bg,#fff);color:var(--ink,#111);border-bottom:1px solid var(--line,#ddd);white-space:nowrap;overflow:hidden}" +
+  var css = "html{scroll-padding-top:calc(var(--demo-pill-h,0px) + 29px)}.cl-live{position:sticky;top:var(--demo-pill-h,0px);z-index:9;display:flex;align-items:center;gap:8px;min-height:25px;box-sizing:border-box;padding:0 12px;font:600 12px/1.3 system-ui,sans-serif;background:var(--bg,#fff);color:var(--ink,#111);border-bottom:1px solid var(--line,#ddd);white-space:nowrap;overflow:hidden}" +
     ".cl-live .cl-o{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:25px;cursor:pointer;-webkit-tap-highlight-color:transparent}.cl-live .cl-o:focus-visible{outline:2px solid var(--hot,#ff2e7e);outline-offset:-2px}" +
     ".cl-live .cl-t{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}.cl-live .cl-n{flex:none;font-variant-numeric:tabular-nums}.cl-live .cl-n:empty{display:none}.cl-live .cl-b{flex:0 0 60px;height:4px;border-radius:2px;background:var(--line,#ddd);overflow:hidden}" +
     ".cl-live .cl-b i{display:block;height:100%;background:#2ea043;transition:width .4s}.cl-live .cl-a,.cl-live .cl-s{flex:none;font-weight:500;font-size:11px}.cl-live .cl-a{color:var(--mut,#777);font-variant-numeric:tabular-nums;min-width:15ch;text-align:right}.cl-live .cl-a:empty{display:none}.cl-live .cl-s{color:var(--mut,#777)}.cl-live .cl-s:empty{display:none}.cl-live .cl-s[data-sync=backoff],.cl-live .cl-s[data-sync=limited],.cl-live .cl-s[data-sync=reload]{color:var(--ambt,#9a5b00)}" +
@@ -80,6 +80,10 @@
   var age = mk("span", "cl-a"), syn = mk("span", "cl-s"); age.setAttribute("data-hb-age", ""); age.setAttribute("aria-live", "off"); syn.setAttribute("data-sync", ""); syn.setAttribute("aria-live", "off");
   open.append(dot, txt, nums, pb); bar.append(open, syn, age);
   doc.body.prepend(bar);
+  // M3 (demo): the strip sticks below the demo pill, so its own row must start below the pill too, or at scroll 0 it slides over the
+  // header. The room is the pill's tallest size and never shrinks: when the pill collapses, the page under it does not jump.
+  var lift = 0, root = doc.documentElement, liftUp = function () { var h = parseFloat(getComputedStyle(root).getPropertyValue("--demo-pill-h")) || 0; if (h > lift) { lift = h; bar.style.marginTop = lift + "px"; } };
+  if (W.DEMO && W.DEMO.on && W.MutationObserver) { new MutationObserver(liftUp).observe(root, { attributes: true, attributeFilter: ["style"] }); liftUp(); }
   var hhmm = function (d) { return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); };
   var ago = function (ms) { var s = Math.max(0, Math.floor(ms / 1e3)); return (s < 60 ? s + "s" : s < 3600 ? Math.floor(s / 60) + "m" : s < 172800 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d") + " ago"; };
   var put = function (el, t) { if (el.textContent !== t) el.textContent = t; };
