@@ -16,7 +16,7 @@ html.calm-all .calm-row{display:none!important}
 .calm-next .calm-x{min-height:var(--tap);margin-left:var(--s2);background:none;color:var(--dhool);border:1px solid var(--rekha);font-size:var(--t-sm)}
 .calm-list{display:flex;flex-direction:column;gap:var(--s2)}
 .calm-list>.journey{margin:0}
-.calm-row{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:52px;padding:0 var(--s4);border:1px solid var(--rekha);border-radius:var(--r-sm);background:var(--gali);color:var(--kagaz);font:600 var(--t-md)/1.2 var(--f-ui);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.calm-row{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:52px!important;height:auto!important;padding:0 var(--s4);border:1px solid var(--rekha);border-radius:var(--r-sm);background:var(--gali);color:var(--kagaz);font:600 var(--t-md)/1.2 var(--f-ui);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .calm-row[data-empty]{display:none!important}
 .calm-row:focus-visible,.calm-next button:focus-visible,.calm-shut:focus-visible{outline:2px solid var(--rani);outline-offset:2px}
 .calm-row .calm-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

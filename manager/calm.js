@@ -21,7 +21,7 @@
   var waiting = function () { var q = Q(); return q ? q.you.filter(function (i) { return !sent[i.id]; }) : []; };
   var sent = {}, doneT = "";
   // ---- the parts: [match, key, name, number(el), lamp(el), follows] in no particular order (order on screen = DOM order) ----
-  var n = function (k, unit) { return k ? k + " " + unit : ""; };
+  var n = function (k, unit) { return k ? k + " " + (k === 1 ? ({ replies: "reply", dates: "date", apps: "app", alerts: "alert" })[unit] || unit : unit) : ""; };
   var PARTS = [
     [".engine", "pipeline", "Pipeline"],
     [".mode", "mode", "Who is viewing"],
@@ -30,9 +30,9 @@
     ["#how-built", "built", "How ShivOps is built"],
     ["#mission>.ms-bar", "lights", "Status lights", null, function (e) { return e.querySelector(".bad,.down,[data-lv=bad]") ? "bad" : ""; }],
     ["#mission>.ms-fresh", "lights-age", "", null, null, "lights"],
-    ["#mission>.ms-al", "alerts", "Alerts", function (e) { return n(e.children.length, e.children.length === 1 ? "alert" : "alerts"); }, function (e) { return e.children.length ? "wait" : ""; }],
+    ["#mission>.ms-al", "alerts", "Alerts", function (e) { var k = count(e, ".ms-a:not(.ms-clear)"); return k ? n(k, "alerts") : "all clear"; }, function (e) { return !count(e, ".ms-a:not(.ms-clear)") ? "" : e.querySelector("[data-lv=red],[data-lv=bad]") ? "bad" : "wait"; }],
     ["#mission>.ms-grid", "move", "Your move", function () { return n(waiting().length, "waiting"); }, function () { return waiting().length ? "wait" : ""; }],
-    ["#control>h2", "cr-head", "", null, null, "you-list"],
+    ["#control>h2", "cr-head", "Refresh and info"],
     ["#control>.tip", "tip", "Tip of the day"],
     ["#control>.cr-top", "today", "Today", function (e) { var q = Q(); return q ? n(q.dl.length, "dates") : ""; }],
     ["#control>.inote", "today-note", "", null, null, "today"],
