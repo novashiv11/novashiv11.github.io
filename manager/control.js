@@ -183,7 +183,8 @@
     var card = function (id, name, val, sub) { cards.push(h("div", "cf-t", [ic(CI[id]), h("span", "cf-n", name), h("b", "cf-v", val), sub ? h("small", "", sub) : ""], { "data-cost": id })); };
     var e = c.energy || {}; if (e.kwh != null) { card("energy", "Energy", "≈ " + e.kwh + " kWh", "estimate"); if (e.method) methods.push(["Energy", e.method]); }
     var L = window.MGRTRUTH && window.MGRTRUTH.limits ? window.MGRTRUTH.limits() : null, wk = L && L.wkall != null ? L.wkall : parseFloat(q.status.used), plans = c.plan_history || [];
-    if (plans.length) card("plan", "Plan", plans[plans.length - 1].plan, isNaN(wk) ? "" : "week " + wk + "% used");
+    if (plans.length) { card("plan", "Plan", plans[plans.length - 1].plan, isNaN(wk) || wk == null ? "" : "week " + wk + "% used");
+      if (!(isNaN(wk) || wk == null)) cards[cards.length - 1].appendChild(h("span", "cf-meter", h("i", "", null, { style: "width:" + Math.max(0, Math.min(100, wk)) + "%" }), { role: "img", "aria-label": "week " + wk + "% used" })); }
     if (c.tokens_note) methods.push(["Plan and limits", c.tokens_note]);
     var subs = c.subscriptions || [], known = subs.filter(function (x) { return x.amount != null; }), sum = known.reduce(function (a, x) { return a + (+x.amount || 0); }, 0);
     if (known.length && known.length === subs.length) card("money", "Money", (subs[0].currency || "€") + sum.toFixed(2), "subscriptions so far");

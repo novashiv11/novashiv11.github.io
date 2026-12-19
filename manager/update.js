@@ -118,7 +118,7 @@
     if (live) fill.style.width = pct + "%";
     put(age, skew ? "clock mismatch" : !j || sample || hb === null ? "" : live ? "updated " + ago(hb) : "last heard " + ago(hb));
     age.setAttribute("data-age-lv", live ? "ok" : "amber");
-    bar.title = !j ? "" : !live ? (j.task ? "Last: " + j.task : "") : (j.session ? j.session + " · " : "") + ag.map(function (a) { return a.name + ": " + a.task + (a.pct != null ? " " + a.pct + "%" : ""); }).join(" | ");
+    bar.title = !j ? "" : !live ? (j.task ? "Last: " + j.task : "") : String(j.task || "") + " · " + (j.session ? j.session + " · " : "") + ag.map(function (a) { return a.name + ": " + a.task + (a.pct != null ? " " + a.pct + "%" : ""); }).join(" | ");
     open.setAttribute("aria-label", "Claude status: " + task.textContent + (nn.textContent ? ", " + nn.textContent : "") + (live || !age.textContent ? "" : ", " + age.textContent.replace(/\d+s ago/, "under a minute ago")) + ". Open details"); // no ticking seconds in the name
     if (dlg && dlg.open) fillSheet();
   }

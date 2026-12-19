@@ -28,8 +28,8 @@
     isOpen: function () { return !!cur; }
   };
   var skip = false;
-  W.addEventListener("popstate", function (e) { if (skip) { skip = false; return; } if (cur) { cur.hist = false; if (cur.evict) cur.evict(); sheet.close(cur.id); } });
-  D.addEventListener("keydown", function (e) { if (e.key === "Escape" && cur) { if (cur.evict) cur.evict(); sheet.close(cur.id); } });
+  W.addEventListener("popstate", function (e) { if (skip) { skip = false; return; } if (cur) { var c = cur; c.hist = false; if (c.evict) c.evict(); sheet.close(c.id); } });
+  D.addEventListener("keydown", function (e) { if (e.key === "Escape" && cur) { var c = cur; if (c.evict) c.evict(); sheet.close(c.id); } });
   // Toasts: ONE queue, one at a time, under the header (never over the gauges, dock, road or bar), auto-dismiss, no emoji.
   var tq = [], tOn = false, EMO = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
   function toast(text, ms) { text = String(text == null ? "" : text).replace(EMO, "").replace(/\s+/g, " ").trim(); if (!text) return;
@@ -50,11 +50,21 @@
     for (var i = 0; i < ws.length && i < w; i++) { var n = out ? out + " " + ws[i] : ws[i]; if (n.length > c) break; out = n; }
     out = out.replace(/[\s,:;\-–]+$/, ""); while (/\s(on|the|a|an|to|of|for|and|or|in|at|with|by|from|is|was)$/i.test(out)) out = out.replace(/\s\S+$/, "");
     return out; }
+  // YOUR MOVE title: `say` if the data has one; else the first clause that tells HIM what to do (starts with a verb), never a report of what
+  // Claude did ("Claude checked ..."); "<topic>: <do this>", or "<topic>: needs your call" when the note is only a report.
+  var VERB = /^(check|approve|pick|pay|add|set|decide|review|merge|sign|reply|open|fix|choose|confirm|test|try|buy|send|read|renew|turn|enable|disable|delete|remove|update|install|run|call|book|answer|give|tell|move|write|record|accept|reject|rotate|make|look|share|upload|download|plan|schedule|clean|submit|verify|agree|start|stop|finish)\b/i;
+  function move(x) { if (x && typeof x === "object" && x.say) return clip(String(x.say), 9, 60);
+    var t = String(x && typeof x === "object" ? x.t || "" : x || ""), m = t.match(/^([^:;.!?]{2,40}):\s*([\s\S]*)$/), topic = m ? m[1].trim() : "", rest = m ? m[2] : t;
+    var cl = rest.replace(/\([^)]*\)?/g, " ").split(/[;:]|[.!?](?:\s|$)/).map(function (c) { return c.trim(); }).filter(Boolean);
+    var mine = cl.filter(function (c) { return !/^(claude|we|it|i)\b/i.test(c); }), act = mine.filter(function (c) { return VERB.test(c); })[0];
+    if (act) return short((topic ? topic + ": " : "") + act, 9, 60);
+    if (topic && cl.length && /^claude\b/i.test(cl[0])) return clip(topic, 6, 44) + ": needs your call";
+    return short(t, 9, 60); }
   // a runner's 1-2 word name: "Tools: NOW.md gen" -> "Tools", "Dak + You tabs = game screens" -> "Dak + You"
   function name(x) { var t = String(x && typeof x === "object" ? x.say || x.name || x.t || "" : x || "").split(/[:=;(]/)[0].replace(/\b[CSIN]\d+[a-z]?\b/g, "").trim(), ws = t.split(/\s+/), out = [ws[0]];
     for (var i = 1; i < ws.length && out.length < 3; i++) { if (ws[i] === "+" || ws[i] === "&") { out.push(ws[i], ws[i + 1] || ""); i++; } else if (out.length < 2 && ws[0].length < 6) out.push(ws[i]); else break; }
     return out.join(" ").trim() || "Work"; }
   // the jobs inside one heartbeat task line: "4 builders: a; b; c" -> ["a", "b", "c"]
   function jobs(task) { var t = String(task || ""), m = t.match(/^\s*\d+\s+\w+:\s*(.*)$/); return (m ? m[1] : t).split(/\s*;\s*/).map(function (s) { return s.replace(/\s*·\s*working\s*$/, "").trim(); }).filter(Boolean); }
-  W.LE = { NAV: NAV, ALIAS: ALIAS, navOf: navOf, slot: slot, sheet: sheet, toast: toast, short: short, clip: clip, name: name, jobs: jobs };
+  W.LE = { NAV: NAV, ALIAS: ALIAS, navOf: navOf, slot: slot, sheet: sheet, toast: toast, short: short, clip: clip, name: name, jobs: jobs, move: move };
 })();
