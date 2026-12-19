@@ -108,7 +108,7 @@
     bar.onclick = function (e) { if (e.target.closest("[data-newkey]")) { bar.remove(); box.hidden = false; draw(); var k = box.querySelector("#ownk"); if (k) k.focus(); } else if (e.target.closest("[data-obx]")) bar.remove(); };
   }
   function mark() { if (!btn) return;
-    btn.textContent = key ? (bad ? "⚠️ Owner" : "🔓 Owner") : "🔑";
+    btn.textContent = key ? (bad ? "Owner: check" : "Owner") : "🔑"; // owner words, no emoji (cockpit: Control shows no emoji)
     btn.title = key ? "Owner mode: your real plan from the private repo. Tap to lock." : "Owner sign-in (only Shiv). Visitors see the public showcase.";
     btn.setAttribute("aria-label", btn.title);
     if (!box.hidden) draw();

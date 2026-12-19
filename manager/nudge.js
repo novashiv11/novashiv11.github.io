@@ -19,7 +19,7 @@
     all.forEach(function (i) { if (i.s === "done") done++; });
     var k = done + "/" + all.length + "/" + JSON.stringify(all.filter(function (i) { return i.you && i.s !== "done"; }));
     if (k === shown) return; shown = k; N.renders++; // same plan numbers and same you-steps: no repaint
-    chips.innerHTML = (own() ? '<button type="button" class="chip" data-soul title="' + streak + '-day streak" aria-label="' + streak + '-day streak. Open Soulforge">🔥 ' + streak + "</button>" : "") + '<button type="button" class="chip" data-go title="' + done + " of " + all.length + ' plan steps done">✅ ' + done + "/" + all.length + "</button>";
+    chips.innerHTML = (own() ? '<button type="button" class="chip" data-soul title="' + streak + '-day streak" aria-label="' + streak + '-day streak. Open Soulforge"><svg class=\"chip-i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 2 1 3 3 3 3s1-3 0-7z\"/></svg>Streak ' + streak + "</button>" : "") + '<button type="button" class="chip" data-go title="' + done + " of " + all.length + ' plan steps done"><svg class="chip-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Plan ' + done + "/" + all.length + "</button>";
     if (!own()) return;
     next = all.filter(function (i) { return i.you && i.how && i.s !== "done" && doneL.indexOf(i.t) < 0; })[0];
     function fromPlan() { // fallback only: the queue could not be read

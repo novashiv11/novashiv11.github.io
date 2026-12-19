@@ -32,6 +32,7 @@
     ["#mission>.ms-fresh", "lights-age", "", null, null, "lights"],
     ["#mission>.ms-al", "alerts", "Alerts", function (e) { var k = count(e, ".ms-a:not(.ms-clear)"); return k ? n(k, "alerts") : "all clear"; }, function (e) { return !count(e, ".ms-a:not(.ms-clear)") ? "" : e.querySelector("[data-lv=red],[data-lv=bad]") ? "bad" : "wait"; }],
     ["#mission>.ms-grid", "move", "Your move", function () { return n(waiting().length, "waiting"); }, function () { return waiting().length ? "wait" : ""; }],
+    ["#mission>.ms-tick", "ships", "Last ships"],
     ["#control>h2", "cr-head", "Refresh and info"],
     ["#control>.tip", "tip", "Tip of the day"],
     ["#control>.cr-top", "today", "Today", function (e) { var q = Q(); return q ? n(q.dl.length, "dates") : ""; }],

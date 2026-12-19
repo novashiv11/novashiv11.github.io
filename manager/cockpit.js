@@ -25,7 +25,10 @@
         builders: [{ name: "garden-reminders", age_min: 12, as_of: iso(0) }, { name: "recipe-list", age_min: 4, as_of: iso(0) }] },
       live: { at: iso(-0.2), task: "Building garden reminders", step: "tests running" },
       patrol: { as_of: iso(-40), findings_by_severity: { critical: 0, high: 1, normal: 3 } },
-      stages: { as_of: iso(-60), current: 2, stages: [{ name: "Neev", pct: 100 }, { name: "Deewar", pct: 34 }, { name: "Chhat" }, { name: "Rang" }] },
+      stages: { as_of: iso(-60), stages: [{ id: "S1", name: "Neev", gloss: "truth floor", percent: 100, checks_total: 4, checks_proven: 4 }, { id: "S2", name: "Deewar", gloss: "walls up", percent: 34, checks_total: 6, checks_proven: 2, here: true }, { id: "S3", name: "Chhat", gloss: "roof on", percent: 0, checks_total: 5, checks_proven: 0 }] },
+      forecast: { as_of: iso(-5), limits: { five_hour: { name: "5-hour", percent_used: 41, verdict: "lasts", resets_at: iso(150), points: [{ at: iso(-120), percent: 20 }, { at: iso(-60), percent: 31 }, { at: iso(-5), percent: 41 }], basis: { age_min: 5 } },
+        week_all: { name: "Week (all)", percent_used: 58, verdict: "lasts", resets_at: iso(3700), safe_per_day: 14, basis: { age_min: 5 } }, week_fable: { name: "Fable week", percent_used: 72, verdict: "runs_out", runs_out_at: iso(2000), resets_at: iso(3700), safe_per_day: 9, basis: { age_min: 5 } } },
+        queue: { verdict: "shrinking", days_to_clear: 3.5, as_of: iso(-5) } },
       pulse: { events: [5, 4, 3, 2, 1].map(function (k, i) { return { k: "ship", v: "v" + (10 + i), at: iso(-18 - k * 95), t: "Sample ship " + (i + 1) }; }) },
       you: { id: "S1", t: "Try the new garden reminder on your phone" } };
   }
@@ -44,7 +47,7 @@
   // ---------- pieces (DOM nodes, no HTML strings) ----------
   var SVG = "http://www.w3.org/2000/svg";
   function h(tag, a, kids) { // h("b.ck-n", {attrs}, [kids]): text kids are text nodes, never markup
-    var p = tag.split("."), sv = /^(svg|circle|path)$/.test(p[0]), e = sv ? D.createElementNS(SVG, p[0]) : D.createElement(p[0]);
+    var p = tag.split("."), sv = /^(svg|circle|path|polyline)$/.test(p[0]), e = sv ? D.createElementNS(SVG, p[0]) : D.createElement(p[0]);
     if (p.length > 1) e.setAttribute("class", p.slice(1).join(" ").trim());
     for (var k in a || {}) if (a[k] != null && a[k] !== false) e.setAttribute(k, a[k] === true ? "" : a[k]);
     [].concat(kids == null ? [] : kids).forEach(function (c) { if (c == null || c === "") return; e.append(typeof c === "object" ? c : String(c)); });
@@ -75,7 +78,7 @@
     var lv = s.live || {}, lAt = t(lv.at), running = !!lv.task && fresh(lAt, FRESH.live);
     var doing = running ? lv.task + (lv.step ? " · " + lv.step : "") : "Nothing running";
     var gWord = gTone === "ok" ? "Gate green" : gTone === "bad" ? "Gate red" : g.green === true ? "Gate green, not for " + (v || "live") : "Gate unknown";
-    return h("button.ck-hero" + (running ? ".ck-run" : ""), { type: "button", "data-testid": "ck-hero", "data-ck-open": "gate", "aria-label": "Live version and gate: open details" }, [
+    return h("button.ck-hero" + (running ? ".ck-run" : ""), { type: "button", "data-testid": "ck-hero", "data-ck-open": "gate", "aria-label": "Live version and gate: open Pulse" }, [
       h("span.ck-orb.ck-" + gTone, { "aria-hidden": "true" }, [h("svg", { viewBox: "0 0 120 120" }, [h("circle.ck-tr", { cx: 60, cy: 60, r: 52 }), h("circle.ck-orbline", { cx: 60, cy: 60, r: 52 })]),
         h("span.ck-orbv", null, num(String(v || "–").replace(/^mgr-/, ""), shipAt, FRESH.ship))]),
       h("span.ck-ht", null, [h("span.ck-k", null, "Live"), h("span.ck-hv", null, v || "No ship found"), ageEl(shipAt, FRESH.ship, "shipped "),
@@ -93,7 +96,10 @@
     var st = s.state || {}, L = st.limits || {}, lAt = t(L.as_of || L.read_at), out = [];
     // Limits: 5-hour ring + week + Fable week; a forecast verdict only when forecast.json says so (never made up here)
     var p5 = parseFloat(L.s5h), lTone = !fresh(lAt, FRESH.limits) ? "stale" : p5 >= 90 ? "bad" : p5 >= 70 ? "warn" : "run";
-    var f = s.forecast || {}, fAt = t(f.as_of || f.at || f.generated), fl = f.verdict || f.line || "";
+    var f = s.forecast || {}, fAt = t(f.as_of || f.at || f.generated), fl = f.verdict || f.line || "", FL = f.limits || {};
+    var worst = ["week_fable", "week_all", "five_hour"].map(function (k) { return FL[k]; }).filter(function (x) { return x && x.verdict === "runs_out" && x.runs_out_at; })
+      .sort(function (a, b) { return t(a.runs_out_at) - t(b.runs_out_at); })[0];
+    if (!fl && worst) { fl = worst.name + " runs out ~" + when(t(worst.runs_out_at)) + (worst.resets_at ? " · resets " + when(t(worst.resets_at)) : ""); f = { runs_out: true, as_of: f.as_of }; }
     var lsub = [];
     if (!isNaN(parseFloat(L.wkall))) lsub.push("Week ", num(L.wkall + "%", lAt, FRESH.limits));
     if (!isNaN(parseFloat(L.wkfable))) lsub.push(" · Fable ", num(L.wkfable + "%", lAt, FRESH.limits));
@@ -105,7 +111,8 @@
     out.push(gauge("queue", "Queue", Q.open == null ? num(null) : [ring(Q.running ? Math.min(100, Q.running / Math.max(1, Q.open) * 100) : 0, qTone), h("span.ck-rv", null, num(Q.open, qAt, FRESH.queue))], qsub, qAt, FRESH.queue, qTone, "Queue: open details"));
     // Stage: stages.json, else plan.json phases labelled "old plan"
     var sg = s.stages, sAt = 0, cur = 0, n = 0, name = "", pct = 0, old = false;
-    if (sg && sg.stages && sg.stages.length) { sAt = t(sg.as_of || sg.generated); n = sg.stages.length; cur = Math.min(n, +sg.current || 1); var c = sg.stages[cur - 1] || {}; name = c.name; pct = +c.pct || 0; }
+    if (sg && sg.stages && sg.stages.length) { sAt = t(sg.as_of || sg.generated); n = sg.stages.length; cur = 1; sg.stages.forEach(function (x, i) { if (x.here) cur = i + 1; }); if (!sg.stages.some(function (x) { return x.here; })) cur = Math.min(n, +sg.current || 1);
+      var c = sg.stages[cur - 1] || {}; name = c.name; pct = +(c.percent != null ? c.percent : c.pct) || 0; }
     else if (s.plan && s.plan.phases && s.plan.phases.length) { old = true; sAt = t(s.plan.updated); var ph = s.plan.phases; n = ph.length;
       for (cur = 1; cur < n; cur++) { var it = ph[cur - 1].items || []; if (it.some(function (x) { return x.s !== "done"; })) break; }
       var its = (ph[cur - 1] || {}).items || []; name = (ph[cur - 1] || {}).name; pct = its.length ? Math.round(its.filter(function (x) { return x.s === "done"; }).length / its.length * 100) : 0; }
@@ -134,7 +141,7 @@
   var sig = "";
   function paint() {
     if (!own() && !demo()) { root.hidden = true; root.replaceChildren(); sig = ""; return; }
-    var s = src(), kids = [s.sample ? h("span.ck-stamp", { "data-testid": "ck-sample" }, "Sample") : null, hero(s), move(s), gauges(s), strips(s)].filter(Boolean);
+    var s = src(), kids = [s.sample ? h("span.ck-stamp", { "data-testid": "ck-sample" }, "Sample") : null, hero(s), move(s), gauges(s), strips(s), dock()].filter(Boolean);
     var box = h("div", null, kids), now = box.textContent + "|" + [].map.call(box.querySelectorAll("[class]"), function (e) { return e.getAttribute("class"); }).join(",");
     root.hidden = false; root.classList.toggle("ck-sample", !!s.sample);
     if (now !== sig) { sig = now; root.replaceChildren.apply(root, kids); motion(); } tick();
@@ -154,20 +161,100 @@
   }
   function tick() {
     var now = Date.now();
-    [].forEach.call(root.querySelectorAll("[data-ck-age]"), function (e) { var w = e.getAttribute("data-pre") + ago(+e.getAttribute("data-ck-age")) + (e.tagName === "SMALL" && e.closest(".ck-chip") ? "" : " ago"); if (e.textContent !== w) e.textContent = w; });
-    [].forEach.call(root.querySelectorAll("[data-ck-at]"), function (e) { var old = now - +e.getAttribute("data-ck-at") > +e.getAttribute("data-ck-max"); e.classList.toggle("ck-stale", old); if (old) e.setAttribute("data-stale", ""); else e.removeAttribute("data-stale"); });
+    var all = function (sel) { return [].slice.call(root.querySelectorAll(sel)).concat(sh && sh !== root ? [].slice.call(sh.querySelectorAll(sel)) : []); };
+    all("[data-ck-age]").forEach( function (e) { var w = e.getAttribute("data-pre") + ago(+e.getAttribute("data-ck-age")) + (e.tagName === "SMALL" && e.closest(".ck-chip") ? "" : " ago"); if (e.textContent !== w) e.textContent = w; });
+    all("[data-ck-at]").forEach( function (e) { var old = now - +e.getAttribute("data-ck-at") > +e.getAttribute("data-ck-max"); e.classList.toggle("ck-stale", old); if (old) e.setAttribute("data-stale", ""); else e.removeAttribute("data-stale"); });
   }
   root.addEventListener("click", function (e) {
-    var x = e.target.closest("[data-ck-open],[data-ck-g],[data-ck-go]"); if (!x) return;
-    var k = x.getAttribute("data-ck-open") || x.getAttribute("data-ck-g") || x.getAttribute("data-ck-go"), MS = (W.MISSION || {}).detail;
-    if (k === "stage") { location.hash = "#plan"; return; }
-    if (k === "you" || k === "queue") { var r = D.querySelector('[data-calm-row="you-list"],#control>.cr-bot'); if (r && r.scrollIntoView) r.scrollIntoView({ block: "start" }); if (k === "you" && W.TOAST) W.TOAST(demo() ? "Sample: in the demo this opens your list" : "Your list is below"); return; }
-    if (MS) MS(k === "guard" ? "site" : k);
+    var x = e.target.closest("[data-ck-open],[data-ck-g],[data-ck-go],[data-ck-dock]"); if (!x) return;
+    var k = x.getAttribute("data-ck-open") || x.getAttribute("data-ck-g") || x.getAttribute("data-ck-go") || x.getAttribute("data-ck-dock");
+    if (k === "gate") { if (W.TAB) W.TAB("pulse"); else location.hash = "#pulse"; return; } // the ring opens Pulse (every ship and gate run)
+    if (k === "you") return more(true, "you-list");
+    if (k === "ask") return more(true, "ask");
+    if (k === "alerts") return more(true, "alerts");
+    if (k === "cost") return more(true, /cost/);
+    if (k === "more") return more(true);
+    sheet(k);
   });
   D.addEventListener("mgr-queue", function (e) { q = e.detail; paint(); });
   if (W.MGRQ) q = W.MGRQ;
   if (W.MGRSYNC && W.MGRSYNC.on) W.MGRSYNC.on(function () { load(true); });
   if (W.MGRFRESH && typeof W.MGRFRESH.on === "function") W.MGRFRESH.on(function () { if (!D.hidden) tick(); }); else setInterval(function () { if (!D.hidden) tick(); }, 1e3);
-  W.COCKPIT = { paint: paint, tick: tick, data: data };
+  // ---------- the dock: Ask, Alerts, Cost, More (every old Control row lives in the More sheet, unchanged) ----------
+  var IC = { ask: "M4 5h16v11H9l-5 4z", alerts: "M12 3l9 16H3z M12 10v4 M12 17v.5", cost: "M12 3v18 M16 7c0-2-2-3-4-3s-4 1-4 3 2 3 4 3 4 1 4 3-2 3-4 3-4-1-4-3", more: "M5 5h5v5H5z M14 5h5v5h-5z M5 14h5v5H5z M14 14h5v5h-5z" };
+  var icon = function (k) { return h("svg.ck-ic", { viewBox: "0 0 24 24", "aria-hidden": "true" }, IC[k].split(" M").map(function (d, i) { return h("path", { d: (i ? "M" : "") + d }); })); };
+  function dock() {
+    var al = D.querySelector('.calm-row[data-for="alerts"] .calm-v'), n = al ? (al.textContent.match(/\d+/) || [""])[0] : "";
+    return h("nav.ck-dock", { "aria-label": "More on Control", "data-testid": "ck-dock" }, [["ask", "Ask"], ["alerts", "Alerts"], ["cost", "Cost"], ["more", "More"]].map(function (d) {
+      return h("button.ck-tile", { type: "button", "data-ck-dock": d[0], "data-testid": "ck-dock-" + d[0] }, [icon(d[0]), h("span", null, d[1]), d[0] === "alerts" && n ? h("b.ck-badge", { "aria-label": n + " alerts" }, n) : null]); }));
+  }
+  var bar = null;
+  function more(on, row) {
+    D.body.classList.toggle("ck-more", !!on);
+    if (on && !bar) { bar = h("div.ck-morebar", { "data-testid": "ck-morebar" }, [h("b", null, "More on Control"), h("button.ck-x", { type: "button", "aria-label": "Close", "data-testid": "ck-more-close" }, "Close")]);
+      bar.addEventListener("click", function (e) { if (e.target.closest(".ck-x")) more(false); }); D.body.appendChild(bar); }
+    if (bar) bar.hidden = !on;
+    if (on && row) { var r = [].filter.call(D.querySelectorAll(".calm-row"), function (x) { var f = x.getAttribute("data-for") || ""; return row instanceof RegExp ? row.test(f) : f === row; })[0];
+      if (r && r.getAttribute("aria-expanded") !== "true") r.click(); if (r && r.scrollIntoView) r.scrollIntoView({ block: "start" }); }
+    if (!on && W.scrollTo) W.scrollTo(0, 0);
+  }
+  D.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (sh) closeSheet(); else if (D.body.classList.contains("ck-more")) more(false); } });
+  W.addEventListener("hashchange", function () { if (D.body.classList.contains("ck-more")) more(false); if (sh) closeSheet(); });
+
+  // ---------- gauge sheets: full screen, a real picture each ----------
+  var sh = null;
+  function closeSheet() { if (sh) { sh.remove(); sh = null; D.body.classList.remove("ck-lock"); } }
+  function bigRing(p, label, tone, at, max) { return h("div.ck-br", null, [h("span.ck-gv.ck-gv-big", null, [ring(p, tone), h("span.ck-rv", null, num(isNaN(p) ? null : Math.round(p) + "%", at, max))]), h("span.ck-gl", null, label)]); }
+  function spark(pts) {
+    pts = (pts || []).filter(function (x) { return x && t(x.at) && !isNaN(+x.percent); }); if (pts.length < 2) return null;
+    var t0 = t(pts[0].at), t1 = t(pts[pts.length - 1].at) || t0 + 1, W2 = 240, H2 = 48;
+    var d = pts.map(function (x) { return ((t(x.at) - t0) / Math.max(1, t1 - t0) * W2).toFixed(1) + "," + (H2 - +x.percent / 100 * H2).toFixed(1); }).join(" ");
+    return h("svg.ck-spark", { viewBox: "0 0 240 48", preserveAspectRatio: "none", role: "img", "aria-label": "Use over time, " + pts.length + " readings" }, [h("polyline", { points: d })]);
+  }
+  function limitsSheet(s) {
+    var L = (s.state || {}).limits || {}, lAt = t(L.as_of || L.read_at), F = s.forecast || {}, FL = F.limits || {}, fAt = t(F.as_of), out = [];
+    var rows = [["five_hour", "5-hour", "s5h"], ["week_all", "Week", "wkall"], ["week_fable", "Fable week", "wkfable"]];
+    out.push(h("div.ck-rings", null, rows.map(function (r) { var f = FL[r[0]], p = f ? +f.percent_used : parseFloat(L[r[2]]), at = f ? fAt : lAt, mx = FRESH.limits;
+      return bigRing(p, r[1], !fresh(at, mx) ? "stale" : p >= 90 ? "bad" : p >= 70 ? "warn" : "run", at, mx); })));
+    rows.forEach(function (r) { var f = FL[r[0]]; if (!f || !f.verdict || f.verdict === "unknown") return;
+      var line = f.verdict === "runs_out" ? "runs out ~" + when(t(f.runs_out_at)) + (f.resets_at ? " · resets " + when(t(f.resets_at)) : "") + (f.safe_per_day != null ? " · safe " + f.safe_per_day + "/day" : "")
+        : "lasts till the reset" + (f.resets_at ? " · resets " + when(t(f.resets_at)) : "");
+      out.push(h("div.ck-fl" + (f.verdict === "runs_out" ? ".ck-amber" : ""), { "data-testid": "ck-fc-" + r[0] }, [h("b", null, r[1] + ": "), line, spark(f.points)])); });
+    out.push(fAt ? ageEl(fAt, FRESH.forecast, "forecast ") : h("p.ck-quiet", null, "No forecast file yet: only the latest readings are shown."));
+    return out;
+  }
+  function queueSheet(s) {
+    var Q = (s.state || {}).queue || {}, qAt = t(Q.as_of), op = +Q.open || 0, ru = +Q.running || 0, dn = +Q.done || 0, all = Math.max(1, op + ru + dn), fq = (s.forecast || {}).queue;
+    var seg = function (k, v, lab) { return h("span.ck-seg.ck-seg-" + k, { style: "flex:" + Math.max(v, 0) / all }, null); };
+    return [h("div.ck-stack", { role: "img", "aria-label": op + " open, " + ru + " running, " + dn + " done" }, [seg("run", ru), seg("open", op), seg("done", dn)]),
+      h("div.ck-legend", null, [h("span.ck-lg.ck-seg-run", null, ["Running ", num(ru, qAt, FRESH.queue)]), h("span.ck-lg.ck-seg-open", null, ["Open ", num(op, qAt, FRESH.queue)]), h("span.ck-lg.ck-seg-done", null, ["Done ", num(dn, qAt, FRESH.queue)])]),
+      fq && fq.verdict ? h("p.ck-fl" + (fq.verdict === "growing" ? ".ck-amber" : ""), { "data-testid": "ck-fc-queue" }, "Queue is " + fq.verdict + (fq.days_to_clear != null ? " · ~" + fq.days_to_clear + " days to clear at today's pace" : "")) : null,
+      ageEl(qAt, FRESH.queue, "queue read ")];
+  }
+  function stageSheet(s) {
+    var sg = s.stages;
+    if (!sg || !sg.stages) return [h("p.ck-amber", null, "No stages file yet: this is the old plan."), h("button.ck-act", { type: "button", "data-ck-plan": "" }, "Plan phases")];
+    var at = t(sg.as_of);
+    return [h("ol.ck-road", { "data-testid": "ck-road" }, sg.stages.map(function (x) { var p = +(x.percent != null ? x.percent : x.pct) || 0;
+      return h("li.ck-stop" + (x.here ? ".ck-here" : "") + (p >= 100 ? ".ck-done" : ""), null, [h("span.ck-gv", null, [ring(p, x.here ? "run" : p >= 100 ? "ok" : ""), h("span.ck-rv", null, num(p + "%", at, FRESH.stage))]),
+        h("span.ck-gt", null, [h("span.ck-gl", null, (x.id ? x.id + " · " : "") + x.name + (x.here ? " · here" : "")), h("span.ck-gs", null, (x.gloss || "") + (x.checks_total != null ? " · " + (x.checks_proven || 0) + " of " + x.checks_total + " proven" : ""))])]); })),
+      ageEl(at, FRESH.stage, "stages "), h("button.ck-act", { type: "button", "data-ck-plan": "" }, "Plan phases")];
+  }
+  function guardSheet(s) {
+    var P = s.patrol || {}, at = t(P.as_of), F = (P.findings || []).slice(), rank = { critical: 0, high: 1, normal: 2 };
+    F.sort(function (a, b) { return (rank[a.severity] || 3) - (rank[b.severity] || 3); });
+    return [F.length ? h("div.ck-cards", null, F.map(function (f) { return h("div.ck-card.ck-sev-" + (f.severity || "normal"), null, [h("span.ck-k", null, (f.severity || "normal") + (f.rule ? " · " + f.rule : "")), h("p", null, f.what || "")]); }))
+      : h("p.ck-quiet", null, at ? "No findings." : "No patrol file yet."), ageEl(at, FRESH.guard, "patrol ")];
+  }
+  var TITLES = { limits: "Limits", queue: "Queue", stage: "Stage", guard: "Guard" };
+  function sheet(k) {
+    if (!TITLES[k]) return; closeSheet(); var s = src();
+    var body = (k === "limits" ? limitsSheet : k === "queue" ? queueSheet : k === "stage" ? stageSheet : guardSheet)(s);
+    sh = h("div.ck-sheet", { role: "dialog", "aria-modal": "true", "aria-label": TITLES[k], "data-testid": "ck-sheet-" + k }, [h("div.ck-sh", null, [h("b", null, TITLES[k]), s.sample ? h("span.ck-stamp", null, "Sample") : null, h("button.ck-x", { type: "button", "aria-label": "Close" }, "Close")]), h("div.ck-sb", null, body)]);
+    sh.addEventListener("click", function (e) { if (e.target.closest(".ck-x")) closeSheet(); else if (e.target.closest("[data-ck-plan]")) { closeSheet(); if (W.TAB) W.TAB("plan"); else location.hash = "#plan"; } });
+    D.body.appendChild(sh); D.body.classList.add("ck-lock"); tickIn(sh); var x = sh.querySelector(".ck-x"); if (x) x.focus();
+  }
+  function tickIn(el) { var keep = root; root = el; tick(); root = keep; }
+  W.COCKPIT = { paint: paint, tick: tick, data: data, more: more, sheet: sheet, close: closeSheet };
   load(); paint();
 })();
