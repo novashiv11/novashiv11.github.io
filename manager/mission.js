@@ -253,7 +253,8 @@
   function hud() {
     var at = here(), P = places(), cells = PL.filter(function (p) { return !p.forge || P.indexOf(p) > -1; }).map(function (p) { var vis = P.indexOf(p) > -1; return h("i", (p.id === at ? "on" : "") + (vis ? "" : " off"), null, { style: "grid-column:" + p.c + ";grid-row:" + p.r }); });
     var kids = [btn("ms-mini", [h("span", "ms-mg", cells), h("small", "", placeOf(at).s), priv() ? h("b", "ms-lvb ms-n", "LV" + level()) : ""], { "data-map": "", "aria-label": "Minimap: you are at " + placeOf(at).n + (priv() ? ", level " + level() : "") + ". Open world map" })];
-    hudEl.replaceChildren.apply(hudEl, kids);
+    var had = hudEl.contains(D.activeElement); hudEl.replaceChildren.apply(hudEl, kids);
+    if (had) kids[0].focus({ preventScroll: true }); // M9: a redraw never drops keyboard focus to <body>
   }
 
   // ---------- the mission block (owner + demo only) ----------
