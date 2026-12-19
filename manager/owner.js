@@ -24,6 +24,40 @@
   window.MGRREF = key ? function (etag) { var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" }; if (etag) hd["If-None-Match"] = etag;
     return fetch("https://api.github.com/repos/" + REPO + "/git/ref/heads/main", { cache: "no-store", headers: hd }); } : null;
   var fresh = function (name) { if (window.MGRFRESH) MGRFRESH.mark(name.replace(/\.json$/, "")); }; // real fetch time, for the "updated 12s ago" counters
+  // Truth rule (B1): with a key, a private file that fails NEVER falls back to the public showcase. A failed refresh keeps the last
+  // good private copy (its age is kept in st and shown); with no good copy the caller gets the error and the screen says so.
+  var st = {}, PRIV = /^(plan|pulse)\.json$/;
+  var why = function (s) { return typeof s === "number" && s ? String(s) : navigator.onLine === false ? "offline" : "no connection"; };
+  var hhmm = function (t) { var d = new Date(t), two = function (n) { return ("0" + n).slice(-2); }; return two(d.getHours()) + ":" + two(d.getMinutes()); };
+  function note(name, err, good) {
+    var o = st[name] || (st[name] = { err: "", at: 0 }), was = o.err; o.err = err; if (good) o.at = Date.now();
+    if (good && bad && !Object.keys(st).some(function (k) { return st[k].err; })) { bad = ""; mark(); }
+    if (was !== err) { warn(); try { document.dispatchEvent(new CustomEvent("mgr-data", { detail: { name: name, err: err, at: o.at } })); } catch (e) {} }
+  }
+  // state("pulse.json") -> { err: "" | reason, at: time of the last good private copy (0 = none) }. No key (visitor, demo): null.
+  window.MGRDATA.state = function (name) { var o = st[name]; return key && o ? { err: o.err, at: o.at } : null; };
+  // The banner under the header: one line per private file that could not load, with the time of the last good copy.
+  var warnEl = null, LABEL = { "plan.json": "plan", "pulse.json": "pulse" };
+  function mk(tag, cls, txt) { var el = document.createElement(tag); if (cls) el.className = cls; if (txt) el.textContent = txt; return el; }
+  function warn() {
+    var hdr = document.querySelector("header"), names = Object.keys(st).filter(function (k) { return PRIV.test(k) && st[k].err; });
+    if (!key || !hdr || !names.length) { if (warnEl) { warnEl.remove(); warnEl = null; } return; }
+    if (!warnEl) { warnEl = mk("div", "outbar ownwarn"); warnEl.id = "ownwarn"; warnEl.setAttribute("role", "status"); hdr.after(warnEl);
+      warnEl.onclick = function (e) { if (e.target.closest("[data-ownretry]")) retry(true); }; }
+    var tx = mk("span", "ob-t"); tx.append(mk("b", "", "Could not load your " + names.map(function (k) { return LABEL[k]; }).join(" and ")));
+    names.forEach(function (k) { var o = st[k], s = mk("small", "", k + ": " + o.err + " · " + (o.at ? "last good " + hhmm(o.at) + " (shown, greyed as old)" : "no saved copy, nothing shown. The public showcase is never used here."));
+      s.setAttribute("data-warn", k); s.setAttribute("data-last-good", o.at ? hhmm(o.at) : ""); tx.append(s); });
+    var b = mk("button", "btn", "↻ Try again"); b.type = "button"; b.setAttribute("data-ownretry", "");
+    warnEl.replaceChildren(mk("span", "ob-i", "⚠️"), tx, b);
+  }
+  // Ask the failed files again. One that had nothing to show and now loads needs its tab built: reload the page (only on a tap or on coming back online).
+  var retrying = false;
+  function retry(tap) {
+    var names = Object.keys(st).filter(function (k) { return PRIV.test(k) && st[k].err; }); if (!names.length || retrying) return; retrying = true;
+    Promise.all(names.map(function (k) { var none = !st[k].at; return window.MGRDATA(k, true).then(function () { return none && !st[k].err; }, function () { return false; }); }))
+      .then(function (r) { retrying = false; if (r.some(Boolean)) location.reload(); else if (tap && window.TOAST) TOAST(names.some(function (k) { return st[k].err; }) ? "Still could not load" : "Loaded ✓"); });
+  }
+  window.addEventListener("online", function () { retry(false); });
   function load(name) {
     var pub = function () { return fetch(name, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
     // cost.json is private-only (money): no key means no fetch at all, and never a public fallback.
@@ -32,8 +66,17 @@
     if (!key || !/^(plan|pulse|cost|live)\.json$/.test(name)) return pub();
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" }; if (tags[name] && vals[name] !== undefined) hd["If-None-Match"] = tags[name];
     return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: hd })
-      .then(function (r) { if (r.status === 304) { fresh(name); return vals[name]; } if (!r.ok) throw r.status; var et = r.headers.get("ETag"); return r.json().then(function (j) { if (et) { tags[name] = et; vals[name] = j; } fresh(name); return j; }); })
-      .catch(function (s) { if (s === 401) signOut(); if (name === "cost.json" || name === "live.json") throw s; if (vals[name] !== undefined) return vals[name]; /* a failed refresh keeps the last good private copy, never swaps in the showcase */ bad = s === 401 ? "Key expired or wrong. Make a new one." : s === 404 ? "Key can't see " + REPO + " (or the file isn't there yet)." : "Couldn't reach GitHub (" + s + ")."; mark(); return pub(); });
+      .then(function (r) { if (r.status === 304) { fresh(name); note(name, "", true); return vals[name]; } if (!r.ok) throw r.status; var et = r.headers.get("ETag");
+        return r.json().then(function (j) { if (PRIV.test(name) && (!j || typeof j !== "object")) throw "unreadable file"; if (et) tags[name] = et; vals[name] = j; fresh(name); note(name, "", true); return j; }, function () { throw "unreadable file"; }); })
+      .catch(function (s) {
+        if (s === 401) signOut(); if (!PRIV.test(name)) throw s;
+        var r = typeof s === "string" ? s : why(s);
+        bad = s === 401 ? "Key expired or wrong. Make a new one." : s === 404 ? "Key can't see " + REPO + " (or the file isn't there yet)." : "Couldn't load " + name + " (" + r + ").";
+        note(name, r); mark();
+        if (vals[name] !== undefined) return vals[name]; // last good private copy, never the showcase
+        if (memo[name]) delete memo[name]; // nothing good to show: the next ask tries again
+        throw s;
+      });
   }
   // Soulforge's private text files (soul/ in tijori): allow-listed, read-only GET, owner key only, never a public fallback.
   window.MGRSOUL = function (name) {
