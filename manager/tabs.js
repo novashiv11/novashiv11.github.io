@@ -18,7 +18,7 @@
     t = String(t || "").replace(/^#/, ""); if (LE.ALIAS[t]) t = LE.ALIAS[t];
     if (NAV[t] && (asNav === true || SCREENS.indexOf(t) < 0)) { nav = t; t = home(t); } // "you" and "quests" name a bottom tab and a screen: a tap on the bar means the tab, a link or hash means the screen
     if (!t) t = HOME;
-    if (t === "soul" && !(OWN && !demo())) { t = "you"; nav = ""; } // Soul is the owner's; everyone else lands on You
+    if (t === "soul" && !(OWN && !demo())) { t = "apps"; nav = ""; window.SOULGO = 1; } // Soul is the owner's; everyone else is shown the labelled sample on Apps
     if (t === "quests" && !may("quests")) { t = "locked"; nav = "quests"; }
     if (t !== "locked" && (SCREENS.indexOf(t) < 0 || !may(t) && t !== "soul")) { t = HOME; nav = ""; } // unknown screen: home
     nav = t === "locked" ? nav || "quests" : LE.navOf(t);
