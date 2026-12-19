@@ -1,7 +1,7 @@
 /* Life Engine programs on the Quests tab (projects.js). Dark only, reads tokens.css. */
 #projects{display:none}
 html body[data-nav=quests] #projects[data-sec]:not([data-calm=shut]){display:block!important}
-html:not(.calm-all) body[data-nav=quests] .calm-row[data-for=projects]:not([data-empty]){display:flex!important}
+html:not(.calm-all) body[data-nav=quests] #calm-r-projects.calm-row:not([data-empty]){display:flex!important}
 html.calm:not(.calm-all) #projects>.pj-h{display:none}
 .pj{margin:0 0 var(--s2);color:var(--kagaz);font:500 var(--t-md)/1.35 var(--f-ui)}
 .pj>p{margin:0 0 var(--s2)}
