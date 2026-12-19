@@ -109,7 +109,7 @@ function render(){
         <div class="upd">${g.date?`<b>Updated ${esc(ago(g.date))}${g.count?` · ${g.count}${g.count>=100?'+':''} changes in 30 days`:''}</b><span>${g.html?`<a href="${esc(SAFEURL(g.html))}" target="_blank" rel="noopener">${esc(g.msg)}</a>`:esc(g.msg)}</span>`:`<span>${g.err?esc(g.err):a.private&&!isOwner()?'Private repo: its updates are not looked up here.':'Getting latest update…'}</span>`}</div>
         <div class="row">
           ${a.soon||a.private?'':`<button data-a="link" data-id="${esc(a.id)}">Copy link</button>`}${a.demo&&!a.private?`<button data-a="demolink" data-id="${esc(a.id)}">Copy demo link</button>`:''}
-          <a class="btn" href="${esc(SAFEURL(codeUrl(a)))}" target="_blank" rel="noopener">Code</a>
+          ${a.private?`<span class="pv" data-pv data-pv-code>🔒 Private repo</span>`:`<a class="btn" href="${esc(SAFEURL(codeUrl(a)))}" target="_blank" rel="noopener">Code</a>`}
           <button data-a="notes" data-id="${esc(a.id)}" aria-expanded="${openNotes.has(a.id)}">${n?'Notes •':'Notes'}</button>
         </div>
         <div class="notes${openNotes.has(a.id)?' on':''}" data-n="${esc(a.id)}">
@@ -123,7 +123,7 @@ function render(){
   renderMsg();
 }
 function message(){
-  const apps=cfg.apps.filter(a=>!a.hidden&&!a.soon);
+  const apps=cfg.apps.filter(a=>!a.hidden&&!a.soon&&!a.private); // private apps have no page to open: never shared (C63c)
   const n=apps.length===1?'a little app':`${apps.length} little apps`;
   return `Hey! I've been working on ${n} in my spare time. Still early, but have a look if you get a minute 🙂\n\n`+apps.map(a=>`${a.emoji||'•'} ${a.name}\n${a.desc}\n${a.sample?'(sample project link)':a.url}`).join('\n\n')+`\n\nAll in one place: https://${SITE}/\n\nHonest thoughts welcome!`;
 }

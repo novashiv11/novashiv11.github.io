@@ -81,7 +81,9 @@
     },
     stuck: function () {
       var rows = [], t = day(), ev = evs(), s = (Q && Q.status) || {};
-      var gates = ev.filter(function (e) { return e.d === t && (e.k === "pass" || e.k === "fail"); }), fail = gates.filter(function (e) { return e.k === "fail"; }).slice(-1)[0];
+      // Gate runs are counted by the mission gate pill's own main-only rule (MISSION.onMain): a branch or worktree run never counts (C63b).
+      var main = (W.MISSION || {}).onMain || function () { return true; };
+      var gates = ev.filter(function (e) { return e.d === t && (e.k === "pass" || e.k === "fail") && main(e); }), fail = gates.filter(function (e) { return e.k === "fail"; }).slice(-1)[0];
       if (fail) { var red = gates[gates.length - 1].k === "fail"; rows.push(row("❌ Gate failed today: " + fail.t, red ? "RED" : "green since", red ? "bad" : "warn")); }
       if (/^(red|fail)/i.test(String(s.gate || ""))) rows.push(row("❌ Gate status", "RED", "bad"));
       apps().filter(function (a) { return a.down; }).forEach(function (a) { rows.push(row("🔴 " + a.n, "DOWN", "bad")); });

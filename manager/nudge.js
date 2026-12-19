@@ -13,12 +13,15 @@
   var streak = 1; for (var i = days.length - 1; i > 0; i--) { if ((new Date(days[i]) - new Date(days[i - 1])) / 864e5 <= 2) streak++; else break; }
   var own = function () { return document.documentElement.classList.contains("owner"); };
   chips.onclick = function (e) { if (!window.TAB) return; if (e.target.closest("[data-go]")) TAB("plan"); else if (e.target.closest("[data-soul]")) TAB("soul"); };
-  MGRDATA("plan.json").then(function (p) {
+  var N = window.NUDGE = { renders: 0 }, next = null, shown = "", wired = false; // test hook: how many times the chips were repainted
+  function paint(p) {
     var all = [], done = 0; p.phases.forEach(function (ph) { all = all.concat(ph.items); });
     all.forEach(function (i) { if (i.s === "done") done++; });
+    var k = done + "/" + all.length + "/" + JSON.stringify(all.filter(function (i) { return i.you && i.s !== "done"; }));
+    if (k === shown) return; shown = k; N.renders++; // same plan numbers and same you-steps: no repaint
     chips.innerHTML = (own() ? '<button type="button" class="chip" data-soul title="' + streak + '-day streak" aria-label="' + streak + '-day streak. Open Soulforge">🔥 ' + streak + "</button>" : "") + '<button type="button" class="chip" data-go title="' + done + " of " + all.length + ' plan steps done">✅ ' + done + "/" + all.length + "</button>";
     if (!own()) return;
-    var next = all.filter(function (i) { return i.you && i.how && i.s !== "done" && doneL.indexOf(i.t) < 0; })[0];
+    next = all.filter(function (i) { return i.you && i.how && i.s !== "done" && doneL.indexOf(i.t) < 0; })[0];
     function fromPlan() { // fallback only: the queue could not be read
       box.innerHTML = next ? '<details class="dn"><summary><b>👉 Do next</b>: ' + esc(next.t) + ' <u>How?</u></summary>' + (next.why ? "<p><b>Why:</b> " + esc(next.why) + "</p>" : "") +
         (next.how ? "<ol>" + next.how.map(function (h) { return "<li>" + esc(h) + "</li>"; }).join("") + "</ol>" : "") +
@@ -29,8 +32,14 @@
       var f = q.you[0]; box.innerHTML = f ? '<a class="dn" href="#control" data-tab="control" title="Open the Control Room"><b>👉 Do next</b><span>' + esc(f.t) + "</span>" + (q.you.length > 1 ? "<small>+" + (q.you.length - 1) + "</small>" : "") + "<b>›</b></a>" : "";
     }
     function show(q) { if (q && !q.demo) fromQueue(q); else if (q === null) fromPlan(); }
-    box.onclick = function (e) { if (e.target.closest("[data-done]") && next) { doneL.push(next.t); try { localStorage.setItem(DONE, JSON.stringify(doneL)); } catch (x) {} location.reload(); } };
-    document.addEventListener("mgr-queue", function (e) { show(e.detail); });
+    N.show = show; // the newest plan's fallback line; the listeners below are wired once
+    if (!wired) { wired = true;
+      box.onclick = function (e) { if (e.target.closest("[data-done]") && next) { doneL.push(next.t); try { localStorage.setItem(DONE, JSON.stringify(doneL)); } catch (x) {} location.reload(); } };
+      document.addEventListener("mgr-queue", function (e) { N.show(e.detail); });
+    }
     if (window.MGRQ !== undefined) show(window.MGRQ);
-  }).catch(function () {});
+  }
+  MGRDATA("plan.json").then(paint).catch(function () {});
+  // C63d: the sync beacon saw a new commit: take the reloaded plan.json (shared with plan.js through MGRDATA, no request of its own) and repaint once.
+  if (window.MGRSYNC && MGRSYNC.on) MGRSYNC.on(function () { MGRDATA("plan.json", true).then(function (p) { if (p && p.phases) paint(p); }, function () {}); });
 })();

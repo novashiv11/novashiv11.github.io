@@ -12,18 +12,27 @@
   }
   var n = {}; draw(n);
   var ideas = 0; if (document.documentElement.classList.contains("owner")) try { ideas = (JSON.parse(localStorage.getItem("mgr-ideas")) || []).length; } catch (e) {}
-  Promise.all([MGRDATA("plan.json").catch(function () { return null; }),
-    MGRDATA("pulse.json").catch(function () { return null; })]).then(function (r) {
-    var plan = r[0], pulse = r[1], items = [];
-    if (plan) plan.phases.forEach(function (p) { items = items.concat(p.items); });
-    var ev = pulse ? pulse.events : [], c = function (k) { return ev.filter(function (e) { return e.k === k; }).length; };
+  var plan = null, ev = [], shown = "";
+  var E = window.ENGINE = { renders: 0 }; // test hook: how many times the pipeline was repainted
+  function paint() { var k = JSON.stringify(n); if (k === shown) return; shown = k; E.renders++; draw(n); } // same numbers: no repaint
+  function calc() {
+    var items = [], c = function (k) { return ev.filter(function (e) { return e && e.k === k; }).length; };
+    if (plan && plan.phases) plan.phases.forEach(function (p) { items = items.concat(p.items); });
     n.idea = ideas + c("idea"); n.plan = items.filter(function (i) { return i.s === "next" || i.s === "later"; }).length;
     n.build = items.filter(function (i) { return i.s === "doing"; }).length || items.filter(function (i) { return i.s === "next"; }).length;
     n.test = c("pass"); n.ship = c("ship");
-    n.live = document.querySelectorAll(".pill.up").length || null;
-    draw(n);
-    setTimeout(function () { var l = document.querySelectorAll(".pill.up").length; if (l) { n.live = l; draw(n); } }, 4000);
+    n.live = document.querySelectorAll(".pill.up").length || n.live || null;
+    paint();
+  }
+  Promise.all([MGRDATA("plan.json").catch(function () { return null; }),
+    MGRDATA("pulse.json").catch(function () { return null; })]).then(function (r) {
+    plan = r[0]; ev = (r[1] && r[1].events) || []; calc();
+    setTimeout(function () { var l = document.querySelectorAll(".pill.up").length; if (l) { n.live = l; paint(); } }, 4000);
   });
+  // C63d: live with the rest of the page. The sync beacon saw a new commit: take the reloaded plan.json (the request plan.js makes is
+  // shared through MGRDATA, so this adds none) and repaint once. Pulse events arrive with the Control Room's own reload (mgr-queue).
+  if (window.MGRSYNC && MGRSYNC.on) MGRSYNC.on(function () { MGRDATA("plan.json", true).then(function (p) { if (p && p.phases) { plan = p; calc(); } }, function () {}); });
+  document.addEventListener("mgr-queue", function (e) { var q = e.detail; if (!q || q.demo || !q.ev || !q.ev.length || !document.documentElement.classList.contains("owner")) return; ev = q.ev; calc(); });
   box.addEventListener("click", function (e) {
     var b = e.target.closest("[data-stage]"); if (!b) return;
     var s = ST.filter(function (x) { return x[0] === b.dataset.stage; })[0];

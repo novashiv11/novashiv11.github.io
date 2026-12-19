@@ -4,12 +4,15 @@
 // novashiv11/tijori as an issue labelled "idea" (GitHub API, owner key from owner.js; needs Issues: Read and write).
 // A GitHub Action confirms within ~1 minute and Claude answers in its next session; replies show here as chat bubbles. Unsent ideas wait on this device
 // and retry on their own. Nothing is sent anywhere else; a demo never runs this (owner only).
+// Freshness (C63a): Dak is not in git, so the sync beacon cannot vouch for it. While the Dak tab is open and visible it re-asks the
+// issue list itself, at most once a minute, with If-None-Match (a 304 is free and repaints nothing). Its counter says "checked Ns ago"
+// from the last check that really succeeded, and turns stale only when checks have been failing for 5 minutes (sync.js: mark / miss).
 (function () {
   var root = document.querySelector("[data-ideas]"); if (!root) return;
   var REPO = "novashiv11/tijori", API = "https://api.github.com/repos/" + REPO, Q = "mgr-ideas", key = "";
   try { key = (window.DEMO || {}).on ? "" : localStorage.getItem("mgr-key") || ""; } catch (e) {}
   var queue = []; try { queue = (JSON.parse(localStorage.getItem(Q)) || []).filter(function (x) { return !x.sent; }); } catch (e) {}
-  var hist = [], note = "", busy = false, att = "";
+  var hist = [], note = "", busy = false, att = "", MIN = 6e4, lastTry = 0, etag = "", loading = false;
   var IMG = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/, MAXB = 45 * 1024;
   // Shrink a picked/pasted image: max 720px wide JPEG, quality (then size) stepped down until the data URL is < 45 KB.
   function shrink(file) {
@@ -55,7 +58,7 @@
       var seen = {}; (i.replies || []).filter(function (c) { var k = String(c.body || "").trim(); return seen[k] ? false : (seen[k] = 1); }).forEach(function (c) { rows.push(bubble(false, c.body, "Claude · " + day(c.created_at))); });
     });
     queue.forEach(function (x, n) { rows.push(bubble(true, x.t + (x.img && IMG.test(x.img) ? "\n![screenshot](" + x.img + ")" : ""), day(x.d) + " · waiting to send", ' <button class="btn" data-drop="' + n + '">Delete</button>')); });
-    box.innerHTML = '<h2>📮 Dak</h2><small class="fresh" data-age-of="dak"></small><p class="psub">Ideas, bugs, questions. Saved instantly to your private repo; Claude answers next session.</p>' +
+    box.innerHTML = '<h2>📮 Dak</h2><small class="fresh" data-age-of="dak" data-age-word="checked"></small><p class="psub">Ideas, bugs, questions. Saved instantly to your private repo; Claude answers next session.</p>' +
       '<div class="ichat" aria-live="polite">' + (rows.join("") || '<p class="psub">No ideas yet. Say anything below.</p>') + "</div>" +
       (note ? '<p class="inote">' + note + "</p>" : "") +
       (att ? '<div class="iatt"><img alt="screenshot preview" src="' + att + '"><span>Screenshot attached · sent as a bug</span><button class="btn" type="button" data-unatt aria-label="Remove screenshot">✕</button></div>' : "") +
@@ -63,15 +66,26 @@
     var ta = box.querySelector("#idea"); if (ta && draft) ta.value = draft; if (ta && foc) ta.focus();
     var c = box.querySelector(".ichat"); c.scrollTop = c.scrollHeight; if (window.MGRFRESH) MGRFRESH.tick();
   }
-  function load() {
-    if (!key) return render();
-    gh("/issues?labels=idea&state=all&per_page=20").then(function (list) {
-      hist = list.filter(function (i) { return !i.pull_request; });
-      return Promise.all(hist.filter(function (i) { return i.comments; }).map(function (i) {
-        return gh("/issues/" + i.number + "/comments?per_page=10").then(function (cs) { i.replies = cs; }).catch(function () {});
-      }));
-    }).then(function () { note = ""; if (window.MGRFRESH) MGRFRESH.mark("dak"); render(); flush(); }).catch(function (s) { note = why(s); render(); });
+  function list() { // null = 304: nothing changed since the last answer
+    var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" }; if (etag) hd["If-None-Match"] = etag;
+    return fetch(API + "/issues?labels=idea&state=all&per_page=20", { cache: "no-store", headers: hd }).then(function (r) {
+      if (r.status === 304) return null; if (!r.ok) throw r.status; var et = r.headers.get("ETag") || "";
+      return r.json().then(function (j) { return { et: et, list: j }; });
+    });
   }
+  function load() {
+    if (!key) return render(); if (loading) return; loading = true; lastTry = Date.now();
+    list().then(function (a) {
+      if (!a) return false;
+      var nh = a.list.filter(function (i) { return !i.pull_request; });
+      return Promise.all(nh.filter(function (i) { return i.comments; }).map(function (i) {
+        return gh("/issues/" + i.number + "/comments?per_page=10").then(function (cs) { i.replies = cs; }).catch(function () {});
+      })).then(function () { hist = nh; etag = a.et; return true; });
+    }).then(function (changed) { loading = false; if (window.MGRFRESH) MGRFRESH.mark("dak"); if (changed || note) { note = ""; render(); } flush(); })
+      .catch(function (s) { loading = false; if (window.MGRFRESH && MGRFRESH.miss) MGRFRESH.miss("dak"); var n = why(s); if (n !== note || !box.firstChild) { note = n; render(); } });
+  }
+  // the once-a-minute rule: only the owner, only while Dak is the open tab of a visible, online page
+  function check() { if (key && document.body.dataset.tab === "ideas" && !document.hidden && navigator.onLine !== false && Date.now() - lastTry >= MIN) load(); }
   function flush() {
     if (!key || busy || !queue.length) return;
     var x = queue[0]; busy = true;
@@ -93,8 +107,9 @@
     if (e.target.closest("[data-clip]")) return root.querySelector("#ifile").click();
     if (e.target.closest("[data-unatt]")) { att = ""; return render(); }
     var d = e.target.closest("[data-drop]"); if (d) { queue.splice(+d.dataset.drop, 1); keep(); render(); } });
-  window.addEventListener("online", flush);
+  window.addEventListener("online", function () { flush(); check(); });
   load();
-  // sync beacon saw a new commit while Dak is open: Claude may have answered, look again (never while Dak is in the background)
-  if (key && window.MGRSYNC && MGRSYNC.on) MGRSYNC.on(function () { if (document.body.dataset.tab === "ideas") load(); });
+  if (key) { setInterval(check, 5e3); document.addEventListener("mgr-tab", check); document.addEventListener("visibilitychange", check); }
+  // sync beacon saw a new commit while Dak is open: Claude may have answered, look again (same once-a-minute rule, never in the background)
+  if (key && window.MGRSYNC && MGRSYNC.on) MGRSYNC.on(check);
 })();
