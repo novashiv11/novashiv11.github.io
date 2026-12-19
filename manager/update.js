@@ -17,13 +17,14 @@
   function typing() {
     var a = doc.activeElement;
     if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return true;
-    // an unsent Dak draft survives a hidden tab too: never reload over it
+    // an unsent Dak draft survives a hidden tab too: never reload over it. An attached, unsent screenshot is a draft as well (M6).
+    if (doc.querySelector("#ideas .iatt")) return true;
     return [].some.call(doc.querySelectorAll("#ideas textarea, #ideas input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=button]):not([type=submit]):not([type=color])"), function (e) { return e.value.trim() !== ""; }); // only fields a person types words into: a slider always has a value
   }
   function sheet() { // an OPEN sheet only: Codex and Mission keep their (hidden) dialog in the page all the time
     return [].some.call(doc.querySelectorAll("dialog[open], [aria-modal=true], .ownbox:not([hidden])"), function (e) { return !e.hidden && e.getClientRects().length > 0; });
   }
-  function safe() { return !typing() && (doc.hidden || (Date.now() - last >= IDLE && !sheet())); }
+  function safe() { return !typing() && !sheet() && (doc.hidden || Date.now() - last >= IDLE); } // M6: an open sheet is never reloaded away, hidden tab or not
   function seen(v) { // a newer SW version is in control
     var n = num(v); if (!n || n <= PAGE || n <= want) return;
     if (+get("mgr-upd") >= n) return; // already reloaded once for this version: never loop
