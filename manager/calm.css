@@ -1,7 +1,7 @@
 /* Calm screen (C88): one next step, then closed rows. Reads only tokens.css. */
 html.calm:not(.calm-all) [data-calm=shut]{display:none!important}
 html.calm:not(.calm-all) .nudge{display:none!important} /* its one line is the next-step card now */
-html.calm-all .calm-row{display:none!important}
+html.calm-all .calm-row,html.calm-all .calm-next{display:none!important} /* every part open (demo tour, test hook): the page as it was */
 .calm-next{margin:var(--s2) 0 var(--s3);padding:var(--s4);border:1px solid var(--rekha);border-radius:var(--r);background:var(--gali);display:flex;flex-direction:column;gap:var(--s1)}
 .calm-next>*{margin:0}
 .calm-next .calm-k{font:600 var(--t-xs)/1.3 var(--f-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--dhool)}

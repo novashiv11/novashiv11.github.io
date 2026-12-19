@@ -102,7 +102,7 @@
     var row = el.previousElementSibling;
     if (!row || !row.classList.contains("calm-row") || row.getAttribute("data-for") !== key) {
       row = D.createElement("button"); row.type = "button"; row.className = "calm-row"; row.setAttribute("data-for", key);
-      row.innerHTML = '<span class="calm-n"></span><span class="calm-v"></span><span class="calm-c" aria-hidden="true">›</span>';
+      ["calm-n", "calm-v", "calm-c"].forEach(function (c) { var sp = D.createElement("span"); sp.className = c; if (c === "calm-c") { sp.textContent = "›"; sp.setAttribute("aria-hidden", "true"); } row.append(sp); });
       el.before(row);
     }
     if (!el.id) el.id = "calm-u-" + key;
@@ -127,15 +127,16 @@
     if (busy) return; busy = true;
     try {
       hoist();
-      var on = ALL ? null : openBy[nav()] || "", any = false;
+      var tour = !!D.querySelector(".demo-tip"), all = ALL || tour; root.classList.toggle("calm-all", all); // the demo's guided tour points at parts: while it runs, every part shows
+      var on = all ? null : openBy[nav()] || "", any = false;
       units().forEach(function (el) {
         var row = attach(el), key = el.getAttribute("data-calm-key"), f = el.getAttribute("data-calm-follow");
-        var open = ALL || (f ? f === on : key === on);
+        var open = all || (f ? f === on : key === on);
         if (el.tagName === "DETAILS" && open && !el.open && !f) el.open = true;
         if (open) el.removeAttribute("data-calm"); else if (el.getAttribute("data-calm") !== "shut") el.setAttribute("data-calm", "shut");
         if (row) { if (row.getAttribute("aria-expanded") !== String(open)) row.setAttribute("aria-expanded", String(open)); if (open && !row.hasAttribute("data-empty") && row.getClientRects().length) any = true; }
       });
-      shut.hidden = ALL || !any;
+      shut.hidden = all || !any;
       dakLamp(); drawCard();
     } finally { busy = false; }
   }
@@ -175,7 +176,7 @@
     else { var g = SCR[s] || SCR.apps; st = g[0]; why = g[1]; btn = g[2]; act = g[3]; if (s === "apps" && OWN()) st = "Check your apps"; }
     var tell = s === "control", k = [s, st, why, btn, act, doneT, tell].join("|");
     if (k === shown) return; shown = k;
-    card.innerHTML = "";
+    card.replaceChildren();
     var mk = function (t, c, x) { var e = D.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
     if (doneT) card.append(mk("p", "calm-done", doneT));
     var b = mk("button", "calm-go", btn); b.type = "button"; b.setAttribute("data-act", act);
@@ -210,7 +211,7 @@
     var id = b.dataset.done; setTimeout(function () { var nb = D.querySelector('#control [data-done="' + id + '"]') || b; if (/Sent/.test(nb.textContent)) { sent[id] = 1; var nx = waiting()[0]; doneT = "Done ✓ Claude ticks it next." + (nx ? " Now:" : " Nothing else waits."); apply(); } }, 900); }, true);
   // ---- wiring ----
   var mo = new MutationObserver(function () { apply(); });
-  mo.observe(wrap, { childList: true, subtree: true });
+  mo.observe(wrap, { childList: true, subtree: true }); mo.observe(D.body, { childList: true });
   ["mgr-tab", "mgr-queue", "mgr-queue-state"].forEach(function (ev) { D.addEventListener(ev, apply); });
   if (W.MGRLIVE && W.MGRLIVE.on) W.MGRLIVE.on(function () { apply(); });
   setInterval(apply, 6e4); // closed rows show data, never an age: at most one quiet refresh a minute
