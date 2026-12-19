@@ -41,7 +41,7 @@
   }
   function groupEl(name, list, key) {
     var wrap = mk("div", "um-g"), on = openG === key, b = mk("button", "um-row", null, { type: "button", "aria-expanded": String(on), "data-ug": key });
-    b.append(mk("span", "um-n", name), mk("span", "um-v", String(list.length)), mk("span", "um-c", "›", { "aria-hidden": "true" }));
+    b.append(mk("span", "um-n", name)); if (key !== "new") b.appendChild(mk("span", "um-v", String(list.length))); b.appendChild(mk("span", "um-c", "›", { "aria-hidden": "true" }));
     b.onclick = function () { openG = on ? null : key; openR = null; draw(); };
     wrap.appendChild(b);
     if (on) { var ul = mk("ul", "um-l"); list.forEach(function (x) { ul.appendChild(ruleEl(x.r, x.k)); }); wrap.appendChild(ul); }
