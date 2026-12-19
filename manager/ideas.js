@@ -162,8 +162,18 @@
       return r.json().then(function (j) { return { et: et, list: j }; });
     });
   }
+  // Visitor + demo (no key): the same post office filled with a made-up sample, stamped by #ideas[data-sample]. No request, nothing is sent.
+  var SAMPLE = !key;
+  function sampleHist() { var t = Date.now(), at = function (d, h) { return new Date(t - d * 864e5 - (h || 0) * 36e5).toISOString(); };
+    var r = function (b, d) { return { body: b, created_at: at(d) }; };
+    return [
+      { number: 9004, title: "Sample: dark mode for the map", body: "Sample: could the map have a dark mode for night?", created_at: at(0, 2), state: "open", replies: [r("Sample reply: yes, it can follow the phone setting. Want it on by default?", 0)] },
+      { number: 9003, title: "Sample: the add button is hard to reach", body: "Sample: the add button is hard to reach with one thumb.", created_at: at(1, 3), state: "closed", closed_at: at(0, 20), replies: [r("Sample reply: moved it to the bottom. proof: sample-gate", 1)] },
+      { number: 9002, title: "Sample: a weekly summary", body: "Sample: a short weekly summary every Sunday?", created_at: at(1, 5), state: "open", replies: [] },
+      { number: 9001, title: "Sample: sound on every alert", body: "Sample: a sound on every alert.", created_at: at(3), state: "closed", state_reason: "not_planned", closed_at: at(2), replies: [r("Sample reply: parked, alerts stay quiet for now.", 2)] }
+    ]; }
   function load() {
-    if (!key) return render(); if (loading) return; loading = true; lastTry = Date.now(); var bad = 0;
+    if (!key) { if (SAMPLE && !hist.length) { hist = sampleHist(); root.setAttribute("data-sample", ""); } return render(); } if (loading) return; loading = true; lastTry = Date.now(); var bad = 0;
     list().then(function (a) {
       if (!a) return false;
       var nh = a.list.filter(function (i) { return !i.pull_request; });
@@ -197,6 +207,7 @@
   }
   function send() {
     var ta = root.querySelector("#idea"), v = ta.value.trim();
+    if (SAMPLE) { note = "Sample: notes here are not sent anywhere. The real Dak is Shiv\u2019s own."; return render(); }
     if (busy) return; // one send at a time: a second Enter never makes a second note
     if (boxed && queue.indexOf(boxed) > -1) { if (v) boxed.t = v; keep(); return flush(); } // same note, tried again
     if (!v && !att) return;
