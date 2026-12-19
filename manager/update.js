@@ -19,7 +19,9 @@
     // an unsent Dak draft survives a hidden tab too: never reload over it
     return [].some.call(doc.querySelectorAll("#ideas textarea, #ideas input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file])"), function (e) { return e.value.trim() !== ""; });
   }
-  function sheet() { return !!doc.querySelector("dialog[open], [aria-modal=true], .ownbox:not([hidden])"); }
+  function sheet() { // an OPEN sheet only: Codex and Mission keep their (hidden) dialog in the page all the time
+    return [].some.call(doc.querySelectorAll("dialog[open], [aria-modal=true], .ownbox:not([hidden])"), function (e) { return !e.hidden && e.getClientRects().length > 0; });
+  }
   function safe() { return !typing() && (doc.hidden || (Date.now() - last >= IDLE && !sheet())); }
   function seen(v) { // a newer SW version is in control
     var n = num(v); if (!n || n <= PAGE || n <= want) return;
