@@ -98,6 +98,7 @@ body[data-tab=control] .nudge a.dn{display:none}
 .cr-k div.cr-hot b{color:var(--hot)}
 .cr-k .cr-tok{grid-column:1/-1;display:grid;gap:6px;--tc:var(--okt)}
 .cr-tok.tight{--tc:var(--ambt)}.cr-tok.stop{--tc:var(--badt)}
+.cr-as{font-size:var(--t-xs);color:var(--mut)}.cr-tok.stale{--tc:var(--mut)}.cr-tok.stale .cr-lim li{--lc:var(--mut)}.cr-tok.stale .cr-as{font-weight:600}
 .cr-tl{font-size:var(--t-sm)}.cr-tl b{font-weight:700}.cr-tl em{font-style:normal;font-weight:700;color:var(--tc)}
 .cr-tb{position:relative;height:8px;border-radius:9px;background:var(--line)}
 .cr-tb i{display:block;height:100%;min-width:4px;border-radius:9px;background:var(--tc)}

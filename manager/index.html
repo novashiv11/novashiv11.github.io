@@ -77,25 +77,26 @@ const codeUrl=a=>`https://github.com/${repoOf(a)}${a.path?'/tree/HEAD/'+a.path:'
 
 let q='',flt='all';
 const FL={all:'All',live:'Live',week:'This week',soon:'In build',down:'Down'};
+const pub=a=>!a.soon&&!a.private; // private: the repo is private, its page is off on purpose. Never checked, never "down" (C62)
 const isWeek=a=>gh[a.id]&&gh[a.id].date&&Date.now()-new Date(gh[a.id].date)<7*864e5;
 function shown(apps){ // search + filter; "Changed this week" lists newest first
   const t=q.trim().toLowerCase();
-  let l=apps.filter(a=>(!t||(a.name+' '+a.desc).toLowerCase().includes(t))&&(flt==='all'||flt==='live'&&!a.soon&&gh[a.id]&&gh[a.id].up===true||flt==='soon'&&a.soon||flt==='down'&&!a.soon&&gh[a.id]&&gh[a.id].up===false||flt==='week'&&isWeek(a)));
+  let l=apps.filter(a=>(!t||(a.name+' '+a.desc).toLowerCase().includes(t))&&(flt==='all'||flt==='live'&&pub(a)&&gh[a.id]&&gh[a.id].up===true||flt==='soon'&&a.soon||flt==='down'&&pub(a)&&gh[a.id]&&gh[a.id].up===false||flt==='week'&&isWeek(a)));
   if(flt==='week')l=l.slice().sort((x,y)=>new Date(gh[y.id].date)-new Date(gh[x.id].date));
   return l;
 }
 function render(){
   const apps=cfg.apps.filter(a=>!a.hidden);
-  const up=apps.filter(a=>!a.soon&&gh[a.id]&&gh[a.id].up===true).length,down=apps.filter(a=>!a.soon&&gh[a.id]&&gh[a.id].up===false).length;
+  const up=apps.filter(a=>pub(a)&&gh[a.id]&&gh[a.id].up===true).length,down=apps.filter(a=>pub(a)&&gh[a.id]&&gh[a.id].up===false).length,pv=apps.filter(a=>a.private&&!a.soon).length;
   const week=apps.filter(a=>gh[a.id]&&gh[a.id].date&&Date.now()-new Date(gh[a.id].date)<7*864e5).length;
-  $('sum').innerHTML=`<b>${apps.length}</b> projects · <b class="g">${up}</b> live${down?` · <b class="r">${down}</b> down`:''} · <b>${week}</b> this week`;
+  $('sum').innerHTML=`<b>${apps.length}</b> projects · <b class="g">${up}</b> live${down?` · <b class="r">${down}</b> down`:''}${pv?` · <b>${pv}</b> 🔒`:''} · <b>${week}</b> this week`;
   if(flt==='down'&&!down)flt='all';
   $('chips').innerHTML=Object.entries(FL).filter(([k])=>k!=='down'||down).map(([k,v])=>`<button data-f="${k}" class="${flt===k?'on':''}">${v}${k==='down'?' '+down:''}</button>`).join('');
   const list=shown(apps);
   $('grid').innerHTML=list.map(a=>{
-    const g=gh[a.id]||{},st=a.soon?'soon':g.up===true?'up':g.up===false?'down':'',n=notes[a.id]||'',mo=openMenu.has(a.id)||openNotes.has(a.id);
+    const g=gh[a.id]||{},st=a.soon?'soon':a.private?'private':g.up===true?'up':g.up===false?'down':'',n=notes[a.id]||'',mo=openMenu.has(a.id)||openNotes.has(a.id);
     return `<article class="card${mo?' open':''}">
-      <div class="top">${icon(a)}<div class="nm"><h2>${esc(a.name)}</h2><span class="pill ${st}"><i></i>${st==='soon'?'In build':st==='up'?'Live':st==='down'?'Down':'Checking…'}</span>${g.date?`<small class="ago">${esc(sago(g.date))}</small>`:''}</div>
+      <div class="top">${icon(a)}<div class="nm"><h2>${esc(a.name)}</h2><span class="pill ${st}"><i></i>${st==='soon'?'In build':st==='private'?'🔒 Private':st==='up'?'Live':st==='down'?'Down':'Checking…'}</span>${g.date?`<small class="ago">${esc(sago(g.date))}</small>`:''}</div>
         <div class="acts">
         ${a.sample?`<button class="go" data-a="sample" data-id="${esc(a.id)}">Open</button>`:a.soon?'':`<a class="btn go" href="${esc(SAFEURL(a.url))}" target="_blank" rel="noopener">Open</a>`}
         ${a.demo?(a.sample?`<button data-a="sample" data-k="demo" data-id="${esc(a.id)}" aria-label="Demo">✨<span> Demo</span></button>`:`<a class="btn" data-k="demo" href="${esc(SAFEURL(demoUrl(a)))}" target="_blank" rel="noopener" aria-label="Demo" title="Sample data and a tour">✨<span> Demo</span></a>`):''}
@@ -187,7 +188,7 @@ async function load(force){
       if(list[0]){g.date=list[0].commit.committer.date;g.msg=String(list[0].commit.message||'').split('\n')[0];g.html=/^https:\/\//.test(list[0].html_url)?list[0].html_url:''}
       g.err='';
     }catch(e){errs++;g.err=e.message}
-    g.up=a.soon?null:await check(a.url);gh[a.id]=g;render();
+    g.up=pub(a)?await check(a.url):null;gh[a.id]=g;render();
   }));
   try{
     const known=new Set(cfg.apps.map(a=>a.path?a.repo+'/'+a.path:a.repo)),ign=new Set(cfg.ignore||[]),out=[];

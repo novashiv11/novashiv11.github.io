@@ -66,6 +66,9 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 .ms-sheet .ms-dim{color:#8b94a1}.ms-big{font-size:17px;font-weight:600;margin:4px 0 8px}.ms-big.ms-n{font-size:34px;color:#ffd84d}
 .ms-rl{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:2px}
 .ms-r{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:6px;background:#11161c}.ms-r span{overflow:hidden;text-overflow:ellipsis}.ms-r b{flex:none;color:#c9d1db}
+.ms-cause{margin:0 0 8px;padding:8px 10px;border-radius:6px;font-size:14px;font-weight:600;background:#11161c;border-left:3px solid #8b94a1;color:#c9d1db}.ms-cause.lv-bad{border-color:#ff6b6b;color:#ffb3b3}.ms-cause.lv-warn{border-color:#f5a524;color:#ffd894}
+.ms-lim.stale .ms-r b,.ms-lim.stale .ms-age{color:#8b94a1}.ms-lim.stale .ms-age{font-weight:600}.ms-d.st-private{opacity:.75}
+.ms-p small{text-transform:uppercase}.ms-p.stale[data-lv] i{background:var(--i);box-shadow:none;animation:none}.ms-p.stale[data-lv] b,.ms-a.stale[data-lv]{color:#8b94a1}.ms-a.stale[data-lv]{border-color:var(--pl);background:#11161c}
 .ms-r.lv-ok b{color:#2fd16b}.ms-r.lv-warn b{color:#f5a524}.ms-r.lv-bad b{color:#ff6b6b}.ms-r.lv-idle b{color:#8b94a1}
 .ms-sheet .row{display:flex;gap:8px;flex-wrap:wrap}.ms-sheet .btn{min-height:44px}
 .ms-sheet .btn:not(.go){background:#161c24;color:#e8ecf1;border-color:#2a333e}
