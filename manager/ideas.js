@@ -1,4 +1,4 @@
-// 📮 Dak (Hindi for "post"; tab id stays "ideas"): ideas, bugs, questions. Screenshots ride inside the issue body as a small
+// Dak (Hindi for "post"; tab id stays "ideas"): ideas, bugs, questions. Screenshots ride inside the issue body as a small
 // data-URL JPEG (no extra key rights needed) and get the "bug" label.
 // A chat with your second brain. Type, press Enter: the idea goes straight into the PRIVATE repo
 // novashiv11/tijori as an issue labelled "idea" (GitHub API, owner key from owner.js; needs Issues: Read and write).
@@ -61,23 +61,94 @@
     var sp = split(text);
     return '<div class="ib ' + (me ? "me" : "cl") + '"><div>' + esc(sp.text).replace(/\n/g, "<br>") + pics(sp.shots) + "</div><small>" + meta + "</small>" + (extra || "") + "</div>";
   }
-  function render() {
-    var rows = [], ta0 = box.querySelector("#idea"), draft = ta0 ? ta0.value : "", foc = ta0 && document.activeElement === ta0; if (att && !IMG.test(att)) att = "";
-    hist.slice().reverse().forEach(function (i) {
-      rows.push(bubble(true, i.body ? i.body.replace(/\n*\(from (App Manager|ShivOps)[^)]*\)\s*$/, "") : i.title, day(i.created_at) + (i.state === "closed" ? " · sorted ✓" : " · sent ✓")));
-      var seen = {}; (i.replies || []).filter(function (c) { var k = String(c.body || "").trim(); return seen[k] ? false : (seen[k] = 1); }).forEach(function (c) { rows.push(bubble(false, c.body, "Claude · " + day(c.created_at))); });
-    });
-    queue.forEach(function (x, n) { if (x === boxed) return; // the note being sent from the box is shown in the box, not twice
-      rows.push(bubble(true, x.t + (x.img && IMG.test(x.img) ? "\n![screenshot](" + x.img + ")" : ""), day(x.d) + " · not sent", ' <button class="btn" data-retry>Retry</button> <button class="btn" data-drop="' + n + '">Delete</button>')); });
-    var st = !boxed ? "" : busy ? '<p class="istat" role="status">sending…</p>' : failed ? '<p class="istat bad" role="status"><b>not sent · retry</b> <button class="btn" type="button" data-retry>Retry</button> <button class="btn" type="button" data-unbox aria-label="Stop trying to send this note, keep the text">Cancel</button></p>' : "";
-    box.innerHTML = '<h2>📮 Dak</h2><small class="fresh" data-age-of="dak" data-age-word="checked"></small><p class="psub">Ideas, bugs, questions. Saved instantly to your private repo; Claude answers next session.</p>' +
-      '<div class="ichat" aria-live="polite">' + (rows.join("") || '<p class="psub">No ideas yet. Say anything below.</p>') + "</div>" +
-      (note ? '<p class="inote">' + note + "</p>" : "") + st +
-      (att ? '<div class="iatt"><img alt="screenshot preview" src="' + att + '"><span>Screenshot attached · sent as a bug</span><button class="btn" type="button" data-unatt aria-label="Remove screenshot">✕</button></div>' : "") +
-      '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot">📎</button><textarea id="idea" rows="1" placeholder="An idea, a gripe, a question… (Enter sends, Shift+Enter new line)" aria-label="New idea"' + (busy && boxed ? " readonly" : "") + '></textarea><button class="btn" ' + (busy ? "disabled" : "") + ">Send</button></form>";
-    var ta = box.querySelector("#idea"); if (ta && draft) ta.value = draft; if (ta && foc) ta.focus();
-    var c = box.querySelector(".ichat"); c.scrollTop = c.scrollHeight; if (window.MGRFRESH) MGRFRESH.tick();
+  // ---------- Dak as a post office (C-dak): cards grouped by day, a postmark per item, a thread sheet per card ----------
+  // Status is read, never guessed: closed + "not planned"/"parked" = Parked; closed = Shipped (green ONLY when a reply carries a proof
+  // token: a commit sha or "proof:"/"gate:"); open + matched to an I-line in QUEUE.md (control.js MGRQ, no extra request) = Queued/Running; else Sent.
+  var filt = "all", sheetN = 0, stampSig = "";
+  var norm = function (t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); };
+  function qline(i) { var q = window.MGRQ, t = norm(i.title); if (!q || !t) return null;
+    return (q.claude || []).filter(function (x) { if (!/^I\d/.test(x.id)) return false; var n = norm(x.t); return n && (n.indexOf(t.slice(0, 30)) === 0 || t.indexOf(n.slice(0, 30)) === 0); })[0] || null; }
+  function uniq(rs) { var seen = {}; return (rs || []).filter(function (c) { var k = String(c.body || "").trim(); return seen[k] ? false : (seen[k] = 1); }); }
+  function status(i) {
+    var rs = uniq(i.replies), all = rs.map(function (c) { return String(c.body || ""); }).join("\n"), v = (all.match(/\bv\d+(?:\.\d+)*\b/g) || []).pop() || "";
+    var proof = /\b(?:proof|gate)\s*[:=]\s*\S+/i.test(all) || /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/.test(all);
+    if (i.state === "closed") return i.state_reason === "not_planned" || /\bparked\b/i.test(rs.length ? rs[rs.length - 1].body : "") ? { k: "parked", w: "Parked" } : { k: proof ? "shipped" : "shipped-np", w: "Shipped", v: v, proof: proof };
+    var q = qline(i); if (q) return q.st === "~" ? { k: "running", w: "Running", v: q.id, q: q } : { k: "queued", w: "Queued", v: q.id, q: q };
+    return { k: "sent", w: "Sent" };
   }
+  var waiting = function (i) { return i.state !== "closed" && uniq(i.replies).length > 0; }; // Claude answered, the ball is with Shiv
+  function pass(i, s) { return filt === "all" || (filt === "you" ? waiting(i) : filt === "running" ? s.k === "running" || s.k === "queued" : s.k === "shipped" || s.k === "shipped-np"); }
+  var PM = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle cx="32" cy="32" r="24"/><path d="M-4 20q9-6 18 0t18 0 18 0 18 0M-4 44q9-6 18 0t18 0 18 0 18 0"/></svg>';
+  function stamp(s) { return '<span class="dk-pm dk-' + s.k + '" data-stamp="' + s.k + '"' + (s.proof ? ' data-proof="1"' : "") + ">" + PM + "<b>" + s.w + "</b>" + (s.v ? "<small>" + esc(s.v) + "</small>" : "") + (s.k === "shipped-np" ? "<small>no proof</small>" : "") + "</span>"; }
+  var mine = function (i) { return i.body ? i.body.replace(/\n*\(from (App Manager|ShivOps)[^)]*\)\s*$/, "") : i.title; };
+  var DN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function dayName(d) { var t = new Date(), y = new Date(Date.now() - 864e5), k = function (x) { return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); };
+    if (d === k(t)) return "Today"; if (d === k(y)) return "Yesterday"; var x = new Date(d + "T12:00:00"); return isNaN(x) ? d : DN[x.getDay()] + " " + x.getDate() + " " + MN[x.getMonth()]; }
+  function chips() { return '<div class="dk-f" role="group" aria-label="Show">' + [["all", "All"], ["you", "Waiting on you"], ["running", "Running"], ["shipped", "Shipped"]].map(function (c) {
+    return '<button type="button" class="dk-chip" data-dkf="' + c[0] + '" aria-pressed="' + (filt === c[0]) + '">' + c[1] + "</button>"; }).join("") + "</div>"; }
+  function render() {
+    var ta0 = box.querySelector("#idea"), draft = ta0 ? ta0.value : "", foc = ta0 && document.activeElement === ta0; if (att && !IMG.test(att)) att = "";
+    var groups = [], last = "", sig = [];
+    hist.forEach(function (i) { var s = status(i); sig.push(i.number + s.k + (s.v || "")); if (!pass(i, s)) return; var d = day(i.created_at);
+      if (d !== last) { groups.push('<h3 class="dk-day">' + dayName(d) + "</h3>"); last = d; }
+      var rs = uniq(i.replies), r = rs[rs.length - 1];
+      groups.push('<article class="dk-card dk-c-' + s.k + '" data-dk="' + i.number + '" tabindex="0" role="button" aria-label="Open thread: ' + esc(String(i.title || "").slice(0, 60)) + '">' + stamp(s) +
+        bubble(true, mine(i), day(i.created_at) + (i.state === "closed" ? " · sorted" : " · sent")) + (r ? bubble(false, r.body, "Claude · " + day(r.created_at) + (rs.length > 1 ? " · " + rs.length + " replies" : "")) : "") +
+        (waiting(i) ? '<span class="dk-you">Waiting on you</span>' : "") + "</article>"); });
+    stampSig = sig.join(",");
+    var un = queue.map(function (x, n) { if (x === boxed) return "";
+      return '<article class="dk-card dk-c-unsent">' + '<span class="dk-pm dk-unsent" data-stamp="unsent">' + PM + "<b>Not sent</b></span>" +
+        bubble(true, x.t + (x.img && IMG.test(x.img) ? "\n![screenshot](" + x.img + ")" : ""), day(x.d) + " · not sent", '<span class="dk-row"><button class="btn" data-retry>Retry</button><button class="btn" data-drop="' + n + '">Delete</button></span>') + "</article>"; }).join("");
+    var st = !boxed ? "" : busy ? '<p class="istat" role="status">sending…</p>' : failed ? '<p class="istat bad" role="status"><b>not sent · retry</b> <button class="btn" type="button" data-retry>Retry</button> <button class="btn" type="button" data-unbox aria-label="Stop trying to send this note, keep the text">Cancel</button></p>' : "";
+    box.innerHTML = '<div class="dk-head"><h2>Dak</h2><small class="fresh" data-age-of="dak" data-age-word="checked"></small></div><p class="psub">Anything for Claude: ideas, bugs, questions. Saved instantly to your private repo; Claude answers next session.</p>' +
+      chips() + '<div class="ichat dk-stream" aria-live="polite">' + un + (groups.join("") || '<p class="psub dk-empty">' + (hist.length ? "Nothing here under this filter." : "No notes yet. Say anything below.") + "</p>") + "</div>" +
+      '<div class="dk-dock">' + (note ? '<p class="inote">' + note + "</p>" : "") + st +
+      (att ? '<div class="iatt"><img alt="screenshot preview" src="' + att + '"><span>Screenshot attached · sent as a bug</span><button class="btn" type="button" data-unatt aria-label="Remove screenshot">Remove</button></div>' : "") +
+      '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg></button><textarea id="idea" rows="1" placeholder="Anything for Claude…" aria-label="New note for Claude"' + (busy && boxed ? " readonly" : "") + '></textarea><button class="btn dk-send" ' + (busy ? "disabled" : "") + ">Send</button></form></div>";
+    var ta = box.querySelector("#idea"); if (ta && draft) ta.value = draft; if (ta && foc) ta.focus();
+    if (sheetN) openSheet(sheetN); if (window.MGRFRESH) MGRFRESH.tick();
+  }
+  // the thread sheet: his words, what the engine understood (the QUEUE.md line it became), queue id, status history. Built on tap, removed on close.
+  var sheet = null, prevF = null;
+  function closeSheet() { if (sheet) { sheet.remove(); sheet = null; } sheetN = 0; document.documentElement.classList.remove("dk-on"); if (prevF && prevF.focus) prevF.focus(); }
+  function openSheet(n) {
+    var i = hist.filter(function (h) { return h.number === n; })[0]; if (!i) return closeSheet();
+    var s = status(i), q = qline(i), rs = uniq(i.replies), H = [[i.created_at, "Sent from ShivOps"]];
+    if (q) H.push(["", (q.st === "~" ? "Running as " : "Queued as ") + q.id]);
+    rs.forEach(function (c) { H.push([c.created_at, "Claude replied"]); }); if (i.closed_at) H.push([i.closed_at, s.w + (s.v ? " " + s.v : "")]);
+    if (!sheet) { prevF = document.activeElement; sheet = document.createElement("div"); sheet.className = "dk-sheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); sheet.setAttribute("aria-label", "Thread"); root.appendChild(sheet); }
+    sheetN = n; document.documentElement.classList.add("dk-on");
+    sheet.innerHTML = '<div class="dk-sh"><button type="button" class="dk-x" data-dkclose aria-label="Close thread"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3>Thread</h3>' + stamp(s) + "</div>" +
+      '<div class="dk-sb"><h4>You said</h4>' + bubble(true, mine(i), dayName(day(i.created_at))) +
+      "<h4>What the engine understood</h4>" + (q ? '<p class="dk-u"><b class="dk-qid">' + esc(q.id) + "</b> " + esc(q.t) + (q.note ? "<small>" + esc(q.note) + "</small>" : "") + "</p>" : '<p class="dk-u dk-q0">Not in the queue yet. Claude reads it next session.</p>') +
+      (rs.length ? "<h4>Replies</h4>" + rs.map(function (c) { return bubble(false, c.body, "Claude · " + day(c.created_at)); }).join("") : "") +
+      '<h4>Status history</h4><ol class="dk-hist">' + H.map(function (h) { return "<li><b>" + esc(h[1]) + "</b><small>" + (h[0] ? esc(day(h[0])) : "from QUEUE.md") + "</small></li>"; }).join("") + "</ol>" +
+      '<a class="btn dk-gh" target="_blank" rel="noopener" href="https://github.com/' + REPO + "/issues/" + (+i.number) + '">Open on GitHub</a></div>';
+    var x = sheet.querySelector(".dk-x"); if (x && document.activeElement !== x) x.focus();
+  }
+  // "Decisions for you": the QUEUE.md lines that are Shiv's (control.js MGRQ.you; no extra request), as swipe cards with big buttons.
+  // Open = the line's own https link; Answer = puts "S16: " in the composer (the existing send, nothing new on the network); Next = the next card.
+  var dec = document.createElement("section"); dec.className = "dk-dec"; dec.setAttribute("aria-label", "Decisions for you"); root.insertBefore(dec, box);
+  var decSig = null;
+  function decisions() {
+    var q = window.MGRQ, you = q ? q.you || [] : null, at = (window.MGRQSTATE || {}).at || 0, sg = JSON.stringify([you, !!at]);
+    if (sg === decSig) return; decSig = sg;
+    if (!you || !you.length) { dec.innerHTML = you ? '<h3 class="dk-dh">Decisions for you <small>none waiting</small></h3>' : ""; dec.hidden = !you; return; }
+    dec.hidden = false;
+    dec.innerHTML = '<h3 class="dk-dh">Decisions for you <small>' + you.length + ' waiting · from QUEUE.md <span class="fresh" data-age-of="queue" data-age-word="updated"></span></small></h3><div class="dk-swipe">' +
+      you.map(function (x, n) { return '<div class="dk-dc" data-dkdec="' + esc(x.id) + '"><span class="dk-qid">' + esc(x.id) + (x.st === "~" ? " · started" : "") + '</span><p>' + esc(x.t) + "</p>" + (x.note ? "<small>" + esc(x.note) + "</small>" : "") +
+        '<div class="dk-dbtn">' + (x.link && /^https:\/\//.test(x.link) ? '<a class="btn dk-go" target="_blank" rel="noopener" href="' + esc(x.link) + '">Open</a>' : "") +
+        '<button type="button" class="btn dk-ans" data-dkans="' + esc(x.id) + '">Answer</button>' + (you.length > 1 ? '<button type="button" class="btn" data-dknext="' + n + '">Next</button>' : "") + "</div></div>"; }).join("") + "</div>";
+    if (window.MGRFRESH) MGRFRESH.tick();
+  }
+  document.addEventListener("mgr-queue", decisions); document.addEventListener("mgr-queue-state", decisions); decisions();
+  dec.addEventListener("click", function (e) {
+    var a = e.target.closest("[data-dkans]"); if (a) { var ta = root.querySelector("#idea"); if (ta) { ta.value = a.dataset.dkans + ": " + ta.value.replace(/^[A-Z]\d+[a-z]?:\s*/, ""); ta.focus(); } return; }
+    var nx = e.target.closest("[data-dknext]"); if (nx) { var cs = dec.querySelectorAll(".dk-dc"), t = cs[(+nx.dataset.dknext + 1) % cs.length]; if (t) t.parentNode.scrollTo({ left: t.offsetLeft - t.parentNode.offsetLeft, behavior: "smooth" }); } });
+  // a queue change only repaints when a stamp really changed (a 304 / same QUEUE.md repaints nothing)
+  document.addEventListener("mgr-queue", function () { var was = stampSig, now = hist.map(function (i) { var s = status(i); return i.number + s.k + (s.v || ""); }).join(","); if (now !== was) render(); });
+  document.addEventListener("keydown", function (e) { if (sheet && e.key === "Escape") closeSheet(); });
+  document.addEventListener("mgr-tab", function (e) { if (sheet && e.detail !== "ideas") closeSheet(); });
   function list() { // null = 304: nothing changed since the last answer
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" }; if (etag) hd["If-None-Match"] = etag;
     return fetch(API + "/issues?labels=idea&state=all&per_page=20", { cache: "no-store", headers: hd }).then(function (r) {
@@ -127,10 +198,14 @@
     queue.unshift(x); boxed = x; keep(); render(); flush();
   }
   root.addEventListener("submit", function (e) { e.preventDefault(); send(); });
-  root.addEventListener("keydown", function (e) { if (e.target.id === "idea" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+  root.addEventListener("keydown", function (e) { var cd = e.target.closest && e.target.closest("[data-dk]"); if (cd && e.target === cd && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); return openSheet(+cd.dataset.dk); }
+    if (e.target.id === "idea" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
   root.addEventListener("change", function (e) { if (e.target.id === "ifile") { attach(e.target.files[0]); e.target.value = ""; } });
   root.addEventListener("paste", function (e) { var it = [].slice.call((e.clipboardData || {}).items || []).filter(function (i) { return /^image\//.test(i.type); })[0]; if (it) { e.preventDefault(); attach(it.getAsFile()); } });
   root.addEventListener("click", function (e) {
+    if (e.target.closest("[data-dkclose]")) return closeSheet();
+    var f = e.target.closest("[data-dkf]"); if (f) { filt = f.dataset.dkf; return render(); }
+    var cd = e.target.closest("[data-dk]"); if (cd && !e.target.closest("a,button,img")) return openSheet(+cd.dataset.dk);
     if (e.target.closest("[data-clip]")) return root.querySelector("#ifile").click();
     if (e.target.closest("[data-unatt]")) { att = ""; return render(); }
     if (e.target.closest("[data-retry]")) { if (boxed) return send(); return flush(); }
