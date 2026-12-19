@@ -135,7 +135,7 @@
       return open("Quest " + q.id, [h("p", "ms-big", q.t), q.note ? h("p", "ms-dim", q.note) : "", list([row("reward", "+" + worth(q.id) + " XP", "ok"), row("status", done ? "DONE" : q.due != null ? "due " + (q.due ? q.due + "d" : "today") : "OPEN", done ? "ok" : "warn")]),
         h("div", "row", [q.link && !demo() && /^https:\/\//.test(q.link) ? h("a", "btn go", "Go ↗", { href: q.link, target: "_blank", rel: "noopener" }) : "", done ? "" : btn("btn ms-done", "Done ✓", { "data-claim": q.id })])], "quest"); }
     if (kind === "ship") { var e = evs()[arg]; if (!e) return; return open("Ship", [h("p", "ms-big", e.t), e.x ? h("p", "ms-dim", e.x) : "", list([row("when", e.d === today ? "today" : e.d)]), goBtn("pulse")], "ship"); }
-    if (kind === "app") { var a = apps()[arg]; if (!a) return; return open(a.n, [list([row("status", a.st === "up" ? "LIVE" : a.st === "down" ? "DOWN" : a.st === "soon" ? "BUILD" : "…", a.st === "up" ? "ok" : a.st === "down" ? "bad" : "idle")]),
+    if (kind === "app") { var a = apps()[arg]; if (!a) return; var dd = district(a.n); return open(dd[1] + " " + dd[0] + " district", [h("p", "ms-dim", a.n), list([row("status", a.st === "up" ? "LIVE" : a.st === "down" ? "DOWN" : a.st === "soon" ? "BUILD" : "…", a.st === "up" ? "ok" : a.st === "down" ? "bad" : "idle")]),
       h("div", "row", [a.url ? h("a", "btn go", "Enter ↗", { href: a.url, target: "_blank", rel: "noopener" }) : "", goBtn("apps")])], "app"); }
     if (kind === "ach") return open("Achievements", [h("p", "ms-dim", Object.keys(got).length + "/" + ACH.length + " unlocked · this device"), h("ul", "ms-ach", ACH.map(function (a) { var on = !!got[a[0]];
       return h("li", on ? "on" : "", [h("span", "ms-ai", on ? a[1] : "🔒"), h("span", "", [h("b", "", a[2]), h("small", "", a[3])]), h("small", "ms-n", on ? got[a[0]] : "")], { "data-ach": a[0] }); }))], "ach");
@@ -149,9 +149,14 @@
       var b = btn("ms-place" + (p.id === at ? " here" : ""), [h("span", "ms-pi", p.ic), h("b", "", p.n), h("small", "", p.s + " · " + stat), p.id === at ? h("i", "ms-pin", "📍") : ""], { "data-travel": p.id, "aria-label": "Travel to " + p.n + (p.id === at ? " (you are here)" : "") });
       b.style.gridColumn = p.c; b.style.gridRow = p.r; return b;
     }));
-    var marks = h("div", "ms-marks", A.slice(0, 24).map(function (a) { return btn("ms-mark st-" + (a.st || "x"), "", { "data-app": a.i, "aria-label": a.n, title: a.n }); }));
-    open("World map", [btn("btn ms-trophy", "🏆 " + Object.keys(got).length + "/" + ACH.length + " achievements", { "data-ach-open": "" }), world, A.length ? h("p", "ms-dim", "App City landmarks") : "", A.length ? marks : ""], "map");
+    // One Life Engine: every app is a district of the same city, named for the part of life it runs.
+    var marks = h("div", "ms-dist", A.slice(0, 24).map(function (a) { var d = district(a.n);
+      var b = btn("ms-d st-" + (a.st || "x"), [h("span", "ms-di", d[1]), h("b", "", d[0]), h("small", "", a.n)], { "data-app": a.i, "aria-label": d[0] + " district: " + a.n }); b.style.setProperty("--dc", d[2]); return b; }));
+    open("World map", [btn("btn ms-trophy", "🏆 " + Object.keys(got).length + "/" + ACH.length + " achievements", { "data-ach-open": "" }), world, A.length ? h("p", "ms-dim", "Life Engine districts") : "", A.length ? marks : ""], "map");
   }
+  var DIST = [[/lifeos|munshi/i, "Money", "💶", "#2fd16b"], [/nova/i, "Pack", "🐾", "#f5a524"], [/parivaar/i, "Family", "🏠", "#ff7aa8"], [/linework|oss/i, "Work", "🛠", "#5aa9ff"],
+    [/road|bike/i, "Learn", "🎓", "#b48cff"], [/kissa/i, "Stories", "📖", "#ffd84d"], [/soul/i, "Mind", "🔮", "#8a7dff"]];
+  function district(name) { var d = DIST.filter(function (x) { return x[0].test(name); })[0]; return d ? [d[1], d[2], d[3]] : ["Outskirts", "🧭", "#6b7380"]; }
   function travel(id) {
     close(); if (!W.TAB) return;
     var go = function () { W.TAB(id); };
