@@ -132,7 +132,7 @@
       units().forEach(function (el) {
         var row = attach(el), key = el.getAttribute("data-calm-key"), f = el.getAttribute("data-calm-follow");
         var open = all || (f ? f === on : key === on);
-        if (el.tagName === "DETAILS" && open && !el.open && !f) el.open = true;
+        if (el.tagName === "DETAILS" && open && !all && !el.open && !f) el.open = true; // only a part he opened; with every part showing, folds keep their own state (no tall block appears under a reader)
         if (open) el.removeAttribute("data-calm"); else if (el.getAttribute("data-calm") !== "shut") el.setAttribute("data-calm", "shut");
         if (row) { if (row.getAttribute("aria-expanded") !== String(open)) row.setAttribute("aria-expanded", String(open)); if (open && !row.hasAttribute("data-empty") && row.getClientRects().length) any = true; }
       });
