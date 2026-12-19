@@ -75,3 +75,5 @@ body:not([data-tab=control]) #cockpit{display:none}
 #cockpit button,#cockpit .ck-ht,#cockpit .ck-gt{white-space:normal}
 .ck-doing .ck-age{white-space:nowrap}
 .ck-gs em,.ck-gs .ck-n{display:inline-block;white-space:nowrap}
+body[data-tab=control] #cockpit:not([hidden]) ~ .calm-next{display:none} /* on Control the cockpit holds Your move: no second next-step card */
+.ck-move .ck-k .ck-age{display:inline;letter-spacing:0;text-transform:none;font-weight:400}
