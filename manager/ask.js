@@ -14,7 +14,9 @@
   }
   var two = function (n) { return ("0" + n).slice(-2); };
   var clock = function (d) { return two(d.getHours()) + ":" + two(d.getMinutes()) + ":" + two(d.getSeconds()); };
-  var day = function () { var d = new Date(); return d.toISOString().slice(0, 10); };
+  var hm = function (t) { var d = new Date(t); return two(d.getHours()) + ":" + two(d.getMinutes()); };
+  // The local date, asked on every answer (control.js owns the one definition), so a sheet opened after midnight is about the new day.
+  var day = function () { if (W.MGRTODAY) return W.MGRTODAY(); var d = new Date(); return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); };
   function age(ms) { // "45s", "12m", "3h 5m", "2d"
     var s = Math.max(0, Math.round(ms / 1e3)); if (s < 60) return s + "s"; var m = Math.floor(s / 60); if (m < 60) return m + "m";
     var hr = Math.floor(m / 60); return hr < 48 ? hr + "h" + (m % 60 ? " " + (m % 60) + "m" : "") : Math.floor(hr / 24) + "d";
@@ -66,6 +68,27 @@
   var list = function (rows) { return h("ul", "ms-rl", rows); };
   var big = function (t) { return h("p", "ms-big ask-big", t); };
   var dim = function (t) { return h("p", "ms-dim", t); };
+  // B2: what "Atka kya?" really looked at, each with its own age. A source that failed, was never checked or is too old is amber and
+  // named; the answer may say "nothing stuck" only when every source here was checked recently.
+  var QMAX = 12e4, APPMAX = 3e5; // queue + pulse reload every minute; the app check repeats every 3 minutes (index.html)
+  function sources() {
+    if (demo()) return [{ id: "sample", n: "All sources", ok: true, t: "sample data (demo)" }];
+    var now = Date.now(), off = navigator.onLine === false, out = [];
+    var src = function (id, n, t0, max, err) {
+      var a = t0 ? now - t0 : NaN, ok = !err && !off && !!t0 && a <= max;
+      out.push({ id: id, n: n, ok: ok, at: t0 || 0, t: ok ? "checked " + age(a) + " ago" : (err ? err + " · " : off ? "offline · " : "") + (t0 ? "last good " + hm(t0) + " · " + age(a) + " ago" + (!err && !off ? " · too old" : "") : "not checked") });
+    };
+    var qs = W.MGRQSTATE || { ok: !!Q, why: "", at: A.qAt }, c = W.MGR && W.MGR.checked ? W.MGR.checked() : null;
+    src("queue", "Queue (jobs, deadlines)", qs.at, QMAX, qs.ok ? "" : qs.why || "not loaded");
+    src("pulse", "Pulse (gate, ships)", Q ? (Q.evErr ? Q.evAt : qs.at) : 0, QMAX, Q && Q.evErr ? "could not load (" + Q.evErr + ")" : "");
+    src("apps", "Apps up/down", c ? c.at : 0, APPMAX, "");
+    var j = live(), at = j && Date.parse(j.at), old = at ? now - at : NaN;
+    out.push({ id: "heartbeat", n: "Claude heartbeat", ok: !!at && old <= STALE, own: 1, at: at || 0, t: at ? "written " + age(old) + " ago" + (old > STALE ? " · too old" : "") : "none yet" });
+    var up = Q && Q.status ? Q.status.updated : "", ag = Q && W.MGRAGE ? W.MGRAGE(up) : null;
+    out.push({ id: "limits", n: "Limits snapshot", ok: !!ag && !ag.stale && qs.ok, at: up ? Date.parse(up) || 0 : 0, t: ag ? ag.t.replace(/ · stale$/, " · too old") : "not checked" });
+    return out;
+  }
+  var srcList = function (S) { return h("ul", "ms-rl ask-src", S.map(function (s) { return h("li", "ms-r lv-" + (s.ok ? "ok" : "warn"), [h("span", "", s.n), h("b", "ms-n", s.t)], { "data-ask-src": s.id, "data-ok": String(s.ok) }); }), { "aria-label": "What was checked, and when" }); };
   var ANS = {
     time: function () {
       var j = live(), out = [], at = j && Date.parse(j.at), old = at ? Date.now() - at : NaN;
@@ -91,9 +114,11 @@
       if (!j || !at) rows.push(row("💤 Claude heartbeat", "none yet", "warn"));
       else if (Date.now() - at > STALE) rows.push(row("💤 Claude heartbeat stale", age(Date.now() - at) + " old", "warn"));
       lims().forEach(function (x) { if (x.p >= 90) rows.push(row("🔋 " + x.n + " limit", x.p + "%", "bad")); });
-      if (!Q) rows.push(row("Queue", "not loaded", "warn"));
-      if (!rows.length) return [big("Kuch atka nahi ✓"), dim("Checked " + clock(new Date()) + ": gate, apps, heartbeat, limits.")];
-      return [big(rows.length + " atka hua"), list(rows)];
+      // Not checked is not the same as fine: those sources are counted and named. (The heartbeat has its own row above.)
+      var S = sources(), un = S.filter(function (x) { return !x.ok && !x.own; }), names = un.map(function (x) { return x.n; }).join(", ");
+      if (rows.length) return [big(rows.length + " atka hua" + (un.length ? " · " + un.length + " not checked" : "")), list(rows), un.length ? dim("Not checked or too old: " + names + ". There may be more.") : "", srcList(S)];
+      if (un.length) return [h("p", "ms-big ask-big ask-unsure", un.length + " not checked ⚠", { "data-ask-unsure": String(un.length) }), dim("Nothing looks stuck in what was checked, but this was not checked or is too old: " + names + "."), srcList(S)];
+      return [big("Kuch atka nahi ✓"), dim(demo() ? "From the sample data." : "Every source below was checked recently."), srcList(S)];
     },
     shipped: function () {
       var t = day(), ships = evs().filter(function (e) { return e.d === t && e.k === "ship"; }).reverse(), out = [];
@@ -127,7 +152,8 @@
   }
   function paint() {
     if (!sheet || !ANS[kind]) return; var now = new Date();
-    var src = demo() ? "sample data" : Q && A.qAt ? "queue read " + age(now - A.qAt) + " ago" : "";
+    var qs = W.MGRQSTATE, qat = qs ? qs.at : A.qAt; // the last GOOD read of the queue, not the last time this sheet was told something
+    var src = demo() ? "sample data" : Q && qat ? (qs && !qs.ok ? "queue NOT read, last good " : "queue read ") + age(now - qat) + " ago" : "";
     body.replaceChildren.apply(body, ANS[kind]().concat(h("p", "ask-asof ms-n", ["as of " + clock(now), src ? h("small", "", " · " + src) : ""])));
   }
   function open(k, from) {
