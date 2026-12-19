@@ -10,7 +10,7 @@
 .ask-c:hover{border-color:var(--hot)}
 .ask-c:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 .ask-sheet .ask-big{color:#fff;font-size:20px;overflow-wrap:anywhere}
-.ask-sheet .ms-r span{white-space:normal;overflow-wrap:anywhere}
+.ask-sheet .ms-r span{white-space:normal;overflow-wrap:anywhere}.ask-sheet .ms-r b{flex:0 1 auto;min-width:0;max-width:65%;overflow-wrap:anywhere;text-align:right}
 .ask-sheet .ms-x:focus-visible,.ask-sheet a:focus-visible{outline:3px solid var(--hot,#ff2e7e);outline-offset:2px}
 .ask-todo{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
 .ask-todo li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:6px;background:#11161c}

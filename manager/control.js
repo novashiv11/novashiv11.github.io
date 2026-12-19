@@ -267,7 +267,7 @@
   root.addEventListener("toggle", function (e) { var t = e.target; if (t.classList && t.classList.contains("cr-act")) act = t.open; if (t.getAttribute && t.getAttribute("data-keep")) OPEN[t.getAttribute("data-keep")] = t.open; }, true);
   // Live while visible: refetch on return (visibility, focus, back/forward cache) and every TICK; paused when hidden.
   var soon = function () { if (!document.hidden && Date.now() - lastAt > 3e3) load(); };
-  document.addEventListener("visibilitychange", soon); window.addEventListener("focus", soon); window.addEventListener("pageshow", function (e) { if (e.persisted) soon(); });
+  document.addEventListener("visibilitychange", soon); window.addEventListener("focus", soon); window.addEventListener("online", soon); // L1: back online = ask now, not at the next tick window.addEventListener("pageshow", function (e) { if (e.persisted) soon(); });
   if (!DEMO) { setInterval(function () { if (!document.hidden) load(); }, TICK); if (!window.MGRFRESH) setInterval(stamp, 5e3); }
   if (!DEMO && window.MGRSYNC && MGRSYNC.on) MGRSYNC.on(load); // beacon saw a new commit: reload QUEUE.md + pulse.json now (ETag: unchanged files are free)
   // H4: everything on this screen that depends on the clock is repainted while the page stays open, even when the files never change.
