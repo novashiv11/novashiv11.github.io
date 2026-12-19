@@ -34,7 +34,10 @@
   }
 
   // ---------- owner data ----------
-  var FILES = ["state", "live", "patrol", "pulse", "stages", "forecast"];
+  // Only the cockpit's own private files are fetched here (once at start, once per new notes sha via the beacon; MGRDATA shares
+  // in-flight asks). pulse comes from control.js (mgr-queue: q.ev), live from update.js (MGRLIVE), plan from plan.js's MGRDATA copy:
+  // never a second request for a file the app already loads.
+  var FILES = ["state", "patrol", "stages", "forecast"];
   function load(fresh) {
     if (!own() || !W.MGRDATA) return;
     FILES.forEach(function (f) {
@@ -68,7 +71,7 @@
     return h("button.ck-g.ck-" + tone, { type: "button", "data-testid": "ck-g-" + key, "data-ck-g": key, "data-ck-at": at || null, "data-ck-max": at ? max : null, "aria-label": title },
       [h("span.ck-gv", null, inner), h("span.ck-gt", null, [h("span.ck-gl", null, label), sub && sub.length ? h("span.ck-gs", null, sub) : null, ageEl(at, max)])]);
   }
-  function src() { if (demo()) { var x = sample(); if (q && q.you && q.you[0]) x.you = q.you[0]; return x; } return { state: data.state, live: data.live, patrol: data.patrol, pulse: data.pulse, stages: data.stages && data.stages.stages ? data.stages : null, plan: data.plan, forecast: data.forecast, you: q && q.you && q.you[0], running: q ? q.claude.filter(function (i) { return i.st === "~"; }) : [] }; }
+  function src() { if (demo()) { var x = sample(); if (q && q.you && q.you[0]) x.you = q.you[0]; return x; } return { state: data.state, live: data.live, patrol: data.patrol, pulse: q && q.ev ? { events: q.ev } : null, stages: data.stages && data.stages.stages ? data.stages : null, plan: data.plan, forecast: data.forecast, you: q && q.you && q.you[0], running: q ? q.claude.filter(function (i) { return i.st === "~"; }) : [] }; }
   var fresh = function (at, max) { return at && Date.now() - at < max; };
 
   function hero(s) {
@@ -178,6 +181,8 @@
   });
   D.addEventListener("mgr-queue", function (e) { q = e.detail; paint(); });
   if (W.MGRQ) q = W.MGRQ;
+  var liveOn = false; function liveSub() { if (liveOn || !W.MGRLIVE || !own()) return; liveOn = true; W.MGRLIVE.on(function (j) { data.live = j; paint(); }); }
+  liveSub(); W.addEventListener("load", liveSub); D.addEventListener("DOMContentLoaded", liveSub);
   if (W.MGRSYNC && W.MGRSYNC.on) W.MGRSYNC.on(function () { load(true); });
   if (W.MGRFRESH && typeof W.MGRFRESH.on === "function") W.MGRFRESH.on(function () { if (!D.hidden) tick(); }); else setInterval(function () { if (!D.hidden) tick(); }, 1e3);
   // ---------- the dock: Ask, Alerts, Cost, More (every old Control row lives in the More sheet, unchanged) ----------
