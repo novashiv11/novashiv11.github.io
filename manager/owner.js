@@ -63,7 +63,8 @@
     // cost.json is private-only (money): no key means no fetch at all, and never a public fallback.
     if (name === "cost.json" && !key) return Promise.reject(0);
     if (name === "live.json" && !key) return Promise.reject(0); // Claude heartbeat: private, owner only
-    if (!key || !/^(plan|pulse|cost|live)\.json$/.test(name)) return pub();
+    if (name === "codex.json" && !key) return Promise.reject(0); // Codex Umbra: the private rulebook, owner only, no public fallback
+    if (!key || !/^(plan|pulse|cost|live|codex)\.json$/.test(name)) return pub();
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" }; if (tags[name] && vals[name] !== undefined) hd["If-None-Match"] = tags[name];
     return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: hd })
       .then(function (r) { if (r.status === 304) { fresh(name); note(name, "", true); return vals[name]; } if (!r.ok) { if (window.MGRRL) return MGRRL(r).then(function (x) { throw x ? x.msg : r.status; }); throw r.status; } var et = r.headers.get("ETag");
