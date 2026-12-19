@@ -75,7 +75,7 @@ html.le-sample .ck-stamp,html.le-sample .mp-stamp,html.le-sample .pj-demo{displa
 .le-chips{display:inline-flex;gap:6px;flex:none}.le-chips:empty{display:none}
 header .le-chip{height:32px;min-height:32px;min-width:0;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px;border-radius:99px;background:#12151D;border:1px solid #2C3140;color:#A8A49A;font:600 12px/1 var(--f-ui);letter-spacing:.02em;cursor:pointer;position:relative}
 .le-chip::before{content:"";position:absolute;inset:-6px -2px}/* 44px tap target, 32px look */
-.le-stamp-demo{border-color:#FF4FA3;color:#F3EFE6}
+header .le-chip.le-stamp-demo{border-color:#FF4FA3;color:#F3EFE6}
 .le-ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.le-tour .le-ic{fill:currentColor;stroke:none}
 #own{display:inline-flex;align-items:center;gap:6px}#own .le-ic{width:16px;height:16px}#own[data-bad]::after{content:"";width:8px;height:8px;border-radius:50%;background:#F5B041}
 html.le-sample header{border-bottom:0}html.owner header{border-bottom:0}

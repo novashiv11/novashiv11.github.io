@@ -61,7 +61,7 @@
     if (v == null || v === "" || (typeof v === "number" && isNaN(v)) || !at) return h("b.ck-n.ck-none", { "aria-label": "no data" }, "–");
     return h("b.ck-n", { "data-ck-at": at, "data-ck-max": max }, v);
   }
-  function ageEl(at, max, pre) { return at ? h("small.ck-age", { "data-ck-age": at, "data-ck-max": max, "data-pre": pre || "" }, (pre || "") + ago(at) + " ago") : h("small.ck-age", null, "no time"); }
+  function ageEl(at, max, pre) { return at ? h("small.ck-age", { "data-ck-age": at, "data-ck-max": max, "data-pre": pre || "" }, (pre || "") + ago(at) + " ago") : h("small.ck-age", null, "not loaded"); }
   function ring(p, tone) {
     var r = 26, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, +p || 0));
     return h("svg.ck-ring." + (tone || ""), { viewBox: "0 0 64 64", "aria-hidden": "true" }, [h("circle.ck-tr", { cx: 32, cy: 32, r: r }),
@@ -93,11 +93,11 @@
   // then a full-width button. The whole note is in the sheet a tap opens ("N more" opens the Only-you list).
   function move(s) {
     var y = s.you; if (!y) return null;
-    var all = s.sample ? [y] : (q && q.you) || [y], n = Math.max(1, all.length), title = W.LE ? W.LE.short(y, 9, 60) : y.t;
+    var all = s.sample ? [y] : (q && q.you) || [y], n = Math.max(1, all.length), title = W.LE ? W.LE.move(y) : y.t;
     var link = y.link && !s.sample && W.SAFEURL ? W.SAFEURL(y.link) : "", cost = y.cost || y.how_long || "";
     return h("div.ck-move", { "data-testid": "ck-move" }, [
       h("button.ck-mv", { type: "button", "data-ck-note": "1", "aria-label": "Your move: " + title + ". Open the full note" }, [
-        h("span.ck-k", null, "Your move · 1 of " + n), h("span.ck-mt2", { "data-testid": "ck-move-title" }, title), h("span.ck-mq", null, cost ? String(cost) : y.id ? "Queue " + y.id : "From your queue")]),
+        h("span.ck-k", null, "Your move · 1 of " + n), h("span.ck-mt2", { "data-testid": "ck-move-title" }, title), h("span.ck-mq", null, [cost ? String(cost) : y.id ? "Queue " + y.id : "From your queue", W.MGRQSTATE && W.MGRQSTATE.at && !s.sample ? " · " : "", W.MGRQSTATE && W.MGRQSTATE.at && !s.sample ? ageEl(W.MGRQSTATE.at, FRESH.queue, "checked ") : null])]),
       h("div.ck-mrow", null, [link ? h("a.ck-act", { target: "_blank", rel: "noopener", href: link }, "Open") : h("button.ck-act", { type: "button", "data-ck-go": "you" }, "Do it"),
         n > 1 ? h("button.ck-mmore", { type: "button", "data-ck-go": "you" }, (n - 1) + " more") : null])]);
   }
@@ -122,7 +122,11 @@
     if (!isNaN(parseFloat(L.wkall))) lsub.push("Week ", num(L.wkall + "%", lAt, FRESH.limits));
     if (!isNaN(parseFloat(L.wkfable))) lsub.push(" · Fable ", num(L.wkfable + "%", lAt, FRESH.limits));
     if (fl && fresh(fAt, FRESH.forecast)) lsub.push(h("span.ck-fc" + (f.runs_out ? ".ck-amber" : ""), { "data-testid": "ck-forecast", "data-ck-at": fAt, "data-ck-max": FRESH.forecast }, fl));
-    out.push(gauge("limits", "Limits", isNaN(p5) ? num(null) : [ring(p5, lTone), h("span.ck-rv", null, num(p5 + "%", lAt, FRESH.limits))], lsub, lAt, FRESH.limits, lTone, "Limits: open details"));
+    var tight = [["5-hour", p5], ["Week", parseFloat(L.wkall)], ["Fable", parseFloat(L.wkfable)]].filter(function (x) { return !isNaN(x[1]); }).sort(function (a, b) { return b[1] - a[1]; })[0];
+    if (tight) { lTone = !fresh(lAt, FRESH.limits) ? "stale" : tight[1] >= 90 ? "bad" : tight[1] >= 70 ? "warn" : "run";
+      var fc = lsub.filter(function (x) { return x && x.classList && x.classList.contains("ck-fc"); }); // the other two limits are in the sheet
+      lsub = [h("span.ck-tight", { "data-testid": "ck-limits-tight" }, tight[0] + " tightest")].concat(fc); }
+    out.push(gauge("limits", "Limits", !tight ? num(null) : [ring(tight[1], lTone), h("span.ck-rv", null, num(tight[1] + "%", lAt, FRESH.limits))], lsub, lAt, FRESH.limits, lTone, "Limits: open details"));
     // Queue: open jobs, ring = running share
     var Q = st.queue || {}, qAt = t(Q.as_of), qTone = fresh(qAt, FRESH.queue) ? "run" : "stale", qsub = [num(Q.running, qAt, FRESH.queue), " running"];
     if (Q.done_today != null) qsub.push(" · ", num(Q.done_today, qAt, FRESH.queue), " done today");
@@ -136,12 +140,12 @@
       var its = (ph[cur - 1] || {}).items || []; name = (ph[cur - 1] || {}).name; pct = its.length ? Math.round(its.filter(function (x) { return x.s === "done"; }).length / its.length * 100) : 0; }
     var sTone = old || !fresh(sAt, FRESH.stage) ? "stale" : "run";
     out.push(gauge("stage", "Stage", n ? [ring(pct, sTone), h("span.ck-rv", null, num(pct + "%", sAt, FRESH.stage))] : num(null),
-      n ? ["Stage ", num(cur, sAt, FRESH.stage), " of " + n + " · " + (name || ""), old ? " " : null, old ? h("em.ck-amber", null, "old plan") : null] : ["No stages file yet"], sAt, FRESH.stage, sTone, "Stage: open plan"));
+      n ? ["Stage ", num(cur, sAt, FRESH.stage), " of " + n + " · " + (name || ""), old ? " " : null, old ? h("em.ck-amber", null, "old plan") : null] : ["Not loaded yet"], sAt, FRESH.stage, sTone, "Stage: open plan"));
     // Guard: patrol.json severities, red when anything is critical
     var P = s.patrol || {}, pAt = t(P.as_of), C = P.findings_by_severity || {}, cr = +C.critical || 0, hi = +C.high || 0, no = +C.normal || 0;
     var gTone = !pAt ? "none" : cr ? "bad" : !fresh(pAt, FRESH.guard) ? "stale" : hi ? "warn" : "ok";
     out.push(gauge("guard", "Guard", pAt ? [h("span.ck-sh.ck-" + gTone, null, h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: "M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" }))), h("span.ck-rv", null, num(cr, pAt, FRESH.guard))] : num(null),
-      pAt ? [num(cr, pAt, FRESH.guard), " critical · ", num(hi, pAt, FRESH.guard), " high · ", num(no, pAt, FRESH.guard), " normal"] : ["No patrol file"], pAt, FRESH.guard, gTone, "Guard: open details"));
+      pAt ? [num(cr, pAt, FRESH.guard), " critical · ", num(hi, pAt, FRESH.guard), " high · ", num(no, pAt, FRESH.guard), " normal"] : ["Not loaded yet"], pAt, FRESH.guard, gTone, "Guard: open details"));
     return h("div.ck-gauges", { "data-testid": "ck-gauges" }, out);
   }
   // ON NOW: one chip per runner, a 1-2 word name (LE.name) + state dot; tap = the full title and age. A heartbeat older than 10 min shows
@@ -354,8 +358,10 @@
   function sheet(k) {
     if (!TITLES[k]) return; closeSheet(); var s = src();
     var body = (k === "limits" ? limitsSheet : k === "queue" ? queueSheet : k === "stage" ? stageSheet : guardSheet)(s);
+    var miss = !s.sample && (k === "stage" ? !(s.stages || s.plan) : k === "guard" ? !s.patrol : k === "limits" || k === "queue" ? !s.state : false);
+    if (miss) body = [h("p.ck-fl", null, "Not loaded yet. It loads again on the next sync, or now:"), h("button.ck-act", { type: "button", "data-ck-retry": k }, "Retry")].concat(body || []);
     sh = h("div.ck-sheet", { role: "dialog", "aria-modal": "true", "aria-label": TITLES[k], "data-testid": "ck-sheet-" + k }, [h("div.ck-sh", null, [h("b", null, TITLES[k]), s.sample ? h("span.ck-stamp", null, "Sample") : null, h("button.ck-x", { type: "button", "aria-label": "Close" }, "Close")]), h("div.ck-sb", null, body)]);
-    sh.addEventListener("click", function (e) { if (e.target.closest(".ck-x")) closeSheet(); else if (e.target.closest("[data-ck-plan]")) { closeSheet(); if (W.TAB) W.TAB("plan"); else location.hash = "#plan"; } });
+    sh.addEventListener("click", function (e) { if (e.target.closest("[data-ck-retry]")) { closeSheet(); load(true); return; } if (e.target.closest(".ck-x")) closeSheet(); else if (e.target.closest("[data-ck-plan]")) { closeSheet(); if (W.TAB) W.TAB("plan"); else location.hash = "#plan"; } });
     D.body.appendChild(sh); D.body.classList.add("ck-lock"); tickIn(sh); var x = sh.querySelector(".ck-x"); if (x) x.focus();
   }
   function tickIn(el) { var keep = root; root = el; tick(); root = keep; }
