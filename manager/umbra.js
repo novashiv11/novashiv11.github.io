@@ -105,7 +105,7 @@
     var n = M.G.length;
     M.G.forEach(function (G, k) { // branch centres spread over the sphere, rules in a spiral cap around each
       var y = n === 1 ? 0 : 0.75 - 1.5 * k / (n - 1), rr = Math.sqrt(1 - y * y), th = k * 2.39996, c = [rr * Math.sin(th), y, rr * Math.cos(th)];
-      var e1 = nrm(crs(Math.abs(c[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0], c)), e2 = crs(c, e1), m = G.ns.length, cap = Math.min(0.75, 0.25 + 0.06 * Math.sqrt(m) * 1.4);
+      var e1 = nrm(crs(Math.abs(c[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0], c)), e2 = crs(c, e1), m = G.ns.length, cap = Math.min(0.62, 0.18 + 0.06 * Math.sqrt(m));
       G.ns.forEach(function (o, i) { var r = cap * Math.sqrt((i + 0.5) / m), t = i * 2.39996;
         o.v = nrm([0, 1, 2].map(function (j) { return c[j] * Math.cos(r) + (e1[j] * Math.cos(t) + e2[j] * Math.sin(t)) * Math.sin(r); })); });
       var b = mk("button", "lt-chip", null, { type: "button", role: "tab", "data-g": String(k), "aria-selected": "false" });
@@ -141,7 +141,7 @@
   }
   function draw() {
     var order = [];
-    M.L.forEach(function (o) { var q = proj(o.v), d = (q.z + 1) / 2, f = o.id === F, dia = f ? 64 : 14 + 30 * d; o.sx = q.x; o.sy = q.y; o.z = q.z; o.wr = dia / 2;
+    M.L.forEach(function (o) { var q = proj(o.v), d = (q.z + 1) / 2, f = o.id === F, dia = f ? 56 : (WWd >= 700 ? 12 + 22 * d : 8 + 16 * d); o.sx = q.x; o.sy = q.y; o.z = q.z; o.wr = dia / 2;
       var g = nodes[o.id]; g.setAttribute("transform", "translate(" + q.x.toFixed(1) + " " + q.y.toFixed(1) + ") scale(" + (dia / 44).toFixed(3) + ")");
       g.style.opacity = f ? 1 : (0.15 + 0.85 * d * d).toFixed(2); g.style.pointerEvents = q.z > -0.3 ? "auto" : "none"; g.classList.toggle("f", f); order.push(o); });
     order.sort(function (a, b) { return a.z - b.z; }); order.forEach(function (o) { gn.appendChild(nodes[o.id]); });
@@ -159,7 +159,7 @@
     want.forEach(function (w) { var o = w.o, wd = Math.max(48, 18 + 9.5 * o.id.length) + (o.bn ? 26 : 0), r = o.wr || 12, cs = [];
       if (w.k === "f") cs = [[o.sx - wd / 2, o.sy + r + 6], [o.sx - wd / 2, o.sy - r - 6 - Hh], [o.sx + r + 6, o.sy - Hh / 2], [o.sx - r - 6 - wd, o.sy - Hh / 2]];
       else [0, 24, 50].forEach(function (gp) { cs.push([o.sx + r + 4 + gp, o.sy - Hh / 2], [o.sx - r - 4 - wd - gp, o.sy - Hh / 2], [o.sx - wd / 2, o.sy - r - 4 - Hh - gp], [o.sx - wd / 2, o.sy + r + 4 + gp]); });
-      for (var i = 0; i < cs.length; i++) { var b = { l: cs[i][0], t: cs[i][1], r: cs[i][0] + wd, b: cs[i][1] + Hh }; if (free(b)) { boxes.push(b); placed.push({ w: w, b: b, wd: wd }); break; } } });
+      for (var i = 0; i < cs.length; i++) { var b = { l: cs[i][0], t: cs[i][1], r: cs[i][0] + wd, b: cs[i][1] + Hh }; if (w.k === "f") { b.l = Math.max(Mg, Math.min(WWd - Mg - wd, b.l)); b.r = b.l + wd; b.t = Math.max(Mg, Math.min(WHt - Mg - Hh, b.t)); b.b = b.t + Hh; } if (free(b)) { boxes.push(b); placed.push({ w: w, b: b, wd: wd }); break; } } });
     while (pool.length < placed.length) { var d = mk("button", "lt-l", null, { type: "button" }); labs.appendChild(d); pool.push(d); }
     pool.forEach(function (d, i) { var p = placed[i]; if (!p) { d.hidden = true; return; } var o = p.w.o, key = o.id + p.w.k + o.bn;
       if (d._k !== key) { d._k = key; d.textContent = o.id; if (o.bn) d.appendChild(mk("span", "lt-lbr", String(o.bn))); d.dataset.id = o.id; d.className = "lt-l" + (p.w.k === "f" ? " f" : "") + (o.bn ? " br" : ""); d.setAttribute("aria-label", (p.w.k === "f" ? "Open " : "Go to ") + o.id + ": " + o.rule); }

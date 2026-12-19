@@ -8,7 +8,7 @@
 .cx *,.cx *::before,.cx *::after{box-sizing:border-box}
 html.cx-on,html.cx-on body{overflow:hidden}
 .cx [hidden]{display:none!important}
-.cx button{font:inherit;color:var(--tx);background:var(--s1);border:1px solid var(--ln);border-radius:12px;cursor:pointer;min-height:44px;min-width:44px}
+.cx button{white-space:normal;font:inherit;color:var(--tx);background:var(--s1);border:1px solid var(--ln);border-radius:12px;cursor:pointer;min-height:44px;min-width:44px}
 .cx button:focus-visible,.cx input:focus-visible{outline:2px solid var(--own);outline-offset:2px}
 .cx button:disabled{opacity:.35;cursor:default}
 .cx-top{flex:none;display:flex;align-items:center;gap:8px;min-height:52px}
