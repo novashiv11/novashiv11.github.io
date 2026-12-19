@@ -57,8 +57,8 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 #control .cr-k>div{cursor:pointer;transition:transform .12s ease,box-shadow .15s}#control .cr-k>div:hover{box-shadow:0 0 0 1px var(--line),0 4px 14px #0000001a}
 /* drill-in sheet */
 .ms-lock{overflow:hidden}
-.ms-back{position:fixed;inset:0;background:#05070acc;z-index:40;animation:ms-fade .2s ease}
-.ms-sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100vw);max-height:82vh;overflow:auto;z-index:41;background:#0b0f14;color:#e8ecf1;border:1px solid #1b222b;border-bottom:0;
+.ms-back{position:fixed;inset:0;background:#05070acc;z-index:var(--z-scrim);animation:ms-fade .2s ease}
+.ms-sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100vw);max-height:82vh;overflow:auto;z-index:var(--z-sheet);background:#0b0f14;color:#e8ecf1;border:1px solid #1b222b;border-bottom:0;
   border-radius:18px 18px 0 0;padding:6px 14px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 48px #000a;animation:ms-up .26s cubic-bezier(.2,.9,.3,1.1);font:500 14px/1.4 Inter,system-ui,sans-serif}
 .ms-grab{width:40px;height:4px;border-radius:2px;background:#39424e;margin:4px auto 8px}
 .ms-sh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.ms-sh h3{font:700 16px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0;color:#fff}
@@ -93,8 +93,8 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 .ms-ach{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .ms-ach li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:#11161c;opacity:.5}.ms-ach li.on{opacity:1;box-shadow:inset 0 0 0 1px #ffd84d55}
 .ms-ach li>span:nth-child(2){flex:1;display:grid}.ms-ach small{color:#8b94a1}.ms-ai{font-size:22px}
-/* HUD: minimap + level, fixed corner */
-.ms-hud{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:9;display:grid;gap:4px;justify-items:end}
+/* HUD: minimap + level. It sits in the shell's HUD slot (header), never over content */
+.ms-hud{display:grid;gap:4px;justify-items:end}
 .ms-mini{all:unset;box-sizing:border-box;display:grid;gap:2px;justify-items:center;width:58px;min-height:52px;padding:5px;border-radius:12px;background:#0b0f14e6;border:1px solid #26303b;box-shadow:0 4px 18px #0006;color:#c9d1db}
 .ms-mg{display:grid;grid-template-columns:repeat(3,12px);grid-template-rows:repeat(2,12px);grid-auto-rows:12px;gap:3px}
 .ms-mg i{border-radius:3px;background:#26303b}.ms-mg i.off{background:#151b22}.ms-mg i.on{background:#ffd84d;box-shadow:0 0 8px #ffd84d;animation:ms-blink 1.6s ease-in-out infinite}
@@ -109,8 +109,6 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 ::view-transition-old(root){animation:ms-out .22s ease-in both}::view-transition-new(root){animation:ms-in .3s cubic-bezier(.2,.9,.3,1) both}
 @keyframes ms-out{to{opacity:0;transform:scale(1.06)}}@keyframes ms-in{from{opacity:0;transform:scale(.92)}}
 .wrap.ms-zoom{animation:ms-in .3s cubic-bezier(.2,.9,.3,1) both}
-@media (max-width:520px){.ms-bar{grid-template-columns:repeat(2,1fr)}
-  /* phone: HUD bottom-left, over card icons and names rather than the Open / ⋯ buttons */
-  .ms-hud{right:auto;left:max(8px,env(safe-area-inset-left));justify-items:start}}
+@media (max-width:520px){.ms-bar{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){.ms *,.ms-sheet,.ms-back,.ms-hud *,.ms-sheet *,.wrap.ms-zoom{animation:none!important;transition:none!important}
   ::view-transition-old(root),::view-transition-new(root){animation:none!important}.ms-tt{flex-wrap:nowrap}.ms-tw{overflow-x:auto;mask-image:none}}

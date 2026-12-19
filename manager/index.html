@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://novashiv11.github.io; base-uri 'self'; form-action 'self'; object-src 'none'">
-<script src="safeurl.js?v=62"></script><script src="demo.js?v=62"></script><script src="demo-seed.js?v=62"></script><script src="soulforge.js?v=62" defer></script><script src="mode.js?v=62" defer></script><script src="stack.js?v=62" defer></script><script src="demo-tour.js?v=62" defer></script>
+<script src="safeurl.js?v=62"></script><script src="shell.js?v=62"></script><script src="demo.js?v=62"></script><script src="demo-seed.js?v=62"></script><script src="soulforge.js?v=62" defer></script><script src="mode.js?v=62" defer></script><script src="stack.js?v=62" defer></script><script src="demo-tour.js?v=62" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ShivOps</title>
 <meta name="description" content="Shiv's app manager: live status, latest updates and notes for every app, straight from GitHub.">
@@ -12,21 +12,24 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="ui.css?v=62"><link rel="stylesheet" href="plan.css?v=62"><link rel="stylesheet" href="mission.css?v=62"><link rel="stylesheet" href="ask.css?v=62">
+<link rel="stylesheet" href="tokens.css?v=62"><link rel="stylesheet" href="ui.css?v=62"><link rel="stylesheet" href="plan.css?v=62"><link rel="stylesheet" href="mission.css?v=62"><link rel="stylesheet" href="ask.css?v=62"><link rel="stylesheet" href="shell.css?v=62">
 </head>
 <body>
+<div class="le-strip" id="le-strip"></div>
 <div class="wrap">
   <header>
     <h1>ShivOps<small class="tag">the DevOps engine for my life</small></h1>
-    <div class="row"><button id="install" hidden>Install</button></div>
+    <div class="row"><span class="le-hud" id="le-hud"></span><button id="install" hidden>Install</button></div>
   </header>
-  <nav class="journey" aria-label="Sections">
-    <div role="tablist"><a href="#control" data-tab="control"><i aria-hidden="true">🎛</i><span>Control</span></a><a href="#apps" data-tab="apps"><i aria-hidden="true">📱</i><span>Apps</span></a><a href="#walk" data-tab="walk"><i aria-hidden="true">🐾</i><span>Path</span></a><a href="#pulse" data-tab="pulse"><i aria-hidden="true">📡</i><span>Pulse</span></a><a href="#ideas" data-tab="ideas"><i aria-hidden="true">📮</i><span>Dak</span></a><a href="#plan" data-tab="plan"><i aria-hidden="true">🗺</i><span>Plan</span></a><a href="#soul" data-tab="soul"><i aria-hidden="true">🔥</i><span>Soul</span></a><a href="?demo"><i aria-hidden="true">▶</i><span>Demo</span></a></div>
+  <nav class="journey" aria-label="Screens in this tab">
+    <div role="tablist"><a href="#control" data-g="hq" data-tab="control"><i aria-hidden="true">🎛</i><span>Control</span></a><a href="#pulse" data-g="hq" data-tab="pulse"><i aria-hidden="true">📡</i><span>Pulse</span></a><a href="#plan" data-g="hq" data-tab="plan"><i aria-hidden="true">🗺</i><span>Plan</span></a><a href="#apps" data-g="map" data-tab="apps"><i aria-hidden="true">📱</i><span>Apps</span></a><a href="#walk" data-g="map" data-tab="walk"><i aria-hidden="true">🐾</i><span>Path</span></a><a href="#ideas" data-g="dak" data-tab="ideas"><i aria-hidden="true">📮</i><span>Dak</span></a><a href="#you" data-g="you" data-tab="you"><i aria-hidden="true">🙂</i><span>You</span></a><a href="#soul" data-g="you" data-tab="soul"><i aria-hidden="true">🔥</i><span>Soul</span></a><a href="?demo"><i aria-hidden="true">▶</i><span>Demo</span></a></div>
   </nav>
   <section class="walk" id="walk" data-walk data-sec="walk"></section>
   <section class="pulse" id="control" data-control data-sec="control"></section>
   <section class="pulse" id="ideas" data-ideas data-sec="ideas"></section>
   <section id="soul" data-sec="soul" aria-label="Soulforge"></section>
+  <section id="you" data-sec="you" aria-label="You"><div class="le-card"><h2>You</h2><p id="le-mode"></p><p>The Codex and more are in the row above.</p></div></section>
+  <section id="le-locked" data-sec="locked" aria-label="Owner only"><div class="le-card"><h2>🔒 <span id="le-locked-what">Quests</span>: owner only</h2><p>This part is Shiv's own. The demo shows how it works with made-up data.</p><a class="btn hot" id="le-locked-demo" href="?demo">See the demo</a></div></section>
   <section class="pulse" id="pulse" data-pulse data-sec="pulse"></section>
   <div class="apphead" id="apphead" data-sec="apps"><p class="sub" id="sum">Loading…</p><button id="sdot" class="sdot busy" type="button" aria-label="Status details" aria-expanded="false" aria-controls="sinfo"><i></i></button></div>
   <div class="sinfo" id="sinfo" data-sec="apps" hidden><div id="status" aria-live="polite"></div><p id="rl" class="rl"></p><p>Live from GitHub, saved for 30 minutes. Notes stay on this phone. Apps come from apps.json.</p></div>
@@ -48,7 +51,8 @@
   <section class="band" id="planBand" data-sec="plan"><div class="plan" data-plan data-title="Master plan"></div></section>
   <footer>© 2026 Shiv <span id="ver"></span></footer>
 </div>
-<div id="toast"></div>
+<nav class="le-nav" aria-label="Main"><div><a href="#hq" data-nav="hq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>HQ</span></a><a href="#map" data-nav="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span></a><a href="#quests" data-nav="quests"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h13l-3 4 3 4H5"/></svg><span>Quests</span></a><a href="#dak" data-nav="dak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Dak</span></a><a href="#you" data-nav="you"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>You</span></a></div></nav>
+<div class="le-layers" id="le-layers"><div id="toast" role="status" aria-live="polite"></div></div>
 
 <script>
 {
@@ -128,7 +132,7 @@ function message(){
   return `Hey! I've been working on ${n} in my spare time. Still early, but have a look if you get a minute 🙂\n\n`+apps.map(a=>`${a.emoji||'•'} ${a.name}\n${a.desc}\n${a.sample?'(sample project link)':a.url}`).join('\n\n')+`\n\nAll in one place: https://${SITE}/\n\nHonest thoughts welcome!`;
 }
 function renderMsg(){const t=message();$('msg').innerHTML=esc(t).replace(/https:\/\/[^\s<]+/g,m=>`<a href="${SAFEURL(m)}" target="_blank" rel="noopener">${m}</a>`);$('wa').href='https://wa.me/?text='+encodeURIComponent(t)}
-window.TOAST=toast;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+window.TOAST=toast;function toast(t){LE.toast(t)}
 async function copy(t,ok){
   try{await navigator.clipboard.writeText(t);toast(ok);return}catch(e){}
   const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();

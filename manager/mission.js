@@ -33,7 +33,8 @@
   var forge = function () { var a = D.querySelector('.journey a[data-tab="soul"]'); return own() && !demo() && !!a && !a.hidden; };
   var places = function () { return PL.filter(function (p) { return p.forge ? forge() : p.own ? own() : p.priv ? priv() : true; }); };
   var here = function () { return D.body.dataset.tab || "apps"; };
-  var placeOf = function (id) { return PL.filter(function (p) { return p.id === id; })[0] || PL[0]; };
+  var placeOf = function (id) { return PL.filter(function (p) { return p.id === id; })[0] || (W.LE && NEWP[id]) || PL[0]; };
+  var NEWP = { quests: { id: "quests", ic: "🚩", n: "Quests", s: "Quests" }, you: { id: "you", ic: "🙂", n: "You", s: "You" }, locked: { id: "locked", ic: "🔒", n: "Owner only", s: "Locked" } }; // shell screens that are not places on the map
 
   // ---------- achievements (this device only) ----------
   var ACH = [["boots", "🥾", "Boots on", "Opened mission control"], ["map", "🗺", "Cartographer", "Opened the world map"],
@@ -144,14 +145,14 @@
   var pct = function (i) { var m = String(i.note || "").match(/(\d+)\s*(?:of|\/)\s*(\d+)/); return m && +m[2] ? Math.round(100 * Math.min(+m[1], +m[2]) / +m[2]) : null; };
 
   // ---------- drill-in sheet ----------
-  var sheet = null, back = null, prev = null, opens = get("mgr-sheets", 0);
-  function close() { if (!sheet) return; sheet.remove(); back.remove(); sheet = back = null; D.body.classList.remove("ms-lock"); if (prev && prev.focus) prev.focus(); }
+  var sheet = null, back = null, prev = null, lid = 0, opens = get("mgr-sheets", 0);
+  function close() { if (!sheet) return; var id = lid; sheet = back = null; lid = 0; W.LE.sheet.close(id); D.body.classList.remove("ms-lock"); if (prev && prev.focus) prev.focus(); }
   function open(title, kids, kind) {
     close(); prev = D.activeElement;
     back = h("div", "ms-back", null, { "data-ms-close": "" });
     sheet = h("div", "ms-sheet", [h("div", "ms-grab", null, { "aria-hidden": "true" }), h("div", "ms-sh", [h("h3", "", title), btn("ms-x", "✕", { "aria-label": "Close", "data-ms-close": "" })]), h("div", "ms-sb", kids)],
       { role: "dialog", "aria-modal": "true", "aria-label": title, "data-kind": kind || "" });
-    D.body.append(back, sheet); D.body.classList.add("ms-lock"); sheet.querySelector(".ms-x").focus();
+    lid = W.LE.sheet.open([back, sheet], close); D.body.classList.add("ms-lock"); // the shell's layer host: one sheet at a time, z-order from tokens sheet.querySelector(".ms-x").focus();
     opens++; put("mgr-sheets", opens); if (opens >= 10) unlock("inspector");
     var y0 = null; sheet.addEventListener("touchstart", function (e) { y0 = sheet.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
     sheet.addEventListener("touchend", function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 80) close(); y0 = null; }, { passive: true });
@@ -209,7 +210,7 @@
   }
 
   // ---------- HUD: minimap + level + trophies (fixed corner) ----------
-  var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }); D.body.appendChild(hudEl);
+  var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }); (W.LE && W.LE.slot("hud") || D.body).appendChild(hudEl); // the shell decides where the HUD sits
   function hud() {
     var at = here(), P = places(), cells = PL.filter(function (p) { return !p.forge || P.indexOf(p) > -1; }).map(function (p) { var vis = P.indexOf(p) > -1; return h("i", (p.id === at ? "on" : "") + (vis ? "" : " off"), null, { style: "grid-column:" + p.c + ";grid-row:" + p.r }); });
     var kids = [btn("ms-mini", [h("span", "ms-mg", cells), h("small", "", placeOf(at).s), priv() ? h("b", "ms-lvb ms-n", "LV" + level()) : ""], { "data-map": "", "aria-label": "Minimap: you are at " + placeOf(at).n + (priv() ? ", level " + level() : "") + ". Open world map" })];

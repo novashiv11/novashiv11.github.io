@@ -1,6 +1,6 @@
 /* CODEX: the rulebook as a dark game codex. Phone first: 44px taps, 14px+ text, titles first, details on tap. */
 .cx-open{flex:none;min-height:44px;padding:0 14px;border-radius:99px;font-size:var(--t-sm);background:linear-gradient(135deg,#2a1f0b,#15120c);color:#f5c451;border:1px solid #6b5520}
-.cx{--cg:#f5c451;--ci:#f2f3f5;--cm:#b4bac4;--cl:#2c2f38;--cp:#14161c;--cq:#1b1e26;position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;gap:10px;
+.cx{--cg:#f5c451;--ci:#f2f3f5;--cm:#b4bac4;--cl:#2c2f38;--cp:#14161c;--cq:#1b1e26;position:fixed;inset:0;z-index:var(--z-overlay,60);display:flex;flex-direction:column;gap:10px;
   padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));
   background:radial-gradient(120% 60% at 50% 0,#2a1d08 0,#0b0c10 55%) #0b0c10;color:var(--ci);color-scheme:dark;font-size:15px;overflow:hidden}
 html.cx-on,html.cx-on body{overflow:hidden}

@@ -1,0 +1,31 @@
+/* Life Engine design tokens (phase 1). The one place for colour, type, spacing, size, radius, elevation, motion and layers.
+   Every other stylesheet reads these; nothing else may invent a z-index or guess where the strip, nav or toast sit. */
+:root{color-scheme:light dark;
+  /* colour: base (dark is the design target) */
+  --bg:light-dark(#fff,#0e1013);--ink:light-dark(#0f1216,#f2f3f5);--mut:light-dark(#5b626c,#a3a9b2);--line:light-dark(#e3e5e8,#262a31);--soft:light-dark(#f4f5f7,#171a1f);
+  --e1:var(--soft);--e2:light-dark(#fff,#1e2228);--e3:var(--line);--scrim:#0000008c;
+  /* colour: accent (HQ pink) and status. Status always comes with a glyph, never colour alone */
+  --hot:#ff2e7e;--a:light-dark(#c2185b,#ff4d8d);--a-on:light-dark(#fff,#0e1013);--a-tint:color-mix(in oklab,var(--a) 14%,var(--bg));
+  --ok:#2fd16b;--okt:light-dark(#12803c,#4ade80);--amb:#f5a524;--ambt:light-dark(#9a5b00,#f5a524);--bad:#ff4d4d;--badt:light-dark(#c62828,#ff6b6b);
+  /* type */
+  --f-ui:Inter,system-ui,sans-serif;--f-title:"Space Grotesk",system-ui,sans-serif;--f-mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --t-xs:12px;--t-sm:14px;--t-md:16px;--t-lg:20px;--t-xl:28px;--t-2xl:28px;--t-3xl:40px;
+  /* spacing (4pt) */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+  --gutter:max(var(--s4),env(safe-area-inset-left),env(safe-area-inset-right));
+  /* size */
+  --tap:44px;--tap-lg:56px;--nav:72px;--strip-h:25px;
+  /* radius */
+  --r-sm:10px;--r:16px;--r-lg:24px;--r-pill:999px;
+  /* elevation: dark uses lighter surfaces, light uses shadows */
+  --sh1:0 1px 2px #0000000f;--sh2:0 4px 16px #00000014;--sh3:0 -8px 32px #0000001f;
+  /* motion */
+  --m-tap:90ms;--m-quick:160ms;--m-enter:260ms;--m-exit:180ms;--m-reward:600ms;
+  --ease:cubic-bezier(.2,0,0,1);--ease-enter:cubic-bezier(.05,.7,.1,1);--ease-exit:cubic-bezier(.3,0,.8,.15);--ease-reward:cubic-bezier(.34,1.56,.64,1);
+  /* shell geometry: the only offsets features may use */
+  --le-top:var(--demo-pill-h,0px);                                   /* what is pinned above the shell (the demo pill) */
+  --le-strip:calc(var(--strip-h) + env(safe-area-inset-top,0px));    /* the live strip, pinned under it */
+  --le-bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px));    /* the bottom bar */
+  /* layers, bottom to top. Content is 0-9 */
+  --z-strip:20;--z-nav:30;--z-scrim:40;--z-sheet:41;--z-overlay:60;--z-toast:70;--z-tour:2147483500}
+@media (prefers-reduced-motion:reduce){:root{--m-tap:0ms;--m-quick:0ms;--m-enter:120ms;--m-exit:120ms;--m-reward:0ms}}

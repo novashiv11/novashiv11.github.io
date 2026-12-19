@@ -1,14 +1,9 @@
 /* ShivOps visual system. One spacing scale, one type scale, one accent. Every card, chip and button reads these. */
-:root{color-scheme:light dark;
-  --bg:light-dark(#fff,#0e1013);--ink:light-dark(#0f1216,#f2f3f5);--mut:light-dark(#5b626c,#a3a9b2);--line:light-dark(#e3e5e8,#262a31);--soft:light-dark(#f4f5f7,#171a1f);
-  --hot:#ff2e7e;--ok:#2fd16b;--okt:light-dark(#12803c,#4ade80);--amb:#f5a524;--ambt:light-dark(#9a5b00,#f5a524);--bad:#ff4d4d;--badt:light-dark(#c62828,#ff6b6b);
-  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
-  --t-xs:12px;--t-sm:14px;--t-md:16px;--t-lg:20px;--t-xl:28px;
-  --r:16px;--r-sm:10px;--tap:40px}
+/* tokens live in tokens.css; the shell (strip, section tabs, bottom bar, toast, which screen shows) lives in shell.css */
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:var(--t-md)/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+body{background:var(--bg);color:var(--ink);font:var(--t-md)/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
 h2{font-size:var(--t-lg)}h3{font-size:var(--t-md)}
 small{font-size:var(--t-xs)}
@@ -55,14 +50,6 @@ header .row button{min-height:36px;padding:0 10px}
 @keyframes flow{to{left:100%}}
 
 /* tabs */
-.journey{position:sticky;top:var(--demo-pill-h,0px);z-index:5;margin:var(--s2) 0 var(--s3);padding:6px 0;background:var(--bg)}
-.journey div{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
-.journey a{flex:none;display:inline-flex;gap:6px;align-items:center;min-height:38px;padding:0 13px;border-radius:99px;background:var(--bg);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;font-size:var(--t-sm)}
-.journey a[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-body[data-tab=apps] [data-sec]:not([data-sec=apps]),body[data-tab=walk] [data-sec]:not([data-sec=walk]),body[data-tab=pulse] [data-sec]:not([data-sec=pulse]),body[data-tab=plan] [data-sec]:not([data-sec=plan]),body[data-tab=ideas] [data-sec]:not([data-sec=ideas]),body[data-tab=control] [data-sec]:not([data-sec=control]),body[data-tab=soul] [data-sec]:not([data-sec=soul]){display:none!important}
-html:not(.owner) .journey a[data-tab=ideas],html:not(.owner) #ideas,html:not(.owner) .journey a[data-tab=control],html:not(.owner) #control,html:not(.owner) .journey a[data-tab=soul],.journey a[data-tab=soul][hidden],html:not(.owner) #soul{display:none!important}
-html.cr-demo:not(.owner) .journey a[data-tab=control]{display:inline-flex!important}
-html.cr-demo:not(.owner) body[data-tab=control] #control{display:block!important}
 
 /* do next: one line, taps through to Control (hidden there, the list is on screen) */
 .nudge{margin:0 0 var(--s3)}.nudge:empty{display:none}
@@ -229,8 +216,6 @@ html:not(.owner) #tijori-card .tj-open,html.owner #tijori-card .tj-lock{display:
 .isend .btn{background:var(--hot);color:#fff;border-color:var(--hot)}
 
 footer{color:var(--mut);font-size:var(--t-xs);padding:var(--s2) 0 var(--s5)}
-#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(90px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;font-size:var(--t-sm);transition:transform .25s,opacity .25s;opacity:0;z-index:10;pointer-events:none;max-width:90vw}
-#toast.on{transform:translateX(-50%) translateY(0);opacity:1}
 
 /* tablet and up */
 @media (min-width:700px){
@@ -366,19 +351,7 @@ div.mode{margin:0 0 var(--s2);padding:4px 6px 4px 12px;min-height:36px}.mode but
 .tip .tip-b{min-height:32px;padding:0 10px;font-size:12px}
 
 /* Phone (C50, audit C2-phone): tabs in a fixed bottom bar within thumb reach, every tap target >= 44x44, body text >= 14px. */
-.journey a i{font-style:normal}
 @media (max-width:760px){
-  html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
-  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-  .journey{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;padding:4px max(4px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:20;box-shadow:0 -6px 20px #0000001f}
-  .journey div{overflow-x:auto;overflow-y:hidden;gap:2px;padding:0}
-  .journey a{flex:1 0 44px;flex-direction:column;justify-content:center;gap:1px;min-height:56px;min-width:44px;padding:4px 0;border:0;border-radius:12px;font-size:12px;line-height:1.1}
-  .journey a i{font-size:20px;line-height:1}
-  html.owner .journey a[href="?demo"]{display:none}
-  html.owner .journey a[data-tab=control]::after,html.owner .journey a[data-tab=ideas]::after{content:none!important}
-  html.owner .journey a[data-tab=control],html.owner .journey a[data-tab=ideas]{outline:0!important;animation:none!important}
-  #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
-  .ms-hud{bottom:calc(72px + env(safe-area-inset-bottom))!important}
   /* 44px targets */
   :is(button,.btn,.chip,summary,input,select,[role=button]){min-height:44px!important}
   :is(button,.btn,.chip,[role=button]){min-width:44px!important}
