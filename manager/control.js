@@ -183,17 +183,17 @@
   function ago() { if (!lastAt) return "loading…"; var s = Math.round((Date.now() - lastAt) / 1e3); return "updated " + (s < 60 ? s + "s" : Math.round(s / 60) + "m") + " ago"; }
   function stamp() { var e = root.querySelector(".cr-up"); if (e) e.textContent = ago(); }
   // Everything that shows "needs you" or deadlines (Do next, Plan, Path) listens to this, so they all agree with this room.
-  function tell(q) { window.MGRQ = q; document.dispatchEvent(new CustomEvent("mgr-queue", { detail: q })); }
+  function tell(q, ev) { if (q) q.ev = ev || []; window.MGRQ = q; document.dispatchEvent(new CustomEvent("mgr-queue", { detail: q })); }
   function load() {
     loadTips();
-    if (DEMO) { last = [parse(SAMPLE), SEV]; last[0].demo = true; tell(last[0]); return draw(last[0], last[1]); }
+    if (DEMO) { last = [parse(SAMPLE), SEV]; last[0].demo = true; tell(last[0], last[1]); return draw(last[0], last[1]); }
     if (inflight) return; inflight = true; loadExtras();
     var pulse = first && window.MGRDATA ? MGRDATA("pulse.json") : get("pulse.json", true); first = false;
     Promise.all([get("QUEUE.md"), pulse.catch(function () { return { events: [] }; })])
       .then(function (r) {
         inflight = false; lastAt = Date.now(); var ev = (r[1].events || []).filter(function (e) { return e && e.t; }), now = r[0] + "\u0000" + JSON.stringify(ev);
         if (now === sig && last) return stamp(); // nothing changed: no re-render, no flicker
-        sig = now; last = [parse(r[0]), ev]; tell(last[0]); var y = window.scrollY; draw(last[0], last[1]); if (window.scrollY !== y) window.scrollTo(0, y);
+        sig = now; last = [parse(r[0]), ev]; tell(last[0], ev); var y = window.scrollY; draw(last[0], last[1]); if (window.scrollY !== y) window.scrollTo(0, y);
       })
       .catch(function (s) { inflight = false; if (s === 401 && window.MGRSIGNOUT) return window.MGRSIGNOUT(); if (last) { var u = root.querySelector(".cr-up"); if (u) u.textContent = "offline · " + ago(); return; } tell(null); root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote">' + (s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(s) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
   }

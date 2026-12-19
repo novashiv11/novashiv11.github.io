@@ -32,6 +32,12 @@
     return memo[name] || (memo[name] = fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" } })
       .then(function (r) { if (r.status === 401) signOut(); if (!r.ok) throw r.status; return r.text(); }));
   };
+  // Codex: Shiv's rulebooks in tijori. Exactly these 4 files, read-only GET, owner key only, never a public fallback.
+  window.MGRLAWS = function (name) {
+    if (!key || !/^(CONSTITUTION|NEVER-AGAIN|SOULFORGE-LAWS|SECURITY)\.md$/.test(name)) return Promise.reject(0);
+    return memo[name] || (memo[name] = fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" } })
+      .then(function (r) { if (r.status === 401) signOut(); if (!r.ok) throw r.status; return r.text(); }));
+  };
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var row = document.querySelector("header .row"); if (!row || D.on) return;
   var btn = document.createElement("button"); btn.id = "own"; row.prepend(btn);
