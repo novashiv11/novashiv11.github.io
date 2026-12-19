@@ -1,0 +1,38 @@
+/* Calm screen (C88): one next step, then closed rows. Reads only tokens.css. */
+html.calm:not(.calm-all) [data-calm=shut]{display:none!important}
+html.calm:not(.calm-all) .nudge{display:none!important} /* its one line is the next-step card now */
+html.calm-all .calm-row{display:none!important}
+.calm-next{margin:var(--s2) 0 var(--s3);padding:var(--s4);border:1px solid var(--rekha);border-radius:var(--r);background:var(--gali);display:flex;flex-direction:column;gap:var(--s1)}
+.calm-next>*{margin:0}
+.calm-next .calm-k{font:600 var(--t-xs)/1.3 var(--f-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--dhool)}
+.calm-next .calm-st{font:700 var(--t-lg)/1.25 var(--f-ui);color:var(--kagaz);overflow-wrap:anywhere}
+.calm-next .calm-why{font:500 var(--t-sm)/1.35 var(--f-ui);color:var(--dhool)}
+.calm-next .calm-done{font:600 var(--t-sm)/1.35 var(--f-ui);color:var(--kagaz)}
+.calm-next button{min-height:var(--tap);border-radius:var(--r-pill);padding:0 var(--s4);font:600 var(--t-md)/1 var(--f-ui);cursor:pointer}
+.calm-next .calm-acts{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);margin-top:var(--s2)}
+.calm-next .calm-go{background:var(--chhat);color:var(--kagaz);border:1px solid var(--rani)}
+.calm-next .calm-tell{background:none;color:var(--dhool);border:1px solid var(--rekha)}
+.calm-next .calm-say{font:500 var(--t-md)/1.4 var(--f-ui);color:var(--kagaz);padding-top:var(--s2);border-top:1px solid var(--rekha);margin-top:var(--s2)}
+.calm-next .calm-x{min-height:var(--tap);margin-left:var(--s2);background:none;color:var(--dhool);border:1px solid var(--rekha);font-size:var(--t-sm)}
+.calm-list{display:flex;flex-direction:column;gap:var(--s2)}
+.calm-list>.journey{margin:0}
+.calm-row{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:52px;padding:0 var(--s4);border:1px solid var(--rekha);border-radius:var(--r-sm);background:var(--gali);color:var(--kagaz);font:600 var(--t-md)/1.2 var(--f-ui);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.calm-row[data-empty]{display:none!important}
+.calm-row:focus-visible,.calm-next button:focus-visible,.calm-shut:focus-visible{outline:2px solid var(--rani);outline-offset:2px}
+.calm-row .calm-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calm-row .calm-v{flex:none;color:var(--dhool);font-weight:500;font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+.calm-row .calm-v:empty{display:none}
+.calm-row .calm-c{flex:none;color:var(--dhool);transition:transform var(--m-quick) var(--ease)}
+.calm-row[aria-expanded=true]{border-color:var(--dhool);background:var(--chhat)}
+.calm-row[aria-expanded=true] .calm-c{transform:rotate(90deg)}
+.calm-l{flex:none;width:10px;height:10px;border-radius:50%;background:var(--dhool)}
+.calm-l[data-lv=bad]{background:var(--toota)}.calm-l[data-lv=wait]{background:var(--baasi)}.calm-l[data-lv=ok]{background:var(--taaza)}
+#mission>.calm-row,#control>.calm-row,.cr-x>.calm-row,#ideas>.calm-row,.ibox>.calm-row{margin:var(--s2) 0}
+body[data-tab=quests] #mission>.calm-row[data-for=move]{display:flex!important}
+html.calm:not(.calm-all) details[data-calm-key]>summary{display:none}
+.calm-shut{position:sticky;bottom:calc(var(--le-bottom) + var(--s2));align-self:flex-end;z-index:5;min-height:var(--tap);padding:0 var(--s4);border-radius:var(--r-pill);border:1px solid var(--rekha);background:var(--chhat);color:var(--kagaz);font:600 var(--t-sm)/1 var(--f-ui);cursor:pointer;box-shadow:var(--sh2)}
+.le-nav a[data-calm-new]{position:relative}
+.le-nav a[data-calm-new]::after{content:"";position:absolute;top:10px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:var(--baasi)}
+@media (prefers-reduced-motion:reduce){.calm-row .calm-c{transition:none}}
+html.calm:not(.calm-all) :is(#mission,#control,#control>.cr-x,#ideas,.ibox){border:0;padding:0;margin:0;background:none;box-shadow:none;min-height:0}
+html.calm:not(.calm-all) :is(#mission,#control,#control>.cr-x,#ideas,.ibox)>.calm-row{margin:0 0 var(--s2)}

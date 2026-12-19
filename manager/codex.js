@@ -77,7 +77,7 @@
   // ---- UI ----
   var nav = document.querySelector(".journey [role=tablist]"); if (!nav) return;
   if (!document.querySelector('link[href^="codex.css"]')) document.head.appendChild(mk("link", "", null, { rel: "stylesheet", href: "codex.css?v=52" }));
-  var open = mk("button", "cx-open", "📜 Codex", { type: "button", "aria-haspopup": "dialog", "aria-controls": "codex" });
+  var open = mk("button", "cx-open", "📜 Constitution", { type: "button", "aria-haspopup": "dialog", "aria-controls": "codex" });
   var demoA = nav.querySelector('a[href="?demo"]'); nav.insertBefore(open, demoA || null);
   var box = mk("div", "cx", null, { id: "codex", role: "dialog", "aria-modal": "true", "aria-label": "Codex: the rulebook" }); box.hidden = true;
   var top = mk("div", "cx-top"), h = mk("h2", "cx-h", "📜 Codex"), x = mk("button", "cx-x", "✕", { type: "button", "aria-label": "Close Codex" });
