@@ -64,7 +64,9 @@
     ["#grid", "apps", "Apps list", function (e) { return n(count(e, "article.card"), "apps"); }],
     ["#appsMore", "share", "Share and new"]
   ];
-  var COMPOSITE = "#mission,#control,#control>.cr-x,#ideas,#ideas>.ibox";
+  var COMPOSITE = "#mission,#control,#control>.cr-x";
+  // game screens (Dak post office, You character sheet) are the screen itself, like the cockpit: never folded into rows, no next-step card
+  var GAME = "#ideas,#you", GAMES = { ideas: 1, you: 1 };
   function partOf(el) {
     for (var i = 0; i < PARTS.length; i++) if (el.matches(PARTS[i][0])) return PARTS[i];
     var h = el.querySelector("h2,h3,summary,b"), nm = plain(h ? h.textContent : el.textContent); // a part nobody named yet: its own heading, in plain words
@@ -94,6 +96,7 @@
     var out = [];
     function scan(p) { [].forEach.call(p.children, function (c) {
       if (c === shut || c === foot || c.id === "road" || c.classList.contains("calm-row") || c.classList.contains("journey") || c.classList.contains("nudge") || c.tagName === "SCRIPT" || c.tagName === "STYLE") return;
+      if (c.matches(GAME)) return;
       if (c.matches(COMPOSITE)) return scan(c);
       out.push(c); }); }
     scan(list); return out;
@@ -156,7 +159,8 @@
   // ---- Dak: a new reply only lights a lamp on the tab and its row; nothing opens ----
   function dakLamp() {
     var a = D.querySelector('.le-nav a[data-nav="dak"]'); if (!a) return;
-    var c = count(D.querySelector(".ibox .ichat"), ".ib.cl"), on = c > seenDak();
+    var c = count(D.querySelector(".ibox .ichat"), ".ib.cl"); if (scr() === "ideas" && c > seenDak()) save("calm-dak-seen", c); // on the Dak screen every reply is in sight: seen
+    var on = c > seenDak();
     a.toggleAttribute("data-calm-new", on);
   }
   // ---- the next-step card ----
@@ -179,6 +183,7 @@
     if (mine && w.length) { st = words(w[0].t, 8); why = w[0].note ? words(w[0].note, 8) : "Waiting on you"; btn = "Show me"; act = s === "control" ? "you-list" : "move"; }
     else if (mine) { var c = claudeOn(); st = "Nothing needs you"; why = c ? "Claude is on: " + c : "Claude has it"; btn = "Show"; act = s === "control" ? "you-list" : "move"; }
     else { var g = SCR[s] || SCR.apps; st = g[0]; why = g[1]; btn = g[2]; act = g[3]; if (s === "apps" && OWN()) st = "Check your apps"; }
+    card.hidden = !!GAMES[s];
     var tell = s === "control", k = [s, st, why, btn, act, doneT, tell].join("|");
     if (k === shown) return; shown = k;
     card.replaceChildren();

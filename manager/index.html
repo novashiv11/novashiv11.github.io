@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="tokens.css?v=72"><link rel="stylesheet" href="ui.css?v=72"><link rel="stylesheet" href="plan.css?v=72"><link rel="stylesheet" href="mission.css?v=72"><link rel="stylesheet" href="ask.css?v=72"><link rel="stylesheet" href="shell.css?v=72"><link rel="stylesheet" href="calm.css?v=72"><link rel="stylesheet" href="projects.css?v=72"><link rel="stylesheet" href="umbra.css?v=72"><link rel="stylesheet" href="cockpit.css?v=72"><link rel="stylesheet" href="map.css?v=72">
+<link rel="stylesheet" href="tokens.css?v=72"><link rel="stylesheet" href="ui.css?v=72"><link rel="stylesheet" href="plan.css?v=72"><link rel="stylesheet" href="mission.css?v=72"><link rel="stylesheet" href="ask.css?v=72"><link rel="stylesheet" href="shell.css?v=72"><link rel="stylesheet" href="calm.css?v=72"><link rel="stylesheet" href="projects.css?v=72"><link rel="stylesheet" href="umbra.css?v=72"><link rel="stylesheet" href="cockpit.css?v=72"><link rel="stylesheet" href="dak.css?v=72"><link rel="stylesheet" href="map.css?v=72">
 <style>
 /* Truth rule: a state that was not checked recently, or failed to load, is grey and says its age. */
 #grid[data-old] .pill.up i,#grid[data-old] .pill.down i{background:currentColor;opacity:.5}#grid[data-old] .pill.down{color:var(--mut)}
@@ -40,7 +40,7 @@ body[data-tab=soul] #ownwarn,body[data-tab=ideas] #ownwarn{display:none} /* thos
   <section class="pulse" id="ideas" data-ideas data-sec="ideas"></section>
   <section id="le-soon" data-sec="ideas" aria-label="Dak sample"><div class="le-card"><h2>Dak: sample coming</h2><p>Dak is where notes to Claude go and replies come back. A made-up sample is on the way; the real Dak stays private.</p></div></section>
   <section id="soul" data-sec="soul" aria-label="Soulforge"></section>
-  <section id="you" data-sec="you" aria-label="You"><div class="le-card"><h2>You</h2><p id="le-mode"></p><p>The Constitution and more are in the row above.</p></div></section>
+  <section id="you" data-sec="you" aria-label="You"><div class="le-card"><h2>You</h2><p id="le-mode"></p></div></section>
   <section id="le-locked" data-sec="locked" aria-label="Owner only"><div class="le-card"><h2>🔒 <span id="le-locked-what">Quests</span>: owner only</h2><p>This part is Shiv's own. The demo shows how it works with made-up data.</p><a class="btn hot" id="le-locked-demo" href="?demo">See the demo</a></div></section>
   <section class="pulse" id="pulse" data-pulse data-sec="pulse"></section>
   <div class="apphead" id="apphead" data-sec="apps"><p class="sub" id="sum">Loading…</p><button id="sdot" class="sdot busy" type="button" aria-label="Status details" aria-expanded="false" aria-controls="sinfo"><i></i></button></div>
@@ -280,6 +280,6 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 load(false);
 }
 </script>
-<script src="owner.js?v=72"></script><script src="sync.js?v=72"></script><script src="plan.js?v=72"></script><script src="walk.js?v=72"></script><script src="pulse.js?v=72"></script><script src="engine.js?v=72"></script><script src="tabs.js?v=72"></script><script src="nudge.js?v=72"></script><script src="ideas.js?v=72"></script><script src="control.js?v=72"></script><script src="cockpit.js?v=72"></script><script src="codex.js?v=72"></script><script src="umbra.js?v=72"></script><script src="mission.js?v=72"></script><script src="update.js?v=72" defer></script><script src="ask.js?v=72"></script><script src="say.js?v=72"></script><script src="projects.js?v=72"></script><script src="map.js?v=72"></script><script src="calm.js?v=72" defer></script>
+<script src="owner.js?v=72"></script><script src="sync.js?v=72"></script><script src="plan.js?v=72"></script><script src="walk.js?v=72"></script><script src="pulse.js?v=72"></script><script src="engine.js?v=72"></script><script src="tabs.js?v=72"></script><script src="nudge.js?v=72"></script><script src="say.js?v=72"></script><script src="ideas.js?v=72"></script><script src="control.js?v=72"></script><script src="cockpit.js?v=72"></script><script src="codex.js?v=72"></script><script src="umbra.js?v=72"></script><script src="mission.js?v=72"></script><script src="update.js?v=72" defer></script><script src="ask.js?v=72"></script><script src="projects.js?v=72"></script><script src="map.js?v=72"></script><script src="calm.js?v=72" defer></script><script src="you.js?v=72" defer></script>
 </body>
 </html>
