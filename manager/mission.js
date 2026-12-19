@@ -233,7 +233,8 @@
   }
 
   // ---------- HUD: minimap + level + trophies (fixed corner) ----------
-  var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }); D.body.appendChild(hudEl);
+  // M7: on a phone the HUD is docked in the page (its own row under the header, see ui.css), so it never floats over content or a control.
+  var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }), hdr0 = D.querySelector(".wrap > header"); if (hdr0) hdr0.after(hudEl); else D.body.appendChild(hudEl);
   function hud() {
     var at = here(), P = places(), cells = PL.filter(function (p) { return !p.forge || P.indexOf(p) > -1; }).map(function (p) { var vis = P.indexOf(p) > -1; return h("i", (p.id === at ? "on" : "") + (vis ? "" : " off"), null, { style: "grid-column:" + p.c + ";grid-row:" + p.r }); });
     var kids = [btn("ms-mini", [h("span", "ms-mg", cells), h("small", "", placeOf(at).s), priv() ? h("b", "ms-lvb ms-n", "LV" + level()) : ""], { "data-map": "", "aria-label": "Minimap: you are at " + placeOf(at).n + (priv() ? ", level " + level() : "") + ". Open world map" })];
