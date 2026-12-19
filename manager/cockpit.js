@@ -79,21 +79,33 @@
     var shipAt = last ? t(last.at) : 0, v = last ? last.v : "", g = st.gate || {}, gAt = t(g.at || g.as_of);
     var gOk = g.green === true && v && g.version === v && fresh(gAt, FRESH.gate), gTone = g.green === false ? "bad" : gOk ? "ok" : gAt ? "old" : "none";
     var lv = s.live || {}, lAt = t(lv.at), running = !!lv.task && fresh(lAt, FRESH.live);
-    var doing = running ? lv.task + (lv.step ? " · " + lv.step : "") : "Nothing running";
     var gWord = gTone === "ok" ? "Gate green" : gTone === "bad" ? "Gate red" : g.green === true ? "Gate green, not for " + (v || "live") : "Gate unknown";
     return h("button.ck-hero" + (running ? ".ck-run" : ""), { type: "button", "data-testid": "ck-hero", "data-ck-open": "gate", "aria-label": "Live version and gate: open Pulse" }, [
       h("span.ck-orb.ck-" + gTone, { "aria-hidden": "true" }, [h("svg", { viewBox: "0 0 120 120" }, [h("circle.ck-tr", { cx: 60, cy: 60, r: 52 }), h("circle.ck-orbline", { cx: 60, cy: 60, r: 52 })]),
         h("span.ck-orbv", null, num(String(v || "–").replace(/^mgr-/, ""), shipAt, FRESH.ship))]),
       h("span.ck-ht", null, [h("span.ck-k", null, "Live"), h("span.ck-hv", null, v || "No ship found"), ageEl(shipAt, FRESH.ship, "shipped "),
-        h("span.ck-lamp.ck-" + gTone, { "data-testid": "ck-gate", "data-ck-at": gAt || null, "data-ck-max": gAt ? FRESH.gate : null }, [h("i", { "aria-hidden": "true" }), gWord]),
-        h("span.ck-doing", { "data-testid": "ck-doing" }, [h("i.ck-dot" + (running ? ".on" : ""), { "aria-hidden": "true" }), h("span", null, doing), " ", ageEl(lAt || (W.MGRQSTATE ? W.MGRQSTATE.at : 0), FRESH.live, "checked ")])])]);
+        h("span.ck-lamp.ck-" + gTone, { "data-testid": "ck-gate", "data-ck-at": gAt || null, "data-ck-max": gAt ? FRESH.gate : null }, [h("i", { "aria-hidden": "true" }), gWord])])]);
   }
+  // YOUR MOVE: max 3 lines: "Your move · 1 of N", a short title (text budget, max 2 lines), one quiet line (cost or queue id),
+  // then a full-width button. The whole note is in the sheet a tap opens ("N more" opens the Only-you list).
   function move(s) {
     var y = s.you; if (!y) return null;
-    var link = y.link && !s.sample && W.SAFEURL ? W.SAFEURL(y.link) : "";
-    var qa = W.MGRQSTATE && W.MGRQSTATE.at; // when the queue holding this job was read
-    return h("div.ck-move", { "data-testid": "ck-move" }, [h("span.ck-k", null, ["Your move ", qa && !s.sample ? ageEl(qa, FRESH.queue, "checked ") : null]), h("p", null, y.t),
-      link ? h("a.ck-act", { target: "_blank", rel: "noopener", href: link }, "Open") : h("button.ck-act", { type: "button", "data-ck-go": "you" }, "Do it")]);
+    var all = s.sample ? [y] : (q && q.you) || [y], n = Math.max(1, all.length), title = W.LE ? W.LE.short(y, 9, 60) : y.t;
+    var link = y.link && !s.sample && W.SAFEURL ? W.SAFEURL(y.link) : "", cost = y.cost || y.how_long || "";
+    return h("div.ck-move", { "data-testid": "ck-move" }, [
+      h("button.ck-mv", { type: "button", "data-ck-note": "1", "aria-label": "Your move: " + title + ". Open the full note" }, [
+        h("span.ck-k", null, "Your move · 1 of " + n), h("span.ck-mt2", { "data-testid": "ck-move-title" }, title), h("span.ck-mq", null, cost ? String(cost) : y.id ? "Queue " + y.id : "From your queue")]),
+      h("div.ck-mrow", null, [link ? h("a.ck-act", { target: "_blank", rel: "noopener", href: link }, "Open") : h("button.ck-act", { type: "button", "data-ck-go": "you" }, "Do it"),
+        n > 1 ? h("button.ck-mmore", { type: "button", "data-ck-go": "you" }, (n - 1) + " more") : null])]);
+  }
+  // a sheet with a full text, split into readable lines (on ";" and sentence ends)
+  function noteSheet(title, text, extra) {
+    if (!W.LE) return; var mk = function (t, c, x) { var e = D.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+    var bg = mk("div", "le-sheet-bg"), card = mk("div", "le-sheet"); card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", title);
+    var ul = mk("ul", "le-note"); String(text || "").split(/;\s+|(?<=[.!?])\s+(?=[A-Z0-9])/).filter(function (x) { return x.trim(); }).forEach(function (x) { ul.appendChild(mk("li", "", x.trim())); });
+    card.append(mk("h2", "", title), ul); if (extra) card.appendChild(mk("p", "", extra));
+    var x = mk("button", "btn le-sheet-x", "Close"); x.type = "button"; card.appendChild(x);
+    var id = W.LE.sheet.open([bg, card], null, D.activeElement); x.onclick = bg.onclick = function () { W.LE.sheet.close(id); }; x.focus({ preventScroll: true });
   }
   function gauges(s) {
     var st = s.state || {}, L = st.limits || {}, lAt = t(L.as_of || L.read_at), out = [];
@@ -129,11 +141,18 @@
       pAt ? [num(cr, pAt, FRESH.guard), " critical · ", num(hi, pAt, FRESH.guard), " high · ", num(no, pAt, FRESH.guard), " normal"] : ["No patrol file"], pAt, FRESH.guard, gTone, "Guard: open details"));
     return h("div.ck-gauges", { "data-testid": "ck-gauges" }, out);
   }
+  // ON NOW: one chip per runner, a 1-2 word name (LE.name) + state dot; tap = the full title and age. A heartbeat older than 10 min shows
+  // ONE amber "last heard" chip and no names (truth rule: a stale runner list is never shown as live).
+  var runners = [];
   function strips(s) {
-    var st = s.state || {}, chips = [];
-    (st.builders || []).forEach(function (b) { var at = t(b.as_of); if (!at || !fresh(at, FRESH.on)) return; var start = at - (+b.age_min || 0) * M;
-      chips.push(h("span.ck-chip", { "data-testid": "ck-chip" }, [h("i.ck-dot.on", { "aria-hidden": "true" }), b.name, h("small.ck-age", { "data-ck-age": start, "data-ck-max": 25 * M, "data-pre": "", "data-bare": "" }, ago(start))])); });
-    (s.running || []).slice(0, 4).forEach(function (i) { chips.push(h("span.ck-chip", { "data-testid": "ck-chip" }, [h("i.ck-dot.on", { "aria-hidden": "true" }), i.id + " " + String(i.t).split(" ").slice(0, 4).join(" ")])); });
+    var st = s.state || {}, chips = [], lv = s.live || {}, lAt = t(lv.at), N = W.LE ? W.LE.name : function (x) { return String(x).split(" ")[0]; }; runners = [];
+    if (lAt && Date.now() - lAt > 10 * M) chips.push(h("span.ck-chip.ck-heard", { "data-testid": "ck-heard" }, [h("i.ck-dot.ck-amb", { "aria-hidden": "true" }), "last heard " + ago(lAt) + " ago"]));
+    else {
+      (st.builders || []).forEach(function (b) { var at = t(b.as_of); if (!at || !fresh(at, FRESH.on)) return; runners.push({ full: b.name, at: at - (+b.age_min || 0) * M }); });
+      if (lv.task && fresh(lAt, FRESH.live) && W.LE) W.LE.jobs(lv.task).forEach(function (j) { if (!runners.some(function (r) { return r.full === j; })) runners.push({ full: j + (lv.step && W.LE.jobs(lv.task).length === 1 ? " · " + lv.step : ""), at: lAt }); });
+      (s.running || []).forEach(function (i) { (W.LE ? W.LE.jobs(i.t) : [i.t]).forEach(function (j) { if (!runners.some(function (r) { return r.full.indexOf(j) === 0; })) runners.push({ full: j, id: i.id, at: W.MGRQSTATE ? W.MGRQSTATE.at : 0 }); }); });
+      runners.slice(0, 6).forEach(function (r, i) { chips.push(h("button.ck-chip", { type: "button", "data-testid": "ck-chip", "data-ck-run": i, "aria-label": N(r.full) + ": open the full title" }, [h("i.ck-dot.on", { "aria-hidden": "true" }), N(r.full)])); });
+    }
     var ships = ((s.pulse || {}).events || []).filter(function (e) { return e && e.k === "ship" && e.v && e.at; }).slice(-5).reverse();
     return h("div.ck-strips", null, [
       h("div.ck-on", { "data-testid": "ck-on" }, [h("span.ck-k", null, "On now"), h("div.ck-chips", null, chips.length ? chips : h("span.ck-quiet", null, "Nothing running"))]),
@@ -168,6 +187,8 @@
     all("[data-ck-at]").forEach( function (e) { var old = now - +e.getAttribute("data-ck-at") > +e.getAttribute("data-ck-max"); e.classList.toggle("ck-stale", old); if (old) e.setAttribute("data-stale", ""); else e.removeAttribute("data-stale"); });
   }
   root.addEventListener("click", function (e) {
+    var rn = e.target.closest("[data-ck-run]"); if (rn) { var r = runners[+rn.getAttribute("data-ck-run")]; if (r) noteSheet(W.LE ? W.LE.name(r.full) : "On now", r.full, r.at ? "Started " + ago(r.at) + " ago" : ""); return; }
+    if (e.target.closest("[data-ck-note]")) { var y = src().you; if (y) noteSheet("Your move", y.t + (y.note ? ". " + y.note : ""), y.id ? "Queue " + y.id : ""); return; }
     var x = e.target.closest("[data-ck-open],[data-ck-g],[data-ck-go],[data-ck-dock]"); if (!x) return;
     var k = x.getAttribute("data-ck-open") || x.getAttribute("data-ck-g") || x.getAttribute("data-ck-go") || x.getAttribute("data-ck-dock");
     if (k === "gate") { if (W.TAB) W.TAB("pulse"); else location.hash = "#pulse"; return; } // the ring opens Pulse (every ship and gate run)

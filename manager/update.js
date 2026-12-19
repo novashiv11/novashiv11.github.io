@@ -86,7 +86,7 @@
   var open = mk("button", "cl-o"); open.type = "button"; open.setAttribute("aria-haspopup", "dialog");
   var dot = mk("span", "cl-d"), txt = mk("span", "cl-t"), nums = mk("span", "cl-n"), pb = mk("span", "cl-b"), fill = mk("i");
   var who = mk("span", "cl-p"), task = mk("span", "cl-k"), stp = mk("span", "cl-st"), nn = mk("span", "cl-nn"), ags = mk("span", "cl-g");
-  txt.append("🤖 ", who, task, stp); nums.append(nn, ags); pb.append(fill);
+  txt.append(who, task, stp); nums.append(nn, ags); pb.append(fill); // no emoji: the dot (.cl-d) is the mark
   var age = mk("span", "cl-a"), syn = mk("span", "cl-s"); age.setAttribute("data-hb-age", ""); age.setAttribute("aria-live", "off"); syn.setAttribute("data-sync", ""); syn.setAttribute("aria-live", "off");
   open.append(dot, txt, nums, pb); bar.append(open, syn, age);
   (W.LE && W.LE.slot("strip") || doc.body).prepend(bar); // the shell pins the strip; this file only fills it
@@ -99,6 +99,8 @@
   var hhmm = function (d) { return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); };
   var ago = function (ms) { var s = Math.max(0, Math.floor(ms / 1e3)); return (s < 60 ? s + "s" : s < 3600 ? Math.floor(s / 60) + "m" : s < 172800 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d") + " ago"; };
   var put = function (el, t) { if (el.textContent !== t) el.textContent = t; };
+  // text budget: the strip never prints raw agent titles: several jobs = "N running", one = its short line (the full text is in the sheet)
+  var brief = function (t) { t = String(t || "working"); var L = W.LE; if (!L || !L.jobs) return t; var js = L.jobs(t); return js.length > 1 ? js.length + " running" : L.short(js[0] || t, 6, 40) || "working"; };
   // v: what the strip is showing right now (also what the sheet and the tests read). okAt = last answer from GitHub, bad = the last ask failed.
   var cur = null, sample = false, okAt = 0, bad = false, v = W.MGRSTRIP = { state: "none", hbAge: null };
   function draw() {
@@ -109,9 +111,9 @@
     bar.classList.toggle("idle", state === "idle" || state === "none"); bar.classList.toggle("late", state === "late" || skew); bar.classList.toggle("sample", sample); bar.setAttribute("data-hb", state);
     put(who, "Claude" + (sample ? " (sample)" : "") + ": ");
     var pct = j ? Math.max(0, Math.min(100, +j.pct || 0)) : 0, ag = j && Array.isArray(j.agents) ? j.agents : [], live = state === "fresh";
-    put(task, !j ? "no heartbeat yet" : skew ? "clock mismatch (heartbeat is dated " + hhmm(new Date(at)) + ", in the future)" : state === "idle" ? "idle since " + (hb === null ? "?" : hhmm(new Date(at))) : String(j.task || "working"));
+    put(task, !j ? "no heartbeat yet" : skew ? "clock mismatch (heartbeat is dated " + hhmm(new Date(at)) + ", in the future)" : state === "idle" ? "idle since " + (hb === null ? "?" : hhmm(new Date(at))) : brief(j.task));
     put(stp, live && j.step ? " · " + j.step : "");
-    put(nn, live ? [pct + "%", j.eta ? "~" + String(j.eta).replace(/^~/, "") : ""].filter(Boolean).join(" · ") : ""); // an old heartbeat's percent and ETA are not shown: they are no longer true
+    put(nn, live ? [pct ? pct + "%" : "", j.eta ? "~" + String(j.eta).replace(/^~/, "") : ""].filter(Boolean).join(" · ") : ""); // an old heartbeat's percent and ETA are not shown: they are no longer true
     put(ags, live && ag.length ? " · " + ag.length + " agent" + (ag.length > 1 ? "s" : "") : "");
     if (live) fill.style.width = pct + "%";
     put(age, skew ? "clock mismatch" : !j || sample || hb === null ? "" : live ? "updated " + ago(hb) : "last heard " + ago(hb));
@@ -139,7 +141,7 @@
     if (!dlg) {
       dlg = mk("dialog", "cl-sh"); dlg.setAttribute("aria-label", "What Claude is doing"); dl = mk("dl");
       var x = mk("button", "cl-x", "Close"); x.type = "button"; x.addEventListener("click", function () { dlg.close(); });
-      dlg.append(mk("h2", "", "🤖 Claude right now"), dl, x);
+      dlg.append(mk("h2", "", "Claude right now"), dl, x);
       dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); }); // tap outside
       dlg.addEventListener("close", function () { open.focus(); });
       doc.body.appendChild(dlg);

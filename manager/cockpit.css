@@ -153,3 +153,21 @@ body.ck-item nav.ask{flex-wrap:wrap;overflow:visible}body.ck-item .ask-c{flex:0 
 .ck-sev-critical{border-left-color:var(--ck-bad)}.ck-sev-high{border-left-color:var(--ck-amb)}
 .ck-sheet .ck-act{justify-self:start}
 .chip .chip-i{width:14px;height:14px;margin-right:4px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* text budget (owner screenshot 19 Dec): YOUR MOVE = label, short title (max 2 lines), one quiet line, a full-width button under the text */
+.ck-move{display:grid;grid-template-columns:1fr;gap:10px;padding:12px 14px}
+.ck-mv{all:unset;display:grid;gap:4px;cursor:pointer;min-width:0}.ck-mv:focus-visible{outline:3px solid var(--ck-run);outline-offset:2px;border-radius:10px}
+.ck-mt2{font-size:16px;font-weight:700;line-height:1.3;overflow-wrap:break-word}
+.ck-mq{font-size:13px;color:var(--ck-q)}
+.ck-mrow{display:flex;gap:8px;align-items:center}.ck-mrow .ck-act{flex:1;width:100%}
+.ck-mmore{min-height:44px;padding:0 12px;border-radius:14px;border:1px solid var(--ck-line);background:var(--ck-s2);font-weight:600;white-space:nowrap}
+.ck-chip{border:0;color:inherit;font:inherit;font-size:13px;min-height:44px}.ck-heard{color:#F5B041}.ck-dot.ck-amb{background:#F5B041!important}
+.le-note{margin:0;padding-left:18px;display:grid;gap:6px;color:#F3EFE6;font-size:14px;line-height:1.45;overflow-wrap:break-word}
+/* first screen = the whole cockpit on a phone (360x700): compact hero and gauges, ring beside the words */
+@media (max-width:600px){
+  #cockpit{gap:10px}
+  .ck-hero{min-height:0;padding:10px 12px;gap:12px}.ck-orb{width:76px;height:76px}.ck-orbv .ck-n{font-size:18px}.ck-hv{font-size:20px}.ck-ht .ck-k{display:none}
+  .ck-move{padding:10px 12px;gap:8px}
+  .ck-gauges{gap:8px}
+  .ck-g{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:4px 10px;min-height:92px;padding:10px}
+  .ck-g .ck-gv{width:44px;height:44px}.ck-g .ck-rv{font-size:13px}.ck-g .ck-gl{font-size:14px}.ck-g .ck-gs{font-size:12px}.ck-g .ck-age{font-size:11px}
+}

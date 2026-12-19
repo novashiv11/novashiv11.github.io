@@ -11,7 +11,7 @@ body{padding-top:var(--le-top);padding-bottom:calc(var(--le-bottom) + var(--s2))
 
 /* 2. header: the same on every tab. The HUD slot lives in it (no floating corner widget).
    Two rows, so nothing collides at 320px: title + Owner key on top, the chips + minimap under them. Every control in the flow, none on top of another */
-header{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t o" "c m";align-items:center;gap:var(--s2) var(--s3);padding:var(--s3) 0 var(--s2);min-height:var(--tap-lg)}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"t m o" "c c c";align-items:center;gap:var(--s2) var(--s3);padding:var(--s3) 0 var(--s2);min-height:var(--tap-lg)}
 header h1{grid-area:t;min-width:0;overflow:hidden;text-overflow:ellipsis}
 header>.row{display:contents}
 header #own{grid-area:o;justify-self:end}
@@ -96,3 +96,12 @@ html .demo-tip button{background:#1B1F2A;color:#F3EFE6;border:1px solid #2C3140;
 html .demo-tip .r,html .demo-tip.dt-mini .r{background:#5CB8FF;color:#0A0C12;animation:none}html .demo-tip button:focus-visible{outline:3px solid #5CB8FF}
 /* 8. phones: no double-tap zoom or 300ms wait on controls */
 a,button,summary,label,input,select,textarea,[role=button],[role=tab]{touch-action:manipulation}
+
+/* header (owner screenshot 19 Dec): ShivOps + minimap + Owner on ONE line; Streak / Plan chips on one small row under it, never two lines */
+header .le-hud .ms-mini{min-height:44px;width:auto;grid-auto-flow:column;align-items:center;gap:6px;padding:4px 8px;box-shadow:none}
+@media (max-width:480px){header .le-hud .ms-mini small{display:none}}
+header .hchips{flex-wrap:nowrap;overflow:hidden}header .hchips .chip{white-space:nowrap;min-height:32px;padding:0 10px;font-size:12px}
+/* live strip: one line, one age (the heartbeat's); the sync state shows only as the dot's colour, its words are in the strip's sheet */
+.le-strip .cl-live .cl-s{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.le-strip .cl-live .cl-d{flex:none;width:8px;height:8px;border-radius:50%}
+.le-strip .cl-live:not(.idle):not(.late):not(.sample) .cl-d{background:#5CB8FF}.le-strip .cl-live.late .cl-d{background:#F5B041}

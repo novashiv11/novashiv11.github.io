@@ -36,5 +36,25 @@
     if (tq.length && tq[tq.length - 1].t === text || tOn && tOn === text) return; tq.push({ t: text, ms: ms || 2400 }); if (!tOn) next(); }
   function next() { var e = $("toast"), it = tq.shift(); if (!e || !it) { tOn = false; return; } tOn = it.t; e.textContent = it.t; e.classList.add("on");
     clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove("on"); setTimeout(next, 220); }, it.ms); }
-  W.LE = { NAV: NAV, ALIAS: ALIAS, navOf: navOf, slot: slot, sheet: sheet, toast: toast };
+  // TEXT BUDGET (every home-screen slot): a short human line from machine text. Uses `say` when the data has one; else the first clause
+  // (to the first "(" ";" or sentence end, keeping one "Topic: " head), no parentheses, quotes, file names, URLs or IPs; at most `w` words
+  // and `c` characters, cut at a word, never an ellipsis. The full text belongs in the sheet the slot opens.
+  function short(x, w, c) { w = w || 8; c = c || 60; var t = x && typeof x === "object" ? x.say || x.t || x.task || "" : String(x == null ? "" : x);
+    if (x && typeof x === "object" && x.say) return clip(String(x.say), w, c);
+    t = t.replace(/\([^)]*\)?/g, " ").replace(/["“”«»]|'(?=\s|$)|(^|\s)'/g, " ").replace(/https?:\/\/\S+|www\.\S+/g, " ").replace(/\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b/g, " ")
+      .replace(/\S+\.(md|json|js|cjs|css|html|sh|py|yml|yaml|txt|png)\b/gi, " ").replace(/\b[CSIN]\d+[a-z]?\b:?/g, " ").replace(/\s+/g, " ").trim();
+    var m = t.match(/^([^:;.!?]{2,40}):\s*(.*)$/), head = "", rest = t; if (m) { head = m[1].trim(); rest = m[2]; }
+    rest = rest.split(/[;(]|[.!?](\s|$)/)[0].trim();
+    return clip(head && rest ? head + ": " + rest : head || rest, w, c); }
+  function clip(t, w, c) { var ws = String(t).replace(/\s+/g, " ").trim().split(" "), out = "";
+    for (var i = 0; i < ws.length && i < w; i++) { var n = out ? out + " " + ws[i] : ws[i]; if (n.length > c) break; out = n; }
+    out = out.replace(/[\s,:;\-–]+$/, ""); while (/\s(on|the|a|an|to|of|for|and|or|in|at|with|by|from|is|was)$/i.test(out)) out = out.replace(/\s\S+$/, "");
+    return out; }
+  // a runner's 1-2 word name: "Tools: NOW.md gen" -> "Tools", "Dak + You tabs = game screens" -> "Dak + You"
+  function name(x) { var t = String(x && typeof x === "object" ? x.say || x.name || x.t || "" : x || "").split(/[:=;(]/)[0].replace(/\b[CSIN]\d+[a-z]?\b/g, "").trim(), ws = t.split(/\s+/), out = [ws[0]];
+    for (var i = 1; i < ws.length && out.length < 3; i++) { if (ws[i] === "+" || ws[i] === "&") { out.push(ws[i], ws[i + 1] || ""); i++; } else if (out.length < 2 && ws[0].length < 6) out.push(ws[i]); else break; }
+    return out.join(" ").trim() || "Work"; }
+  // the jobs inside one heartbeat task line: "4 builders: a; b; c" -> ["a", "b", "c"]
+  function jobs(task) { var t = String(task || ""), m = t.match(/^\s*\d+\s+\w+:\s*(.*)$/); return (m ? m[1] : t).split(/\s*;\s*/).map(function (s) { return s.replace(/\s*·\s*working\s*$/, "").trim(); }).filter(Boolean); }
+  W.LE = { NAV: NAV, ALIAS: ALIAS, navOf: navOf, slot: slot, sheet: sheet, toast: toast, short: short, clip: clip, name: name, jobs: jobs };
 })();
