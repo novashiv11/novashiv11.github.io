@@ -5,9 +5,9 @@
   var LE = window.LE, NAV = LE.NAV, D = document, OWN = D.documentElement.classList.contains("owner");
   var SCREENS = ["control", "road", "apps", "walk", "pulse", "plan", "ideas", "soul", "quests", "you"], lastIn = {}, curNav = "";
   var demo = function () { return !!(window.DEMO || {}).on; };
-  var HOME = OWN ? "control" : "apps";
-  // who may see a screen: unchanged from before the shell (Control: owner or demo; Dak: owner; Soul: owner outside the demo; Quests: whoever sees Control)
-  function may(s) { return s === "control" || s === "quests" ? OWN || demo() : s === "ideas" ? OWN : s === "soul" ? OWN && !demo() && !soulOff() : true; }
+  var HOME = "control"; // ONE app, two data sets: owner, visitor and demo all open on the cockpit; non-owners see made-up sample data
+  // who may see a screen: every screen for everyone (samples for visitor/demo, the screen says "Sample"); only Soul stays the owner's own
+  function may(s) { return s === "soul" ? OWN && !demo() && !soulOff() : true; }
   function soulOff() { var a = D.querySelector('.journey a[data-tab="soul"]'); return !a || a.hidden; }
   function home(nav) { // the screen a bottom tab opens: where you last were in it, else its first screen you may see
     if (lastIn[nav] && may(lastIn[nav])) return lastIn[nav];
@@ -18,9 +18,9 @@
     t = String(t || "").replace(/^#/, ""); if (LE.ALIAS[t]) t = LE.ALIAS[t];
     if (NAV[t] && (asNav === true || SCREENS.indexOf(t) < 0)) { nav = t; t = home(t); } // "you" and "quests" name a bottom tab and a screen: a tap on the bar means the tab, a link or hash means the screen
     if (!t) t = HOME;
-    if (t === "soul" && !(OWN && !demo())) { t = "apps"; nav = ""; window.SOULGO = 1; } // Soul is the owner's; everyone else is shown the labelled sample on Apps
+    if (t === "soul" && !(OWN && !demo())) { t = "you"; nav = ""; } // Soul is the owner's; everyone else lands on You
     if (t === "quests" && !may("quests")) { t = "locked"; nav = "quests"; }
-    if (t !== "locked" && (SCREENS.indexOf(t) < 0 || !may(t) && t !== "soul")) { t = "apps"; nav = ""; } // Dak + Control are owner-only: a visitor's deep link lands on Apps, as before
+    if (t !== "locked" && (SCREENS.indexOf(t) < 0 || !may(t) && t !== "soul")) { t = HOME; nav = ""; } // unknown screen: home
     nav = t === "locked" ? nav || "quests" : LE.navOf(t);
     if (t !== "locked") lastIn[nav] = t;
     curNav = nav;
@@ -33,7 +33,7 @@
     segs();
     var lk = D.getElementById("le-locked-what"); if (lk) lk.textContent = nav === "dak" ? "Dak" : "Quests";
     var dm = D.getElementById("le-locked-demo"); if (dm) dm.hidden = demo();
-    var yo = D.getElementById("le-mode"); if (yo) yo.textContent = demo() ? "Demo: made-up sample data. Nothing here is real." : OWN ? "Owner: this device holds your key." : "Visitor: you see the public parts.";
+    var yo = D.getElementById("le-mode"); if (yo) yo.textContent = demo() ? "Demo: made-up sample data. Nothing here is real." : OWN ? "Owner: this device holds your key." : "Visitor: the same app as the owner's, filled with made-up sample data.";
     window.scrollTo(0, 0);
     D.dispatchEvent(new CustomEvent("mgr-tab", { detail: t }));
   }

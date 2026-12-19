@@ -1,7 +1,7 @@
 // Cockpit (Chowk, the first screen): one pulse ring, YOUR MOVE, four gauges, ON NOW chips, LAST SHIPS film strip.
 // Real data only. Owner: state.json, live.json, patrol.json, pulse.json, stages.json, forecast.json (plan.json when stages.json is missing)
 // through owner.js MGRDATA (key only, never a public copy) + the queue control.js already read (mgr-queue). Demo: a made-up sample, stamped "Sample";
-// a visitor never reaches this screen (tabs.js) and nothing private is asked for without the key.
+// a visitor gets the same sample (one app, two data sets) and nothing private is asked for without the key.
 // Every number carries data-ck-at (its source time); older than data-ck-max it turns amber "stale", never green.
 (function () {
   var D = document, W = window, root = D.getElementById("cockpit"); if (!root) return;
@@ -71,7 +71,7 @@
     return h("button.ck-g.ck-" + tone, { type: "button", "data-testid": "ck-g-" + key, "data-ck-g": key, "data-ck-at": at || null, "data-ck-max": at ? max : null, "aria-label": title },
       [h("span.ck-gv", null, inner), h("span.ck-gt", null, [h("span.ck-gl", null, label), sub && sub.length ? h("span.ck-gs", null, sub) : null, ageEl(at, max)])]);
   }
-  function src() { if (demo()) { var x = sample(); if (q && q.you && q.you[0]) x.you = q.you[0]; return x; } return { state: data.state, live: data.live, patrol: data.patrol, pulse: q && q.ev ? { events: q.ev } : null, stages: data.stages && data.stages.stages ? data.stages : null, plan: data.plan, forecast: data.forecast, you: q && q.you && q.you[0], running: q ? q.claude.filter(function (i) { return i.st === "~"; }) : [] }; }
+  function src() { if (!own()) { var x = sample(); if (q && q.you && q.you[0]) x.you = q.you[0]; return x; } return { state: data.state, live: data.live, patrol: data.patrol, pulse: q && q.ev ? { events: q.ev } : null, stages: data.stages && data.stages.stages ? data.stages : null, plan: data.plan, forecast: data.forecast, you: q && q.you && q.you[0], running: q ? q.claude.filter(function (i) { return i.st === "~"; }) : [] }; }
   var fresh = function (at, max) { return at && Date.now() - at < max; };
 
   function hero(s) {
@@ -143,7 +143,6 @@
 
   var sig = "";
   function paint() {
-    if (!own() && !demo()) { root.hidden = true; root.replaceChildren(); sig = ""; return; }
     var s = src(), kids = [s.sample ? h("span.ck-stamp", { "data-testid": "ck-sample" }, "Sample") : null, hero(s), move(s), gauges(s), strips(s), dock()].filter(Boolean);
     var box = h("div", null, kids), now = box.textContent + "|" + [].map.call(box.querySelectorAll("[class]"), function (e) { return e.getAttribute("class"); }).join(",");
     root.hidden = false; root.classList.toggle("ck-sample", !!s.sample);

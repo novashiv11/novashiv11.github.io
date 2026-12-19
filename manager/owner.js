@@ -108,8 +108,11 @@
     bar.onclick = function (e) { if (e.target.closest("[data-newkey]")) { bar.remove(); box.hidden = false; draw(); var k = box.querySelector("#ownk"); if (k) k.focus(); } else if (e.target.closest("[data-obx]")) bar.remove(); };
   }
   function mark() { if (!btn) return;
-    btn.textContent = key ? (bad ? "Owner: check" : "Owner") : "🔑"; // owner words, no emoji (cockpit: Control shows no emoji)
-    btn.title = key ? "Owner mode: your real plan from the private repo. Tap to lock." : "Owner sign-in (only Shiv). Visitors see the public showcase.";
+    // one look in every mode: a lock + "Owner" (open lock when unlocked; an amber dot when the key needs a check). Inline SVG, no emoji.
+    btn.textContent = "Owner"; btn.setAttribute("data-key", key ? (bad ? "check" : "on") : "off"); btn.toggleAttribute("data-bad", !!(key && bad));
+    var NS = "http://www.w3.org/2000/svg", sv = document.createElementNS(NS, "svg"), pa = document.createElementNS(NS, "path"); sv.setAttribute("viewBox", "0 0 24 24"); sv.setAttribute("aria-hidden", "true"); sv.setAttribute("class", "le-ic");
+    pa.setAttribute("d", key ? "M5 11h14v10H5z M8 11V7a4 4 0 0 1 7.5-2" : "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4"); sv.appendChild(pa); btn.prepend(sv);
+    btn.title = key ? (bad ? "Owner key needs a check: " + bad + ". Tap for details." : "Owner mode: your real plan from the private repo. Tap to lock.") : "Owner sign-in (only Shiv). Visitors see the same app with sample data.";
     btn.setAttribute("aria-label", btn.title);
     if (!box.hidden) draw();
   }

@@ -12,14 +12,29 @@
   function slot(name) { return $("le-" + name); }
   // ---- layers: one sheet at a time, one toast at a time ----
   var host = function () { return $("le-layers") || D.body; }, cur = null, seq = 0;
+  // Sheets: one at a time; the page under it keeps its scroll (restored on close, never left locked); focus goes back to the opener;
+  // each open sheet owns one history entry, so Android back (or browser back) closes the top sheet instead of leaving the app.
   var sheet = {
-    // open(nodes, onEvict): mounts a sheet's nodes in the layer host. A sheet that is already open is told to close first (its own onEvict), so two never stack.
-    open: function (nodes, onEvict) { if (cur) { var c = cur; if (c.evict) c.evict(); sheet.close(c.id); }
+    open: function (nodes, onEvict, opener) { if (cur) { var c = cur; if (c.evict) c.evict(); sheet.close(c.id, true); }
       var h = host(), t = $("toast"); nodes.forEach(function (n) { h.insertBefore(n, t && t.parentNode === h ? t : null); });
-      cur = { id: ++seq, nodes: nodes, evict: onEvict }; D.body.classList.add("le-modal"); return cur.id; },
-    close: function (id) { if (!cur || (id && cur.id !== id)) return; cur.nodes.forEach(function (n) { n.remove(); }); cur = null; D.body.classList.remove("le-modal"); },
+      cur = { id: ++seq, nodes: nodes, evict: onEvict, y: W.scrollY, opener: opener || D.activeElement, hist: false };
+      try { history.pushState({ leSheet: cur.id }, ""); cur.hist = true; } catch (e) {}
+      D.body.classList.add("le-modal"); return cur.id; },
+    close: function (id, quiet) { if (!cur || (id && cur.id !== id)) return; var c = cur; cur = null;
+      c.nodes.forEach(function (n) { n.remove(); }); D.body.classList.remove("le-modal");
+      if (Math.abs(W.scrollY - c.y) > 1) W.scrollTo(0, c.y);
+      if (c.hist && history.state && history.state.leSheet === c.id) { skip = true; history.back(); }
+      if (!quiet && c.opener && c.opener.isConnected && c.opener.focus) try { c.opener.focus({ preventScroll: true }); } catch (e) {} },
     isOpen: function () { return !!cur; }
   };
-  function toast(text, ms) { var e = $("toast"); if (!e) return; e.textContent = text; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove("on"); }, ms || 2200); }
+  var skip = false;
+  W.addEventListener("popstate", function (e) { if (skip) { skip = false; return; } if (cur) { cur.hist = false; if (cur.evict) cur.evict(); sheet.close(cur.id); } });
+  D.addEventListener("keydown", function (e) { if (e.key === "Escape" && cur) { if (cur.evict) cur.evict(); sheet.close(cur.id); } });
+  // Toasts: ONE queue, one at a time, under the header (never over the gauges, dock, road or bar), auto-dismiss, no emoji.
+  var tq = [], tOn = false, EMO = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
+  function toast(text, ms) { text = String(text == null ? "" : text).replace(EMO, "").replace(/\s+/g, " ").trim(); if (!text) return;
+    if (tq.length && tq[tq.length - 1].t === text || tOn && tOn === text) return; tq.push({ t: text, ms: ms || 2400 }); if (!tOn) next(); }
+  function next() { var e = $("toast"), it = tq.shift(); if (!e || !it) { tOn = false; return; } tOn = it.t; e.textContent = it.t; e.classList.add("on");
+    clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove("on"); setTimeout(next, 220); }, it.ms); }
   W.LE = { NAV: NAV, ALIAS: ALIAS, navOf: navOf, slot: slot, sheet: sheet, toast: toast };
 })();

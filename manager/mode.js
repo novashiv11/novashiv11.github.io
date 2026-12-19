@@ -1,25 +1,47 @@
-// Owner vs visitor, obvious everywhere: a strip under the header, owner accent, 🔒 on owner-only spots.
+// Who is viewing, in ONE header chip (one app, two data sets): owner = real data, no chip; visitor = a quiet "Sample" chip;
+// demo = a pink-outline "Sample" chip plus a small "Tour" chip. The Sample chip opens a small sheet: what sample means,
+// Tour / Reset / Exit demo (demo) or Try the demo / Owner sign-in (visitor). "Exit demo" also lives in the You tab.
+// Inline SVG only, no emoji. The demo engine's gold pill is hidden here (shell.css); its tour runs in the dark palette.
 (function () {
-  var css = document.createElement("style");
-  css.textContent = ".mode{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0;padding:6px 12px;border-radius:99px;font:600 13px/1.3 system-ui,sans-serif;border:1px dashed var(--line);color:var(--mut)}" +
-    ".mode button{font:inherit;border:0;border-radius:99px;padding:6px 10px;cursor:pointer;background:var(--chhat);color:var(--kagaz);border:1px solid var(--rani);min-height:44px}" +
-    "html.owner .mode{border:1px solid var(--rani);color:var(--kagaz);background:var(--rani-t)}" +
-    "@keyframes og{0%{box-shadow:0 0 0 0 #a8a49a00}50%{box-shadow:0 0 0 4px #a8a49a55}100%{box-shadow:0 0 0 0 #a8a49a00}}@keyframes unl{0%{transform:scale(.6) rotate(-20deg);opacity:0}40%{transform:scale(1.3);opacity:1}100%{transform:scale(1);opacity:0}}" +
-    "html.owner #tijori-card,html.owner .journey a[data-tab=control],html.owner .journey a[data-tab=ideas],html.owner .engine [data-stage=idea]{outline:2px solid var(--dhool);outline-offset:2px;animation:og 2.4s ease-in-out 3}" +
-    "html.owner .journey a[data-tab=control]::after,html.owner .journey a[data-tab=ideas]::after{content:\" ✨\"}" +
-    "html:not(.owner) #tijori-card{filter:grayscale(.6);opacity:.85}.unl{position:fixed;left:50%;top:40%;font-size:90px;z-index:2147483000;pointer-events:none;animation:unl 1.4s ease forwards;margin-left:-45px}" +
-    "html:not(.owner) .engine [data-stage=idea]::after{content:'🔒';font-size:11px;margin-left:2px}";
-  document.head.appendChild(css);
-  var head = document.querySelector("header"); if (!head) return;
-  var m = document.createElement("div"); m.className = "mode"; m.setAttribute("role", "status");
-  (document.querySelector(".engine") || head).after(m);
+  var D = document, W = window, root = D.documentElement, head = D.querySelector("header"); if (!head) return;
+  var demo = function () { return !!(W.DEMO || {}).on; }, own = function () { return root.classList.contains("owner") && !demo(); };
+  // the tour waits for a tap on Tour (first visit included); ?demo&tour (or &step=N) still starts it at once
+  try { if (demo() && !/[?&](tour|step)\b/.test(location.search)) sessionStorage.setItem("demo-toured:manager", "1"); } catch (e) {}
+  if (W.DEMO) W.DEMO.label = { head: "Tour", pause: "Pause", play: "Play", resume: "Resume tour" };
+  var mk = function (tag, cls, txt) { var e = D.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
+  var SVG = "http://www.w3.org/2000/svg";
+  function ic(d) { var s = D.createElementNS(SVG, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "le-ic");
+    d.split(" M").forEach(function (p, i) { var e = D.createElementNS(SVG, "path"); e.setAttribute("d", (i ? "M" : "") + p); s.appendChild(e); }); return s; }
+  W.LE_ICON = ic;
+  var box = mk("span", "le-chips"); box.id = "le-chips";
+  var h1 = head.querySelector("h1"); if (h1) h1.appendChild(box); else head.prepend(box);
+  var sig = null;
   function draw() {
-    var own = document.documentElement.classList.contains("owner"), demo = window.DEMO && window.DEMO.on;
-    m.innerHTML = own ? "<span>🔓 Owner mode · your real data</span>" :
-      "<span>👀 " + (demo ? "Demo · sample data" : "Visitor view · public showcase") + "</span><button type=\"button\">🔑 Owner</button>";
-    var b = m.querySelector("button"); if (b) b.onclick = function () { var o = document.getElementById("own"); if (o) o.click(); };
+    var k = own() ? "o" : demo() ? "d" : "v"; if (k === sig) return; sig = k;
+    box.replaceChildren(); root.classList.toggle("le-sample", !own()); root.classList.toggle("le-demo", demo());
+    if (own()) return;
+    var st = mk("button", "le-chip le-stamp" + (demo() ? " le-stamp-demo" : ""), "Sample"); st.type = "button"; st.id = "le-stamp";
+    st.setAttribute("aria-label", demo() ? "Demo: made-up sample data. Tap for Tour, Reset and Exit demo" : "Visitor: made-up sample data. Tap to learn more");
+    st.setAttribute("aria-haspopup", "dialog"); st.onclick = sheet; box.appendChild(st);
+    if (demo()) { var t = mk("button", "le-chip le-tour", "Tour"); t.type = "button"; t.id = "le-tour"; t.setAttribute("aria-label", "Start the tour of the screens"); t.prepend(ic("M8 5l11 7-11 7z"));
+      t.onclick = function () { if (W.DEMO && W.DEMO.start) W.DEMO.start(); }; box.appendChild(t); }
   }
-  var was = document.documentElement.classList.contains("owner");
-  function pop() { var now = document.documentElement.classList.contains("owner"); if (now && !was) { var u = document.createElement("div"); u.className = "unl"; u.textContent = "🔓"; document.body.appendChild(u); setTimeout(function () { u.remove(); }, 1500); } was = now; }
-  draw(); new MutationObserver(function () { draw(); pop(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  function sheet() {
+    if (!W.LE) return;
+    var bg = mk("div", "le-sheet-bg"), card = mk("div", "le-sheet"); card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", "Sample data");
+    card.append(mk("h2", "", demo() ? "Demo: sample data" : "Visitor: sample data"),
+      mk("p", "", demo() ? "Every number here is made up. Your own data is never read or changed. Exit deletes the demo copy." : "This is the same app Shiv uses, filled with made-up sample data. His real data is private and never loaded here."));
+    var row = mk("div", "le-sheet-acts"), btn = function (txt, cls, fn) { var b = mk("button", "btn " + (cls || ""), txt); b.type = "button"; b.onclick = function () { W.LE.sheet.close(id); fn(); }; row.appendChild(b); return b; };
+    if (demo()) { btn("Tour", "hot", function () { W.DEMO.start(); }); btn("Reset sample", "", function () { W.DEMO.reset(); }); btn("Exit demo", "", function () { W.DEMO.exit(); }).setAttribute("data-le-exit", ""); }
+    else { var a = mk("a", "btn hot", "Try the demo with a tour"); a.href = "?demo&tour"; row.appendChild(a);
+      var o = D.getElementById("own"); if (o) btn("Owner sign-in", "", function () { o.click(); }); }
+    var x = mk("button", "btn le-sheet-x", "Close"); x.type = "button"; x.onclick = function () { W.LE.sheet.close(id); }; row.appendChild(x);
+    card.appendChild(row); bg.onclick = function () { W.LE.sheet.close(id); };
+    var id = W.LE.sheet.open([bg, card], null, D.getElementById("le-stamp")); (card.querySelector(".hot") || x).focus({ preventScroll: true });
+  }
+  // You tab: Exit demo, outside the You card (the You screen is another builder's)
+  function youExit() { var y = D.getElementById("you"); if (!y || !demo() || D.getElementById("le-you-exit")) return;
+    var e = mk("div", "le-card"); e.id = "le-you-exit"; e.append(mk("h2", "", "Demo"), mk("p", "", "You are looking at made-up sample data. Exit deletes the demo copy from this device."));
+    var b = mk("button", "btn", "Exit demo"); b.type = "button"; b.onclick = function () { W.DEMO.exit(); }; e.appendChild(b); y.appendChild(e); }
+  draw(); youExit(); new MutationObserver(draw).observe(root, { attributes: true, attributeFilter: ["class"] });
 })();
