@@ -111,7 +111,7 @@
       var its = (ph[cur - 1] || {}).items || []; name = (ph[cur - 1] || {}).name; pct = its.length ? Math.round(its.filter(function (x) { return x.s === "done"; }).length / its.length * 100) : 0; }
     var sTone = old || !fresh(sAt, FRESH.stage) ? "stale" : "run";
     out.push(gauge("stage", "Stage", n ? [ring(pct, sTone), h("span.ck-rv", null, num(pct + "%", sAt, FRESH.stage))] : num(null),
-      n ? ["Stage ", num(cur, sAt, FRESH.stage), " of " + n + " · " + (name || ""), old ? h("em.ck-amber", null, " old plan") : null] : ["No stages file yet"], sAt, FRESH.stage, sTone, "Stage: open plan"));
+      n ? ["Stage ", num(cur, sAt, FRESH.stage), " of " + n + " · " + (name || ""), old ? " " : null, old ? h("em.ck-amber", null, "old plan") : null] : ["No stages file yet"], sAt, FRESH.stage, sTone, "Stage: open plan"));
     // Guard: patrol.json severities, red when anything is critical
     var P = s.patrol || {}, pAt = t(P.as_of), C = P.findings_by_severity || {}, cr = +C.critical || 0, hi = +C.high || 0, no = +C.normal || 0;
     var gTone = !pAt ? "none" : cr ? "bad" : !fresh(pAt, FRESH.guard) ? "stale" : hi ? "warn" : "ok";
