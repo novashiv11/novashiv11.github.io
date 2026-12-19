@@ -48,7 +48,7 @@
   }
   var told = get("mgr-upd-toast");
   if (told) { try { SS.removeItem("mgr-upd-toast"); } catch (e) {}
-    var say = function () { var t = doc.getElementById("toast"); if (!t) return; t.textContent = "✨ Updated to v" + told; t.classList.add("on"); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove("on"); }, 2e3); };
+    var say = function () { if (W.LE) W.LE.toast("✨ Updated to v" + told, 2e3); };
     if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", say); else say();
   }
 
@@ -79,10 +79,12 @@
   txt.append("🤖 ", who, task, stp); nums.append(nn, ags); pb.append(fill);
   var age = mk("span", "cl-a"), syn = mk("span", "cl-s"); age.setAttribute("data-hb-age", ""); age.setAttribute("aria-live", "off"); syn.setAttribute("data-sync", ""); syn.setAttribute("aria-live", "off");
   open.append(dot, txt, nums, pb); bar.append(open, syn, age);
-  doc.body.prepend(bar);
+  (W.LE && W.LE.slot("strip") || doc.body).prepend(bar); // the shell pins the strip; this file only fills it
   // M3 (demo): the strip sticks below the demo pill, so its own row must start below the pill too, or at scroll 0 it slides over the
   // header. The room is the pill's tallest size and never shrinks: when the pill collapses, the page under it does not jump.
   var lift = 0, root = doc.documentElement, liftUp = function () { var h = parseFloat(getComputedStyle(root).getPropertyValue("--demo-pill-h")) || 0; if (h > lift) { lift = h; bar.style.marginTop = lift + "px"; } };
+  // le1: inside the shell's strip slot the whole shell starts below the pill (--le-top); the same rule holds there: --le-top keeps the pill's tallest size.
+  if (W.LE && W.LE.slot("strip")) liftUp = function () { var h = parseFloat(getComputedStyle(root).getPropertyValue("--demo-pill-h")) || 0; if (h > lift) { lift = h; root.style.setProperty("--le-top", lift + "px"); } };
   if (W.DEMO && W.DEMO.on && W.MutationObserver) { new MutationObserver(liftUp).observe(root, { attributes: true, attributeFilter: ["style"] }); liftUp(); }
   var hhmm = function (d) { return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); };
   var ago = function (ms) { var s = Math.max(0, Math.floor(ms / 1e3)); return (s < 60 ? s + "s" : s < 3600 ? Math.floor(s / 60) + "m" : s < 172800 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d") + " ago"; };

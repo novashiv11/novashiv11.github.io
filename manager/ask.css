@@ -6,7 +6,7 @@
 .ask.less{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 36px),#0003);mask-image:linear-gradient(to left,#000 calc(100% - 36px),#0003)}
 .ask.more.less{-webkit-mask-image:linear-gradient(to right,#0003,#000 36px,#000 calc(100% - 36px),#0003);mask-image:linear-gradient(to right,#0003,#000 36px,#000 calc(100% - 36px),#0003)}
 @media (max-width:520px){.ask{gap:6px}.ask-c{padding:0 12px}}
-.ask-c{flex:none;min-height:44px;min-width:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:600 14px/1 Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ask-c{flex:none;min-height:44px;min-width:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:600 14px/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ask-c:hover{border-color:var(--hot)}
 .ask-c:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 .ask-sheet .ask-big{color:#fff;font-size:20px;overflow-wrap:anywhere}

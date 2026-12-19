@@ -28,7 +28,7 @@
   // ---------- places (the world) ----------
   var PL = [
     { id: "apps", ic: "📱", n: "App City", s: "Apps", c: 1, r: 1 },
-    { id: "control", ic: "🎛", n: "HQ", s: "Control", c: 2, r: 1, priv: 1 },
+    { id: "control", ic: "🎛", n: "Control Room", s: "Control", c: 2, r: 1, priv: 1 },
     { id: "walk", ic: "🐾", n: "The Trail", s: "Path", c: 3, r: 1 },
     { id: "pulse", ic: "📡", n: "Radio Tower", s: "Pulse", c: 1, r: 2 },
     { id: "ideas", ic: "📮", n: "Post Office", s: "Dak", c: 2, r: 2, own: 1 },
@@ -37,7 +37,8 @@
   var forge = function () { var a = D.querySelector('.journey a[data-tab="soul"]'); return own() && !demo() && !!a && !a.hidden; };
   var places = function () { return PL.filter(function (p) { return p.forge ? forge() : p.own ? own() : p.priv ? priv() : true; }); };
   var here = function () { return D.body.dataset.tab || "apps"; };
-  var placeOf = function (id) { return PL.filter(function (p) { return p.id === id; })[0] || PL[0]; };
+  var placeOf = function (id) { return PL.filter(function (p) { return p.id === id; })[0] || (W.LE && NEWP[id]) || PL[0]; };
+  var NEWP = { quests: { id: "quests", ic: "🚩", n: "Quests", s: "Quests" }, you: { id: "you", ic: "🙂", n: "You", s: "You" }, locked: { id: "locked", ic: "🔒", n: "Owner only", s: "Locked" } }; // shell screens that are not places on the map
 
   // ---------- achievements (this device only) ----------
   var ACH = [["boots", "🥾", "Boots on", "Opened mission control"], ["map", "🗺", "Cartographer", "Opened the world map"],
@@ -168,7 +169,7 @@
   var pct = function (i) { var m = String(i.note || "").match(/(\d+)\s*(?:of|\/)\s*(\d+)/); return m && +m[2] ? Math.round(100 * Math.min(+m[1], +m[2]) / +m[2]) : null; };
 
   // ---------- drill-in sheet ----------
-  var sheet = null, back = null, prev = null, opens = get("mgr-sheets", 0);
+  var sheet = null, back = null, prev = null, lid = 0, opens = get("mgr-sheets", 0);
   // M9: focus goes back to the control that opened the sheet. That control is often redrawn while the sheet is open (pills, minimap,
   // tiles), so it is found again by what it is (prevSel + index), not by the old node.
   var prevSel = "", prevIdx = 0, KEYS = ["data-pill", "data-quest", "data-lane", "data-alert", "data-ship", "data-map", "data-ach-open", "data-ask-chip", "data-tab"];
@@ -184,13 +185,13 @@
     if (t && t.focus) t.focus({ preventScroll: true });
     if (!t || D.activeElement !== t) { c = D.querySelector(".ms-hud .ms-mini"); if (c) c.focus({ preventScroll: true }); } // opener gone or hidden: the minimap, never <body>
   }
-  function close() { if (!sheet) return; sheet.remove(); back.remove(); sheet = back = null; D.body.classList.remove("ms-lock"); refocus(); }
+  function close() { if (!sheet) return; var id = lid; sheet = back = null; lid = 0; W.LE.sheet.close(id); D.body.classList.remove("ms-lock"); refocus(); } // the shell's layer host removes the nodes
   function open(title, kids, kind) {
     var a = D.activeElement; if (sheet && sheet.contains(a)) close(); else { close(); prev = a; mark(a); } // a sheet opened from a sheet returns to the first opener
     back = h("div", "ms-back", null, { "data-ms-close": "" });
     sheet = h("div", "ms-sheet", [h("div", "ms-grab", null, { "aria-hidden": "true" }), h("div", "ms-sh", [h("h3", "", title), btn("ms-x", "✕", { "aria-label": "Close", "data-ms-close": "" })]), h("div", "ms-sb", kids)],
       { role: "dialog", "aria-modal": "true", "aria-label": title, "data-kind": kind || "" });
-    D.body.append(back, sheet); D.body.classList.add("ms-lock"); sheet.querySelector(".ms-x").focus();
+    lid = W.LE.sheet.open([back, sheet], close); D.body.classList.add("ms-lock"); sheet.querySelector(".ms-x").focus(); // the shell's layer host: one sheet at a time, z-order from tokens
     opens++; put("mgr-sheets", opens); if (opens >= 10) unlock("inspector");
     var y0 = null; sheet.addEventListener("touchstart", function (e) { y0 = sheet.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
     sheet.addEventListener("touchend", function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 80) close(); y0 = null; }, { passive: true });
@@ -248,8 +249,7 @@
   }
 
   // ---------- HUD: minimap + level + trophies (fixed corner) ----------
-  // M7: on a phone the HUD is docked in the page (its own row under the header, see ui.css), so it never floats over content or a control.
-  var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }), hdr0 = D.querySelector(".wrap > header"); if (hdr0) hdr0.after(hudEl); else D.body.appendChild(hudEl);
+  var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }); (W.LE && W.LE.slot("hud") || D.body).appendChild(hudEl); // the shell decides where the HUD sits (header slot; M7: in the page, never floating over a control)
   function hud() {
     var at = here(), P = places(), cells = PL.filter(function (p) { return !p.forge || P.indexOf(p) > -1; }).map(function (p) { var vis = P.indexOf(p) > -1; return h("i", (p.id === at ? "on" : "") + (vis ? "" : " off"), null, { style: "grid-column:" + p.c + ";grid-row:" + p.r }); });
     var kids = [btn("ms-mini", [h("span", "ms-mg", cells), h("small", "", placeOf(at).s), priv() ? h("b", "ms-lvb ms-n", "LV" + level()) : ""], { "data-map": "", "aria-label": "Minimap: you are at " + placeOf(at).n + (priv() ? ", level " + level() : "") + ". Open world map" })];
@@ -273,7 +273,7 @@
       if (p.old) { at["data-old"] = p.at ? new Date(p.at).toISOString() : "unknown"; at["aria-label"] += ", not checked recently" + (p.at ? ", last good " + hhmm(p.at) : ""); }
       return btn("ms-p" + (p.old ? " stale" : ""), [h("i"), h("small", "", p.n), h("b", "ms-n", p.v, p.age ? { "data-age-v": p.v } : null)], at); }), { role: "group", "aria-label": "Status" });
     var al = h("div", "ms-al", A.length ? A.map(function (a) { return a.age ? btn("ms-a", [a.t, h("span", "", null, { "data-age-w": "" })], { "data-alert": a.go, "data-lv": a.lv, "data-age": upd() }) : btn("ms-a", a.t, a.src ? { "data-alert": a.go, "data-lv": a.lv, "data-src": a.src } : { "data-alert": a.go, "data-lv": a.lv }); }) : [h("span", "ms-a ms-clear", "✓ all clear")], { role: "group", "aria-label": "Alerts" });
-    var move = h("div", "ms-move", [h("div", "ms-hd", [h("h3", "", "▶ YOUR MOVE"), h("span", "ms-lv", [h("b", "ms-n", "LV " + lv), h("span", "ms-xb", h("i", "", null, { style: "width:" + Math.round(100 * into / PER) + "%" })), h("small", "ms-n", into + "/" + PER + " XP")])]),
+    var move = h("div", "ms-move", [h("div", "ms-hd", [h("h3", "", "▶ YOUR MOVE"), h("span", "ms-lv", [h("b", "ms-n", "LV " + lv), h("span", "ms-xb", h("i", "", null, { style: "width:" + Math.round(100 * into / PER) + "%" })), h("small", "ms-n", into + "/" + PER + " XP")])]), h("small", "ms-fresh", null, { "data-age-of": "queue", "data-age-word": "checked" }), // LE1: "what needs me" carries its own age
       QS.length ? h("ol", "ms-ql", QS.filter(function (q, n) { return more || n < 4; }).map(function (q) { var d = !!xs.done[q.id];
         return h("li", "", btn("ms-q" + (d ? " done" : ""), [h("span", "ms-id ms-n", /^D-/.test(q.id) ? "⏳" : q.id), h("span", "ms-qt", q.t), h("small", "ms-n ms-xp", d ? "✓" : q.due != null ? (q.due ? q.due + "d" : "now") + " · +" + worth(q.id) : "+" + worth(q.id))], { "data-quest": q.id })); })) : h("p", "ms-dim", "🎉 0 quests"),
       QS.length > 4 ? btn("ms-more", more ? "Show less" : "+" + (QS.length - 4) + " more quests", { "data-more": "", "aria-expanded": String(more) }) : ""]);

@@ -157,9 +157,9 @@
   var CH = [["todo", "Mujhe kya karna hai?"], ["time", "⏱ Kitna time?"], ["stuck", "Atka kya?"], ["shipped", "Kya live hua?"]]; // M4: "what needs me" first
 
   // ---------- bottom sheet (same look as the mission sheets), repainted every second while open ----------
-  var sheet = null, back = null, body = null, prev = null, kind = "", timer = 0;
+  var sheet = null, back = null, body = null, prev = null, kind = "", timer = 0, lid = 0;
   function close() {
-    if (!sheet) return; clearInterval(timer); sheet.remove(); back.remove(); sheet = back = body = null; kind = ""; D.body.classList.remove("ms-lock");
+    if (!sheet) return; clearInterval(timer); var id = lid; lid = 0; sheet = back = body = null; kind = ""; W.LE.sheet.close(id); D.body.classList.remove("ms-lock");
     if (prev && prev.focus) prev.focus(); prev = null;
   }
   function paint() {
@@ -174,7 +174,7 @@
     back = h("div", "ms-back", null, { "data-ask-close": "" });
     sheet = h("div", "ms-sheet ask-sheet", [h("div", "ms-grab", null, { "aria-hidden": "true" }), h("div", "ms-sh", [h("h3", "", c[1]), h("button", "ms-x", "✕", { type: "button", "aria-label": "Close", "data-ask-close": "" })]), body],
       { role: "dialog", "aria-modal": "true", "aria-label": c[1], "data-ask": k });
-    D.body.append(back, sheet); D.body.classList.add("ms-lock"); paint(); sheet.querySelector(".ms-x").focus();
+    lid = W.LE.sheet.open([back, sheet], close); D.body.classList.add("ms-lock"); paint(); sheet.querySelector(".ms-x").focus(); // mounted in the shell's layer host
     timer = setInterval(paint, 1e3);
   }
   A.open = open; A.close = close;

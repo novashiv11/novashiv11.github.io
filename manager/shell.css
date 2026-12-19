@@ -1,0 +1,70 @@
+/* Life Engine shell (phase 1): live strip, header, section tabs, content, bottom bar, layers.
+   Features mount into the shell's slots (LE.slot) and layers (LE.sheet, LE.toast); none of them positions itself against the viewport. */
+html{scroll-padding-top:calc(var(--le-top) + var(--le-strip) + var(--s1));scroll-padding-bottom:calc(var(--le-bottom) + var(--s2))}
+body{padding-top:var(--le-top);padding-bottom:calc(var(--le-bottom) + var(--s2))}
+.wrap{padding:0 var(--gutter)}
+
+/* 1. live strip slot: pinned to the top of the shell */
+.le-strip{position:sticky;top:var(--le-top);z-index:var(--z-strip);padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+.le-strip:empty{display:none}
+.le-strip .cl-live{position:static} /* the slot pins it; the strip itself never pins to the viewport */
+
+/* 2. header: the same on every tab. The HUD slot lives in it (no floating corner widget).
+   Two rows, so nothing collides at 320px: title + Owner key on top, the chips + minimap under them. Every control in the flow, none on top of another */
+header{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t o" "c m";align-items:center;gap:var(--s2) var(--s3);padding:var(--s3) 0 var(--s2);min-height:var(--tap-lg)}
+header h1{grid-area:t;min-width:0;overflow:hidden;text-overflow:ellipsis}
+header>.row{display:contents}
+header #own{grid-area:o;justify-self:end}
+header .hchips{grid-area:c;display:flex;flex-wrap:wrap;gap:var(--s2);min-width:0}
+header .hchips:empty{display:none}
+header .le-hud{grid-area:m;justify-self:end}
+header #install{grid-column:1/-1;justify-self:start}
+header .ms-hud .ms-lvb{position:static;margin-left:2px;padding:3px 6px;font-size:12px;color:var(--kagaz);background:var(--chhat);border:1px solid var(--rekha)} /* in the button, not hanging off it */
+.le-hud{display:inline-flex}
+/* owner line (BIBLE A7): owner and demo differ without reading a word. A hairline, so not the screen's one filled Rani element */
+html.owner header{border-bottom:2px solid var(--rani)}html.demo header,html.cr-demo:not(.owner) header{border-bottom:2px dashed var(--baasi)}
+.le-hud:empty{display:none}
+
+/* 3. section tabs: the screens inside the current bottom tab (max 4, in flow, 44px) */
+.journey{margin:var(--s1) 0 var(--s3)}
+.journey [role=tablist]{display:flex;gap:var(--s2);overflow-x:auto;scrollbar-width:none;padding:2px}
+.journey a{flex:none;display:inline-flex;gap:6px;align-items:center;justify-content:center;min-height:var(--tap);min-width:var(--tap);padding:0 var(--s4);border-radius:var(--r-pill);background:var(--bg);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;font-size:var(--t-sm)}
+.journey a i{font-style:normal}
+.journey a[aria-selected=true]{background:var(--chhat);color:var(--kagaz);border-color:var(--kagaz)}
+.journey a[data-g]{display:none}
+body[data-nav=hq] .journey a[data-g=hq],body[data-nav=map] .journey a[data-g=map],body[data-nav=dak] .journey a[data-g=dak],body[data-nav=you] .journey a[data-g=you]{display:inline-flex}
+body:not([data-nav=you]) .journey :is(.cx-open,a[href="?demo"]){display:none!important}
+html.owner .journey a[href="?demo"]{display:none}
+.journey.le-one{display:none}
+/* owner-only screens stay owner-only */
+html:not(.owner) .journey a[data-tab=ideas],html:not(.owner) #ideas,html:not(.owner):not(.cr-demo) .journey a[data-tab=control],html:not(.owner) #control,html:not(.owner) .journey a[data-tab=soul],.journey a[data-tab=soul][hidden],html:not(.owner) #soul{display:none!important}
+html.cr-demo:not(.owner) body[data-tab=control] #control{display:block!important}
+html.owner .journey a[data-tab=control]::after,html.owner .journey a[data-tab=ideas]::after{content:none!important}
+html.owner .journey a[data-tab=control],html.owner .journey a[data-tab=ideas]{outline:0!important;animation:none!important}
+
+/* 4. content: one screen at a time */
+body[data-tab=apps] [data-sec]:not([data-sec=apps]),body[data-tab=walk] [data-sec]:not([data-sec=walk]),body[data-tab=pulse] [data-sec]:not([data-sec=pulse]),body[data-tab=plan] [data-sec]:not([data-sec=plan]),body[data-tab=ideas] [data-sec]:not([data-sec=ideas]),body[data-tab=control] [data-sec]:not([data-sec=control]),body[data-tab=soul] [data-sec]:not([data-sec=soul]),body[data-tab=you] [data-sec]:not([data-sec=you]),body[data-tab=locked] [data-sec]:not([data-sec=locked]){display:none!important}
+/* Quests = the "Your move" list (Only-you jobs + deadlines) from mission control, on its own */
+body[data-tab=quests] [data-sec]:not(#mission),body[data-tab=quests] #mission>:not(.ms-grid),body[data-tab=quests] #mission .ms-lanes{display:none!important}
+.le-card{margin:var(--s3) 0;padding:var(--s4);border-radius:var(--r);background:var(--soft);border:1px solid var(--line);display:grid;gap:var(--s2);justify-items:start}
+.le-card p{margin:0;color:var(--mut);font-size:var(--t-sm)}
+
+/* 5. bottom bar: 5 tabs, thumb zone */
+.le-nav{position:fixed;left:0;right:0;bottom:0;z-index:var(--z-nav);height:var(--le-bottom);padding:0 max(var(--s1),env(safe-area-inset-right)) env(safe-area-inset-bottom,0px) max(var(--s1),env(safe-area-inset-left));background:var(--gali);border-top:1px solid var(--line);box-shadow:var(--sh3);display:flex;justify-content:center}
+.le-nav>div{display:flex;gap:var(--s1);width:100%;max-width:560px;align-items:center}
+.le-nav a{flex:1 1 0;min-width:var(--tap);height:calc(var(--nav) - var(--s2));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s1);border-radius:var(--r);color:var(--mut);text-decoration:none;font:600 var(--t-sm)/1 var(--f-ui);transition:color var(--m-quick) var(--ease),background-color var(--m-quick) var(--ease)}
+.le-nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.le-nav a[aria-current=page]{color:var(--kagaz);background:var(--chhat);box-shadow:inset 0 2px 0 var(--kagaz)} /* selected: one level up, Kagaz; never green, never pink */
+.le-nav a:active{transform:scale(.97)}
+.le-nav a:focus-visible{outline:3px solid var(--kagaz);outline-offset:-3px}
+
+/* 6. layers: sheets and toasts sit in one host, ordered by the --z tokens */
+.le-layers{position:static}
+.le-modal{overflow:hidden}
+#toast{position:fixed;left:50%;bottom:calc(var(--le-bottom) + var(--s3));transform:translateX(-50%) translateY(20px);background:var(--chhat);color:var(--kagaz);border:1px solid var(--rekha);padding:var(--s3) 18px;border-radius:var(--r-sm);font-weight:600;font-size:var(--t-sm);transition:transform var(--m-quick) var(--ease),opacity var(--m-quick) var(--ease);opacity:0;visibility:hidden;z-index:var(--z-toast);pointer-events:none;max-width:calc(100vw - 2*var(--gutter))}
+#toast.on{transform:translateX(-50%);opacity:1;visibility:visible}
+/* anything that sticks to the bottom of the content stops at the bar, not under it */
+.isend{bottom:var(--le-bottom)!important}
+/* narrow phones: the Soulforge word mark fits the screen instead of running off the right edge */
+@media (max-width:374px){body .sf-t{letter-spacing:.18em;padding-left:.18em}}
+@media (prefers-reduced-motion:reduce){.le-nav a,#toast{transition:none}.le-nav a:active{transform:none}}

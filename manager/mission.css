@@ -1,13 +1,13 @@
 /* Mission control (C50): dark, dense HUD. Transforms + opacity only (60fps). Reduced motion = no motion. */
-.ms{--g:#2fd16b;--a:#f5a524;--r:#ff4d4d;--i:#6b7380;--pn:#0a0d11;--pl:#1b222b;--pt:#e8ecf1;--pm:#8b94a1;
+.ms{--g:var(--taaza);--a:var(--baasi);--r:var(--toota);--i:var(--dhool);--pn:var(--gali);--pl:var(--rekha);--pt:var(--kagaz);--pm:var(--dhool);
   background:var(--pn);color:var(--pt);border:1px solid var(--pl);border-radius:var(--r-sm,10px);padding:8px;margin:0 0 var(--s3,12px);display:grid;gap:8px;
-  font:500 13px/1.3 Inter,system-ui,sans-serif;box-shadow:inset 0 0 0 1px #ffffff06,0 0 32px #2fd16b0d}
+  font:500 13px/1.3 system-ui,sans-serif;box-shadow:inset 0 0 0 1px #ffffff06,0 0 32px #0006}
 html:not(.owner):not(.cr-demo) #mission{display:none!important}
 .ms-n{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;font-variant-numeric:tabular-nums}
 .ms h3{font:700 11px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.12em;color:var(--pm);margin:0}
 .ms button,.ms-sheet button,.ms-hud button{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,box-shadow .15s ease,background-color .15s}
 .ms button:active,.ms-sheet button:active,.ms-hud button:active,#control .cr-k>div:active{transform:scale(.96)}
-.ms button:focus-visible,.ms-hud button:focus-visible,#control .cr-k>div:focus-visible{outline:2px solid var(--hot,#ff2e7e);outline-offset:2px}
+.ms button:focus-visible,.ms-hud button:focus-visible,#control .cr-k>div:focus-visible{outline:2px solid var(--kagaz);outline-offset:2px}
 .ms-dim{color:var(--pm);margin:4px 0;font-size:14px}
 /* status bar */
 .ms-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -17,7 +17,7 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 .ms-p b{margin-left:auto;font-size:13px;white-space:nowrap}
 .ms-p[data-lv=ok] i{background:var(--g);box-shadow:0 0 8px var(--g)}.ms-p[data-lv=warn] i{background:var(--a);box-shadow:0 0 8px var(--a)}.ms-p[data-lv=bad] i{background:var(--r);box-shadow:0 0 10px var(--r);animation:ms-blink 1.2s steps(2) infinite}
 .ms-p[data-lv=ok] b{color:var(--g)}.ms-p[data-lv=warn] b{color:var(--a)}.ms-p[data-lv=bad] b{color:var(--r)}
-.ms-p:hover,.ms-q:hover,.ms-l:hover,.ms-s:hover,.ms-a:hover{box-shadow:0 0 0 1px #ffffff2a,0 0 14px #2fd16b22}
+.ms-p:hover,.ms-q:hover,.ms-l:hover,.ms-s:hover,.ms-a:hover{box-shadow:0 0 0 1px #ffffff2a,0 0 14px #0006}
 @keyframes ms-blink{50%{opacity:.35}}
 /* alerts */
 .ms-al{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
@@ -41,8 +41,8 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 .ms-q.done{opacity:.55}.ms-q.done .ms-qt{text-decoration:line-through}.ms-q.done .ms-xp{color:var(--g)}
 .ms-l small{flex:none;width:34px;text-align:right;font-size:11px;color:var(--pm)}.ms-l.run small{color:var(--g)}
 .ms-pb{flex:none;width:56px;height:5px;border-radius:3px;background:#222a33;overflow:hidden;position:relative}
-.ms-pb i{display:block;height:100%;background:var(--i)}.ms-l.run .ms-pb i{background:var(--g)}
-.ms-pb.ind i{background:linear-gradient(90deg,transparent,var(--g),transparent);width:50%!important;animation:ms-ind 1.3s linear infinite}
+.ms-pb i{display:block;height:100%;background:var(--i)}.ms-l.run .ms-pb i{background:var(--chalu)}
+.ms-pb.ind i{background:linear-gradient(90deg,transparent,var(--chalu),transparent);width:50%!important;animation:ms-ind 1.3s linear infinite}
 @keyframes ms-ind{from{transform:translateX(-100%)}to{transform:translateX(200%)}}
 /* ship ticker */
 .ms-tick{display:flex;align-items:center;gap:8px;border-top:1px solid var(--pl);padding-top:6px;min-width:0}
@@ -57,11 +57,11 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 #control .cr-k>div{cursor:pointer;transition:transform .12s ease,box-shadow .15s}#control .cr-k>div:hover{box-shadow:0 0 0 1px var(--line),0 4px 14px #0000001a}
 /* drill-in sheet */
 .ms-lock{overflow:hidden}
-.ms-back{position:fixed;inset:0;background:#05070acc;z-index:40;animation:ms-fade .2s ease}
-.ms-sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100vw);max-height:82vh;overflow:auto;z-index:41;background:#0b0f14;color:#e8ecf1;border:1px solid #1b222b;border-bottom:0;
-  border-radius:18px 18px 0 0;padding:6px 14px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 48px #000a;animation:ms-up .26s cubic-bezier(.2,.9,.3,1.1);font:500 14px/1.4 Inter,system-ui,sans-serif}
+.ms-back{position:fixed;inset:0;background:#05070acc;z-index:var(--z-scrim);animation:ms-fade .2s ease}
+.ms-sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100vw);max-height:82vh;overflow:auto;z-index:var(--z-sheet);background:#0b0f14;color:#e8ecf1;border:1px solid #1b222b;border-bottom:0;
+  border-radius:18px 18px 0 0;padding:6px 14px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 48px #000a;animation:ms-up .26s cubic-bezier(.2,.9,.3,1.1);font:500 14px/1.4 system-ui,sans-serif}
 .ms-grab{width:40px;height:4px;border-radius:2px;background:#39424e;margin:4px auto 8px}
-.ms-sh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.ms-sh h3{font:700 16px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0;color:#fff}
+.ms-sh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.ms-sh h3{font:700 16px/1.2 system-ui,sans-serif;margin:0;color:#fff}
 .ms-x{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#161c24;color:#c9d1db}
 .ms-sheet .ms-dim{color:#8b94a1}.ms-big{font-size:17px;font-weight:600;margin:4px 0 8px}.ms-big.ms-n{font-size:34px;color:#ffd84d}
 .ms-rl{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:2px}
@@ -79,7 +79,7 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 .ms-world{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,auto);gap:14px;padding:14px;border-radius:12px;
   background:radial-gradient(circle at 30% 30%,#13301f 0,transparent 45%),radial-gradient(circle at 75% 70%,#1d1a35 0,transparent 45%),repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 22px),repeating-linear-gradient(90deg,#ffffff07 0 1px,transparent 1px 22px),#0d1217}
 .ms-place{all:unset;cursor:pointer;position:relative;display:grid;justify-items:center;gap:2px;text-align:center;padding:10px 4px;border-radius:12px;background:#141b22d9;border:1px solid #26303b;min-height:84px}
-.ms-place:hover{border-color:#2fd16b88;box-shadow:0 0 18px #2fd16b33;transform:translateY(-2px)}
+.ms-place:hover{border-color:var(--dhool);box-shadow:0 0 18px #0006;transform:translateY(-2px)}
 .ms-place.here{border-color:#ffd84d;box-shadow:0 0 0 2px #ffd84d44}
 .ms-pi{font-size:26px;line-height:1.1}.ms-place b{font-size:14px}.ms-place small{font-size:12px;color:#8b94a1}
 .ms-pin{position:absolute;top:-10px;right:6px;font-style:normal;animation:ms-bob 1.4s ease-in-out infinite}
@@ -94,8 +94,8 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 .ms-ach{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .ms-ach li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:#11161c;opacity:.5}.ms-ach li.on{opacity:1;box-shadow:inset 0 0 0 1px #ffd84d55}
 .ms-ach li>span:nth-child(2){flex:1;display:grid}.ms-ach small{color:#8b94a1}.ms-ai{font-size:22px}
-/* HUD: minimap + level, fixed corner */
-.ms-hud{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:9;display:grid;gap:4px;justify-items:end}
+/* HUD: minimap + level. It sits in the shell's HUD slot (header), never over content */
+.ms-hud{display:grid;gap:4px;justify-items:end}
 .ms-mini{all:unset;box-sizing:border-box;display:grid;gap:2px;justify-items:center;width:58px;min-height:52px;padding:5px;border-radius:12px;background:#0b0f14e6;border:1px solid #26303b;box-shadow:0 4px 18px #0006;color:#c9d1db}
 .ms-mg{display:grid;grid-template-columns:repeat(3,12px);grid-template-rows:repeat(2,12px);grid-auto-rows:12px;gap:3px}
 .ms-mg i{border-radius:3px;background:#26303b}.ms-mg i.off{background:#151b22}.ms-mg i.on{background:#ffd84d;box-shadow:0 0 8px #ffd84d;animation:ms-blink 1.6s ease-in-out infinite}
@@ -105,14 +105,12 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 .ms-mini small{font:700 9px/1 ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase}
 .ms-chip{all:unset;box-sizing:border-box;display:flex;gap:6px;align-items:center;min-height:44px;min-width:44px;padding:0 10px;border-radius:99px;background:#0b0f14e6;border:1px solid #26303b;color:#e8ecf1;font-size:11px}
 .ms-chip b{color:#ffd84d}
-.ms-mini:hover,.ms-chip:hover{border-color:#2fd16b88}
+.ms-mini:hover,.ms-chip:hover{border-color:var(--dhool)}
 /* travel: zoom into a place (View Transitions, fallback class) */
 ::view-transition-old(root){animation:ms-out .22s ease-in both}::view-transition-new(root){animation:ms-in .3s cubic-bezier(.2,.9,.3,1) both}
 @keyframes ms-out{to{opacity:0;transform:scale(1.06)}}@keyframes ms-in{from{opacity:0;transform:scale(.92)}}
 .wrap.ms-zoom{animation:ms-in .3s cubic-bezier(.2,.9,.3,1) both}
-@media (max-width:520px){.ms-bar{grid-template-columns:repeat(2,1fr)}
-  /* phone: HUD bottom-left, over card icons and names rather than the Open / ⋯ buttons */
-  .ms-hud{right:auto;left:max(8px,env(safe-area-inset-left));justify-items:start}}
+@media (max-width:520px){.ms-bar{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){.ms *,.ms-sheet,.ms-back,.ms-hud *,.ms-sheet *,.wrap.ms-zoom{animation:none!important;transition:none!important}
   ::view-transition-old(root),::view-transition-new(root){animation:none!important}.ms-tt{flex-wrap:nowrap}.ms-tw{overflow-x:auto;mask-image:none}}
 .ms-p.stale[data-age][data-lv] b,.ms-a.stale[data-age][data-lv]{color:#f5a524}

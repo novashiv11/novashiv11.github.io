@@ -14,7 +14,7 @@
 (function () {
   var root = document.querySelector("[data-pulse]"); if (!root) return;
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var T = { idea: ["💡", "Ideas", "var(--hot)"], ask: ["🙋", "Asks", "#8a7dff"], ship: ["🚀", "Ships", "#2fd16b"], pass: ["✅", "Tests passed", "#1fa955"], fail: ["❌", "Failures", "#ff4d4d"], block: ["🚧", "Needs you", "#f5a524"] };
+  var T = { idea: ["💡", "Ideas", "var(--rani-t)"], ask: ["🙋", "Asks", "var(--chalu-t)"], ship: ["🚀", "Ships", "var(--kagaz)"], pass: ["✅", "Tests passed", "var(--dhool)"], fail: ["❌", "Failures", "var(--toota)"], block: ["🚧", "Needs you", "var(--baasi)"] };
   (window.MGRDATA ? MGRDATA("pulse.json") : fetch(new URL("pulse.json", document.currentScript ? document.currentScript.src : location.href), { cache: "no-cache" }).then(function (r) { return r.json(); })).then(function (P) {
     var conv = function (list) { return list.filter(function (e) { return e && e.k; }).map(function (e) { return T[e.k] ? e : Object.assign({}, e, { k: "ship" }); }).slice().reverse(); };
     var E = conv(P.events), flt = "all", open = -1;

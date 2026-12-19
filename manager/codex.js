@@ -162,6 +162,7 @@
   function hide(fromPop) {
     if (box.hidden) return; box.hidden = true; document.documentElement.classList.remove("cx-on"); open.setAttribute("aria-expanded", "false");
     if (pushed && !fromPop) { pushed = false; try { history.back(); } catch (e) {} } pushed = false; open.focus();
+    setTimeout(function () { if (box.hidden && document.activeElement === document.body) open.focus(); }, 60); // LE1: the history step back can drop focus to the page; give it back to the Codex button
   }
   open.onclick = show; x.onclick = function () { hide(); };
   addEventListener("popstate", function () { if (!box.hidden) hide(true); });
