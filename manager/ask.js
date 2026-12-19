@@ -145,7 +145,7 @@
       return out;
     }
   };
-  var CH = [["time", "⏱ Kitna time?"], ["stuck", "Atka kya?"], ["shipped", "Kya live hua?"], ["todo", "Mujhe kya karna hai?"]];
+  var CH = [["todo", "Mujhe kya karna hai?"], ["time", "⏱ Kitna time?"], ["stuck", "Atka kya?"], ["shipped", "Kya live hua?"]]; // M4: "what needs me" first
 
   // ---------- bottom sheet (same look as the mission sheets), repainted every second while open ----------
   var sheet = null, back = null, body = null, prev = null, kind = "", timer = 0;
@@ -172,12 +172,14 @@
 
   // ---------- the chip row ----------
   var cr = D.getElementById("control"), bar = null;
+  // M4: when the row scrolls, its cut edge fades, so the chips that are off-screen are hinted at (class "more" = more to the right, "less" = to the left)
+  function more() { if (!bar) return; var x = bar.scrollLeft, max = bar.scrollWidth - bar.clientWidth; bar.classList.toggle("more", max - x > 4); bar.classList.toggle("less", x > 4); }
   function chips() {
     if (!cr) return;
     if (!priv()) { if (bar) bar.hidden = true; return; }
     if (!bar) { bar = h("nav", "ask", CH.map(function (c) { return h("button", "ask-c", c[1], { type: "button", "data-ask-chip": c[0], "aria-haspopup": "dialog" }); }), { id: "ask", "data-sec": "control", "aria-label": "One-tap answers" });
-      (D.getElementById("mission") || cr).before(bar); }
-    bar.hidden = false;
+      (D.getElementById("mission") || cr).before(bar); bar.addEventListener("scroll", more, { passive: true }); addEventListener("resize", more); }
+    bar.hidden = false; more();
   }
   D.addEventListener("click", function (e) {
     var t = e.target; if (!t.closest) return;
