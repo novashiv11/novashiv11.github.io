@@ -41,7 +41,7 @@
   function load(fresh) {
     if (!own() || !W.MGRDATA) return;
     FILES.forEach(function (f) {
-      W.MGRDATA(f + ".json", fresh).then(function (j) { data[f] = j; data[f + "Err"] = ""; if (f === "stages" && !(j && j.stages)) plan(); paint(); },
+      W.MGRDATA(f + ".json", fresh).then(function (j) { data[f] = j; data[f + "Err"] = ""; if (f === "stages" && !(j && j.stages)) plan(); paint(); if (f === "state") D.dispatchEvent(new CustomEvent("mgr-truth")); },
         function (s) { data[f + "Err"] = String(s || "no connection"); if (f === "stages") plan(); paint(); });
     });
   }
@@ -73,6 +73,9 @@
   }
   function src() { if (!own()) { var x = sample(); if (q && q.you && q.you[0]) x.you = q.you[0]; return x; } return { state: data.state, live: data.live, patrol: data.patrol, pulse: q && q.ev ? { events: q.ev } : null, stages: data.stages && data.stages.stages ? data.stages : null, plan: data.plan, forecast: data.forecast, you: q && q.you && q.you[0], running: q ? q.claude.filter(function (i) { return i.st === "~"; }) : [] }; }
   var fresh = function (at, max) { return at && Date.now() - at < max; };
+  // one number = one source: other surfaces (Cost sheet, More tiles) read the cockpit's limits through this, never their own copy
+  W.MGRTRUTH = W.MGRTRUTH || {};
+  W.MGRTRUTH.limits = function () { var L = (src().state || {}).limits || {}, n = function (x) { var v = parseFloat(x); return isNaN(v) ? null : v; }; return { s5h: n(L.s5h), wkall: n(L.wkall), wkfable: n(L.wkfable), at: t(L.as_of || L.read_at) }; };
 
   function hero(s) {
     var st = s.state || {}, ships = ((s.pulse || {}).events || []).filter(function (e) { return e && e.k === "ship" && e.v; }), last = ships[ships.length - 1] || st.last_ship || null;
@@ -191,7 +194,8 @@
     if (e.target.closest("[data-ck-note]")) { var y = src().you; if (y) noteSheet("Your move", y.t + (y.note ? ". " + y.note : ""), y.id ? "Queue " + y.id : ""); return; }
     var x = e.target.closest("[data-ck-open],[data-ck-g],[data-ck-go],[data-ck-dock]"); if (!x) return;
     var k = x.getAttribute("data-ck-open") || x.getAttribute("data-ck-g") || x.getAttribute("data-ck-go") || x.getAttribute("data-ck-dock");
-    if (k === "gate") { if (W.TAB) W.TAB("pulse"); else location.hash = "#pulse"; return; } // the ring opens Pulse (every ship and gate run)
+    if (k === "gate") { var sx = src(), ev = ((sx.pulse || {}).events || []).filter(function (e) { return e && e.k === "ship" && e.v && e.at; }).slice(-6).reverse(), gt = root.querySelector("[data-testid=ck-gate]");
+      noteSheet("Live version", ev.length ? ev.map(function (e) { return e.v + " shipped " + ago(t(e.at)) + " ago"; }).join("; ") : "No ships logged yet", gt ? gt.textContent : ""); return; } // the ring opens its own sheet in place (never another tab)
     if (k === "you") return more(true, "you-list", true);
     if (k === "ask") return more(true, "ask", true);
     if (k === "alerts") return more(true, "alerts", true);

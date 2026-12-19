@@ -12,9 +12,19 @@
   if (days[days.length - 1] !== today) { days.push(today); days = days.slice(-60); try { localStorage.setItem(K, JSON.stringify(days)); } catch (e) {} }
   var streak = 1; for (var i = days.length - 1; i > 0; i--) { if ((new Date(days[i]) - new Date(days[i - 1])) / 864e5 <= 2) streak++; else break; }
   var own = function () { return document.documentElement.classList.contains("owner"); };
-  chips.onclick = function (e) { if (!window.TAB) return; if (e.target.closest("[data-go]")) TAB("plan"); else if (e.target.closest("[data-soul]")) TAB("soul"); };
+  // header chips open a small sheet in place (never another tab): Streak = the days, Plan = progress per phase
+  var lastP = null;
+  function sheet(title, lines) { if (!window.LE) return; var mk = function (t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+    var bg = mk("div", "le-sheet-bg"), card = mk("div", "le-sheet"), ul = mk("ul", "le-note"), x = mk("button", "btn le-sheet-x", "Close"); x.type = "button";
+    card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", title);
+    lines.forEach(function (l) { ul.appendChild(mk("li", "", l)); }); card.append(mk("h2", "", title), ul, x);
+    var id = LE.sheet.open([bg, card], null, document.activeElement); x.onclick = bg.onclick = function () { LE.sheet.close(id); }; x.focus({ preventScroll: true }); }
+  chips.onclick = function (e) {
+    if (e.target.closest("[data-soul]")) return sheet(streak + "-day streak", ["Days you opened ShivOps, a gap of one day is forgiven.", "Last visits: " + days.slice(-7).join(", ")]);
+    if (e.target.closest("[data-go]") && lastP) return sheet("Plan", lastP.phases.map(function (ph) { var it = ph.items || [], d = it.filter(function (i) { return i.s === "done"; }).length; return ph.name + ": " + d + " of " + it.length + " done"; }));
+  };
   var N = window.NUDGE = { renders: 0 }, next = null, shown = "", wired = false; // test hook: how many times the chips were repainted
-  function paint(p) {
+  function paint(p) { lastP = p;
     var all = [], done = 0; p.phases.forEach(function (ph) { all = all.concat(ph.items); });
     all.forEach(function (i) { if (i.s === "done") done++; });
     var k = done + "/" + all.length + "/" + JSON.stringify(all.filter(function (i) { return i.you && i.s !== "done"; }));

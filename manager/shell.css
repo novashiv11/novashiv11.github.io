@@ -105,3 +105,7 @@ header .hchips{flex-wrap:nowrap;overflow:hidden}header .hchips .chip{white-space
 .le-strip .cl-live .cl-s{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .le-strip .cl-live .cl-d{flex:none;width:8px;height:8px;border-radius:50%}
 .le-strip .cl-live:not(.idle):not(.late):not(.sample) .cl-d{background:#5CB8FF}.le-strip .cl-live.late .cl-d{background:#F5B041}
+/* audit v73: the old bottom rows (Pipeline, Who is viewing, Something could not load, How ShivOps is built) live only as More tiles;
+   no floating "Close all" pill anywhere (sheets have their own close/back); no NEXT STEP card on any tab (Control's YOUR MOVE is the one next step) */
+body:not(.ck-item) .calm-list .calm-row:is([data-for=pipeline],[data-for=mode],[data-for=warn],[data-for=built]),body:not(.ck-item) .calm-list>:is(.engine,.mode,#ownwarn,#how-built){display:none!important}
+.calm-shut,.calm-next{display:none!important}

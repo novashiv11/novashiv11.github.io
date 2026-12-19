@@ -163,29 +163,41 @@
       return h("li", "stf-row", [h("span", "stf-q", [f.q, h("small", "", [v, live ? " · " + live : ""])]), pill(state, f.pill || (state === "on" ? "On" : state === "warn" ? "Check" : "Off")), go(f.href)], { "data-status": f.id });
     });
     var faq = h("div", "stf-faq", d.faq.map(function (x, i) { return keep(h("details", "", [h("summary", "", x.q), h("p", "", x.a)]), "faq" + i); }));
-    return h("section", "cr-card stf", [h("h3", "", ["🛡 Status & FAQ ", h("small", "", "owner only · as of " + d.at)]), h("ul", "stf-l", rows),
+    return h("section", "cr-card stf", [h("h3", "", "Status & FAQ"), h("p", "psub", "As of " + d.at), h("ul", "stf-l", rows),
       h("p", "stf-note", d.note), h("h4", "", "Questions you ask often"), faq], { "data-card": "status" });
   }
-  // Cost to build: private tijori cost.json (owner key only). Unknown stays unknown: no invented numbers.
+  // Cost to build: private tijori cost.json (owner key only). Unknown stays unknown: no invented numbers, no homework cards.
+  // Layout (owner screenshot 19 Dec): one hero card (time · days · commits), equal cards for what is KNOWN only, one quiet row
+  // "N not set" with a plain sentence + action each, one "How these are worked out" row. No emoji, no file or field names.
+  var SV = "http://www.w3.org/2000/svg";
+  function ic(d) { var s = document.createElementNS(SV, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "cf-ic");
+    d.split(" M").forEach(function (x, i) { var e = document.createElementNS(SV, "path"); e.setAttribute("d", (i ? "M" : "") + x); s.appendChild(e); }); return s; }
+  var CI = { energy: "M13 2L4 14h7l-1 8 9-12h-7z", plan: "M5 20v-4 M10 20v-8 M15 20V8 M20 20V4", money: "M12 3v18 M16 7c0-2-2-3-4-3s-4 1-4 3 2 3 4 3 4 1 4 3-2 3-4 3-4-1-4-3", opp: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2" };
   function costCard(q) {
-    var c = COST, tiles = [];
-    if (!c) return h("section", "cr-card cf", [h("h3", "", "💸 Cost to build"), h("p", "psub", costErr || "Loading…")], { "data-card": "cost" });
-    var t = c.time || {}, unk = function (how, href, label) { return [h("b", "cf-v unk", "Not known yet"), h("small", "", how), go(href, label)]; };
-    var tile = function (id, name, body, method) { tiles.push(h("div", "cf-t", [h("span", "cf-n", name)].concat(body, method ? [keep(h("details", "cf-m", [h("summary", "", "ⓘ method"), h("p", "", method)]), "m-" + id)] : []), { "data-cost": id })); };
-    tile("time", "⏱ Time", t.hours != null ? [h("b", "cf-v", t.hours + " h"), h("small", "", t.active_days + " active days · " + t.commits + " commits")] : unk("Run tools/cost.cjs in tijori."), t.method);
+    var c = COST;
+    if (!c) return h("section", "cr-card cf", [h("h3", "", "Cost to build"), h("p", "psub", costErr ? "Cost figures are not available right now." : "Loading…"),
+      costErr ? h("button", "btn", "Retry", { type: "button", "data-cost-retry": "" }) : ""], { "data-card": "cost" });
+    var t = c.time || {}, fmt = function (n) { return Number(n).toLocaleString("en-IE"); }, cards = [], unset = [], methods = [];
+    var hero = t.hours != null ? h("div", "cf-hero", [["h", fmt(t.hours) + " h", "build time"], ["d", fmt(t.active_days), "active days"], ["c", fmt(t.commits), "commits"]].map(function (x) { return h("span", "cf-s", [h("b", "", x[1]), h("small", "", x[2])]); })) : null;
+    if (t.method) methods.push(["Build time", t.method]);
+    var card = function (id, name, val, sub) { cards.push(h("div", "cf-t", [ic(CI[id]), h("span", "cf-n", name), h("b", "cf-v", val), sub ? h("small", "", sub) : ""], { "data-cost": id })); };
+    var e = c.energy || {}; if (e.kwh != null) { card("energy", "Energy", "≈ " + e.kwh + " kWh", "estimate"); if (e.method) methods.push(["Energy", e.method]); }
+    var L = window.MGRTRUTH && window.MGRTRUTH.limits ? window.MGRTRUTH.limits() : null, wk = L && L.wkall != null ? L.wkall : parseFloat(q.status.used), plans = c.plan_history || [];
+    if (plans.length) card("plan", "Plan", plans[plans.length - 1].plan, isNaN(wk) ? "" : "week " + wk + "% used");
+    if (c.tokens_note) methods.push(["Plan and limits", c.tokens_note]);
     var subs = c.subscriptions || [], known = subs.filter(function (x) { return x.amount != null; }), sum = known.reduce(function (a, x) { return a + (+x.amount || 0); }, 0);
-    tile("money", "💶 Money", known.length && known.length === subs.length ? [h("b", "cf-v", (subs[0].currency || "€") + sum.toFixed(2)), h("small", "", subs.map(function (x) { return x.plan; }).join(" → "))] :
-      unk("Copy plan prices from your Anthropic billing page, then tell Claude.", "https://claude.ai/settings/billing", "Billing ↗"), "Sum of subscription amounts in cost.json. Claude never guesses prices.");
-    var snap = (c.usage_snapshots || []).slice(-1)[0], wk = parseFloat(q.status.used);
-    tile("tokens", "🔋 Tokens / limits", [h("b", "cf-v", (c.plan_history || []).map(function (x) { return x.plan; }).join(" → ") || "–"),
-      h("small", "", (isNaN(wk) ? "" : "This week " + wk + "% of the weekly limit. ") + (snap ? (c.usage_snapshots.length + " readings logged, last " + snap.at) : "No usage readings logged yet."))],
-      c.tokens_note || "Plans report usage as % of limits, not token counts.");
-    var e = c.energy || {};
-    tile("energy", "⚡ Energy", e.kwh != null ? [h("b", "cf-v", "≈ " + e.kwh + " kWh"), h("small", "", "estimate")] : unk("No clear method yet."), e.method);
+    if (known.length && known.length === subs.length) card("money", "Money", (subs[0].currency || "€") + sum.toFixed(2), "subscriptions so far");
+    else unset.push(["money", "Money: the plan prices are not added yet.", "https://claude.ai/settings/billing", "Add plan price"]);
+    methods.push(["Money", "The sum of what each plan cost. Prices are never guessed."]);
     var o = c.opportunity || {};
-    tile("opp", "⏳ Opportunity cost", c.hourly_rate != null && t.hours != null ? [h("b", "cf-v", (c.currency || "€") + Math.round(t.hours * c.hourly_rate)), h("small", "", t.hours + " h × " + (c.currency || "€") + c.hourly_rate + "/h")] :
-      unk("Set your hourly rate in cost.json (hourly_rate).", "https://github.com/novashiv11/tijori/edit/main/cost.json", "Set rate ↗"), o.method || "Hours × your hourly rate.");
-    return h("section", "cr-card cf", [h("h3", "", ["💸 Cost to build ", h("small", "", "owner only · updated " + (c.updated || "–"))]), h("div", "cf-g", tiles)], { "data-card": "cost" });
+    if (c.hourly_rate != null && t.hours != null) card("opp", "Your time", (c.currency || "€") + fmt(Math.round(t.hours * c.hourly_rate)), "at " + (c.currency || "€") + c.hourly_rate + " an hour");
+    else unset.push(["rate", "Your time: set an hourly rate to see what the hours are worth.", "https://github.com/novashiv11/tijori/edit/main/cost.json", "Set hourly rate"]);
+    methods.push(["Your time", o.method || "Hours times your hourly rate."]);
+    var kids = [h("h3", "", "Cost to build"), h("p", "psub", "Updated " + (c.updated || "not yet")), hero, cards.length ? h("div", "cf-g" + (cards.length % 2 ? " cf-odd" : ""), cards) : null];
+    if (unset.length) kids.push(keep(h("details", "cf-row", [h("summary", "", unset.length + " not set: " + unset.map(function (u) { return u[0] === "rate" ? "hourly rate" : u[0]; }).join(", ")),
+      h("ul", "cf-ul", unset.map(function (u) { return h("li", "", [h("p", "", u[1]), go(u[2], u[3])]); }))]), "cf-unset"));
+    kids.push(keep(h("details", "cf-row", [h("summary", "", "How these are worked out"), h("ul", "cf-ul", methods.map(function (m) { return h("li", "", [h("b", "", m[0] + ": "), m[1]]); }))]), "cf-how"));
+    return h("section", "cr-card cf", kids.filter(Boolean), { "data-card": "cost" });
   }
   // 💡 Pro tip strip (owner + demo, public-safe tips.json): one at a time, ← → or swipe, rotates per visit, "Got it" hides it for good.
   var TIPS = null, tipAt = 0, tipEl = null, hid = []; try { hid = JSON.parse(localStorage.getItem("mgr-tips-hid")) || []; } catch (e) {}
@@ -223,7 +235,7 @@
   function loadExtras() {
     if (DEMO || !key || FAQ) return;
     fetch("status-faq.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (d) { FAQ = d; if (last) draw(last[0], last[1]); }).catch(function () {});
-    if (window.MGRDATA) MGRDATA("cost.json").then(function (d) { COST = d; }, function (s) { costErr = "Couldn't load cost.json from tijori (" + s + ")."; }).then(function () { if (last) draw(last[0], last[1]); });
+    if (window.MGRDATA) MGRDATA("cost.json").then(function (d) { COST = d; }, function (s) { costErr = String(s || "error"); }).then(function () { if (last) draw(last[0], last[1]); });
   }
   // Demo: made-up sample work, nothing fetched or sent.
   var iso = function (h) { return new Date(Date.now() + h * 36e5).toISOString().slice(0, 16); };
@@ -264,7 +276,9 @@
         tell(null);
         root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote"' + (un ? " data-queue-bad" : "") + '>' + (un ? "⚠️ QUEUE.md could not be read: " + esc(un) + ". Nothing is shown, because an unreadable queue is not an empty one." : rl ? '<span data-rl>⏳ ' + esc(s.msg) + ". Your key is fine: GitHub is asking this device to slow down.</span>" : s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(reason(s)) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
   }
+  document.addEventListener("mgr-truth", function () { if (last && COST) draw(last[0], last[1]); }); // the cockpit's limits arrived: the Cost sheet shows the same number
   root.addEventListener("click", function (e) {
+    if (e.target.closest("[data-cost-retry]")) { costErr = ""; COST = null; if (last) draw(last[0], last[1]); if (window.MGRDATA) MGRDATA("cost.json", true).then(function (d) { COST = d; }, function (s) { costErr = String(s || "error"); }).then(function () { if (last) draw(last[0], last[1]); }); return; }
     if (e.target.closest("[data-how]")) { how = !how; return last && draw(last[0], last[1]); }
     if (e.target.closest("[data-retry],[data-refresh]")) return load(true);
     var li = e.target.closest(".cr-l li"); if (li && !e.target.closest("a,button")) return li.classList.toggle("open");
