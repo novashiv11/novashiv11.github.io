@@ -15,8 +15,9 @@
   function get(file, json) {
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" }; if (tags[file] && vals[file] !== undefined) hd["If-None-Match"] = tags[file];
     return fetch(API + "/contents/" + file, { cache: "no-store", headers: hd }).then(function (r) {
-      if (r.status === 304) return vals[file]; if (!r.ok) throw r.status; var et = r.headers.get("ETag");
-      return (json ? r.json() : r.text()).then(function (v) { if (et) { tags[file] = et; vals[file] = v; } return v; });
+      var seen = function () { if (window.MGRFRESH) MGRFRESH.mark(file.replace(/\.\w+$/, "").toLowerCase()); }; // "queue", "pulse": real fetch time
+      if (r.status === 304) { seen(); return vals[file]; } if (!r.ok) throw r.status; var et = r.headers.get("ETag");
+      return (json ? r.json() : r.text()).then(function (v) { if (et) { tags[file] = et; vals[file] = v; } seen(); return v; });
     });
   }
   // QUEUE.md lines: "[ ] S4 | Shiv | what to do -> https://link | state"; "# status: reset=2026-12-22T09:00 | ..."
@@ -73,7 +74,7 @@
     var when = rd && !isNaN(rd) ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][rd.getDay()] + " " + ("0" + rd.getHours()).slice(-2) + ":" + ("0" + rd.getMinutes()).slice(-2) : "";
     var lasts = isNaN(el) || !el ? "" : used / el <= 100 ? "At this pace it lasts till the reset." : "At this pace it runs out before the reset.";
     var ag = age(s.updated);
-    return '<div class="cr-tok ' + pace + (ag.stale ? " stale" : "") + '" data-pace="' + pace + '" data-age="' + esc(s.updated || "") + '" title="' + lasts + '"><span class="cr-tl">🔋 <b>' + used + "%</b> used · <em>" + { ok: "on pace", tight: "tight", stop: "stop" }[pace] + "</em>" + (when ? " · resets " + when : "") + '</span><span class="cr-tb"><i style="width:' + Math.min(100, used) + '%"></i>' + (isNaN(el) ? "" : '<u style="left:' + Math.round(el * 100) + '%"></u>') + '</span><small class="cr-as" data-age-t>' + esc(ag.t) + "</small>" + limits(s) + "</div>";
+    return '<div class="cr-tok ' + pace + (ag.stale ? " stale" : "") + '" data-pace="' + pace + '" data-age="' + esc(s.updated || "") + '" title="' + lasts + '"><span class="cr-tl">🔋 <b>' + used + "%</b> used · <em>" + { ok: "on pace", tight: "tight", stop: "stop" }[pace] + "</em>" + (when ? " · resets " + when : "") + '</span><span class="cr-tb"><i style="width:' + Math.min(100, used) + '%"></i>' + (isNaN(el) ? "" : '<u style="left:' + Math.round(el * 100) + '%"></u>') + '</span><small class="cr-as" data-age-t>' + esc(ag.t) + '</small><small class="cr-ck" data-age-of="queue" data-age-word="checked"></small>' + limits(s) + "</div>";
   }
   // Every limit on the status line, one row each: s5h=38@ISO (5-hour), wkall= / wk<model>= (weekly), ctx=74 (this chat), extra=on|off.
   // Old status lines without these fields just get no rows.
@@ -99,7 +100,7 @@
   function draw(q, ev) {
     var did = ev.filter(function (e) { return e.d === today; }), doing = q.claude.filter(function (i) { return i.st === "~"; });
     var reset = q.status.reset, due = dueCard(q.dl), feed = ev.slice(-8).reverse();
-    root.innerHTML = '<h2>🎛 Control Room' + (DEMO ? ' <small>(demo: sample data)</small>' : '') +  (DEMO ? "" : ' <span class="cr-live"><small class="cr-up" aria-live="off">' + ago() + '</small><button class="info" type="button" data-refresh aria-label="Refresh now">↻</button></span>') + ' <button class="info" type="button" data-how aria-label="How it works" aria-expanded="' + how + '">ⓘ</button></h2>' +
+    root.innerHTML = '<h2>🎛 Control Room' + (DEMO ? ' <small>(demo: sample data)</small>' : '') +  (DEMO ? "" : ' <span class="cr-live"><small class="cr-up" aria-live="off" data-age-of="queue">' + ago() + '</small><button class="info" type="button" data-refresh aria-label="Refresh now">↻</button></span>') + ' <button class="info" type="button" data-how aria-label="How it works" aria-expanded="' + how + '">ⓘ</button></h2>' +
       '<div class="cr-how"' + (how ? "" : " hidden") + '><p>The DevOps engine for my life: every thought runs the same pipeline.</p><ol><li>🗺 Plan: dump a thought</li><li>🛠 Build: Claude builds</li><li>🧪 Test: all green or no ship</li><li>🚀 Ship: signed as you</li><li>📡 Monitor: pulse + deadlines</li><li>🔧 Maintain: backups, cleanup</li></ol></div>' +
       '<div class="cr-top' + (due ? "" : " solo") + '">' + due +
       '<div class="cr-k"><div><b>' + did.length + '</b><small>✅ done today</small></div><div><b>' + q.claude.length + '</b><small>⚙️ Claude jobs' + (doing.length ? " · " + doing.length + " doing" : "") + '</small></div><div class="' + (q.you.length ? "cr-hot" : "") + '"><b>' + q.you.length + '</b><small>👉 waiting on you</small></div>' +
@@ -201,23 +202,23 @@
   var iso = function (h) { return new Date(Date.now() + h * 36e5).toISOString().slice(0, 16); };
   var SAMPLE = "# status: reset=" + iso(62.4) + " | updated=" + new Date().toISOString() + " | used=58 | pace=ok | s5h=41@" + iso(2.5) + " | wkall=58@" + iso(62.4) + " | wkfable=72@" + iso(62.4) + " | ctx=35 | extra=off\n## Deadlines\n- " + new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) + " | Driving test | next: one 10-minute mock test -> https://example.com/mock\n- " + new Date(Date.now() + 12 * 864e5).toISOString().slice(0, 10) + " | Tax refund claim | next: find last year\'s P60\n## Shiv\n[ ] S1 | Shiv | Approve the Garden app release -> https://example.com/garden | checks green\n[ ] S2 | Shiv | Pick a name for the Recipe app -> https://example.com/names\n## Claude\n[~] C1 | Testing every app on phone and laptop | 6 of 9 done\n[ ] C2 | Nightly backup of all projects\n[ ] C3 | Weekly security scan\n";
   var SEV = [{ d: today, k: "ship", t: "Garden app 1.3 live", x: "Watering reminders, 212 checks passed" }, { d: today, k: "pass", t: "Security scan clean", x: "20 checks, 0 high" }, { d: today, k: "ship", t: "Recipe app: shopping list", x: "Tap a recipe, get the list" }];
-  var last = null, first = true, sig = "", lastAt = 0, inflight = false, TICK = +window.MGR_TICK || 6e4;
+  var last = null, first = true, sig = "", lastAt = 0, inflight = false, again = false, TICK = +window.MGR_TICK || 6e4;
   function ago() { if (!lastAt) return "loading…"; var s = Math.round((Date.now() - lastAt) / 1e3); return "updated " + (s < 60 ? s + "s" : Math.round(s / 60) + "m") + " ago"; }
-  function stamp() { var e = root.querySelector(".cr-up"); if (e) e.textContent = ago(); }
+  function stamp() { var e = root.querySelector(".cr-up"); if (e) { e.removeAttribute("data-age-pre"); e.textContent = ago(); } if (window.MGRFRESH) MGRFRESH.tick(); }
   // Everything that shows "needs you" or deadlines (Do next, Plan, Path) listens to this, so they all agree with this room.
   function tell(q, ev) { if (q) q.ev = ev || []; window.MGRQ = q; document.dispatchEvent(new CustomEvent("mgr-queue", { detail: q })); }
   function load() {
     loadTips();
     if (DEMO) { last = [parse(SAMPLE), SEV]; last[0].demo = true; tell(last[0], last[1]); return draw(last[0], last[1]); }
-    if (inflight) return; inflight = true; loadExtras();
+    if (inflight) { again = true; return; } inflight = true; loadExtras(); // a change seen mid-load is loaded right after, never dropped
     var pulse = first && window.MGRDATA ? MGRDATA("pulse.json") : get("pulse.json", true); first = false;
     Promise.all([get("QUEUE.md"), pulse.catch(function () { return { events: [] }; })])
       .then(function (r) {
-        inflight = false; lastAt = Date.now(); var ev = (r[1].events || []).filter(function (e) { return e && e.t; }), now = r[0] + "\u0000" + JSON.stringify(ev);
+        inflight = false; lastAt = Date.now(); if (again) { again = false; setTimeout(load, 0); } var ev = (r[1].events || []).filter(function (e) { return e && e.t; }), now = r[0] + "\u0000" + JSON.stringify(ev);
         if (now === sig && last) return stamp(); // nothing changed: no re-render, no flicker
-        sig = now; last = [parse(r[0]), ev]; tell(last[0], ev); var y = window.scrollY; draw(last[0], last[1]); if (window.scrollY !== y) window.scrollTo(0, y);
+        sig = now; last = [parse(r[0]), ev]; tell(last[0], ev); var y = window.scrollY; draw(last[0], last[1]); stamp(); if (window.scrollY !== y) window.scrollTo(0, y);
       })
-      .catch(function (s) { inflight = false; if (s === 401 && window.MGRSIGNOUT) return window.MGRSIGNOUT(); if (last) { var u = root.querySelector(".cr-up"); if (u) u.textContent = "offline · " + ago(); return; } tell(null); root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote">' + (s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(s) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
+      .catch(function (s) { inflight = false; again = false; if (s === 401 && window.MGRSIGNOUT) return window.MGRSIGNOUT(); if (last) { var u = root.querySelector(".cr-up"); if (u) { u.setAttribute("data-age-pre", "offline · "); u.textContent = "offline · " + ago(); } return; } tell(null); root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote">' + (s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(s) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
   }
   root.addEventListener("click", function (e) {
     if (e.target.closest("[data-how]")) { how = !how; return last && draw(last[0], last[1]); }
@@ -234,7 +235,8 @@
   // Live while visible: refetch on return (visibility, focus, back/forward cache) and every TICK; paused when hidden.
   var soon = function () { if (!document.hidden && Date.now() - lastAt > 3e3) load(); };
   document.addEventListener("visibilitychange", soon); window.addEventListener("focus", soon); window.addEventListener("pageshow", function (e) { if (e.persisted) soon(); });
-  if (!DEMO) { setInterval(function () { if (!document.hidden) load(); }, TICK); setInterval(stamp, 5e3); }
+  if (!DEMO) { setInterval(function () { if (!document.hidden) load(); }, TICK); if (!window.MGRFRESH) setInterval(stamp, 5e3); }
+  if (!DEMO && window.MGRSYNC && MGRSYNC.on) MGRSYNC.on(load); // beacon saw a new commit: reload QUEUE.md + pulse.json now (ETag: unchanged files are free)
   setInterval(ages, Math.min(15e3, TICK)); // snapshot ages tick, also in the demo
   // Pull to refresh (phone): drag down from the top of the page.
   var y0 = null; root.addEventListener("touchstart", function (e) { y0 = window.scrollY <= 0 ? e.touches[0].clientY : null; }, { passive: true });

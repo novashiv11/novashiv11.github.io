@@ -220,7 +220,7 @@
         return h("li", "", btn("ms-l" + (run ? " run" : ""), [h("span", "ms-id ms-n", i.id), h("span", "ms-qt", i.t), h("span", "ms-pb" + (run && p == null ? " ind" : ""), h("i", "", null, { style: "width:" + (p != null ? p : run ? 100 : 0) + "%" })), h("small", "ms-n", p != null ? p + "%" : run ? "RUN" : "QUE")], { "data-lane": i.id })); })) : h("p", "ms-dim", "idle")]);
     var items = function (dup) { return ships.map(function (r) { return btn("ms-s", [h("span", "", r[0].k === "ship" ? "🚀" : "•"), r[0].t, h("small", "ms-n", r[0].d === today ? "today" : r[0].d)], dup ? { "data-ship": r[1], "aria-hidden": "true", tabindex: "-1" } : { "data-ship": r[1] }); }); };
     var tick = h("div", "ms-tick", [h("span", "ms-tl", "SHIPS"), h("div", "ms-tw", h("div", "ms-tt" + (ships.length > 2 && !reduced() ? " run" : ""), items(false).concat(ships.length > 2 && !reduced() ? items(true) : []), { style: "--n:" + ships.length }))], { "aria-label": "Ship ticker" });
-    root.replaceChildren(bar, al, h("div", "ms-grid", [move, ln]), ships.length ? tick : ""); paintAges();
+    root.replaceChildren(bar, h("small", "ms-fresh", null, { "data-age-of": "queue" }), al, h("div", "ms-grid", [move, ln]), ships.length ? tick : ""); paintAges(); if (W.MGRFRESH) W.MGRFRESH.tick();
   }
 
   // ---------- one click handler for everything ----------

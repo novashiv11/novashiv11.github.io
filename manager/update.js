@@ -53,14 +53,15 @@
   // ---- 2. Claude strip ----
   var css = "html{scroll-padding-top:calc(var(--demo-pill-h,0px) + 29px)}.cl-live{position:sticky;top:var(--demo-pill-h,0px);z-index:9;display:flex;align-items:center;gap:8px;height:25px;box-sizing:border-box;padding:0 12px;font:600 12px/1.3 system-ui,sans-serif;background:var(--bg,#fff);color:var(--ink,#111);border-bottom:1px solid var(--line,#ddd);white-space:nowrap;overflow:hidden}" +
     ".cl-live .cl-t{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}.cl-live .cl-b{flex:0 0 60px;height:4px;border-radius:2px;background:var(--line,#ddd);overflow:hidden}" +
-    ".cl-live .cl-b i{display:block;height:100%;background:#2ea043;transition:width .4s}.cl-live.idle{color:var(--mut,#777)}.cl-live.idle .cl-b{display:none}" +
+    ".cl-live .cl-b i{display:block;height:100%;background:#2ea043;transition:width .4s}.cl-live .cl-a,.cl-live .cl-s{flex:none;font-weight:500;font-size:11px}.cl-live .cl-s{color:var(--mut,#777)}.cl-live .cl-s:empty{display:none}.cl-live .cl-s[data-sync=backoff],.cl-live .cl-s[data-sync=limited]{color:var(--ambt,#9a5b00)}.cl-live.idle{color:var(--mut,#777)}.cl-live.idle .cl-b{display:none}" +
     ".cl-live .cl-d{width:7px;height:7px;border-radius:50%;background:#2ea043;flex:0 0 7px;animation:clp 1.6s ease-in-out infinite}.cl-live.idle .cl-d{background:var(--mut,#999);animation:none}" +
     "@media (min-width:761px){.journey{top:calc(var(--demo-pill-h,0px) + 25px)}}@keyframes clp{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.cl-live .cl-d{animation:none}}";
   try { var sh = new CSSStyleSheet(); sh.replaceSync(css); doc.adoptedStyleSheets = doc.adoptedStyleSheets.concat(sh); }
   catch (e) { var st = doc.createElement("style"); st.textContent = css; doc.head.appendChild(st); }
   var bar = doc.createElement("div"); bar.className = "cl-live"; bar.setAttribute("role", "status"); bar.setAttribute("aria-live", "polite");
   var dot = doc.createElement("span"), txt = doc.createElement("span"), pb = doc.createElement("span"), fill = doc.createElement("i");
-  dot.className = "cl-d"; txt.className = "cl-t"; pb.className = "cl-b"; pb.append(fill); bar.append(dot, txt, pb);
+  dot.className = "cl-d"; txt.className = "cl-t"; pb.className = "cl-b"; pb.append(fill); var age = doc.createElement("span"), syn = doc.createElement("span"); age.className = "cl-a"; age.setAttribute("data-age-of", "live"); syn.className = "cl-s"; syn.setAttribute("data-sync", ""); syn.setAttribute("aria-live", "off");
+  bar.append(dot, txt, syn, age, pb);
   doc.body.prepend(bar);
   var hhmm = function (d) { return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); };
   function draw(j, sample) {
@@ -82,6 +83,7 @@
     first = false;
   }
   load();
+  if (W.MGRSYNC && W.MGRSYNC.on) { W.MGRSYNC.on(load); W.MGRSYNC.paint(); } // beacon saw a new commit: re-ask live.json now
   setInterval(function () { if (!doc.hidden) load(); }, TICK);
   doc.addEventListener("visibilitychange", function () { if (!doc.hidden) load(); });
 })();

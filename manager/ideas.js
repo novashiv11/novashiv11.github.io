@@ -55,13 +55,13 @@
       var seen = {}; (i.replies || []).filter(function (c) { var k = String(c.body || "").trim(); return seen[k] ? false : (seen[k] = 1); }).forEach(function (c) { rows.push(bubble(false, c.body, "Claude · " + day(c.created_at))); });
     });
     queue.forEach(function (x, n) { rows.push(bubble(true, x.t + (x.img && IMG.test(x.img) ? "\n![screenshot](" + x.img + ")" : ""), day(x.d) + " · waiting to send", ' <button class="btn" data-drop="' + n + '">Delete</button>')); });
-    box.innerHTML = '<h2>📮 Dak</h2><p class="psub">Ideas, bugs, questions. Saved instantly to your private repo; Claude answers next session.</p>' +
+    box.innerHTML = '<h2>📮 Dak</h2><small class="fresh" data-age-of="dak"></small><p class="psub">Ideas, bugs, questions. Saved instantly to your private repo; Claude answers next session.</p>' +
       '<div class="ichat" aria-live="polite">' + (rows.join("") || '<p class="psub">No ideas yet. Say anything below.</p>') + "</div>" +
       (note ? '<p class="inote">' + note + "</p>" : "") +
       (att ? '<div class="iatt"><img alt="screenshot preview" src="' + att + '"><span>Screenshot attached · sent as a bug</span><button class="btn" type="button" data-unatt aria-label="Remove screenshot">✕</button></div>' : "") +
       '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot">📎</button><textarea id="idea" rows="1" placeholder="An idea, a gripe, a question… (Enter sends, Shift+Enter new line)" aria-label="New idea"></textarea><button class="btn" ' + (busy ? "disabled" : "") + ">Send</button></form>";
     var ta = box.querySelector("#idea"); if (ta && draft) ta.value = draft; if (ta && foc) ta.focus();
-    var c = box.querySelector(".ichat"); c.scrollTop = c.scrollHeight;
+    var c = box.querySelector(".ichat"); c.scrollTop = c.scrollHeight; if (window.MGRFRESH) MGRFRESH.tick();
   }
   function load() {
     if (!key) return render();
@@ -70,7 +70,7 @@
       return Promise.all(hist.filter(function (i) { return i.comments; }).map(function (i) {
         return gh("/issues/" + i.number + "/comments?per_page=10").then(function (cs) { i.replies = cs; }).catch(function () {});
       }));
-    }).then(function () { note = ""; render(); flush(); }).catch(function (s) { note = why(s); render(); });
+    }).then(function () { note = ""; if (window.MGRFRESH) MGRFRESH.mark("dak"); render(); flush(); }).catch(function (s) { note = why(s); render(); });
   }
   function flush() {
     if (!key || busy || !queue.length) return;
@@ -95,4 +95,6 @@
     var d = e.target.closest("[data-drop]"); if (d) { queue.splice(+d.dataset.drop, 1); keep(); render(); } });
   window.addEventListener("online", flush);
   load();
+  // sync beacon saw a new commit while Dak is open: Claude may have answered, look again (never while Dak is in the background)
+  if (key && window.MGRSYNC && MGRSYNC.on) MGRSYNC.on(function () { if (document.body.dataset.tab === "ideas") load(); });
 })();
