@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com https://novashiv11.github.io; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://novashiv11.github.io; base-uri 'self'; form-action 'self'; object-src 'none'">
 <script src="safeurl.js?v=51"></script><script src="demo.js?v=51"></script><script src="demo-seed.js?v=51"></script><script src="soulforge.js?v=51" defer></script><script src="mode.js?v=51" defer></script><script src="stack.js?v=51" defer></script><script src="demo-tour.js?v=51" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ShivOps</title>
@@ -12,9 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="ui.css?v=51"><link rel="stylesheet" href="plan.css?v=51">
+<link rel="stylesheet" href="ui.css?v=51"><link rel="stylesheet" href="plan.css?v=51"><link rel="stylesheet" href="mission.css?v=51">
 </head>
 <body>
 <div class="wrap">
@@ -23,7 +21,7 @@
     <div class="row"><button id="install" hidden>Install</button></div>
   </header>
   <nav class="journey" aria-label="Sections">
-    <div role="tablist"><a href="#control" data-tab="control">🎛 Control</a><a href="#apps" data-tab="apps">📱 Apps</a><a href="#walk" data-tab="walk">🐾 Path</a><a href="#pulse" data-tab="pulse">📡 Pulse</a><a href="#ideas" data-tab="ideas">📮 Dak</a><a href="#plan" data-tab="plan">🗺 Plan</a><a href="?demo">▶ Demo</a></div>
+    <div role="tablist"><a href="#control" data-tab="control"><i aria-hidden="true">🎛</i><span>Control</span></a><a href="#apps" data-tab="apps"><i aria-hidden="true">📱</i><span>Apps</span></a><a href="#walk" data-tab="walk"><i aria-hidden="true">🐾</i><span>Path</span></a><a href="#pulse" data-tab="pulse"><i aria-hidden="true">📡</i><span>Pulse</span></a><a href="#ideas" data-tab="ideas"><i aria-hidden="true">📮</i><span>Dak</span></a><a href="#plan" data-tab="plan"><i aria-hidden="true">🗺</i><span>Plan</span></a><a href="?demo"><i aria-hidden="true">▶</i><span>Demo</span></a></div>
   </nav>
   <section class="walk" id="walk" data-walk data-sec="walk"></section>
   <section class="pulse" id="control" data-control data-sec="control"></section>
@@ -168,9 +166,10 @@ async function check(url){
 async function load(force){
   if(window.MGR_DEMO){const d=MGR_DEMO.build();cfg=d.cfg;gh=d.gh;fresh=d.fresh;say('Demo: 50 made-up projects. Your real list is kept separate.');render();return}
   $('refresh').disabled=true;showBudget();
+  const saved=store.get('mgr-cfg',null);if(saved&&!force){cfg=saved;render()} // first paint from the saved list, no waiting on the network
   try{
     const r=await fetch('../apps.json',{cache:'no-store'});cfg=await r.json();
-  }catch(e){const c=store.get('mgr-cfg',null);if(c)cfg=c}
+  }catch(e){if(saved)cfg=saved}
   store.set('mgr-cfg',cfg);render();
   const last=store.get('mgr-at',0);
   if(!force&&Date.now()-last<CACHE_MS&&Object.keys(gh).length){say('Updated '+ago(new Date(last).toISOString())+' (saved)');fresh=store.get('mgr-new',[]);render();$('refresh').disabled=false;return}
@@ -231,6 +230,6 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 load(false);
 }
 </script>
-<script src="owner.js?v=51"></script><script src="plan.js?v=51"></script><script src="walk.js?v=51"></script><script src="pulse.js?v=51"></script><script src="engine.js?v=51"></script><script src="tabs.js?v=51"></script><script src="nudge.js?v=51"></script><script src="ideas.js?v=51"></script><script src="control.js?v=51"></script>
+<script src="owner.js?v=51"></script><script src="plan.js?v=51"></script><script src="walk.js?v=51"></script><script src="pulse.js?v=51"></script><script src="engine.js?v=51"></script><script src="tabs.js?v=51"></script><script src="nudge.js?v=51"></script><script src="ideas.js?v=51"></script><script src="control.js?v=51"></script><script src="mission.js?v=51"></script>
 </body>
 </html>

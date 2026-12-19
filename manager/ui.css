@@ -361,3 +361,30 @@ div.mode{margin:0 0 var(--s2);padding:4px 6px 4px 12px;min-height:36px}.mode but
 .tip-c{display:flex;align-items:center;gap:4px;margin-left:auto}
 .tip-n{min-width:34px;text-align:center;color:var(--mut);font-variant-numeric:tabular-nums}
 .tip .tip-b{min-height:32px;padding:0 10px;font-size:12px}
+
+/* Phone (C50, audit C2-phone): tabs in a fixed bottom bar within thumb reach, every tap target >= 44x44, body text >= 14px. */
+.journey a i{font-style:normal}
+@media (max-width:760px){
+  html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .journey{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;padding:4px max(4px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:20;box-shadow:0 -6px 20px #0000001f}
+  .journey div{overflow:visible;gap:2px;padding:0}
+  .journey a{flex:1 1 0;flex-direction:column;justify-content:center;gap:1px;min-height:56px;min-width:44px;padding:4px 0;border:0;border-radius:12px;font-size:12px;line-height:1.1}
+  .journey a i{font-size:20px;line-height:1}
+  html.owner .journey a[href="?demo"]{display:none}
+  html.owner .journey a[data-tab=control]::after,html.owner .journey a[data-tab=ideas]::after{content:none!important}
+  html.owner .journey a[data-tab=control],html.owner .journey a[data-tab=ideas]{outline:0!important;animation:none!important}
+  #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .ms-hud{bottom:calc(72px + env(safe-area-inset-bottom))!important}
+  /* 44px targets */
+  :is(button,.btn,.chip,summary,input,select,[role=button]){min-height:44px!important}
+  :is(button,.btn,.chip,[role=button]){min-width:44px!important}
+  summary{display:flex;align-items:center}
+  .row{gap:10px}
+  /* body text */
+  :is(p,li,.desc,.psub,.inote){font-size:max(14px,1em)!important}
+  .cr-l small,.cr-ev span,.tip-t{font-size:14px}
+}
+/* full-row tap: the whole app row opens the app; Demo and ⋯ sit above the row link */
+.card .top{position:relative}.card .top a.go::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.card .top .acts>:not(a.go),.card .top .ico{position:relative;z-index:1}
