@@ -28,7 +28,7 @@
   // ---------- places (the world) ----------
   var PL = [
     { id: "apps", ic: "📱", n: "App City", s: "Apps", c: 1, r: 1 },
-    { id: "control", ic: "🎛", n: "HQ", s: "Control", c: 2, r: 1, priv: 1 },
+    { id: "control", ic: "🎛", n: "Control Room", s: "Control", c: 2, r: 1, priv: 1 },
     { id: "walk", ic: "🐾", n: "The Trail", s: "Path", c: 3, r: 1 },
     { id: "pulse", ic: "📡", n: "Radio Tower", s: "Pulse", c: 1, r: 2 },
     { id: "ideas", ic: "📮", n: "Post Office", s: "Dak", c: 2, r: 2, own: 1 },

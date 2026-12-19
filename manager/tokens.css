@@ -1,14 +1,19 @@
 /* Life Engine design tokens (phase 1). The one place for colour, type, spacing, size, radius, elevation, motion and layers.
    Every other stylesheet reads these; nothing else may invent a z-index or guess where the strip, nav or toast sit. */
-:root{color-scheme:light dark;
-  /* colour: base (dark is the design target) */
-  --bg:light-dark(#fff,#0e1013);--ink:light-dark(#0f1216,#f2f3f5);--mut:light-dark(#5b626c,#a3a9b2);--line:light-dark(#e3e5e8,#262a31);--soft:light-dark(#f4f5f7,#171a1f);
-  --e1:var(--soft);--e2:light-dark(#fff,#1e2228);--e3:var(--line);--scrim:#0000008c;
-  /* colour: accent (HQ pink) and status. Status always comes with a glyph, never colour alone */
-  --hot:#ff2e7e;--a:light-dark(#c2185b,#ff4d8d);--a-on:light-dark(#fff,#0e1013);--a-tint:color-mix(in oklab,var(--a) 14%,var(--bg));
-  --ok:#2fd16b;--okt:light-dark(#12803c,#4ade80);--amb:#f5a524;--ambt:light-dark(#9a5b00,#f5a524);--bad:#ff4d4d;--badt:light-dark(#c62828,#ff6b6b);
+:root{color-scheme:dark;
+  /* colour: DIRECTORS-BIBLE 1.1 palette, dark only. Six colours carry meaning; nothing else has a hue */
+  --raat:#0A0C12;--gali:#12151D;--chhat:#1B1F2A;--rekha:#2C3140;--kagaz:#F3EFE6;--dhool:#A8A49A;
+  --taaza:#3FE08C;--chalu:#5CB8FF;--baasi:#F5B041;--toota:#FF6B5E;--rani:#FF4FA3;
+  /* tints: 14% of the colour over Gali, for chip and card backgrounds */
+  --rani-t:#331D30;--taaza-t:#18312D;--chalu-t:#1C2C3D;--baasi-t:#322B22;--toota-t:#332126;
+  /* the older names still work: each points at a palette colour */
+  --bg:var(--raat);--ink:var(--kagaz);--mut:var(--dhool);--line:var(--rekha);--soft:var(--gali);
+  --e1:var(--gali);--e2:var(--chhat);--e3:var(--rekha);--scrim:#000000b3;
+  /* Rani means Shiv (one filled Rani element per screen); status always comes with a glyph, never colour alone */
+  --hot:var(--rani);--a:var(--rani);--a-on:var(--raat);--a-tint:var(--rani-t);
+  --ok:var(--taaza);--okt:var(--taaza);--amb:var(--baasi);--ambt:var(--baasi);--bad:var(--toota);--badt:var(--toota);
   /* type */
-  --f-ui:Inter,system-ui,sans-serif;--f-title:"Space Grotesk",system-ui,sans-serif;--f-mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --f-ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--f-title:var(--f-ui);--f-mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
   --t-xs:12px;--t-sm:14px;--t-md:16px;--t-lg:20px;--t-xl:28px;--t-2xl:28px;--t-3xl:40px;
   /* spacing (4pt) */
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
@@ -17,8 +22,8 @@
   --tap:44px;--tap-lg:56px;--nav:72px;--strip-h:25px;
   /* radius */
   --r-sm:10px;--r:16px;--r-lg:24px;--r-pill:999px;
-  /* elevation: dark uses lighter surfaces, light uses shadows */
-  --sh1:0 1px 2px #0000000f;--sh2:0 4px 16px #00000014;--sh3:0 -8px 32px #0000001f;
+  /* elevation: one level up is a lighter surface (Gali, then Chhat); shadows stay faint */
+  --sh1:0 1px 2px #00000040;--sh2:0 4px 16px #00000059;--sh3:0 -8px 32px #00000066;
   /* motion */
   --m-tap:90ms;--m-quick:160ms;--m-enter:260ms;--m-exit:180ms;--m-reward:600ms;
   --ease:cubic-bezier(.2,0,0,1);--ease-enter:cubic-bezier(.05,.7,.1,1);--ease-exit:cubic-bezier(.3,0,.8,.15);--ease-reward:cubic-bezier(.34,1.56,.64,1);
