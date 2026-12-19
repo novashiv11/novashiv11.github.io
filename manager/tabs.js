@@ -3,7 +3,7 @@
 // Every old hash (#control, #apps, #walk, #pulse, #plan, #ideas, #soul) still opens its screen; tab names (#hq, #map...) and the BIBLE routes open theirs.
 (function () {
   var LE = window.LE, NAV = LE.NAV, D = document, OWN = D.documentElement.classList.contains("owner");
-  var SCREENS = ["control", "apps", "walk", "pulse", "plan", "ideas", "soul", "quests", "you"], lastIn = {}, curNav = "";
+  var SCREENS = ["control", "road", "apps", "walk", "pulse", "plan", "ideas", "soul", "quests", "you"], lastIn = {}, curNav = "";
   var demo = function () { return !!(window.DEMO || {}).on; };
   var HOME = OWN ? "control" : "apps";
   // who may see a screen: unchanged from before the shell (Control: owner or demo; Dak: owner; Soul: owner outside the demo; Quests: whoever sees Control)

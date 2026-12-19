@@ -3,9 +3,9 @@
 (function () {
   var W = window, D = document, $ = function (id) { return D.getElementById(id); };
   // bottom tab -> the screens inside it (first one a person may see is the tab's home)
-  var NAV = { hq: ["control", "pulse", "plan"], map: ["apps", "walk"], quests: ["quests"], dak: ["ideas"], you: ["you", "soul"] };
+  var NAV = { hq: ["control", "pulse", "plan"], map: ["road", "apps", "walk"], quests: ["quests"], dak: ["ideas"], you: ["you", "soul"] };
   // every hash that ever worked, and the BIBLE's route names, land on a screen. Old screen names (#control, #apps, #walk, #pulse, #plan, #ideas, #soul) are screens themselves.
-  var ALIAS = { "/hq": "hq", "/map": "map", "/map?list": "apps", "/map?road": "walk", "/hq/radio": "pulse", "/hq/blueprint": "plan", "/quests": "quests", "/dak": "dak", "/dak/drops": "ideas", "/you": "you", "/you/forge": "soul",
+  var ALIAS = { "/hq": "hq", "/map": "map", "/map?list": "apps", "/map?stages": "road", stages: "road", "/map?road": "walk", "/hq/radio": "pulse", "/hq/blueprint": "plan", "/quests": "quests", "/dak": "dak", "/dak/drops": "ideas", "/you": "you", "/you/forge": "soul",
     path: "walk", radio: "pulse", blueprint: "plan", forge: "soul", drops: "ideas", home: "hq", today: "quests" };
   function navOf(screen) { for (var k in NAV) if (NAV[k].indexOf(screen) > -1) return k; return ""; }
   // ---- slots ----
