@@ -22,7 +22,7 @@
     function fromPlan() { // fallback only: the queue could not be read
       box.innerHTML = next ? '<details class="dn"><summary><b>👉 Do next</b>: ' + esc(next.t) + ' <u>How?</u></summary>' + (next.why ? "<p><b>Why:</b> " + esc(next.why) + "</p>" : "") +
         (next.how ? "<ol>" + next.how.map(function (h) { return "<li>" + esc(h) + "</li>"; }).join("") + "</ol>" : "") +
-        (next.links ? '<p class="lk">' + next.links.map(function (l) { return '<a class="btn" target="_blank" rel="noopener" href="' + esc(l[1]) + '">' + esc(l[0]) + " ↗</a>"; }).join("") + "</p>" : "") +
+        (next.links ? '<p class="lk">' + next.links.map(function (l) { return '<a class="btn" target="_blank" rel="noopener" href="' + esc(SAFEURL(l[1])) + '">' + esc(l[0]) + " ↗</a>"; }).join("") + "</p>" : "") +
         '<p><button class="btn" data-done>Done ✓</button></p></details>' : "";
     }
     function fromQueue(q) { // same list, same order as Control Room "Only you"

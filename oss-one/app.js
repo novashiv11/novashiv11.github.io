@@ -96,13 +96,14 @@ function signin() {
   <div class="art">
    <h1>OSS <span>ONE</span>. Every legacy tool, one app.</h1>
    <p>Today these are separate apps, each with its own login, look and quirks. Here they are modules of one app, with one sign-in, one search and one place to patch.</p>
-   <div class="mods">${mods.map((m) => `<span class="${m.live ? "" : "l"}">${m.name}</span>`).join("")}</div>
-   <p style="font-size:14px">Dashed modules join in Constellation. ${APPS.length} apps in the plan.</p>
+   <div class="mods">${mods.map((m) => m.live ? `<button type="button" class="mt" data-pm="${m.id}">${m.name}<small>Tap to open after sign-in</small></button>` : `<button type="button" class="mt l" disabled aria-disabled="true">${m.name}<small>Soon</small></button>`).join("")}</div>
+   <p style="font-size:14px">Dashed modules (soon) join in Constellation. ${APPS.length} apps in the plan.</p>
   </div>
   <form id="sso">
    <h2>Sign in</h2>
    <p class="sub">Pick a sample role. Your role decides which modules you see and what you can do.</p>
    <div class="roles">${Object.entries(roles).map(([k, r]) => `<label><input type="radio" name="role" value="${k}" ${k === "admin" ? "checked" : ""}><span><b>${r.name} · ${r.label}</b><small>${r.hint}</small></span></label>`).join("")}</div>
+   <p class="sub" id="pm" role="status"></p>
    <button class="pri" type="submit">Sign in once</button>
    <p class="sub" style="font-size:14px">In a real setup this is your normal work login (single sign-on), once, for every module.</p>
   </form></section>`;
@@ -342,7 +343,9 @@ const nextCf = () => "JB-" + (1 + Math.max(...forms.map((f) => +f.id.slice(3))))
 
 function bind() {
   const sso = $("#sso");
-  if (sso) sso.addEventListener("submit", (e) => { e.preventDefault(); signIn(sso.querySelector("input:checked").value); toast(`Signed in once as ${user.name}`); go("home"); });
+  let pend = null;
+  for (const t of document.querySelectorAll("[data-pm]")) t.addEventListener("click", () => { pend = t.dataset.pm; const nm = mods.find((m) => m.id === pend).name; $("#pm").textContent = `You will open ${nm} after sign-in.`; $("#sso button[type=submit]").focus(); });
+  if (sso) sso.addEventListener("submit", (e) => { e.preventDefault(); signIn(sso.querySelector("input:checked").value); toast(`Signed in once as ${user.name}`); go(pend && can(pend) ? "m-" + pend : "home"); });
   const ask = $("#ask"); if (ask) ask.addEventListener("submit", (e) => { e.preventDefault(); route($("#q").value); });
   for (const id of ["#switch", "#switch2"]) { const sw = $(id); if (sw) sw.addEventListener("click", signOut); }
   const rs = $("#restart"); if (rs) rs.addEventListener("click", () => location.reload());

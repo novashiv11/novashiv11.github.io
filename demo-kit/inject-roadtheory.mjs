@@ -30,6 +30,8 @@ fs.writeFileSync(seedFile, fs.readFileSync(seedFile, "utf8").replace(/var QIDS =
 fs.copyFileSync(path.join(KIT, "demo.js"), path.join(SITE, "demo.js"));
 fs.copyFileSync(seedFile, path.join(SITE, "demo-seed.js"));
 fs.copyFileSync(path.join(KIT, "roadtheory/demo-tour.js"), path.join(SITE, "demo-tour.js"));
+fs.copyFileSync(path.join(KIT, "roadtheory/phone.css"), path.join(SITE, "phone.css")); // phone usability: 44px targets, sticky Start practice
+fs.copyFileSync(path.join(KIT, "roadtheory/phone.js"), path.join(SITE, "phone.js"));
 
 // 3. script tags, right after <meta charSet>, so storage is redirected before the app's own scripts run
 const TAGS = '<script src="/biketheory-ie/demo.js"></script><script src="/biketheory-ie/demo-seed.js"></script><script src="/biketheory-ie/demo-tour.js" defer=""></script>';
@@ -45,6 +47,7 @@ const csp = (html) => {
   }
   return `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' ${[...hashes].join(" ")}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"/><meta name="referrer" content="no-referrer"/>`;
 };
+const PHONE = '<link rel="stylesheet" href="/biketheory-ie/phone.css"/><script src="/biketheory-ie/phone.js" defer=""></script>';
 const CHARSET = '<meta charSet="utf-8"/>';
 let pages = 0, csps = 0;
 const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -57,6 +60,7 @@ const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })
   if (at < 0) throw new Error(`No <meta charSet> in ${p}`);
   const cut = at + CHARSET.length;
   if (!html.includes("/biketheory-ie/demo.js")) { html = html.slice(0, cut) + TAGS + html.slice(cut); pages++; }
+  if (!html.includes("/biketheory-ie/phone.css")) html = html.slice(0, cut) + PHONE + html.slice(cut);
   html = html.slice(0, cut) + csp(html) + html.slice(cut); // CSP first, so it covers every script after it
   if (html !== html0) { fs.writeFileSync(p, html); csps++; }
 } };
@@ -65,6 +69,6 @@ walk(SITE);
 // 5. service worker cache name (the build picks a new one each time; this marks the demo version)
 const sw = path.join(SITE, "sw.js"), swText = fs.readFileSync(sw, "utf8");
 // The cache name carries a hash of the demo files, so installed copies refresh when the demo changes.
-const tag = "demo-" + crypto.createHash("sha1").update(["demo.js", "demo-seed.js", "demo-tour.js"].map((f) => fs.readFileSync(path.join(SITE, f), "utf8")).join("")).update("csp1").digest("hex").slice(0, 8);
+const tag = "demo-" + crypto.createHash("sha1").update(["demo.js", "demo-seed.js", "demo-tour.js", "phone.css", "phone.js"].map((f) => fs.readFileSync(path.join(SITE, f), "utf8")).join("")).update("csp1").digest("hex").slice(0, 8);
 fs.writeFileSync(sw, swText.replace(/const CACHE = "(.*?)(-demo(-[0-9a-f]{8})?)?";/, `const CACHE = "$1-${tag}";`));
 console.log(`RoadTheory demo: ${Object.values(by).flat().length} questions, script tags added to ${pages} pages, CSP updated on ${csps} pages.`);

@@ -1,0 +1,19 @@
+/* RoadTheory IE phone usability (added to every page by demo-kit/inject-roadtheory.mjs; the Next build does not contain it).
+   Tap targets 44px+, body text 14px+, safe-area insets, and a sticky "Start practice" button on phones. */
+header.site-chrome a{min-height:44px;display:inline-flex;align-items:center}
+main summary{min-height:44px;padding-block:10px;display:list-item}
+main summary::marker{font-size:1em}
+footer a{display:inline-flex;align-items:center;min-height:44px;padding-inline:8px}
+main .text-xs{font-size:.875rem;line-height:1.35}
+main a.card,main button{min-height:44px}
+body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+.rt-cta{display:none}
+@media (max-width:639px){
+  .rt-cta{display:flex;position:fixed;z-index:11;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(64px + env(safe-area-inset-bottom));min-height:48px;align-items:center;justify-content:center;gap:8px;border-radius:14px;background:var(--accent,#0a7a3d);color:var(--accent-fg,#fff);font-weight:800;font-size:1rem;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  .rt-cta:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+  main{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+}
+@media (orientation:landscape) and (max-height:480px){
+  header.site-chrome{position:static}
+  .rt-cta{bottom:calc(56px + env(safe-area-inset-bottom));min-height:44px}
+}
