@@ -62,8 +62,7 @@
     [".tools", "find", "Find and filter"],
     ["details.stk:not(.how)", "stack", "Stack"],
     ["#grid", "apps", "Apps list", function (e) { return n(count(e, "article.card"), "apps"); }],
-    ["#appsMore", "share", "Share and new"],
-    ["#projects", "projects", function (e) { return "Life Engine: programs (" + (+e.getAttribute("data-n") || 0) + ")"; }]
+    ["#appsMore", "share", "Share and new"]
   ];
   var COMPOSITE = "#mission,#control,#control>.cr-x,#ideas,#ideas>.ibox";
   function partOf(el) {
@@ -80,10 +79,11 @@
   var shut = D.createElement("button"); shut.type = "button"; shut.className = "calm-shut"; shut.textContent = "Close all"; shut.hidden = true;
   head.after(card); card.after(list); list.append(shut);
   var TAIL = [".engine", ".mode", "#ownwarn", "#how-built"]; // the same few rows on every tab sit last, in this order
-  var ck = D.getElementById("cockpit"); // the cockpit (cockpit.js) is the first screen itself: always open, right under the header, never a row
+  var ck = D.getElementById("cockpit"), qs = D.getElementById("qst"); // the cockpit (cockpit.js) and the quest board (projects.js) are screens themselves: always open, right under the header, never a row
   function hoist() { // every other child of the page goes into the list, in its own order
     if (ck && head.nextElementSibling !== ck) head.after(ck);
-    [].slice.call(wrap.children).forEach(function (c) { if (c !== head && c !== foot && c !== card && c !== list && c !== ck && !c.classList.contains("calm-row")) list.insertBefore(c, shut); });
+    if (qs && (ck || head).nextElementSibling !== qs) (ck || head).after(qs);
+    [].slice.call(wrap.children).forEach(function (c) { if (c !== head && c !== foot && c !== card && c !== list && c !== ck && c !== qs && !c.classList.contains("calm-row")) list.insertBefore(c, shut); });
     if (foot && list.lastElementChild !== foot) list.append(foot); // the footer closes the list, so the page is header, card, list
     var j = list.querySelector(":scope>.journey"); if (j && list.firstElementChild !== j) list.prepend(j); // the screens of this tab stay first
     var tail = TAIL.map(function (s) { return list.querySelector(":scope>" + s); }).filter(Boolean), cur = [].slice.call(list.children).filter(function (c) { return c !== shut && c !== foot && !c.classList.contains("calm-row"); }).slice(-tail.length);
