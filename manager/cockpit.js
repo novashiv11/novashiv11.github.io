@@ -171,10 +171,10 @@
     var x = e.target.closest("[data-ck-open],[data-ck-g],[data-ck-go],[data-ck-dock]"); if (!x) return;
     var k = x.getAttribute("data-ck-open") || x.getAttribute("data-ck-g") || x.getAttribute("data-ck-go") || x.getAttribute("data-ck-dock");
     if (k === "gate") { if (W.TAB) W.TAB("pulse"); else location.hash = "#pulse"; return; } // the ring opens Pulse (every ship and gate run)
-    if (k === "you") return more(true, "you-list");
-    if (k === "ask") return more(true, "ask");
-    if (k === "alerts") return more(true, "alerts");
-    if (k === "cost") return more(true, /cost/);
+    if (k === "you") return more(true, "you-list", true);
+    if (k === "ask") return more(true, "ask", true);
+    if (k === "alerts") return more(true, "alerts", true);
+    if (k === "cost") return more(true, /cost/, true);
     if (k === "more") return more(true);
     sheet(k);
   });
@@ -192,18 +192,93 @@
     return h("nav.ck-dock", { "aria-label": "More on Control", "data-testid": "ck-dock" }, [["ask", "Ask"], ["alerts", "Alerts"], ["cost", "Cost"], ["more", "More"]].map(function (d) {
       return h("button.ck-tile", { type: "button", "data-ck-dock": d[0], "data-testid": "ck-dock-" + d[0] }, [icon(d[0]), h("span", null, d[1]), d[0] === "alerts" && n ? h("b.ck-badge", { "aria-label": n + " alerts" }, n) : null]); }));
   }
-  var bar = null;
-  function more(on, row) {
-    D.body.classList.toggle("ck-more", !!on);
-    if (on && !bar) { bar = h("div.ck-morebar", { "data-testid": "ck-morebar" }, [h("b", null, "More on Control"), h("button.ck-x", { type: "button", "aria-label": "Close", "data-testid": "ck-more-close" }, "Close")]);
-      bar.addEventListener("click", function (e) { if (e.target.closest(".ck-x")) more(false); }); D.body.appendChild(bar); }
-    if (bar) bar.hidden = !on;
-    if (on && row) { var r = [].filter.call(D.querySelectorAll(".calm-row"), function (x) { var f = x.getAttribute("data-for") || ""; return row instanceof RegExp ? row.test(f) : f === row; })[0];
-      if (r && r.getAttribute("aria-expanded") !== "true") r.click(); if (r && r.scrollIntoView) r.scrollIntoView({ block: "start" }); }
-    if (!on && W.scrollTo) W.scrollTo(0, 0);
+  // ---------- More: a launcher of tiles (icon, label, ONE value or hint), then each item as its own full-screen sheet ----------
+  // The old rows (calm.js) stay where their modules render them; the launcher only reads their name, value and lamp.
+  // An item sheet shows that one part in place (a generated rule hides every other part), with a back arrow to the launcher.
+  // History: the launcher and an item each own one entry, so Android back steps item -> launcher -> Control.
+  var TI = { // key (calm row data-for, or a prefix for unnamed parts) -> [group, order, icon path]
+    "you-list": ["Needs you", 1, "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 4-6 8-6s8 2 8 6"],
+    alerts: ["Needs you", 2, IC.alerts],
+    "claude-wait": ["Needs you", 3, "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"],
+    today: ["Needs you", 4, "M4 6h16v14H4z M4 10h16 M9 3v4 M15 3v4"],
+    ships: ["State", 5, "M12 3l5 6h-3v7h-4V9H7z M6 20h12"],
+    lights: ["State", 6, "M5 20v-4 M10 20v-8 M15 20V8 M20 20V4"],
+    "x-cost": ["State", 7, IC.cost],
+    pipeline: ["State", 8, "M4 5h6v5H4z M14 14h6v5h-6z M7 10v4h10"],
+    "x-status": ["About", 9, "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7 M12 17v.5"],
+    mode: ["About", 10, "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"],
+    "cr-head": ["About", 11, "M20 12a8 8 0 1 1-2.3-5.7 M20 4v4h-4"],
+    built: ["About", 12, "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"]
+  }, GROUPS = ["Needs you", "State", "About"], SKIP = { ask: 1, move: 1, warn: 1 };
+  function tinfo(k) { if (TI[k]) return TI[k]; for (var p in TI) if (p.indexOf("x-") === 0 && k.indexOf(p) === 0) return TI[p]; return ["About", 50, "M5 12h14 M12 5l7 7-7 7"]; }
+  var HINT = { "you-list": "Nothing waiting", today: "No dates", "claude-wait": "No jobs", alerts: "All clear" };
+  function partFor(r) { return D.getElementById(r.getAttribute("aria-controls") || ""); }
+  function onControl(r) { var el = partFor(r); if (!el || r.hasAttribute("data-empty")) return false; var s = el.closest("[data-sec]"); return !s || s.getAttribute("data-sec") === "control"; }
+  function tiles() {
+    return [].filter.call(D.querySelectorAll(".calm-row[data-for]"), function (r) { var k = r.getAttribute("data-for"); return !SKIP[k] && onControl(r); }).map(function (r) {
+      var k = r.getAttribute("data-for"), info = tinfo(k), nm = (r.querySelector(".calm-n") || {}).textContent || k, lock = /\s+owner$/i.test(nm);
+      nm = nm.replace(/\s+owner$/i, "").trim(); var v = ((r.querySelector(".calm-v") || {}).textContent || "").trim(), lv = (r.querySelector(".calm-l") || { getAttribute: function () { return ""; } }).getAttribute("data-lv") || "";
+      if (k === "ships") { var f = root.querySelector(".ck-frame"); if (f) v = [(f.querySelector("b") || {}).textContent, (f.querySelector("small,[data-ck-age]") || {}).textContent].filter(Boolean).join(" · "); }
+      if (k === "lights") { var g = root.querySelector("[data-testid=ck-gate]"); if (g) { v = g.textContent.trim(); lv = /green/i.test(v) ? "ok" : /red|fail/i.test(v) ? "bad" : lv || "q"; } }
+      if (v) v = v.charAt(0).toUpperCase() + v.slice(1); if (k === "alerts" && v && !/clear/i.test(v)) lv = "amb"; if (k === "you-list" && /^\d/.test(v)) lv = "own";
+      return { k: k, g: info[0], o: info[1], ic: info[2], nm: nm, v: v, lv: v ? lv : "", lock: lock || k.indexOf("x-cost") === 0 || k.indexOf("x-status") === 0 };
+    }).sort(function (a, b) { return a.o - b.o; });
   }
-  D.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (sh) closeSheet(); else if (D.body.classList.contains("ck-more")) more(false); } });
-  W.addEventListener("hashchange", function () { if (D.body.classList.contains("ck-more")) more(false); if (sh) closeSheet(); });
+  var lnch = null, bar = null, item = "", depth = 0, itemCss = null;
+  function drawLauncher() {
+    var ts = tiles(), kids = [];
+    GROUPS.forEach(function (g) { var l = ts.filter(function (t) { return t.g === g; }); if (!l.length) return;
+      kids.push(h("h3.ck-lg-h", null, g), h("div.ck-lgrid" + (l.length % 2 ? ".ck-odd" : ""), { "data-n": l.length }, l.map(function (t) {
+        return h("button.ck-lt", { type: "button", "data-for": t.k, "data-testid": "ck-lt", "aria-label": t.nm + (t.v ? ", " + t.v : "") + (t.lock ? ", owner only" : "") }, [
+          h("svg.ck-ic", { viewBox: "0 0 24 24", "aria-hidden": "true" }, t.ic.split(" M").map(function (d, i) { return h("path", { d: (i ? "M" : "") + d }); })),
+          t.lock ? h("svg.ck-lock", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: "M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3" })) : null,
+          h("span.ck-ln", null, t.nm),
+          h("span.ck-lv" + (t.v ? "" : ".ck-hint"), null, [t.lv ? h("i.ck-lamp-" + t.lv, { "aria-hidden": "true" }) : null, t.v || HINT[t.k] || "Open"])]); }))); });
+    lnch.replaceChildren.apply(lnch, kids);
+  }
+  function setBar(title, back) { bar.querySelector(".ck-mt").textContent = title; bar.querySelector(".ck-back").hidden = !back; }
+  function showItem(k) {
+    item = k; D.body.classList.add("ck-item"); lnch.hidden = true;
+    var X = '[data-calm-key="' + k + '"],[data-calm-follow="' + k + '"]';
+    itemCss.textContent = "body.ck-item .calm-list *:not(" + X + "):not(:is(" + X + ") *):not(:has(" + X + ")){display:none!important}body.ck-item .calm-list :is(" + X + "){display:block!important}";
+    var r = D.querySelector('.calm-row[data-for="' + k + '"]'); if (r && r.getAttribute("aria-expanded") !== "true") r.click();
+    var t = tinfo(k), nm = r ? (r.querySelector(".calm-n") || {}).textContent || "" : k; setBar(nm.replace(/\s+owner$/i, "").trim() || "More", true);
+    var cl = D.querySelector(".calm-list"); if (cl) cl.scrollTop = 0;
+  }
+  function hideItem() { item = ""; D.body.classList.remove("ck-item"); if (itemCss) itemCss.textContent = ""; if (lnch) { lnch.hidden = false; drawLauncher(); } setBar("More on Control", false); }
+  function more(on, row, direct) {
+    if (on && !lnch) {
+      bar = h("div.ck-morebar", { "data-testid": "ck-morebar" }, [h("button.ck-back", { type: "button", "aria-label": "Back to More", "data-testid": "ck-more-back", hidden: true }, h("svg.ck-ic", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: "M15 5l-7 7 7 7" }))),
+        h("b.ck-mt", null, "More on Control"), h("button.ck-x", { type: "button", "aria-label": "Close", "data-testid": "ck-more-close" }, "Close")]);
+      lnch = h("div.ck-launch", { "data-testid": "ck-launch", role: "dialog", "aria-label": "More on Control" });
+      itemCss = h("style", { id: "ck-item-css" });
+      bar.addEventListener("click", function (e) { if (e.target.closest(".ck-x")) close(); else if (e.target.closest(".ck-back")) back(); });
+      lnch.addEventListener("click", function (e) { var t = e.target.closest(".ck-lt"); if (!t) return; push("item"); ip = true; showItem(t.getAttribute("data-for")); });
+      D.head.appendChild(itemCss); D.body.append(bar, lnch);
+    }
+    if (on) {
+      if (!D.body.classList.contains("ck-more")) { moreY = W.scrollY; push("more"); }
+      D.body.classList.add("ck-more"); bar.hidden = false;
+      if (row) { var r = [].filter.call(D.querySelectorAll(".calm-row"), function (x) { var f = x.getAttribute("data-for") || ""; return row instanceof RegExp ? row.test(f) : f === row; })[0];
+        if (r) { ip = !direct; if (!direct) push("item"); showItem(r.getAttribute("data-for")); return; } }
+      hideItem(); return;
+    }
+    D.body.classList.remove("ck-more"); hideItem(); if (bar) bar.hidden = true; if (lnch) lnch.hidden = true;
+    var r2 = D.querySelector('.calm-row[aria-expanded="true"]'); if (W.CALM && r2 && D.body.dataset.tab === "control") W.CALM.close();
+    W.scrollTo(0, moreY || 0);
+  }
+  var moreY = 0;
+  function push(k) { try { history.pushState({ ckMore: k }, ""); depth++; } catch (e) {} }
+  var ip = false; // the open item has its own history entry (opened from the launcher), or came straight from the dock
+  function back() { if (item && !ip) return hideItem(); if (depth > 0) history.back(); else if (item) hideItem(); else more(false); }
+  function close() { if (depth > 0) { var n = depth; depth = 0; closing = true; history.go(-n); } more(false); }
+  var closing = false;
+  W.addEventListener("popstate", function (e) { if (!D.body.classList.contains("ck-more")) { depth = 0; return; } if (closing) { closing = false; return; }
+    depth = Math.max(0, depth - 1); var st = e.state && e.state.ckMore;
+    if (st === "more") { ip = false; hideItem(); } else if (!st) { depth = 0; more(false); } });
+  D.addEventListener("mgr-queue", function () { if (lnch && !lnch.hidden && D.body.classList.contains("ck-more")) drawLauncher(); });
+  D.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (sh) closeSheet(); else if (D.body.classList.contains("ck-more")) close(); } });
+  W.addEventListener("hashchange", function () { if (D.body.classList.contains("ck-more")) { depth = 0; more(false); } if (sh) closeSheet(); });
 
   // ---------- gauge sheets: full screen, a real picture each ----------
   var sh = null;

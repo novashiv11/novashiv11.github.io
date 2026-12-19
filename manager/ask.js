@@ -154,7 +154,7 @@
       return out;
     }
   };
-  var CH = [["todo", "Mujhe kya karna hai?"], ["time", "⏱ Kitna time?"], ["stuck", "Atka kya?"], ["shipped", "Kya live hua?"]]; // M4: "what needs me" first
+  var CH = [["todo", "Mujhe kya karna hai?"], ["time", "Kitna time?"], ["stuck", "Atka kya?"], ["shipped", "Kya live hua?"]]; // M4: "what needs me" first
 
   // ---------- bottom sheet (same look as the mission sheets), repainted every second while open ----------
   var sheet = null, back = null, body = null, prev = null, kind = "", timer = 0, lid = 0;
