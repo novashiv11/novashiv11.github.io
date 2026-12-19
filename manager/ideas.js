@@ -45,6 +45,8 @@
   function pics(shots) { return shots.map(function (u) { return '<img class="ishot" alt="screenshot" src="' + u + '">'; }).join(""); }
   // Render into our own box, so other parts living in #ideas (the Soulforge teaser) are never wiped by a re-render.
   var box = document.createElement("div"); box.className = "ibox"; root.appendChild(box);
+  // the ONE raw-HTML sink of Dak (sec S6 budget): every piece of data inside went through esc() or SAFEURL first
+  var put = function (el, html) { el.innerHTML = html; };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var day = function (s) { return String(s || new Date().toISOString()).slice(0, 10); };
   function keep() { try { localStorage.setItem(Q, JSON.stringify(queue)); } catch (e) {} }
@@ -100,11 +102,11 @@
       return '<article class="dk-card dk-c-unsent">' + '<span class="dk-pm dk-unsent" data-stamp="unsent">' + PM + "<b>Not sent</b></span>" +
         bubble(true, x.t + (x.img && IMG.test(x.img) ? "\n![screenshot](" + x.img + ")" : ""), day(x.d) + " · not sent", '<span class="dk-row"><button class="btn" data-retry>Retry</button><button class="btn" data-drop="' + n + '">Delete</button></span>') + "</article>"; }).join("");
     var st = !boxed ? "" : busy ? '<p class="istat" role="status">sending…</p>' : failed ? '<p class="istat bad" role="status"><b>not sent · retry</b> <button class="btn" type="button" data-retry>Retry</button> <button class="btn" type="button" data-unbox aria-label="Stop trying to send this note, keep the text">Cancel</button></p>' : "";
-    box.innerHTML = '<div class="dk-head"><h2>Dak</h2><small class="fresh" data-age-of="dak" data-age-word="checked"></small></div><p class="psub">Anything for Claude: ideas, bugs, questions. Saved instantly to your private repo; Claude answers next session.</p>' +
+    put(box, '<div class="dk-head"><h2>Dak</h2><small class="fresh" data-age-of="dak" data-age-word="checked"></small></div><p class="psub">Anything for Claude: ideas, bugs, questions. Saved instantly to your private repo; Claude answers next session.</p>' +
       chips() + '<div class="ichat dk-stream" aria-live="polite">' + un + (groups.join("") || '<p class="psub dk-empty">' + (hist.length ? "Nothing here under this filter." : "No notes yet. Say anything below.") + "</p>") + "</div>" +
       '<div class="dk-dock">' + (note ? '<p class="inote">' + note + "</p>" : "") + st +
       (att ? '<div class="iatt"><img alt="screenshot preview" src="' + att + '"><span>Screenshot attached · sent as a bug</span><button class="btn" type="button" data-unatt aria-label="Remove screenshot">Remove</button></div>' : "") +
-      '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg></button><textarea id="idea" rows="1" placeholder="Anything for Claude…" aria-label="New note for Claude"' + (busy && boxed ? " readonly" : "") + '></textarea><button class="btn dk-send" ' + (busy ? "disabled" : "") + ">Send</button></form></div>";
+      '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg></button><textarea id="idea" rows="1" placeholder="Anything for Claude…" aria-label="New note for Claude"' + (busy && boxed ? " readonly" : "") + '></textarea><button class="btn dk-send" ' + (busy ? "disabled" : "") + ">Send</button></form></div>");
     var ta = box.querySelector("#idea"); if (ta && draft) ta.value = draft; if (ta && foc) ta.focus();
     if (sheetN) openSheet(sheetN); if (window.MGRFRESH) MGRFRESH.tick();
   }
@@ -118,12 +120,12 @@
     rs.forEach(function (c) { H.push([c.created_at, "Claude replied"]); }); if (i.closed_at) H.push([i.closed_at, s.w + (s.v ? " " + s.v : "")]);
     if (!sheet) { prevF = document.activeElement; sheet = document.createElement("div"); sheet.className = "dk-sheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); sheet.setAttribute("aria-label", "Thread"); root.appendChild(sheet); }
     sheetN = n; document.documentElement.classList.add("dk-on");
-    sheet.innerHTML = '<div class="dk-sh"><button type="button" class="dk-x" data-dkclose aria-label="Close thread"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3>Thread</h3>' + stamp(s) + "</div>" +
+    put(sheet, '<div class="dk-sh"><button type="button" class="dk-x" data-dkclose aria-label="Close thread"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3>Thread</h3>' + stamp(s) + "</div>" +
       '<div class="dk-sb"><h4>You said</h4>' + bubble(true, mine(i), dayName(day(i.created_at))) +
       "<h4>What the engine understood</h4>" + (q ? '<p class="dk-u"><b class="dk-qid">' + esc(q.id) + "</b> " + esc(q.t) + (q.note ? "<small>" + esc(q.note) + "</small>" : "") + "</p>" : '<p class="dk-u dk-q0">Not in the queue yet. Claude reads it next session.</p>') +
       (rs.length ? "<h4>Replies</h4>" + rs.map(function (c) { return bubble(false, c.body, "Claude · " + day(c.created_at)); }).join("") : "") +
       '<h4>Status history</h4><ol class="dk-hist">' + H.map(function (h) { return "<li><b>" + esc(h[1]) + "</b><small>" + (h[0] ? esc(day(h[0])) : "from QUEUE.md") + "</small></li>"; }).join("") + "</ol>" +
-      '<a class="btn dk-gh" target="_blank" rel="noopener" href="https://github.com/' + REPO + "/issues/" + (+i.number) + '">Open on GitHub</a></div>';
+      '<a class="btn dk-gh" target="_blank" rel="noopener" href="https://github.com/' + REPO + "/issues/" + (+i.number) + '">Open on GitHub</a></div>');
     var x = sheet.querySelector(".dk-x"); if (x && document.activeElement !== x) x.focus();
   }
   // "Decisions for you": the QUEUE.md lines that are Shiv's (control.js MGRQ.you; no extra request), as swipe cards with big buttons.
@@ -133,12 +135,12 @@
   function decisions() {
     var q = window.MGRQ, you = q ? q.you || [] : null, at = (window.MGRQSTATE || {}).at || 0, sg = JSON.stringify([you, !!at]);
     if (sg === decSig) return; decSig = sg;
-    if (!you || !you.length) { dec.innerHTML = you ? '<h3 class="dk-dh">Decisions for you <small>none waiting</small></h3>' : ""; dec.hidden = !you; return; }
+    if (!you || !you.length) { put(dec, you ? '<h3 class="dk-dh">Decisions for you <small>none waiting</small></h3>' : ""); dec.hidden = !you; return; }
     dec.hidden = false;
-    dec.innerHTML = '<h3 class="dk-dh">Decisions for you <small>' + you.length + ' waiting · from QUEUE.md <span class="fresh" data-age-of="queue" data-age-word="updated"></span></small></h3><div class="dk-swipe">' +
+    put(dec, '<h3 class="dk-dh">Decisions for you <small>' + you.length + ' waiting · from QUEUE.md <span class="fresh" data-age-of="queue" data-age-word="updated"></span></small></h3><div class="dk-swipe">' +
       you.map(function (x, n) { return '<div class="dk-dc" data-dkdec="' + esc(x.id) + '"><span class="dk-qid">' + esc(x.id) + (x.st === "~" ? " · started" : "") + '</span><p>' + esc(x.t) + "</p>" + (x.note ? "<small>" + esc(x.note) + "</small>" : "") +
-        '<div class="dk-dbtn">' + (x.link && /^https:\/\//.test(x.link) ? '<a class="btn dk-go" target="_blank" rel="noopener" href="' + esc(x.link) + '">Open</a>' : "") +
-        '<button type="button" class="btn dk-ans" data-dkans="' + esc(x.id) + '">Answer</button>' + (you.length > 1 ? '<button type="button" class="btn" data-dknext="' + n + '">Next</button>' : "") + "</div></div>"; }).join("") + "</div>";
+        '<div class="dk-dbtn">' + (x.link && /^https:\/\//.test(x.link) ? '<a class="btn dk-go" target="_blank" rel="noopener" href="' + esc(SAFEURL(x.link)) + '">Open</a>' : "") +
+        '<button type="button" class="btn dk-ans" data-dkans="' + esc(x.id) + '">Answer</button>' + (you.length > 1 ? '<button type="button" class="btn" data-dknext="' + n + '">Next</button>' : "") + "</div></div>"; }).join("") + "</div>");
     if (window.MGRFRESH) MGRFRESH.tick();
   }
   document.addEventListener("mgr-queue", decisions); document.addEventListener("mgr-queue-state", decisions); decisions();

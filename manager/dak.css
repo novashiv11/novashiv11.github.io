@@ -23,7 +23,7 @@ body[data-tab=ideas],body[data-tab=you]{background:#0A0C12;color:#F3EFE6;color-s
 .dk-qid{align-self:flex-start;font:700 13px/1 ui-monospace,Consolas,monospace;padding:6px 9px;border-radius:99px;border:1px solid var(--ln);color:var(--tx);background:var(--s2)}
 .dk-dbtn{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
 .dk-dbtn .btn{flex:1 1 30%;min-height:52px;border-radius:14px;font:700 16px/1.2 system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:var(--s2);border:1px solid var(--ln);color:var(--tx)}
-.dk-dbtn .dk-ans{background:var(--own);border-color:var(--own);color:#0A0C12}
+.dk-dbtn .dk-ans{background:var(--s2);border:2px solid var(--own);color:var(--tx)} /* one pink fill per screen: the Send button */
 /* stream */
 .dk-stream.ichat{max-height:none;overflow:visible;gap:10px;padding:0 0 8px}
 .dk-day{margin:14px 0 2px;font:700 13px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--qt);display:flex;align-items:center;gap:8px}
