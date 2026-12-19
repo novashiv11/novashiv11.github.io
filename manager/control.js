@@ -44,6 +44,27 @@
     return '<div class="cr-today"><h3>📅 Today</h3>' + up.map(function (x) { var n = Math.round((new Date(x.d) - now) / 864e5);
       return '<div class="cr-d"><b class="cr-n">' + (n === 0 ? "today" : n + "d") + "</b><span><b>" + esc(x.t) + "</b><small>👉 " + esc(x.next) + "</small></span><span class=\"row\">" + (x.link && !DEMO ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(x.link) + '">Go ↗</a>' : "") + '<button class="btn" data-done="' + esc(x.id) + '"' + (sent[x.id] ? " disabled" : "") + ">" + (sent[x.id] ? "Sent ✓" : "Did it") + "</button></span></div>"; }).join("") + "</div>";
   }
+  // Age of the limits snapshot (C62c). The numbers are written by hand on the status line ("updated=2026-12-19T02:08", local time),
+  // so every surface says how old they are: "as of 02:08 · 3m ago". From 10 minutes on (or with no time logged) they are "stale" and grey.
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], two = function (n) { return ("0" + n).slice(-2); };
+  function age(iso) {
+    var d = iso ? new Date(iso) : null, now = Date.now(); if (!d || isNaN(d)) return { t: "age unknown · stale", stale: true };
+    var m = Math.max(0, Math.floor((now - d) / 6e4)), stale = m >= 10;
+    return { stale: stale, t: "as of " + (d.toDateString() === new Date(now).toDateString() ? "" : d.getDate() + " " + MON[d.getMonth()] + " ") + two(d.getHours()) + ":" + two(d.getMinutes()) +
+      " · " + (m < 60 ? m + "m" : m < 2880 ? Math.floor(m / 60) + "h" : Math.floor(m / 1440) + "d") + " ago" + (stale ? " · stale" : "") };
+  }
+  // Repaint every element that carries a snapshot time: [data-age] gets class "stale", [data-age-t] the age text,
+  // [data-age-w] the word "stale" (or its own fresh text), [data-age-l] is the aria-label to extend.
+  function ages() {
+    [].forEach.call(document.querySelectorAll("[data-age]"), function (el) {
+      var a = age(el.getAttribute("data-age")), each = function (sel, fn) { if (el.matches(sel)) fn(el); [].forEach.call(el.querySelectorAll(sel), fn); };
+      el.classList.toggle("stale", a.stale);
+      each("[data-age-t]", function (x) { if (x.textContent !== a.t) x.textContent = a.t; });
+      each("[data-age-w]", function (x) { var w = a.stale ? "stale" : x.getAttribute("data-age-w"); if (x.textContent !== w) x.textContent = w; });
+      each("[data-age-l]", function (x) { var l = x.getAttribute("data-age-l") + (a.stale ? ", stale" : ""); if (x.getAttribute("aria-label") !== l) x.setAttribute("aria-label", l); });
+    });
+  }
+  window.MGRAGE = age; window.MGRAGES = ages;
   // Token tile: "# status: used=2 | pace=ok | reset=…" -> "2% used · on pace · resets Tue 09:00". The mark on the bar is how far the week has run.
   function tokens(s) {
     var used = parseFloat(s.used), reset = s.reset, rd = reset ? new Date(reset) : null; if (isNaN(used)) return "";
@@ -51,7 +72,8 @@
     var pace = String(s.pace || "").toLowerCase(); if (!/^(ok|tight|stop)$/.test(pace)) pace = used >= 95 ? "stop" : !isNaN(el) && used > el * 100 + 10 ? "tight" : "ok";
     var when = rd && !isNaN(rd) ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][rd.getDay()] + " " + ("0" + rd.getHours()).slice(-2) + ":" + ("0" + rd.getMinutes()).slice(-2) : "";
     var lasts = isNaN(el) || !el ? "" : used / el <= 100 ? "At this pace it lasts till the reset." : "At this pace it runs out before the reset.";
-    return '<div class="cr-tok ' + pace + '" data-pace="' + pace + '" title="' + lasts + '"><span class="cr-tl">🔋 <b>' + used + "%</b> used · <em>" + { ok: "on pace", tight: "tight", stop: "stop" }[pace] + "</em>" + (when ? " · resets " + when : "") + '</span><span class="cr-tb"><i style="width:' + Math.min(100, used) + '%"></i>' + (isNaN(el) ? "" : '<u style="left:' + Math.round(el * 100) + '%"></u>') + "</span>" + limits(s) + "</div>";
+    var ag = age(s.updated);
+    return '<div class="cr-tok ' + pace + (ag.stale ? " stale" : "") + '" data-pace="' + pace + '" data-age="' + esc(s.updated || "") + '" title="' + lasts + '"><span class="cr-tl">🔋 <b>' + used + "%</b> used · <em>" + { ok: "on pace", tight: "tight", stop: "stop" }[pace] + "</em>" + (when ? " · resets " + when : "") + '</span><span class="cr-tb"><i style="width:' + Math.min(100, used) + '%"></i>' + (isNaN(el) ? "" : '<u style="left:' + Math.round(el * 100) + '%"></u>') + '</span><small class="cr-as" data-age-t>' + esc(ag.t) + "</small>" + limits(s) + "</div>";
   }
   // Every limit on the status line, one row each: s5h=38@ISO (5-hour), wkall= / wk<model>= (weekly), ctx=74 (this chat), extra=on|off.
   // Old status lines without these fields just get no rows.
@@ -177,7 +199,7 @@
   }
   // Demo: made-up sample work, nothing fetched or sent.
   var iso = function (h) { return new Date(Date.now() + h * 36e5).toISOString().slice(0, 16); };
-  var SAMPLE = "# status: reset=" + iso(62.4) + " | used=58 | pace=ok | s5h=41@" + iso(2.5) + " | wkall=58@" + iso(62.4) + " | wkfable=72@" + iso(62.4) + " | ctx=35 | extra=off\n## Deadlines\n- " + new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) + " | Driving test | next: one 10-minute mock test -> https://example.com/mock\n- " + new Date(Date.now() + 12 * 864e5).toISOString().slice(0, 10) + " | Tax refund claim | next: find last year\'s P60\n## Shiv\n[ ] S1 | Shiv | Approve the Garden app release -> https://example.com/garden | checks green\n[ ] S2 | Shiv | Pick a name for the Recipe app -> https://example.com/names\n## Claude\n[~] C1 | Testing every app on phone and laptop | 6 of 9 done\n[ ] C2 | Nightly backup of all projects\n[ ] C3 | Weekly security scan\n";
+  var SAMPLE = "# status: reset=" + iso(62.4) + " | updated=" + new Date().toISOString() + " | used=58 | pace=ok | s5h=41@" + iso(2.5) + " | wkall=58@" + iso(62.4) + " | wkfable=72@" + iso(62.4) + " | ctx=35 | extra=off\n## Deadlines\n- " + new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) + " | Driving test | next: one 10-minute mock test -> https://example.com/mock\n- " + new Date(Date.now() + 12 * 864e5).toISOString().slice(0, 10) + " | Tax refund claim | next: find last year\'s P60\n## Shiv\n[ ] S1 | Shiv | Approve the Garden app release -> https://example.com/garden | checks green\n[ ] S2 | Shiv | Pick a name for the Recipe app -> https://example.com/names\n## Claude\n[~] C1 | Testing every app on phone and laptop | 6 of 9 done\n[ ] C2 | Nightly backup of all projects\n[ ] C3 | Weekly security scan\n";
   var SEV = [{ d: today, k: "ship", t: "Garden app 1.3 live", x: "Watering reminders, 212 checks passed" }, { d: today, k: "pass", t: "Security scan clean", x: "20 checks, 0 high" }, { d: today, k: "ship", t: "Recipe app: shopping list", x: "Tap a recipe, get the list" }];
   var last = null, first = true, sig = "", lastAt = 0, inflight = false, TICK = +window.MGR_TICK || 6e4;
   function ago() { if (!lastAt) return "loading…"; var s = Math.round((Date.now() - lastAt) / 1e3); return "updated " + (s < 60 ? s + "s" : Math.round(s / 60) + "m") + " ago"; }
@@ -213,6 +235,7 @@
   var soon = function () { if (!document.hidden && Date.now() - lastAt > 3e3) load(); };
   document.addEventListener("visibilitychange", soon); window.addEventListener("focus", soon); window.addEventListener("pageshow", function (e) { if (e.persisted) soon(); });
   if (!DEMO) { setInterval(function () { if (!document.hidden) load(); }, TICK); setInterval(stamp, 5e3); }
+  setInterval(ages, Math.min(15e3, TICK)); // snapshot ages tick, also in the demo
   // Pull to refresh (phone): drag down from the top of the page.
   var y0 = null; root.addEventListener("touchstart", function (e) { y0 = window.scrollY <= 0 ? e.touches[0].clientY : null; }, { passive: true });
   root.addEventListener("touchend", function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 80) load(); y0 = null; }, { passive: true });
