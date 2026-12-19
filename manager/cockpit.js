@@ -162,7 +162,7 @@
     }
     var ships = ((s.pulse || {}).events || []).filter(function (e) { return e && e.k === "ship" && e.v && e.at; }).slice(-5).reverse();
     return h("div.ck-strips", null, [
-      h("div.ck-on", { "data-testid": "ck-on" }, [h("span.ck-k", null, "On now"), h("div.ck-chips", null, chips.length ? chips : h("span.ck-quiet", null, "Nothing running"))]),
+      h("div.ck-on", { "data-testid": "ck-on" }, [h("span.ck-k", null, ["On now", lAt && Date.now() - lAt <= 10 * M ? " · " : "", lAt && Date.now() - lAt <= 10 * M ? ageEl(lv.at, FRESH.live, "heard ") : null]), h("div.ck-chips", null, chips.length ? chips : h("span.ck-quiet", null, "Nothing running"))]),
       h("div.ck-film", { "data-testid": "ck-film" }, [h("span.ck-k", null, "Last ships"), h("ol", null, ships.length ? ships.map(function (e) { var at = t(e.at);
         return h("li.ck-frame", null, [h("b", { "data-ck-at": at, "data-ck-max": FRESH.ship }, e.v), ageEl(at, FRESH.ship)]); }) : h("li.ck-quiet", null, "No ships logged"))])]);
   }
@@ -247,7 +247,7 @@
     return [].filter.call(D.querySelectorAll(".calm-row[data-for]"), function (r) { var k = r.getAttribute("data-for"); return !SKIP[k] && onControl(r); }).map(function (r) {
       var k = r.getAttribute("data-for"), info = tinfo(k), nm = (r.querySelector(".calm-n") || {}).textContent || k, lock = /\s+owner$/i.test(nm);
       nm = nm.replace(/\s+owner$/i, "").trim(); var v = ((r.querySelector(".calm-v") || {}).textContent || "").trim(), lv = (r.querySelector(".calm-l") || { getAttribute: function () { return ""; } }).getAttribute("data-lv") || "";
-      if (k === "ships") { var f = root.querySelector(".ck-frame"); if (f) v = [(f.querySelector("b") || {}).textContent, (f.querySelector("small,[data-ck-age]") || {}).textContent].filter(Boolean).join(" · "); }
+      if (k === "ships") { var f = root.querySelector(".ck-frame"); if (f) v = (f.querySelector("b") || {}).textContent || ""; } // one number on a tile: the version; its age is inside
       if (k === "lights") { var g = root.querySelector("[data-testid=ck-gate]"); if (g) { v = g.textContent.trim(); lv = /green/i.test(v) ? "ok" : /red|fail/i.test(v) ? "bad" : lv || "q"; } }
       if (v) v = v.charAt(0).toUpperCase() + v.slice(1); if (k === "alerts" && v && !/clear/i.test(v)) lv = "amb"; if (k === "you-list" && /^\d/.test(v)) lv = "own";
       return { k: k, g: info[0], o: info[1], ic: info[2], nm: nm, v: v, lv: v ? lv : "", lock: lock || k.indexOf("x-cost") === 0 || k.indexOf("x-status") === 0 };
@@ -308,6 +308,7 @@
   D.addEventListener("mgr-queue", function () { if (lnch && !lnch.hidden && D.body.classList.contains("ck-more")) drawLauncher(); });
   D.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (sh) closeSheet(); else if (D.body.classList.contains("ck-more")) close(); } });
   W.addEventListener("hashchange", function () { if (D.body.classList.contains("ck-more")) { depth = 0; more(false); } if (sh) closeSheet(); });
+  D.addEventListener("mgr-tab", function (e) { if (e.detail !== "control" && D.body.classList.contains("ck-more")) { depth = 0; more(false); } }); // a link inside More that opens another screen closes More
 
   // ---------- gauge sheets: full screen, a real picture each ----------
   var sh = null;
@@ -341,7 +342,7 @@
   }
   function stageSheet(s) {
     var sg = s.stages;
-    if (!sg || !sg.stages) return [h("p.ck-amber", null, "No stages file yet: this is the old plan."), h("button.ck-act", { type: "button", "data-ck-plan": "" }, "Plan phases")];
+    if (!sg || !sg.stages) return [h("p.ck-amber", null, "Stages not loaded yet. The plan phases are below."), h("button.ck-act", { type: "button", "data-ck-plan": "" }, "Plan phases")];
     var at = t(sg.as_of);
     return [h("ol.ck-road", { "data-testid": "ck-road" }, sg.stages.map(function (x) { var p = +(x.percent != null ? x.percent : x.pct) || 0;
       return h("li.ck-stop" + (x.here ? ".ck-here" : "") + (p >= 100 ? ".ck-done" : ""), null, [h("span.ck-gv", null, [ring(p, x.here ? "run" : p >= 100 ? "ok" : ""), h("span.ck-rv", null, num(p + "%", at, FRESH.stage))]),

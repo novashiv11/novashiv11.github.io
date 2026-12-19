@@ -185,3 +185,4 @@ body.ck-item .cf>h3{display:none}
 .cf .cf-row summary::-webkit-details-marker{display:none}.cf .cf-row summary::after{content:"";width:8px;height:8px;border-right:2px solid #A8A49A;border-bottom:2px solid #A8A49A;transform:rotate(-45deg);flex:none}
 .cf .cf-row[open] summary::after{transform:rotate(45deg)}.cf .cf-ul{padding:10px 14px 0 30px}
 .cf .cf-meter{display:block;height:6px;margin-top:6px;border-radius:3px;background:#2C3140;overflow:hidden}.cf .cf-meter i{display:block;height:100%;background:#5CB8FF}
+.ck-on .ck-k .ck-age{display:inline;text-transform:none;letter-spacing:0;font-weight:400}

@@ -23,7 +23,8 @@
     close: function (id, quiet) { if (!cur || (id && cur.id !== id)) return; var c = cur; cur = null;
       c.nodes.forEach(function (n) { n.remove(); }); D.body.classList.remove("le-modal");
       if (Math.abs(W.scrollY - c.y) > 1) W.scrollTo({ top: c.y, behavior: "instant" });
-      if (c.hist && history.state && history.state.leSheet === c.id) { skip = true; history.back(); }
+      // give back the sheet's history entry, unless the tap that closed it also moves to another screen (then going back would undo that move)
+      if (c.hist && history.state && history.state.leSheet === c.id) { var href = location.href; setTimeout(function () { if (location.href === href && history.state && history.state.leSheet === c.id) { skip = true; history.back(); } }, 0); }
       if (!quiet && c.opener && c.opener.isConnected && c.opener.focus) try { c.opener.focus({ preventScroll: true }); } catch (e) {} },
     isOpen: function () { return !!cur; }
   };
