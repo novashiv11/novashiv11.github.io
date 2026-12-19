@@ -42,6 +42,20 @@
   W.MGRFRESH = { mark: function (name) { got[name] = now(); delete missed[name]; paint(); }, miss: function (name) { if (!missed[name]) missed[name] = now(); paint(); }, at: function (name) { return got[name] || 0; }, info: info, tick: paint };
   setInterval(function () { if (!D.hidden) paint(); }, 1e3); // the one timer
 
+  // ---- M1: is this failed GitHub answer a rate limit (primary or secondary), and until when? ----
+  // Signs: 403/429 with X-RateLimit-Remaining: 0, a Retry-After header, or a body that mentions the rate limit. Resolves null when it is
+  // not one (then, and only then, a 403 may blame the key), else { rl: time it ends, msg: "GitHub is rate-limiting, retrying at HH:MM" }.
+  var hm = function (t) { var d = new Date(t), two = function (n) { return ("0" + n).slice(-2); }; return two(d.getHours()) + ":" + two(d.getMinutes()); };
+  W.MGRRL = function (r) {
+    if (!r || (r.status !== 403 && r.status !== 429)) return Promise.resolve(null);
+    var H = r.headers, ra = H.get("Retry-After"), rem = H.get("X-RateLimit-Remaining"), rst = +H.get("X-RateLimit-Reset") * 1e3, wait = ra === null || ra === "" ? 0 : /^\s*\d+\s*$/.test(ra) ? +ra * 1e3 : Date.parse(ra) - now();
+    var out = function () { var till = wait > 0 ? now() + Math.min(wait, 36e5) : rst > now() ? Math.min(rst, now() + 36e5) : now() + 6e4; return { rl: till, status: r.status, msg: "GitHub is rate-limiting, retrying at " + hm(till) }; };
+    if ((ra !== null && ra !== "") || (rem !== null && rem !== "" && +rem === 0) || r.status === 429) return Promise.resolve(out());
+    return r.clone().text().then(function (t) { return /rate limit|abuse detection/i.test(t) ? out() : null; }, function () { return null; });
+  };
+  // throws what a failed answer really is: the rate-limit object above, or the plain status
+  W.MGRFAIL = function (r) { return W.MGRRL(r).then(function (x) { throw x || r.status; }); };
+
   // ---- beacon ----
   var STEPS = [2e3, 5e3, 15e3, 6e4], LOW = 50, lvl = 0, timer = 0, busy = false, etag = "", resumeAt = 0, subs = [], HOUR = 36e5, waitTill = 0, waitWhy = "", ra = 0;
   var REF = W.MGRREF, killed = false; try { killed = !!localStorage.getItem("mgr-nosync"); } catch (e) {}

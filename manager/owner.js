@@ -66,7 +66,7 @@
     if (!key || !/^(plan|pulse|cost|live)\.json$/.test(name)) return pub();
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" }; if (tags[name] && vals[name] !== undefined) hd["If-None-Match"] = tags[name];
     return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: hd })
-      .then(function (r) { if (r.status === 304) { fresh(name); note(name, "", true); return vals[name]; } if (!r.ok) throw r.status; var et = r.headers.get("ETag");
+      .then(function (r) { if (r.status === 304) { fresh(name); note(name, "", true); return vals[name]; } if (!r.ok) { if (window.MGRRL) return MGRRL(r).then(function (x) { throw x ? x.msg : r.status; }); throw r.status; } var et = r.headers.get("ETag");
         return r.json().then(function (j) { if (PRIV.test(name) && (!j || typeof j !== "object")) throw "unreadable file"; if (et) tags[name] = et; vals[name] = j; fresh(name); note(name, "", true); return j; }, function () { throw "unreadable file"; }); })
       .catch(function (s) {
         if (s === 401) signOut(); if (!PRIV.test(name)) throw s;
