@@ -12,16 +12,19 @@
   var wasOut = false; try { if (sessionStorage.getItem("mgr-out")) { sessionStorage.removeItem("mgr-out"); wasOut = true; } } catch (e) {}
   document.documentElement.classList.toggle("owner", !!key);
   // Every reader of plan.json / pulse.json goes through here.
-  var memo = {}; // one fetch per file per page load, however many parts read it
-  window.MGRDATA = function (name) { return memo[name] || (memo[name] = load(name)); };
+  var memo = {}, tags = {}, vals = {}; // one fetch per file per page load, however many parts read it
+  // fresh=true re-asks with the last ETag (a 304 is free): the live strip uses it for live.json.
+  window.MGRDATA = function (name, fresh) { return (!fresh && memo[name]) || (memo[name] = load(name)); };
   function load(name) {
     var pub = function () { return fetch(name, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
     // cost.json is private-only (money): no key means no fetch at all, and never a public fallback.
     if (name === "cost.json" && !key) return Promise.reject(0);
-    if (!key || !/^(plan|pulse|cost)\.json$/.test(name)) return pub();
-    return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" } })
-      .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
-      .catch(function (s) { if (s === 401) signOut(); if (name === "cost.json") throw s; bad = s === 401 ? "Key expired or wrong. Make a new one." : s === 404 ? "Key can't see " + REPO + " (or the file isn't there yet)." : "Couldn't reach GitHub (" + s + ")."; mark(); return pub(); });
+    if (name === "live.json" && !key) return Promise.reject(0); // Claude heartbeat: private, owner only
+    if (!key || !/^(plan|pulse|cost|live)\.json$/.test(name)) return pub();
+    var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" }; if (tags[name] && vals[name] !== undefined) hd["If-None-Match"] = tags[name];
+    return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: hd })
+      .then(function (r) { if (r.status === 304) return vals[name]; if (!r.ok) throw r.status; var et = r.headers.get("ETag"); return r.json().then(function (j) { if (et) { tags[name] = et; vals[name] = j; } return j; }); })
+      .catch(function (s) { if (s === 401) signOut(); if (name === "cost.json" || name === "live.json") throw s; bad = s === 401 ? "Key expired or wrong. Make a new one." : s === 404 ? "Key can't see " + REPO + " (or the file isn't there yet)." : "Couldn't reach GitHub (" + s + ")."; mark(); return pub(); });
   }
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var row = document.querySelector("header .row"); if (!row || D.on) return;
