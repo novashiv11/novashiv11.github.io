@@ -128,7 +128,15 @@
   // today's fails that still stand: on main, with no pass or ship after them
   function openFails() { var E = evs(), cut = -1; E.forEach(function (e, i) { if (e.k === "ship" || (e.k === "pass" && onMain(e))) cut = i; });
     var t = today(); return E.filter(function (e, i) { return i > cut && e.k === "fail" && e.d === t && onMain(e); }); }
-  function pills() {
+  // M2: GATE, AGENTS and LIMITS are read from the queue + pulse. When that source is stale (no good check for 5 minutes: sync.js) or its
+  // last read failed, they lose their colour: grey dot, the last value with its age. Never green over data nobody could refresh.
+  function qOld() {
+    if (demo()) return null; var f = W.MGRFRESH && W.MGRFRESH.info ? W.MGRFRESH.info("queue") : null, qs = W.MGRQSTATE;
+    if (f && f.lv === "stale") return { at: f.at, age: span(Date.now() - f.at) + " old" };
+    return qs && !qs.ok && qs.at ? { at: qs.at, age: span(Date.now() - qs.at) + " old" } : null;
+  }
+  function pills() { var P = pills0(), o = qOld(); if (o) P.forEach(function (p) { if (p.id === "site" || p.v === "–" || p.v === "?") return; p.lv = "idle"; p.old = true; p.at = p.at || o.at; p.v += " · " + o.age; p.age = false; }); return P; }
+  function pills0() {
     var si = siteInfo(), up = si.up, dn = si.dn;
     var gate = gateInfo().lv;
     var run = Q ? Q.claude.filter(function (i) { return i.st === "~"; }).length : 0, jobs = Q ? Q.claude.length : 0;
@@ -312,6 +320,7 @@
   }
   if (grid) new MutationObserver(function () { if (gp || !root || root.hidden) return; gp = requestAnimationFrame(sitePaint); }).observe(grid, { childList: true, subtree: true });
   D.addEventListener("mgr-apps", sitePaint); // index.html: an app check finished, went old, or the device went offline/online
+  var oKey = ""; setInterval(function () { if (!root || root.hidden || D.hidden) return; var o = qOld(), k = o ? o.age : ""; if (k !== oKey) { oKey = k; render(); } }, 1e3); // M2: the pills go grey (and their age moves) by the clock
   var qKey = ""; D.addEventListener("mgr-queue-state", function (e) { var k = e.detail.ok + "|" + e.detail.why; if (k !== qKey) { qKey = k; render(); } });
 
   D.addEventListener("mgr-queue", function (e) { Q = e.detail; render(); });
