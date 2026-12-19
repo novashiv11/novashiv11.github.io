@@ -6,7 +6,7 @@
   var W = window;
   var ago = W.MGRAGO = function (at) {
     var t = at ? Date.parse(at) : NaN; if (isNaN(t)) return ""; var m = Math.floor((Date.now() - t) / 6e4);
-    return m < -5 ? "" : m < 1 ? "just now" : m < 60 ? m + "m ago" : m < 1440 ? Math.floor(m / 60) + "h ago" : "";
+    return m < -2 ? "" : m < 1 ? "just now" : m < 60 ? m + "m ago" : m < 1440 ? Math.floor(m / 60) + "h ago" : "";
   };
   W.MGRAGOS = function () { [].forEach.call(document.querySelectorAll("[data-at]"), function (el) { var t = ago(el.getAttribute("data-at")) || el.getAttribute("data-at-fb") || ""; if (el.textContent !== t) el.textContent = t; }); };
   setInterval(W.MGRAGOS, Math.min(+W.MGR_TICK || 3e4, 3e4));

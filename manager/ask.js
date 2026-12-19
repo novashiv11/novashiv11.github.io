@@ -83,7 +83,8 @@
     src("pulse", "Pulse (gate, ships)", Q ? (Q.evErr ? Q.evAt : qs.at) : 0, QMAX, Q && Q.evErr ? "could not load (" + Q.evErr + ")" : "");
     src("apps", "Apps up/down", c ? c.at : 0, APPMAX, "");
     var j = live(), at = j && Date.parse(j.at), old = at ? now - at : NaN;
-    out.push({ id: "heartbeat", n: "Claude heartbeat", ok: !!at && old <= STALE, own: 1, at: at || 0, t: at ? "written " + age(old) + " ago" + (old > STALE ? " · too old" : "") : "none yet" });
+    var skew = !!at && at - now > 12e4 && !j.sample; // M8: dated in the future = unreadable, never "0s old"
+    out.push({ id: "heartbeat", n: "Claude heartbeat", ok: !!at && !skew && old <= STALE, own: 1, at: at || 0, t: skew ? "clock mismatch · stamped " + hm(at) + ", in the future" : at ? "written " + age(old) + " ago" + (old > STALE ? " · too old" : "") : "none yet" });
     var up = Q && Q.status ? Q.status.updated : "", ag = Q && W.MGRAGE ? W.MGRAGE(up) : null;
     out.push({ id: "limits", n: "Limits snapshot", ok: !!ag && !ag.stale && qs.ok, at: up ? Date.parse(up) || 0 : 0, t: ag ? ag.t.replace(/ · stale$/, " · too old") : "not checked" });
     return out;
@@ -93,6 +94,7 @@
     time: function () {
       var j = live(), out = [], at = j && Date.parse(j.at), old = at ? Date.now() - at : NaN;
       if (!j || !at) out.push(big("No heartbeat yet"), dim("Claude has not written a heartbeat this page can read."));
+      else if (at - Date.now() > 12e4 && !j.sample) out.push(big("clock mismatch"), dim("The heartbeat is stamped " + hm(at) + ", which is in the future, so its age and ETA cannot be trusted."), list([row("Last task", j.task || "–")]));
       else if (old > STALE) out.push(big("no fresh heartbeat (" + age(old) + " old)"), dim("Claude is idle or not reporting, so there is no ETA to trust."),
         list([row("Last task", j.task || "–"), row("Last step", j.step || "–")]));
       else { var pct = Math.max(0, Math.min(100, +j.pct || 0)), eta = String(j.eta || "").replace(/^~/, "");
@@ -112,6 +114,7 @@
       apps().filter(function (a) { return a.down; }).forEach(function (a) { rows.push(row("🔴 " + a.n, "DOWN", "bad")); });
       var j = live(), at = j && Date.parse(j.at);
       if (!j || !at) rows.push(row("💤 Claude heartbeat", "none yet", "warn"));
+      else if (at - Date.now() > 12e4 && !j.sample) rows.push(row("💤 Claude heartbeat", "clock mismatch", "warn"));
       else if (Date.now() - at > STALE) rows.push(row("💤 Claude heartbeat stale", age(Date.now() - at) + " old", "warn"));
       lims().forEach(function (x) { if (x.p >= 90) rows.push(row("🔋 " + x.n + " limit", x.p + "%", "bad")); });
       // Not checked is not the same as fine: those sources are counted and named. (The heartbeat has its own row above.)

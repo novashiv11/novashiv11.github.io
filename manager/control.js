@@ -63,6 +63,7 @@
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function age(iso) {
     var d = iso ? new Date(iso) : null, now = Date.now(); if (!d || isNaN(d)) return { t: "age unknown · stale", stale: true };
+    if (d - now > 12e4) return { t: "as of " + two(d.getHours()) + ":" + two(d.getMinutes()) + " · clock mismatch · stale", stale: true, skew: true }; // M8: stamped in the future = unreadable
     var m = Math.max(0, Math.floor((now - d) / 6e4)), stale = m >= 10;
     return { stale: stale, t: "as of " + (d.toDateString() === new Date(now).toDateString() ? "" : d.getDate() + " " + MON[d.getMonth()] + " ") + two(d.getHours()) + ":" + two(d.getMinutes()) +
       " · " + (m < 60 ? m + "m" : m < 2880 ? Math.floor(m / 60) + "h" : Math.floor(m / 1440) + "d") + " ago" + (stale ? " · stale" : "") };
