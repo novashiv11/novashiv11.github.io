@@ -79,15 +79,16 @@
   var TAIL = [".engine", ".mode", "#ownwarn", "#how-built"]; // the same few rows on every tab sit last, in this order
   function hoist() { // every other child of the page goes into the list, in its own order
     [].slice.call(wrap.children).forEach(function (c) { if (c !== head && c !== foot && c !== card && c !== list && !c.classList.contains("calm-row")) list.insertBefore(c, shut); });
+    if (foot && list.lastElementChild !== foot) list.append(foot); // the footer closes the list, so the page is header, card, list
     var j = list.querySelector(":scope>.journey"); if (j && list.firstElementChild !== j) list.prepend(j); // the screens of this tab stay first
-    var tail = TAIL.map(function (s) { return list.querySelector(":scope>" + s); }).filter(Boolean), cur = [].slice.call(list.children).filter(function (c) { return c !== shut && !c.classList.contains("calm-row"); }).slice(-tail.length);
+    var tail = TAIL.map(function (s) { return list.querySelector(":scope>" + s); }).filter(Boolean), cur = [].slice.call(list.children).filter(function (c) { return c !== shut && c !== foot && !c.classList.contains("calm-row"); }).slice(-tail.length);
     if (tail.some(function (e, i) { return cur[i] !== e; })) tail.forEach(function (e) { var r = e.previousElementSibling; if (r && r.classList.contains("calm-row")) list.insertBefore(r, shut); list.insertBefore(e, shut); });
   }
   var uid = 0;
   function units() {
     var out = [];
     function scan(p) { [].forEach.call(p.children, function (c) {
-      if (c === shut || c.classList.contains("calm-row") || c.classList.contains("journey") || c.classList.contains("nudge") || c.tagName === "SCRIPT" || c.tagName === "STYLE") return;
+      if (c === shut || c === foot || c.classList.contains("calm-row") || c.classList.contains("journey") || c.classList.contains("nudge") || c.tagName === "SCRIPT" || c.tagName === "STYLE") return;
       if (c.matches(COMPOSITE)) return scan(c);
       out.push(c); }); }
     scan(list); return out;
@@ -206,7 +207,7 @@
   });
   // closure: a Done that went through says so in one line, then the card shows the next single step
   D.addEventListener("click", function (e) { var b = e.target.closest("[data-done]"); if (!b || !b.dataset.done) return;
-    var id = b.dataset.done; setTimeout(function () { if (/Sent/.test(b.textContent) || b.disabled) { sent[id] = 1; var nx = waiting()[0]; doneT = "Done ✓ Claude ticks it next." + (nx ? " Now:" : " Nothing else waits."); apply(); } }, 900); }, true);
+    var id = b.dataset.done; setTimeout(function () { var nb = D.querySelector('#control [data-done="' + id + '"]') || b; if (/Sent/.test(nb.textContent)) { sent[id] = 1; var nx = waiting()[0]; doneT = "Done ✓ Claude ticks it next." + (nx ? " Now:" : " Nothing else waits."); apply(); } }, 900); }, true);
   // ---- wiring ----
   var mo = new MutationObserver(function () { apply(); });
   mo.observe(wrap, { childList: true, subtree: true });
