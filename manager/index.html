@@ -13,6 +13,14 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="ui.css?v=62"><link rel="stylesheet" href="plan.css?v=62"><link rel="stylesheet" href="mission.css?v=62"><link rel="stylesheet" href="ask.css?v=62">
+<style>
+/* Truth rule: a state that was not checked recently, or failed to load, is grey and says its age. */
+#grid[data-old] .pill.up i,#grid[data-old] .pill.down i{background:currentColor;opacity:.5}#grid[data-old] .pill.down{color:var(--mut)}
+#sum[data-old] b.g,#sum[data-old] b.r{color:var(--mut)}
+#upage{display:block;margin:2px 0 0;font-size:12px;line-height:1.4;color:var(--mut)}#upage[data-old]{color:var(--ambt);font-weight:600}#upage:empty{display:none}
+#control[data-old] .cr-k,#control[data-old] .cr-bot{opacity:.6;filter:grayscale(1)}
+.ask-sheet .ask-unsure{color:#f5a524}.ask-src .ms-r{flex-wrap:wrap}.ask-src .ms-r span{flex:none}.ask-src .ms-r b{flex:1 1 8em;text-align:right;white-space:normal;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -29,7 +37,8 @@
   <section id="soul" data-sec="soul" aria-label="Soulforge"></section>
   <section class="pulse" id="pulse" data-pulse data-sec="pulse"></section>
   <div class="apphead" id="apphead" data-sec="apps"><p class="sub" id="sum">Loading…</p><button id="sdot" class="sdot busy" type="button" aria-label="Status details" aria-expanded="false" aria-controls="sinfo"><i></i></button></div>
-  <div class="sinfo" id="sinfo" data-sec="apps" hidden><div id="status" aria-live="polite"></div><p id="rl" class="rl"></p><p>Live from GitHub, saved for 30 minutes. Notes stay on this phone. Apps come from apps.json.</p></div>
+  <p id="upage" data-sec="apps" role="status"></p>
+  <div class="sinfo" id="sinfo" data-sec="apps" hidden><div id="status" aria-live="polite"></div><p id="rl" class="rl"></p><p>Live from GitHub, saved for 30 minutes. Whether each app is up is re-checked every 3 minutes while this page is open. Notes stay on this phone. Apps come from apps.json.</p></div>
   <div id="tijori-card" class="tj" data-sec="apps"><div class="tj-h"><span class="tj-i">🗝️</span><span><b>Tijori</b> <small>🔒 owner only</small><br><small>plans · queue · ideas · pulse</small></span></div><button class="btn tj-lock" type="button" onclick="var o=document.getElementById('own');if(o)o.click()">🔒 Unlock</button><div class="row tj-open"><a class="btn" href="#control" data-tab="control">🎛 Control</a><a class="btn" href="#ideas" data-tab="ideas">📮 Dak</a><a class="btn" target="_blank" rel="noopener" href="https://github.com/novashiv11/tijori/blob/main/QUEUE.md">Queue ↗</a></div></div>
   <div class="tools" data-sec="apps"><input id="find" type="search" placeholder="Find a project" aria-label="Find a project" autocomplete="off"><button id="refresh" type="button" aria-label="Refresh" title="Refresh">↻</button><div class="chips" id="chips"></div></div>
   <div class="grid" id="grid" data-sec="apps"><div class="skel"></div><div class="skel"></div></div>
@@ -52,7 +61,7 @@
 
 <script>
 {
-const OWNER='novashiv11',SITE='novashiv11.github.io',API='https://api.github.com',CACHE_MS=30*60*1000;
+const OWNER='novashiv11',SITE='novashiv11.github.io',API='https://api.github.com',CACHE_MS=30*60*1000,UP_MS=3*60*1000,OLD_MS=5*60*1000;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hex=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:'#333333';
@@ -118,6 +127,7 @@ function render(){
         </div>
       </div>
     </article>`}).join('')||(apps.length?'<p class="none">No project matches.</p>':'<p>No apps in apps.json yet.</p>');
+  markAge();
   $('newBand').hidden=!fresh.length;
   $('newList').innerHTML=fresh.map((x,i)=>`<div class="new"><div><b>${esc(x.name)}</b><span>${x.sample?'Sample project (demo)':esc(x.url)}</span></div><div class="row">${x.sample?'':`<a class="btn" href="${esc(SAFEURL(x.url))}" target="_blank" rel="noopener">Open ↗</a>`}<button data-a="add" data-i="${i}">Copy prompt</button></div></div>`).join('');
   renderMsg();
@@ -166,6 +176,34 @@ async function getJSON(url){
 async function check(url){
   try{const r=await fetch(url,{method:'HEAD',cache:'no-store'});return r.ok}catch(e){return navigator.onLine?false:null}
 }
+// App up/down truth (B2): upAt is when every public app last answered a check (up or down). Older than OLD_MS, or the device offline:
+// the pills and the count go grey and say their age, and everything that reads them (SITE pill, "Atka kya?") is told through
+// MGR.checked() and the "mgr-apps" event. The HEAD checks cost no GitHub budget, so they repeat every UP_MS while the page is visible.
+let upAt=+store.get('mgr-up-at',0)||0,upBusy=false,upKey='';
+const hm=t=>new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:false});
+const span=ms=>{const m=Math.max(0,Math.floor(ms/6e4));return m<1?'<1m':m<60?m+'m':m<2880?Math.floor(m/60)+'h':Math.floor(m/1440)+'d'};
+function checked(){return window.MGR_DEMO?null:{at:upAt,offline:navigator.onLine===false,stale:!upAt||Date.now()-upAt>OLD_MS}}
+function markAge(){
+  const c=checked(),old=!!c&&(c.stale||c.offline)&&cfg.apps.some(a=>!a.hidden&&pub(a)&&gh[a.id]&&typeof gh[a.id].up==='boolean');
+  $('grid').toggleAttribute('data-old',old);$('sum').toggleAttribute('data-old',old);
+  const el=$('upage');if(el){const t=!c?'':old?(c.offline?'Offline · ':'')+'app status not checked recently · '+(c.at?'last good '+hm(c.at)+' ('+span(Date.now()-c.at)+' ago)':'no finished check yet')+' · shown grey':'';
+    if(el.textContent!==t)el.textContent=t;el.toggleAttribute('data-old',old)}
+  const k=old+'|'+(c?c.at:0)+'|'+(old&&c.at?span(Date.now()-c.at):'');
+  if(k!==upKey){upKey=k;document.dispatchEvent(new CustomEvent('mgr-apps',{detail:c}))}
+}
+function upDone(){ // every public app has a real answer: the check counts
+  if(cfg.apps.filter(a=>!a.hidden&&pub(a)).every(a=>gh[a.id]&&typeof gh[a.id].up==='boolean')){upAt=Date.now();store.set('mgr-up-at',upAt)}
+}
+async function checkUp(){
+  if(upBusy||window.MGR_DEMO||navigator.onLine===false)return;upBusy=true;
+  try{
+    const apps=cfg.apps.filter(a=>!a.hidden&&pub(a)),res=await Promise.all(apps.map(a=>check(a.url)));
+    if(res.every(r=>r!==null)){apps.forEach((a,i)=>{gh[a.id]=Object.assign({},gh[a.id]||{},{up:res[i]})});store.set('mgr-gh',gh);upDone();render()}
+  }finally{upBusy=false;markAge()}
+}
+const upDue=()=>!window.MGR_DEMO&&!document.hidden&&navigator.onLine!==false&&Date.now()-upAt>UP_MS;
+setInterval(()=>{if(window.MGR_DEMO||document.hidden)return;if(upDue())checkUp();else markAge()},30e3);
+addEventListener('online',()=>{markAge();if(upDue())checkUp()});addEventListener('offline',()=>markAge());
 async function load(force){
   if(window.MGR_DEMO){const d=MGR_DEMO.build();cfg=d.cfg;gh=d.gh;fresh=d.fresh;say('Demo: 50 made-up projects. Your real list is kept separate.');render();return}
   $('refresh').disabled=true;showBudget();
@@ -175,9 +213,9 @@ async function load(force){
   }catch(e){if(saved)cfg=saved}
   store.set('mgr-cfg',cfg);render();
   const last=store.get('mgr-at',0);
-  if(!force&&Date.now()-last<CACHE_MS&&Object.keys(gh).length){say('Updated '+ago(new Date(last).toISOString())+' (saved)');fresh=store.get('mgr-new',[]);render();$('refresh').disabled=false;return}
-  if(!navigator.onLine){say('Offline: showing last saved info','warn');$('refresh').disabled=false;return}
-  if(lowBudget()){say('Saving your GitHub checks: showing saved info until '+new Date(budget().reset*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),'warn');fresh=store.get('mgr-new',[]);render();$('refresh').disabled=false;showBudget();return}
+  if(!force&&Date.now()-last<CACHE_MS&&Object.keys(gh).length){say('Updated '+ago(new Date(last).toISOString())+' (saved)');fresh=store.get('mgr-new',[]);render();$('refresh').disabled=false;if(upDue())checkUp();return}
+  if(!navigator.onLine){say('Offline: showing last saved info','warn');$('refresh').disabled=false;markAge();return}
+  if(lowBudget()){say('Saving your GitHub checks: showing saved info until '+new Date(budget().reset*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),'warn');fresh=store.get('mgr-new',[]);render();$('refresh').disabled=false;showBudget();if(upDue())checkUp();return}
   say('Checking GitHub…','busy');
   const since=new Date(Date.now()-30*864e5).toISOString();
   let errs=0;
@@ -201,7 +239,7 @@ async function load(force){
     for(const it of items)if(it.type==='dir'&&!/^[._]/.test(it.name)&&!ign.has(it.name)&&!known.has(SITE+'/'+it.name))out.push({name:it.name,url:`https://${SITE}/${it.name}/`,repo:SITE,path:it.name});
     fresh=out;store.set('mgr-new',fresh);
   }catch(e){errs++}
-  store.set('mgr-gh',gh);
+  store.set('mgr-gh',gh);upDone();
   if(!errs)store.set('mgr-at',Date.now());
   say(errs?'Some info could not load. Showing saved info; it fills in on the next check.':'Up to date · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),errs?'warn':'ok');
   render();$('refresh').disabled=false;
@@ -223,7 +261,7 @@ $('refresh').addEventListener('click',()=>load(true));
 $('sdot').addEventListener('click',()=>{const s=$('sinfo');s.hidden=!s.hidden;$('sdot').setAttribute('aria-expanded',!s.hidden)});
 $('find').addEventListener('input',e=>{q=e.target.value;render()});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b){flt=b.dataset.f;render()}});
-window.MGR={reset(){q='';flt='all';$('find').value='';openNotes.clear();openMenu.clear();render()},filter(f){q='';$('find').value='';flt=f;render()},
+window.MGR={checked,reset(){q='';flt='all';$('find').value='';openNotes.clear();openMenu.clear();render()},filter(f){q='';$('find').value='';flt=f;render()},
   openNotes(){const a=shown(cfg.apps.filter(x=>!x.hidden))[0];if(a){openNotes.add(a.id);render()}}};
 
 let deferred=null;
