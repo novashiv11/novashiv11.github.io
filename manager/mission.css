@@ -71,6 +71,7 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 .ms-p small{text-transform:uppercase}.ms-p.stale[data-lv] i{background:var(--i);box-shadow:none;animation:none}.ms-p.stale[data-lv] b,.ms-a.stale[data-lv]{color:#8b94a1}.ms-a.stale[data-lv]{border-color:var(--pl);background:#11161c}
 .ms-r.lv-ok b{color:#2fd16b}.ms-r.lv-warn b{color:#f5a524}.ms-r.lv-bad b{color:#ff6b6b}.ms-r.lv-idle b{color:#8b94a1}
 .ms-sheet .row{display:flex;gap:8px;flex-wrap:wrap}.ms-sheet .btn{min-height:44px}
+.ms-sheet .ms-pv{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:#8b94a1;font-size:14px}
 .ms-sheet .btn:not(.go){background:#161c24;color:#e8ecf1;border-color:#2a333e}
 @keyframes ms-up{from{transform:translate(-50%,100%)}}@keyframes ms-fade{from{opacity:0}}
 /* world map */

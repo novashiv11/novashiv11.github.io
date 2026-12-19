@@ -2,6 +2,7 @@
 // 1) Auto-update: when a newer service worker takes over, reload at a safe moment (tab hidden, or 3s idle with no focused
 //    field, no open sheet and no unsent Dak text). At most one reload per version. After it, a 2s toast "✨ Updated to vNN".
 // 2) Claude strip: owner reads tijori live.json via MGRDATA (key-only, ETag, every 20s while visible).
+//    That one fetch is shared as window.MGRLIVE = { data, at, on(fn) }: ask.js subscribes instead of asking again.
 //    Visitors and demo see a labelled sample and never fetch it.
 (function () {
   var W = window, doc = document, SS = W.sessionStorage, IDLE = 3e3, TICK = 2e4, STALE = 6e5;
@@ -76,9 +77,12 @@
   }
   var owner = doc.documentElement.classList.contains("owner") && !(W.DEMO && W.DEMO.on);
   if (!owner || !W.MGRDATA) { draw({ at: new Date().toISOString(), session: "PC", task: "Building the live strip", step: "writing tests", pct: 62, eta: "4m", agents: [] }, true); return; }
-  var cur = null, first = true;
+  var cur = null, first = true, subs = [];
+  // data: the latest heartbeat (null until one arrives), at: when this page last got an answer, on(fn): called now if there is one, and on every answer
+  var L = W.MGRLIVE = { data: null, at: 0, on: function (fn) { subs.push(fn); if (L.at) fn(L.data, L.at); } };
+  function share(j) { L.data = j; L.at = Date.now(); subs.forEach(function (fn) { try { fn(j, L.at); } catch (e) {} }); }
   function load() {
-    MGRDATA("live.json", !first).then(function (j) { cur = j; draw(cur); }, function () { draw(cur); });
+    MGRDATA("live.json", !first).then(function (j) { cur = j; share(j); draw(cur); }, function () { draw(cur); });
     first = false;
   }
   load();

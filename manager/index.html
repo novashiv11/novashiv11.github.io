@@ -78,6 +78,7 @@ const codeUrl=a=>`https://github.com/${repoOf(a)}${a.path?'/tree/HEAD/'+a.path:'
 
 let q='',flt='all';
 const FL={all:'All',live:'Live',week:'This week',soon:'In build',down:'Down'};
+const isOwner=()=>document.documentElement.classList.contains('owner'); // owner.js sets this when a key is saved; the key itself is never read here
 const pub=a=>!a.soon&&!a.private; // private: the repo is private, its page is off on purpose. Never checked, never "down" (C62)
 const isWeek=a=>gh[a.id]&&gh[a.id].date&&Date.now()-new Date(gh[a.id].date)<7*864e5;
 function shown(apps){ // search + filter; "Changed this week" lists newest first
@@ -99,15 +100,15 @@ function render(){
     return `<article class="card${mo?' open':''}">
       <div class="top">${icon(a)}<div class="nm"><h2>${esc(a.name)}</h2><span class="pill ${st}"><i></i>${st==='soon'?'In build':st==='private'?'🔒 Private':st==='up'?'Live':st==='down'?'Down':'Checking…'}</span>${g.date?`<small class="ago">${esc(sago(g.date))}</small>`:''}</div>
         <div class="acts">
-        ${a.sample?`<button class="go" data-a="sample" data-id="${esc(a.id)}">Open</button>`:a.soon?'':`<a class="btn go" href="${esc(SAFEURL(a.url))}" target="_blank" rel="noopener">Open</a>`}
-        ${a.demo?(a.sample?`<button data-a="sample" data-k="demo" data-id="${esc(a.id)}" aria-label="Demo">✨<span> Demo</span></button>`:`<a class="btn" data-k="demo" href="${esc(SAFEURL(demoUrl(a)))}" target="_blank" rel="noopener" aria-label="Demo" title="Sample data and a tour">✨<span> Demo</span></a>`):''}
+        ${a.sample?`<button class="go" data-a="sample" data-id="${esc(a.id)}">Open</button>`:a.soon?'':a.private?`<span class="pv" data-pv>🔒 Private repo</span>`:`<a class="btn go" href="${esc(SAFEURL(a.url))}" target="_blank" rel="noopener">Open</a>`}
+        ${a.demo&&!a.private?(a.sample?`<button data-a="sample" data-k="demo" data-id="${esc(a.id)}" aria-label="Demo">✨<span> Demo</span></button>`:`<a class="btn" data-k="demo" href="${esc(SAFEURL(demoUrl(a)))}" target="_blank" rel="noopener" aria-label="Demo" title="Sample data and a tour">✨<span> Demo</span></a>`):''}
         <button class="more" data-a="more" data-id="${esc(a.id)}" aria-label="More for ${esc(a.name)}" aria-expanded="${mo}">⋯${n?'<i class="nd"></i>':''}</button>
         </div></div>
       <div class="menu"${mo?'':' hidden'}>
-        <p class="desc">${esc(a.desc)}</p>
-        <div class="upd">${g.date?`<b>Updated ${esc(ago(g.date))}${g.count?` · ${g.count}${g.count>=100?'+':''} changes in 30 days`:''}</b><span>${g.html?`<a href="${esc(SAFEURL(g.html))}" target="_blank" rel="noopener">${esc(g.msg)}</a>`:esc(g.msg)}</span>`:`<span>${g.err?esc(g.err):'Getting latest update…'}</span>`}</div>
+        <p class="desc">${esc(a.desc)}</p>${a.private?'<p class="pvwhy">🔒 The repo is private, so its page is off. Nothing to open here, and it is not counted as down.</p>':''}
+        <div class="upd">${g.date?`<b>Updated ${esc(ago(g.date))}${g.count?` · ${g.count}${g.count>=100?'+':''} changes in 30 days`:''}</b><span>${g.html?`<a href="${esc(SAFEURL(g.html))}" target="_blank" rel="noopener">${esc(g.msg)}</a>`:esc(g.msg)}</span>`:`<span>${g.err?esc(g.err):a.private&&!isOwner()?'Private repo: its updates are not looked up here.':'Getting latest update…'}</span>`}</div>
         <div class="row">
-          ${a.soon?'':`<button data-a="link" data-id="${esc(a.id)}">Copy link</button>`}${a.demo?`<button data-a="demolink" data-id="${esc(a.id)}">Copy demo link</button>`:''}
+          ${a.soon||a.private?'':`<button data-a="link" data-id="${esc(a.id)}">Copy link</button>`}${a.demo&&!a.private?`<button data-a="demolink" data-id="${esc(a.id)}">Copy demo link</button>`:''}
           <a class="btn" href="${esc(SAFEURL(codeUrl(a)))}" target="_blank" rel="noopener">Code</a>
           <button data-a="notes" data-id="${esc(a.id)}" aria-expanded="${openNotes.has(a.id)}">${n?'Notes •':'Notes'}</button>
         </div>
@@ -182,6 +183,7 @@ async function load(force){
   let errs=0;
   await Promise.all(cfg.apps.filter(a=>!a.hidden).map(async a=>{
     const g=Object.assign({},gh[a.id]||{});
+    if(a.private&&!isOwner()){g.up=null;g.err='';gh[a.id]=g;render();return} // private repo, no owner key: GitHub would only answer 404, so do not ask
     try{
       const q=`${API}/repos/${repoOf(a)}/commits?per_page=100&since=${since}${a.path?'&path='+encodeURIComponent(a.path):''}`;
       let list=await getJSON(q);g.count=list.length;

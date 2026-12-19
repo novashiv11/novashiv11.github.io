@@ -66,7 +66,7 @@
     return [].map.call(D.querySelectorAll("#grid article.card"), function (c, i) {
       var p = c.querySelector(".pill"), a = c.querySelector("a.go");
       return { i: i, n: (c.querySelector("h2") || {}).textContent || "?", st: !p ? "" : p.classList.contains("up") ? "up" : p.classList.contains("down") ? "down" : p.classList.contains("private") ? "private" : p.classList.contains("soon") ? "soon" : "",
-        url: a && /^https:\/\//.test(a.href) ? a.href : "" };
+        url: a && /^https:\/\//.test(a.href) && !(p && p.classList.contains("private")) ? a.href : "" };
     });
   }
   function lims() {
@@ -85,18 +85,34 @@
   var ageOf = function () { return W.MGRAGE ? W.MGRAGE(upd()) : { t: "", stale: false }; };
   var paintAges = function () { if (W.MGRAGES) W.MGRAGES(); };
   var when = function (d) { return d === today ? "today" : d; };
+  // An event's age: "12m ago" / "3h ago" from its `at` (ticks: pulse.js repaints every [data-at]); "today" / the date when `at` is missing.
+  var whenEl = function (e) { var t = e.at && W.MGRAGO ? W.MGRAGO(e.at) : ""; return e.at ? h("span", "", t || when(e.d), { "data-at": e.at, "data-at-fb": when(e.d) }) : when(e.d); };
   function siteInfo() {
     var A = apps(), of = function (st) { return A.filter(function (x) { return x.st === st; }); }, up = of("up").length, dn = of("down"), pv = of("private").length, chk = of("").length;
     return { up: up, dn: dn.length, pv: pv, lv: dn.length ? "bad" : up ? "ok" : "warn",
       why: dn.length ? "Down: " + dn.map(function (x) { return x.n; }).join(", ") + ". The page did not answer the last check." : up ? "" : chk ? "Still checking " + chk + " app" + (chk > 1 ? "s" : "") + ": no answer yet." : "No public app to check." };
   }
-  function gateInfo() {
-    var s = (Q && Q.status) || {}, g = String(s.gate || "").toLowerCase(), last = evs().filter(function (e) { return e.k === "pass" || e.k === "fail"; }).slice(-1)[0];
-    if (/^(green|pass|ok)/.test(g)) return { lv: "ok", why: "" };
-    if (/^(red|fail)/.test(g)) return { lv: "bad", why: "Red because the status line says gate=" + s.gate + "." };
-    if (!last) return { lv: "warn", why: "Unknown: no pass or fail event logged yet, and no gate= on the status line." };
-    return last.k === "pass" ? { lv: "ok", why: "" } : { lv: "bad", why: "Red because the last gate event failed: ❌ " + last.t + " · " + when(last.d) + "." };
+  // GATE = the last gate on MAIN only. In order: gate= on the status line, else the newest event that settles it: a pass or fail that is
+  // not a branch run, or a ship (the train ships only after a green gate on main). So a fail is red only while no pass or ship came after it.
+  var BRANCH = /\b(branch|worktree|feat\/|fix\/|tests\/|wt-)/i;
+  var onMain = function (e) { return /\bon main\b/i.test(e.t) || !BRANCH.test(e.t); };
+  var settles = function (e) { return e.k === "ship" || ((e.k === "pass" || e.k === "fail") && onMain(e)); };
+  var evName = function (e) { return (e.k === "pass" ? "✅ " : e.k === "fail" ? "❌ " : "🚀 ") + e.t; };
+  function gateInfo() { // ev: the event the sheet names, with its age
+    var s = (Q && Q.status) || {}, g = String(s.gate || "").toLowerCase(), last = evs().filter(settles).slice(-1)[0];
+    if (/^(green|pass|ok)/.test(g)) return { lv: "ok", why: "Green because the status line says gate=" + s.gate + "." + (last ? " Last on main:" : ""), ev: last };
+    if (/^(red|fail)/.test(g)) return { lv: "bad", why: "Red because the status line says gate=" + s.gate + "." + (last ? " Last on main:" : ""), ev: last };
+    if (!last) return { lv: "warn", why: "Unknown: no pass, fail or ship event on main logged yet, and no gate= on the status line." };
+    return last.k === "fail" ? { lv: "bad", why: "Red because the last gate on main failed:", ev: last } :
+      { lv: "ok", why: last.k === "pass" ? "Green: the last gate on main passed:" : "Green: a ship went live after the last gate on main:", ev: last };
   }
+  function gateLine() { // always says why, names the event and its age
+    var gi = gateInfo(), e = gi.ev, kids = [gi.why].concat(e ? [" " + evName(e) + " · ", whenEl(e), "."] : []);
+    return h("p", gi.lv === "ok" ? "ms-dim" : "ms-cause lv-" + gi.lv, kids, gi.lv === "ok" ? { "data-gate-ev": gi.lv } : { "data-gate-ev": gi.lv, "data-cause": gi.lv });
+  }
+  // today's fails that still stand: on main, with no pass or ship after them
+  function openFails() { var E = evs(), cut = -1; E.forEach(function (e, i) { if (e.k === "ship" || (e.k === "pass" && onMain(e))) cut = i; });
+    return E.filter(function (e, i) { return i > cut && e.k === "fail" && e.d === today && onMain(e); }); }
   function pills() {
     var si = siteInfo(), up = si.up, dn = si.dn;
     var gate = gateInfo().lv;
@@ -114,7 +130,7 @@
     if (by("gate").lv === "bad") out.push({ lv: "bad", t: "❌ Gate red", go: "gate" });
     lims().forEach(function (x) { if (x.k !== "ctx" && x.p >= 70) out.push({ lv: lvOf(x.p), t: "🔋 " + x.n + " " + x.p + "% ", go: "limits", age: 1 }); });
     (Q ? Q.dl : []).forEach(function (x) { var n = Math.round((new Date(x.d) - new Date(today)) / 864e5); if (n >= 0 && n <= 3) out.push({ lv: n <= 1 ? "bad" : "warn", t: "⏳ " + x.t + " " + (n ? n + "d" : "today"), go: "q:" + x.id }); });
-    evs().filter(function (e) { return e.k === "fail" && e.d === today; }).forEach(function (e) { out.push({ lv: "bad", t: "❌ " + e.t, go: "gate" }); });
+    openFails().forEach(function (e) { out.push({ lv: "bad", t: "❌ " + e.t, go: "gate" }); });
     return out;
   }
   function quests() {
@@ -147,7 +163,7 @@
   function detail(kind, arg) {
     if (kind === "site") { var si = siteInfo(); return open("Site", [cause(si.why, si.lv), list(apps().map(function (a) { return row(a.n, stName(a.st), stLv(a.st)); })),
       si.pv ? h("p", "ms-dim", "🔒 Private: the repo is private, so its page is off on purpose. Not checked, not counted as down.") : "", goBtn("apps")], "site"); }
-    if (kind === "gate") return open("Gate", [cause(gateInfo().why, gateInfo().lv), list(evs().filter(function (e) { return e.k === "pass" || e.k === "fail"; }).slice(-6).reverse().map(function (e) { return row((e.k === "pass" ? "✅ " : "❌ ") + e.t, e.d === today ? "today" : e.d, e.k === "pass" ? "ok" : "bad"); })), goBtn("pulse")], "gate");
+    if (kind === "gate") return open("Gate", [gateLine(), list(evs().filter(function (e) { return e.k === "pass" || e.k === "fail" || e.k === "ship"; }).slice(-6).reverse().map(function (e) { return row(evName(e) + (e.k !== "ship" && !onMain(e) ? " (branch run, not counted)" : ""), whenEl(e), e.k === "fail" ? (onMain(e) ? "bad" : "idle") : "ok"); })), goBtn("pulse")], "gate");
     if (kind === "agents") return open("Agents", [Q && Q.claude.length && !Q.claude.some(function (i) { return i.st === "~"; }) ? cause(Q.claude.length + " queued, none running right now.", "warn") : "", list(Q ? Q.claude.map(function (i) { var p = pct(i); return row((i.st === "~" ? "▶ " : "· ") + i.t, p != null ? p + "%" : i.st === "~" ? "RUN" : "QUEUE", i.st === "~" ? "ok" : "idle"); }) : [])], "agents");
     if (kind === "limits") { var L = lims(), worst = L.filter(function (x) { return x.k !== "ctx"; }).sort(function (a, b) { return b.p - a.p; })[0], ag = ageOf();
       open("Limits", [h("div", "ms-lim" + (ag.stale ? " stale" : ""), [worst && worst.p >= 70 ? cause((worst.p >= 90 ? "Red" : "Amber") + " because " + worst.n + " is at " + worst.p + "%.", lvOf(worst.p)) : "",
@@ -158,9 +174,9 @@
     if (kind === "quest") { var q = quests().filter(function (x) { return x.id === arg; })[0]; if (!q) return; var done = !!xs.done[q.id];
       return open("Quest " + q.id, [h("p", "ms-big", q.t), q.note ? h("p", "ms-dim", q.note) : "", list([row("reward", "+" + worth(q.id) + " XP", "ok"), row("status", done ? "DONE" : q.due != null ? "due " + (q.due ? q.due + "d" : "today") : "OPEN", done ? "ok" : "warn")]),
         h("div", "row", [q.link && !demo() && /^https:\/\//.test(q.link) ? h("a", "btn go", "Go ↗", { href: q.link, target: "_blank", rel: "noopener" }) : "", done ? "" : btn("btn ms-done", "Done ✓", { "data-claim": q.id })])], "quest"); }
-    if (kind === "ship") { var e = evs()[arg]; if (!e) return; return open("Ship", [h("p", "ms-big", e.t), e.x ? h("p", "ms-dim", e.x) : "", list([row("when", e.d === today ? "today" : e.d)]), goBtn("pulse")], "ship"); }
-    if (kind === "app") { var a = apps()[arg]; if (!a) return; var dd = district(a.n); return open(dd[1] + " " + dd[0] + " district", [h("p", "ms-dim", a.n), list([row("status", stName(a.st), stLv(a.st))]), a.st === "private" ? h("p", "ms-dim", "🔒 Private repo: its page is off on purpose. Not counted as down.") : a.st === "down" ? cause("Down: the page did not answer the last check.", "bad") : "",
-      h("div", "row", [a.url ? h("a", "btn go", "Enter ↗", { href: a.url, target: "_blank", rel: "noopener" }) : "", goBtn("apps")])], "app"); }
+    if (kind === "ship") { var e = evs()[arg]; if (!e) return; return open("Ship", [h("p", "ms-big", e.t), e.x ? h("p", "ms-dim", e.x) : "", list([row("when", whenEl(e))]), goBtn("pulse")], "ship"); }
+    if (kind === "app") { var a = apps()[arg]; if (!a) return; var dd = district(a.n); return open(dd[1] + " " + dd[0] + " district", [h("p", "ms-dim", a.n), list([row("status", stName(a.st), stLv(a.st))]), a.st === "private" ? h("p", "ms-dim", "🔒 The repo is private, so its page is off. Nothing to open, and it is not counted as down.") : a.st === "down" ? cause("Down: the page did not answer the last check.", "bad") : "",
+      h("div", "row", [a.st === "private" ? h("span", "ms-pv", "🔒 Private repo", { "data-pv": "" }) : a.url ? h("a", "btn go", "Enter ↗", { href: a.url, target: "_blank", rel: "noopener" }) : "", goBtn("apps")])], "app"); }
     if (kind === "ach") return open("Achievements", [h("p", "ms-dim", Object.keys(got).length + "/" + ACH.length + " unlocked · this device"), h("ul", "ms-ach", ACH.map(function (a) { var on = !!got[a[0]];
       return h("li", on ? "on" : "", [h("span", "ms-ai", on ? a[1] : "🔒"), h("span", "", [h("b", "", a[2]), h("small", "", a[3])]), h("small", "ms-n", on ? got[a[0]] : "")], { "data-ach": a[0] }); }))], "ach");
     if (kind === "tile") return open(arg.n, [h("p", "ms-big ms-n", arg.v), arg.body || ""], "tile");
@@ -218,7 +234,7 @@
     var ln = h("div", "ms-lanes", [h("div", "ms-hd", [h("h3", "", "⚙ AGENT LANES"), h("small", "ms-n", Q.claude.filter(function (i) { return i.st === "~"; }).length + " run · " + Q.claude.length + " total")]),
       lanes.length ? h("ol", "ms-ll", lanes.map(function (i) { var p = pct(i), run = i.st === "~";
         return h("li", "", btn("ms-l" + (run ? " run" : ""), [h("span", "ms-id ms-n", i.id), h("span", "ms-qt", i.t), h("span", "ms-pb" + (run && p == null ? " ind" : ""), h("i", "", null, { style: "width:" + (p != null ? p : run ? 100 : 0) + "%" })), h("small", "ms-n", p != null ? p + "%" : run ? "RUN" : "QUE")], { "data-lane": i.id })); })) : h("p", "ms-dim", "idle")]);
-    var items = function (dup) { return ships.map(function (r) { return btn("ms-s", [h("span", "", r[0].k === "ship" ? "🚀" : "•"), r[0].t, h("small", "ms-n", r[0].d === today ? "today" : r[0].d)], dup ? { "data-ship": r[1], "aria-hidden": "true", tabindex: "-1" } : { "data-ship": r[1] }); }); };
+    var items = function (dup) { return ships.map(function (r) { return btn("ms-s", [h("span", "", r[0].k === "ship" ? "🚀" : "•"), r[0].t, h("small", "ms-n", whenEl(r[0]))], dup ? { "data-ship": r[1], "aria-hidden": "true", tabindex: "-1" } : { "data-ship": r[1] }); }); };
     var tick = h("div", "ms-tick", [h("span", "ms-tl", "SHIPS"), h("div", "ms-tw", h("div", "ms-tt" + (ships.length > 2 && !reduced() ? " run" : ""), items(false).concat(ships.length > 2 && !reduced() ? items(true) : []), { style: "--n:" + ships.length }))], { "aria-label": "Ship ticker" });
     root.replaceChildren(bar, al, h("div", "ms-grid", [move, ln]), ships.length ? tick : ""); paintAges();
   }
