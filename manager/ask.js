@@ -86,10 +86,11 @@
     var skew = !!at && at - now > 12e4 && !j.sample; // M8: dated in the future = unreadable, never "0s old"
     out.push({ id: "heartbeat", n: "Claude heartbeat", ok: !!at && !skew && old <= STALE, own: 1, at: at || 0, t: skew ? "clock mismatch · stamped " + hm(at) + ", in the future" : at ? "written " + age(old) + " ago" + (old > STALE ? " · too old" : "") : "none yet" });
     var up = Q && Q.status ? Q.status.updated : "", ag = Q && W.MGRAGE ? W.MGRAGE(up) : null;
-    out.push({ id: "limits", n: "Limits snapshot", ok: !!ag && !ag.stale && qs.ok, at: up ? Date.parse(up) || 0 : 0, t: ag ? ag.t.replace(/ · stale$/, " · too old") : "not checked" });
+    // Claude writes the limits by hand from the desktop app, so 10 to 30 minutes old is normal: checked (calm grey) up to 60 minutes, "stale" only after.
+    out.push({ id: "limits", n: "Limits snapshot", ok: !!ag && !ag.stale && qs.ok, calm: !!ag && !!ag.old && !ag.stale && qs.ok, at: up ? Date.parse(up) || 0 : 0, t: ag ? ag.t : "not checked" });
     return out;
   }
-  var srcList = function (S) { return h("ul", "ms-rl ask-src", S.map(function (s) { return h("li", "ms-r lv-" + (s.ok ? "ok" : "warn"), [h("span", "", s.n), h("b", "ms-n", s.t)], { "data-ask-src": s.id, "data-ok": String(s.ok) }); }), { "aria-label": "What was checked, and when" }); };
+  var srcList = function (S) { return h("ul", "ms-rl ask-src", S.map(function (s) { return h("li", "ms-r" + (s.calm ? " ask-calm" : " lv-" + (s.ok ? "ok" : "warn")), [h("span", "", s.n), h("b", "ms-n", s.t)], { "data-ask-src": s.id, "data-ok": String(s.ok) }); }), { "aria-label": "What was checked, and when" }); };
   var ANS = {
     time: function () {
       var j = live(), out = [], at = j && Date.parse(j.at), old = at ? Date.now() - at : NaN;
@@ -100,8 +101,16 @@
       else { var pct = Math.max(0, Math.min(100, +j.pct || 0)), eta = String(j.eta || "").replace(/^~/, "");
         out.push(big(eta ? "~" + eta + " left" : pct >= 100 ? "Done" : "No ETA given"), list([row("Task", j.task || "–"), row("Step", j.step || "–"), row("Progress", pct + "%", pct >= 100 ? "ok" : ""), row("ETA", eta ? "~" + eta : "–"), row("Heartbeat", age(old) + " old", "ok")])); }
       if (j && j.sample) out.push(dim("Sample heartbeat (demo)."));
-      var rs = Q && Q.status && Q.status.reset, ms = rs ? new Date(rs) - new Date() : NaN;
-      if (!isNaN(ms)) out.push(list([row("Limit resets", ms > 0 ? "in " + age(ms) : "now")]));
+      // Both limits, the 5-hour one first (the one Shiv thinks in): "5-hour limit · 43% · resets in 2h 15m", "Week · 61% · resets in 2d".
+      // A reset time that has passed says "reset due". A snapshot over 10 minutes old carries its age on each row ("as of 10:52 · 15m ago").
+      var st = (Q && Q.status) || {}, sa = W.MGRAGE && (st.s5h || st.wkall || st.used) ? W.MGRAGE(st.updated) : null, lr = [];
+      var lim = function (id, label, raw, fb) {
+        var m = String(raw || "").match(/^(\d+(?:\.\d+)?)%?(?:@(\S+))?$/); if (!m) return;
+        var ms = new Date(m[2] || fb || "") - new Date(), v = Math.max(0, Math.min(100, +m[1])) + "%" + (isNaN(ms) ? "" : " · " + (ms > 0 ? "resets in " + age(ms) : "reset due"));
+        lr.push(h("li", "ms-r" + (sa && sa.stale ? " lv-warn" : ""), [h("span", "", label), h("b", "ms-n", [v, sa && sa.old ? h("small", "ask-old", sa.t) : ""])], { "data-ask-lim": id }));
+      };
+      lim("s5h", "5-hour limit", st.s5h); lim("week", "Week", st.wkall || st.used, st.reset);
+      if (lr.length) out.push(list(lr));
       return out;
     },
     stuck: function () {

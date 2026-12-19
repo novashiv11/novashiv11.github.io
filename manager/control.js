@@ -59,24 +59,28 @@
       return '<div class="cr-d"><b class="cr-n">' + (n === 0 ? "today" : n + "d") + "</b><span><b>" + esc(x.t) + "</b><small>👉 " + esc(x.next) + "</small></span><span class=\"row\">" + (x.link && !DEMO ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(x.link) + '">Go ↗</a>' : "") + '<button class="btn" data-done="' + esc(x.id) + '"' + (sent[x.id] ? " disabled" : "") + ">" + (sent[x.id] ? "Sent ✓" : "Did it") + "</button></span></div>"; }).join("") + "</div>";
   }
   // Age of the limits snapshot (C62c). The numbers are written by hand on the status line ("updated=2026-12-19T02:08", local time),
-  // so every surface says how old they are: "as of 02:08 · 3m ago". From 10 minutes on (or with no time logged) they are "stale" and grey.
+  // so every surface says how old they are: "as of 02:08 · 3m ago". Claude can only write them from the desktop app, so 10 to 30 minutes old is normal:
+  // from 10 minutes they are "old" (calm grey, "as of HH:MM"), and only from 60 minutes (or with no time logged) "stale" (amber).
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function age(iso) {
-    var d = iso ? new Date(iso) : null, now = Date.now(); if (!d || isNaN(d)) return { t: "age unknown · stale", stale: true };
-    if (d - now > 12e4) return { t: "as of " + two(d.getHours()) + ":" + two(d.getMinutes()) + " · clock mismatch · stale", stale: true, skew: true }; // M8: stamped in the future = unreadable
-    var m = Math.max(0, Math.floor((now - d) / 6e4)), stale = m >= 10;
-    return { stale: stale, t: "as of " + (d.toDateString() === new Date(now).toDateString() ? "" : d.getDate() + " " + MON[d.getMonth()] + " ") + two(d.getHours()) + ":" + two(d.getMinutes()) +
-      " · " + (m < 60 ? m + "m" : m < 2880 ? Math.floor(m / 60) + "h" : Math.floor(m / 1440) + "d") + " ago" + (stale ? " · stale" : "") };
+    var d = iso ? new Date(iso) : null, now = Date.now(); if (!d || isNaN(d)) return { t: "age unknown · stale", stale: true, old: true, hm: "", ago: "" };
+    if (d - now > 12e4) return { t: "as of " + two(d.getHours()) + ":" + two(d.getMinutes()) + " · clock mismatch · stale", stale: true, old: true, hm: "", ago: "", skew: true }; // M8: stamped in the future = unreadable
+    var m = Math.max(0, Math.floor((now - d) / 6e4)), stale = m >= 60, ago = m < 60 ? m + "m" : m < 2880 ? Math.floor(m / 60) + "h" : Math.floor(m / 1440) + "d";
+    return { stale: stale, old: m >= 10, m: m, ago: ago, hm: two(d.getHours()) + ":" + two(d.getMinutes()), t: "as of " + (d.toDateString() === new Date(now).toDateString() ? "" : d.getDate() + " " + MON[d.getMonth()] + " ") + two(d.getHours()) + ":" + two(d.getMinutes()) +
+      " · " + ago + " ago" + (stale ? " · stale" : "") };
   }
-  // Repaint every element that carries a snapshot time: [data-age] gets class "stale", [data-age-t] the age text,
+  // Repaint every element that carries a snapshot time: [data-age] gets class "asof" (10 to 60 min) or "stale" (over 60), [data-age-t] the age text,
+  // [data-age-v] its own value plus " · as of HH:MM" (or " · stale · 2h"): the age goes in the VALUE, a title never changes,
   // [data-age-w] the word "stale" (or its own fresh text), [data-age-l] is the aria-label to extend.
   function ages() {
     [].forEach.call(document.querySelectorAll("[data-age]"), function (el) {
       var a = age(el.getAttribute("data-age")), each = function (sel, fn) { if (el.matches(sel)) fn(el); [].forEach.call(el.querySelectorAll(sel), fn); };
-      el.classList.toggle("stale", a.stale);
+      el.classList.toggle("stale", a.stale); el.classList.toggle("asof", !!a.old && !a.stale);
+      var tail = a.stale ? "stale" + (a.ago ? " · " + a.ago : "") : a.old ? "as of " + a.hm : "";
+      each("[data-age-v]", function (x) { var w = x.getAttribute("data-age-v") + (tail ? " · " + tail : ""); if (x.textContent !== w) x.textContent = w; });
       each("[data-age-t]", function (x) { if (x.textContent !== a.t) x.textContent = a.t; });
       each("[data-age-w]", function (x) { var w = a.stale ? "stale" : x.getAttribute("data-age-w"); if (x.textContent !== w) x.textContent = w; });
-      each("[data-age-l]", function (x) { var l = x.getAttribute("data-age-l") + (a.stale ? ", stale" : ""); if (x.getAttribute("aria-label") !== l) x.setAttribute("aria-label", l); });
+      each("[data-age-l]", function (x) { var l = x.getAttribute("data-age-l") + (tail ? ", " + tail : ""); if (x.getAttribute("aria-label") !== l) x.setAttribute("aria-label", l); });
     });
   }
   window.MGRAGE = age; window.MGRAGES = ages;
