@@ -136,7 +136,7 @@
     back = h("div", "ms-back", null, { "data-ask-close": "" });
     sheet = h("div", "ms-sheet ask-sheet", [h("div", "ms-grab", null, { "aria-hidden": "true" }), h("div", "ms-sh", [h("h3", "", c[1]), h("button", "ms-x", "✕", { type: "button", "aria-label": "Close", "data-ask-close": "" })]), body],
       { role: "dialog", "aria-modal": "true", "aria-label": c[1], "data-ask": k });
-    lid = W.LE.sheet.open([back, sheet], close); D.body.classList.add("ms-lock"); paint(); // the shell's layer host sheet.querySelector(".ms-x").focus();
+    lid = W.LE.sheet.open([back, sheet], close); D.body.classList.add("ms-lock"); paint(); sheet.querySelector(".ms-x").focus(); // mounted in the shell's layer host
     timer = setInterval(paint, 1e3);
   }
   A.open = open; A.close = close;

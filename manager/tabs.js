@@ -14,9 +14,9 @@
     for (var i = 0; i < NAV[nav].length; i++) if (may(NAV[nav][i])) return NAV[nav][i];
     return "locked";
   }
-  function tab(t, nav) {
+  function tab(t, asNav) { var nav = "";
     t = String(t || "").replace(/^#/, ""); if (LE.ALIAS[t]) t = LE.ALIAS[t];
-    if (NAV[t]) { nav = t; t = home(t); }
+    if (NAV[t] && (asNav === true || SCREENS.indexOf(t) < 0)) { nav = t; t = home(t); } // "you" and "quests" name a bottom tab and a screen: a tap on the bar means the tab, a link or hash means the screen
     if (!t) t = HOME;
     if (t === "soul" && !(OWN && !demo())) { t = "apps"; nav = ""; window.SOULGO = 1; } // Soul is the owner's; everyone else is shown the labelled sample on Apps
     if (t === "quests" && !may("quests")) { t = "locked"; nav = "quests"; }
@@ -43,7 +43,7 @@
     var cur = j.querySelector('a[aria-selected="true"]'), bar = cur && cur.parentNode; if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2); }
   window.TAB = tab; LE.segs = segs;
   D.addEventListener("click", function (e) {
-    var n = e.target.closest("a[data-nav]"); if (n) { e.preventDefault(); return tab(n.dataset.nav); }
+    var n = e.target.closest("a[data-nav]"); if (n) { e.preventDefault(); return tab(n.dataset.nav, true); }
     var a = e.target.closest("a[data-tab]"); if (a) { e.preventDefault(); tab(a.dataset.tab); } });
   addEventListener("hashchange", function () { tab(location.hash.slice(1)); });
   tab(location.hash.slice(1));
