@@ -19,8 +19,11 @@
     var conv = function (list) { return list.filter(function (e) { return e && e.k; }).map(function (e) { return T[e.k] ? e : Object.assign({}, e, { k: "ship" }); }).slice().reverse(); };
     var E = conv(P.events), flt = "all", open = -1;
     function n(k) { return E.filter(function (e) { return e.k === k; }).length; }
-    var today = new Date().toISOString().slice(0, 10), all = false, MAX = 12;
-    function rel(d) { var x = Math.round((new Date(today) - new Date(d)) / 864e5); return isNaN(x) ? d : x <= 0 ? "today" : x === 1 ? "yesterday" : x < 30 ? x + "d ago" : d; }
+    // "today" is the LOCAL date, asked every time (window.MGRTODAY when the Control Room defines it): the labels move at local midnight.
+    var two = function (n) { return ("0" + n).slice(-2); }, tod = function () { if (window.MGRTODAY) return window.MGRTODAY(); var d = new Date(); return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); };
+    var all = false, MAX = 12, day0 = tod();
+    setInterval(function () { var t = tod(); if (t !== day0) { day0 = t; render(); } }, Math.min(+window.MGR_TICK || 3e4, 3e4)); // a page left open past midnight relabels by itself
+    function rel(d) { var x = Math.round((new Date(tod()) - new Date(d)) / 864e5); return isNaN(x) ? d : x <= 0 ? "today" : x === 1 ? "yesterday" : x < 30 ? x + "d ago" : d; }
     function render() {
       var ks = Object.keys(T), rows = E.map(function (e, i) { return [e, i]; }).filter(function (r) { return flt === "all" || r[0].k === flt; }), cut = all ? rows : rows.slice(0, MAX);
       root.innerHTML = '<h2>📡 Pulse <small>💡 ' + n("idea") + " · 🚀 " + n("ship") + " · ❌ " + n("fail") + " · 🚧 " + n("block") + '</small></h2><small class="fresh" data-age-of="pulse"></small>' +
