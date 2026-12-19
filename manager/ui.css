@@ -78,6 +78,7 @@ body[data-tab=control] .nudge a.dn{display:none}
 .pulse>h2 small{color:var(--mut);font:500 var(--t-xs)/1 Inter,system-ui,sans-serif;letter-spacing:0}
 .pulse .psub{margin:2px 0 var(--s3);color:var(--mut);font-size:var(--t-sm)}
 .inote{font-size:13px;color:var(--badt);margin:6px 0}
+.istat{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0;font-size:13px;color:var(--mut)}.istat.bad b{color:var(--badt)}.isend textarea[readonly]{opacity:.7}
 
 /* control room */
 .cr-how{margin:0 0 var(--s3);padding:var(--s3);border-radius:var(--r);background:var(--soft);border:1px solid var(--line);font-size:var(--t-sm)}
@@ -379,6 +380,9 @@ div.mode{margin:0 0 var(--s2);padding:4px 6px 4px 12px;min-height:36px}.mode but
   html.owner .journey a[data-tab=control],html.owner .journey a[data-tab=ideas]{outline:0!important;animation:none!important}
   #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
   .ms-hud{bottom:calc(72px + env(safe-area-inset-bottom))!important}
+  /* H3: on Dak the HUD sat exactly on the sticky send row (📎 under the minimap). The tab bar already says where you are: no HUD on Dak. */
+  body[data-tab=ideas] .ms-hud{display:none}
+  .isend{bottom:calc(66px + env(safe-area-inset-bottom))} /* the sticky send row rests above the fixed tab bar, never under it */
   /* 44px targets */
   :is(button,.btn,.chip,summary,input,select,[role=button]){min-height:44px!important}
   :is(button,.btn,.chip,[role=button]){min-width:44px!important}
