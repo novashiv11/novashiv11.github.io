@@ -9,7 +9,11 @@
   var own = function () { return H.classList.contains("owner"); };
   var demo = function () { return !!(W.DEMO || {}).on; };
   var priv = function () { return own() || demo(); };
-  var today = new Date().toISOString().slice(0, 10);
+  // "today" is asked every time (control.js owns the one definition: the local date), so a page left open past midnight moves on.
+  var two = function (n) { return ("0" + n).slice(-2); };
+  var today = function () { if (W.MGRTODAY) return W.MGRTODAY(); var d = new Date(); return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); };
+  var hhmm = function (t) { var d = new Date(t); return two(d.getHours()) + ":" + two(d.getMinutes()); };
+  var span = function (ms) { var m = Math.max(0, Math.floor(ms / 6e4)); return m < 1 ? "<1m" : m < 60 ? m + "m" : m < 2880 ? Math.floor(m / 60) + "h" : Math.floor(m / 1440) + "d"; };
   var get = function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   var put = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   var toast = function (t) { if (W.TOAST) W.TOAST(t); };
@@ -43,7 +47,7 @@
   var got = get("mgr-ach", {});
   function unlock(id) {
     if (got[id]) return; var a = ACH.filter(function (x) { return x[0] === id; })[0]; if (!a) return;
-    got[id] = today; put("mgr-ach", got); toast("🏆 Unlocked: " + a[2]); hud();
+    got[id] = today(); put("mgr-ach", got); toast("🏆 Unlocked: " + a[2]); hud();
   }
   var seen = get("mgr-visited", []);
   function visit(id) {
@@ -57,7 +61,7 @@
   var worth = function (id) { return /^D-/.test(id) ? 150 : 100; };
   function claim(id) {
     if (!id || xs.done[id]) return; var lv = level();
-    xs.done[id] = today; xs.xp += worth(id); put("mgr-xp", xs); toast("+" + worth(id) + " XP");
+    xs.done[id] = today(); xs.xp += worth(id); put("mgr-xp", xs); toast("+" + worth(id) + " XP");
     if (level() > lv) setTimeout(function () { toast("⬆ Level " + level()); }, 900);
     unlock("quest"); if (level() >= 3) unlock("lv3"); render(); hud();
   }
@@ -87,12 +91,17 @@
   var upd = function () { return String((Q && Q.status && Q.status.updated) || ""); }; // when the limits snapshot was written
   var ageOf = function () { return W.MGRAGE ? W.MGRAGE(upd()) : { t: "", stale: false }; };
   var paintAges = function () { if (W.MGRAGES) W.MGRAGES(); };
-  var when = function (d) { return d === today ? "today" : d; };
+  var when = function (d) { return d === today() ? "today" : d; };
   // An event's age: "12m ago" / "3h ago" from its `at` (ticks: pulse.js repaints every [data-at]); "today" / the date when `at` is missing.
   var whenEl = function (e) { var t = e.at && W.MGRAGO ? W.MGRAGO(e.at) : ""; return e.at ? h("span", "", t || when(e.d), { "data-at": e.at, "data-at-fb": when(e.d) }) : when(e.d); };
   function siteInfo() {
     var A = apps(), of = function (st) { return A.filter(function (x) { return x.st === st; }); }, up = of("up").length, dn = of("down"), pv = of("private").length, chk = of("").length;
-    return { up: up, dn: dn.length, pv: pv, lv: dn.length ? "bad" : up ? "ok" : "warn",
+    // B2: the app states come from the page's last check. When that check is old, or the device is offline, the pill is grey and says
+    // its age: a state nobody checked recently is never shown green.
+    var c = !demo() && W.MGR && W.MGR.checked ? W.MGR.checked() : null, old = !!c && (c.stale || c.offline) && up + dn.length > 0;
+    if (old) return { up: up, dn: dn.length, pv: pv, lv: "idle", old: true, at: c.at, age: c.at ? span(Date.now() - c.at) + " old" : "age unknown",
+      why: (c.offline ? "Offline. " : "") + (c.at ? "Not checked recently: the last app check was at " + hhmm(c.at) + ", " + span(Date.now() - c.at) + " ago." : "No finished app check on this device yet.") + " The states below are that old." };
+    return { up: up, dn: dn.length, pv: pv, lv: dn.length ? "bad" : up ? "ok" : "warn", at: c ? c.at : 0,
       why: dn.length ? "Down: " + dn.map(function (x) { return x.n; }).join(", ") + ". The page did not answer the last check." : up ? "" : chk ? "Still checking " + chk + " app" + (chk > 1 ? "s" : "") + ": no answer yet." : "No public app to check." };
   }
   // GATE = the last gate on MAIN only. In order: gate= on the status line, else the newest event that settles it: a pass or fail that is
@@ -104,6 +113,8 @@
   var evName = function (e) { return (e.k === "pass" ? "✅ " : e.k === "fail" ? "❌ " : "🚀 ") + e.t; };
   function gateInfo() { // ev: the event the sheet names, with its age
     var s = (Q && Q.status) || {}, g = String(s.gate || "").toLowerCase(), last = evs().filter(settles).slice(-1)[0];
+    // B1: pulse.json failed and there is no good copy: the gate is unknown (grey), never read from anything else.
+    if (Q && Q.evErr && !Q.evAt && !/^(green|pass|ok|red|fail)/.test(g)) return { lv: "idle", why: "Unknown: pulse.json could not load (" + Q.evErr + "), so there is no gate result to show." };
     if (/^(green|pass|ok)/.test(g)) return { lv: "ok", why: "Green because the status line says gate=" + s.gate + "." + (last ? " Last on main:" : ""), ev: last };
     if (/^(red|fail)/.test(g)) return { lv: "bad", why: "Red because the status line says gate=" + s.gate + "." + (last ? " Last on main:" : ""), ev: last };
     if (!last) return { lv: "warn", why: "Unknown: no pass, fail or ship event on main logged yet, and no gate= on the status line." };
@@ -111,48 +122,76 @@
       { lv: "ok", why: last.k === "pass" ? "Green: the last gate on main passed:" : "Green: a ship went live after the last gate on main:", ev: last };
   }
   function gateLine() { // always says why, names the event and its age
-    var gi = gateInfo(), e = gi.ev, kids = [gi.why].concat(e ? [" " + evName(e) + " · ", whenEl(e), "."] : []);
+    var gi = gateInfo(), e = gi.ev, kids = [gi.why].concat(e ? [" " + evName(e) + " · ", whenEl(e), "."] : [], Q && Q.evErr && Q.evAt ? [" pulse.json could not load (" + Q.evErr + "): this is the last good copy, from " + hhmm(Q.evAt) + "."] : []);
+    if (gi.lv === "idle") return h("p", "ms-cause lv-idle", kids, { "data-gate-ev": "idle", "data-cause": "idle" });
     return h("p", gi.lv === "ok" ? "ms-dim" : "ms-cause lv-" + gi.lv, kids, gi.lv === "ok" ? { "data-gate-ev": gi.lv } : { "data-gate-ev": gi.lv, "data-cause": gi.lv });
   }
   // today's fails that still stand: on main, with no pass or ship after them
   function openFails() { var E = evs(), cut = -1; E.forEach(function (e, i) { if (e.k === "ship" || (e.k === "pass" && onMain(e))) cut = i; });
-    return E.filter(function (e, i) { return i > cut && e.k === "fail" && e.d === today && onMain(e); }); }
-  function pills() {
+    var t = today(); return E.filter(function (e, i) { return i > cut && e.k === "fail" && e.d === t && onMain(e); }); }
+  // M2: GATE, AGENTS and LIMITS are read from the queue + pulse. When that source is stale (no good check for 5 minutes: sync.js) or its
+  // last read failed, they lose their colour: grey dot, the last value with its age. Never green over data nobody could refresh.
+  function qOld() {
+    if (demo()) return null; var f = W.MGRFRESH && W.MGRFRESH.info ? W.MGRFRESH.info("queue") : null, qs = W.MGRQSTATE;
+    if (f && f.lv === "stale") return { at: f.at, age: span(Date.now() - f.at) + " old" };
+    return qs && !qs.ok && qs.at ? { at: qs.at, age: span(Date.now() - qs.at) + " old" } : null;
+  }
+  function pills() { var P = pills0(), o = qOld(); if (o) P.forEach(function (p) { if (p.id === "site" || p.v === "–" || p.v === "?") return; p.lv = "idle"; p.old = true; p.at = p.at || o.at; p.v = (p.id === "agents" ? p.v.replace(" of ", "/") : p.v) + " · " + o.age; p.age = false; }); return P; }
+  function pills0() {
     var si = siteInfo(), up = si.up, dn = si.dn;
     var gate = gateInfo().lv;
     var run = Q ? Q.claude.filter(function (i) { return i.st === "~"; }).length : 0, jobs = Q ? Q.claude.length : 0;
     var L = lims().filter(function (x) { return x.k !== "ctx"; }), top = L.reduce(function (m, x) { return Math.max(m, x.p); }, -1);
     return [
-      { id: "site", n: "SITE", v: (dn ? dn + " down" : up ? up + " live" : "…") + (si.pv ? " · " + si.pv + " 🔒" : ""), lv: si.lv },
-      { id: "gate", n: "GATE", v: gate === "ok" ? "green" : gate === "bad" ? "red" : "?", lv: gate },
-      { id: "agents", n: "AGENTS", v: run + "/" + jobs, lv: run ? "ok" : jobs ? "warn" : "idle" },
+      { id: "site", n: "SITE", v: (dn ? dn + " down" : up ? up + " live" : "…") + (si.old ? " · " + si.age : si.pv ? " · " + si.pv + " 🔒" : ""), lv: si.lv, old: si.old, at: si.at },
+      { id: "gate", n: "GATE", v: gate === "ok" ? "green" : gate === "bad" ? "red" : "?", lv: gate, old: !!(Q && Q.evErr), at: Q && Q.evErr ? Q.evAt : 0 },
+      { id: "agents", n: "JOBS", v: run + " of " + jobs + " running", lv: run ? "ok" : jobs ? "warn" : "idle", old: !!(W.MGRQSTATE && !W.MGRQSTATE.ok && !demo()), at: W.MGRQSTATE ? W.MGRQSTATE.at : 0 },
       { id: "limits", n: "LIMITS", v: top < 0 ? "–" : top + "%", lv: top < 0 ? "idle" : lvOf(top), age: top >= 0 }];
   }
   function alerts() {
     var out = [], P = pills(), by = function (id) { return P.filter(function (x) { return x.id === id; })[0]; };
     if (by("site").lv === "bad") out.push({ lv: "bad", t: "🔴 " + by("site").v, go: "site" });
+    // Sources that failed or are too old are alerts: the row never says "all clear" over something nobody checked.
+    var qs = W.MGRQSTATE; if (qs && !qs.ok && !demo()) out.push({ lv: "warn", t: "⚠️ " + qs.why + (qs.at ? " · last good " + hhmm(qs.at) : ""), go: "agents", src: "queue" });
+    if (Q && Q.evErr) out.push({ lv: "warn", t: "⚠️ pulse could not load (" + Q.evErr + ")" + (Q.evAt ? " · last good " + hhmm(Q.evAt) : ""), go: "gate", src: "pulse" });
+    if (by("site").old) out.push({ lv: "warn", t: "⚠️ apps not checked · " + by("site").v.replace(/^.* · /, ""), go: "site", src: "apps" });
     if (by("gate").lv === "bad") out.push({ lv: "bad", t: "❌ Gate red", go: "gate" });
     lims().forEach(function (x) { if (x.k !== "ctx" && x.p >= 70) out.push({ lv: lvOf(x.p), t: "🔋 " + x.n + " " + x.p + "% ", go: "limits", age: 1 }); });
-    (Q ? Q.dl : []).forEach(function (x) { var n = Math.round((new Date(x.d) - new Date(today)) / 864e5); if (n >= 0 && n <= 3) out.push({ lv: n <= 1 ? "bad" : "warn", t: "⏳ " + x.t + " " + (n ? n + "d" : "today"), go: "q:" + x.id }); });
+    (Q ? Q.dl : []).forEach(function (x) { var n = Math.round((new Date(x.d) - new Date(today())) / 864e5); if (n >= 0 && n <= 3) out.push({ lv: n <= 1 ? "bad" : "warn", t: "⏳ " + x.t + " " + (n ? n + "d" : "today"), go: "q:" + x.id }); });
     openFails().forEach(function (e) { out.push({ lv: "bad", t: "❌ " + e.t, go: "gate" }); });
     return out;
   }
   function quests() {
     if (!Q) return [];
-    var dl = Q.dl.filter(function (x) { return new Date(x.d) >= new Date(today); }).map(function (x) { return { id: x.id, t: x.t, note: "next: " + x.next, link: x.link, due: Math.round((new Date(x.d) - new Date(today)) / 864e5) }; });
+    var t = today(), dl = Q.dl.filter(function (x) { return new Date(x.d) >= new Date(t); }).map(function (x) { return { id: x.id, t: x.t, note: "next: " + x.next, link: x.link, due: Math.round((new Date(x.d) - new Date(t)) / 864e5) }; });
     return Q.you.map(function (i) { return { id: i.id, t: i.t, note: i.note, link: i.link }; }).concat(dl);
   }
   var pct = function (i) { var m = String(i.note || "").match(/(\d+)\s*(?:of|\/)\s*(\d+)/); return m && +m[2] ? Math.round(100 * Math.min(+m[1], +m[2]) / +m[2]) : null; };
 
   // ---------- drill-in sheet ----------
   var sheet = null, back = null, prev = null, lid = 0, opens = get("mgr-sheets", 0);
-  function close() { if (!sheet) return; var id = lid; sheet = back = null; lid = 0; W.LE.sheet.close(id); D.body.classList.remove("ms-lock"); if (prev && prev.focus) prev.focus(); }
+  // M9: focus goes back to the control that opened the sheet. That control is often redrawn while the sheet is open (pills, minimap,
+  // tiles), so it is found again by what it is (prevSel + index), not by the old node.
+  var prevSel = "", prevIdx = 0, KEYS = ["data-pill", "data-quest", "data-lane", "data-alert", "data-ship", "data-map", "data-ach-open", "data-ask-chip", "data-tab"];
+  function mark(el) {
+    prevSel = ""; prevIdx = 0; if (!el || !el.getAttribute || el === D.body) return;
+    var k = KEYS.filter(function (a) { return el.hasAttribute(a); })[0];
+    if (k) prevSel = "[" + k + '="' + String(el.getAttribute(k)).replace(/["\\]/g, "\\$&") + '"]'; else if (el.matches("#control .cr-k > div")) prevSel = "#control .cr-k > div"; else if (el.id) prevSel = "#" + el.id; else return;
+    prevIdx = Math.max(0, [].filter.call(D.querySelectorAll(prevSel), function (x) { return !sheet || !sheet.contains(x); }).indexOf(el));
+  }
+  function refocus() {
+    var t = prev && prev.isConnected ? prev : null, c;
+    if (!t && prevSel) { try { c = D.querySelectorAll(prevSel); t = c[prevIdx] || c[0] || null; } catch (e) {} }
+    if (t && t.focus) t.focus({ preventScroll: true });
+    if (!t || D.activeElement !== t) { c = D.querySelector(".ms-hud .ms-mini"); if (c) c.focus({ preventScroll: true }); } // opener gone or hidden: the minimap, never <body>
+  }
+  function close() { if (!sheet) return; var id = lid; sheet = back = null; lid = 0; W.LE.sheet.close(id); D.body.classList.remove("ms-lock"); refocus(); } // the shell's layer host removes the nodes
   function open(title, kids, kind) {
-    close(); prev = D.activeElement;
+    var a = D.activeElement; if (sheet && sheet.contains(a)) close(); else { close(); prev = a; mark(a); } // a sheet opened from a sheet returns to the first opener
     back = h("div", "ms-back", null, { "data-ms-close": "" });
     sheet = h("div", "ms-sheet", [h("div", "ms-grab", null, { "aria-hidden": "true" }), h("div", "ms-sh", [h("h3", "", title), btn("ms-x", "✕", { "aria-label": "Close", "data-ms-close": "" })]), h("div", "ms-sb", kids)],
       { role: "dialog", "aria-modal": "true", "aria-label": title, "data-kind": kind || "" });
-    lid = W.LE.sheet.open([back, sheet], close); D.body.classList.add("ms-lock"); // the shell's layer host: one sheet at a time, z-order from tokens sheet.querySelector(".ms-x").focus();
+    lid = W.LE.sheet.open([back, sheet], close); D.body.classList.add("ms-lock"); sheet.querySelector(".ms-x").focus(); // the shell's layer host: one sheet at a time, z-order from tokens
     opens++; put("mgr-sheets", opens); if (opens >= 10) unlock("inspector");
     var y0 = null; sheet.addEventListener("touchstart", function (e) { y0 = sheet.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
     sheet.addEventListener("touchend", function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 80) close(); y0 = null; }, { passive: true });
@@ -165,10 +204,10 @@
   var list = function (rows) { return h("ul", "ms-rl", rows.length ? rows : [h("li", "ms-r", h("span", "ms-dim", "none"))]); };
   var goBtn = function (place) { var p = placeOf(place); return btn("btn ms-go", [p.ic + " Go to " + p.s], { "data-travel": place }); };
   function detail(kind, arg) {
-    if (kind === "site") { var si = siteInfo(); return open("Site", [cause(si.why, si.lv), list(apps().map(function (a) { return row(a.n, stName(a.st), stLv(a.st)); })),
+    if (kind === "site") { var si = siteInfo(); return open("Site", [cause(si.why, si.lv), list(apps().map(function (a) { var live = a.st === "up" || a.st === "down"; return row(a.n, stName(a.st) + (si.old && live ? " · " + si.age : ""), si.old && live ? "idle" : stLv(a.st)); })),
       si.pv ? h("p", "ms-dim", "🔒 Private: the repo is private, so its page is off on purpose. Not checked, not counted as down.") : "", goBtn("apps")], "site"); }
     if (kind === "gate") return open("Gate", [gateLine(), list(evs().filter(function (e) { return e.k === "pass" || e.k === "fail" || e.k === "ship"; }).slice(-6).reverse().map(function (e) { return row(evName(e) + (e.k !== "ship" && !onMain(e) ? " (branch run, not counted)" : ""), whenEl(e), e.k === "fail" ? (onMain(e) ? "bad" : "idle") : "ok"); })), goBtn("pulse")], "gate");
-    if (kind === "agents") return open("Agents", [Q && Q.claude.length && !Q.claude.some(function (i) { return i.st === "~"; }) ? cause(Q.claude.length + " queued, none running right now.", "warn") : "", list(Q ? Q.claude.map(function (i) { var p = pct(i); return row((i.st === "~" ? "▶ " : "· ") + i.t, p != null ? p + "%" : i.st === "~" ? "RUN" : "QUEUE", i.st === "~" ? "ok" : "idle"); }) : [])], "agents");
+    if (kind === "agents") return open("Claude's jobs", [h("p", "ms-dim ms-what", (Q ? Q.claude.filter(function (i) { return i.st === "~"; }).length + " of " + Q.claude.length : "0 of 0") + " jobs in Claude's queue are running now. The rest are waiting their turn."), Q && Q.claude.length && !Q.claude.some(function (i) { return i.st === "~"; }) ? cause(Q.claude.length + " queued, none running right now.", "warn") : "", list(Q ? Q.claude.map(function (i) { var p = pct(i); return row((i.st === "~" ? "▶ " : "· ") + i.t, p != null ? p + "%" : i.st === "~" ? "RUN" : "QUEUE", i.st === "~" ? "ok" : "idle"); }) : [])], "agents");
     if (kind === "limits") { var L = lims(), worst = L.filter(function (x) { return x.k !== "ctx"; }).sort(function (a, b) { return b.p - a.p; })[0], ag = ageOf();
       open("Limits", [h("div", "ms-lim" + (ag.stale ? " stale" : ""), [worst && worst.p >= 70 ? cause((worst.p >= 90 ? "Red" : "Amber") + " because " + worst.n + " is at " + worst.p + "%.", lvOf(worst.p)) : "",
         h("p", "ms-dim ms-age", ag.t, { "data-age-t": "" }), list(L.map(function (x) { return row(x.n, x.p + "%", lvOf(x.p)); }))], { "data-age": upd() }),
@@ -210,11 +249,12 @@
   }
 
   // ---------- HUD: minimap + level + trophies (fixed corner) ----------
-  var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }); (W.LE && W.LE.slot("hud") || D.body).appendChild(hudEl); // the shell decides where the HUD sits
+  var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }); (W.LE && W.LE.slot("hud") || D.body).appendChild(hudEl); // the shell decides where the HUD sits (header slot; M7: in the page, never floating over a control)
   function hud() {
     var at = here(), P = places(), cells = PL.filter(function (p) { return !p.forge || P.indexOf(p) > -1; }).map(function (p) { var vis = P.indexOf(p) > -1; return h("i", (p.id === at ? "on" : "") + (vis ? "" : " off"), null, { style: "grid-column:" + p.c + ";grid-row:" + p.r }); });
     var kids = [btn("ms-mini", [h("span", "ms-mg", cells), h("small", "", placeOf(at).s), priv() ? h("b", "ms-lvb ms-n", "LV" + level()) : ""], { "data-map": "", "aria-label": "Minimap: you are at " + placeOf(at).n + (priv() ? ", level " + level() : "") + ". Open world map" })];
-    hudEl.replaceChildren.apply(hudEl, kids);
+    var had = hudEl.contains(D.activeElement); hudEl.replaceChildren.apply(hudEl, kids);
+    if (had) kids[0].focus({ preventScroll: true }); // M9: a redraw never drops keyboard focus to <body>
   }
 
   // ---------- the mission block (owner + demo only) ----------
@@ -223,14 +263,16 @@
     if (!Q || !priv()) { if (root) root.hidden = true; return; }
     if (!root) { var cr = D.getElementById("control"); if (!cr) return; root = h("section", "ms", null, { id: "mission", "data-sec": "control", "aria-label": "Mission control" }); cr.before(root); unlock("boots"); }
     root.hidden = false;
-    var P = pills(), A = alerts(), QS = quests(), open_ = QS.filter(function (x) { return !xs.done[x.id]; }), lanes = Q.claude.slice(0, 6), lv = level(), into = xs.xp % PER;
+    var P = pills(), A = alerts(), QS = quests(); siteKey = P[0].lv + "|" + !!P[0].old;
+    var open_ = QS.filter(function (x) { return !xs.done[x.id]; }), lanes = Q.claude.slice(0, 6), lv = level(), into = xs.xp % PER;
     var ev = evs(), ships = ev.map(function (e, i) { return [e, i]; }).filter(function (r) { return r[0].k === "ship"; }).slice(-10).reverse();
     if (!ships.length) ships = ev.map(function (e, i) { return [e, i]; }).slice(-6).reverse();
     if (!open_.length) unlock("zero");
     var bar = h("div", "ms-bar", P.map(function (p) { var at = { "data-pill": p.id, "data-lv": p.lv, "aria-label": p.n + " " + p.v };
-      if (p.age) { at["data-age"] = upd(); at["data-age-l"] = at["aria-label"]; } // limits: greyed and labelled "stale" once the snapshot is old
-      return btn("ms-p", [h("i"), h("small", "", p.n, p.age ? { "data-age-w": p.n } : null), h("b", "ms-n", p.v)], at); }), { role: "group", "aria-label": "Status" });
-    var al = h("div", "ms-al", A.length ? A.map(function (a) { return a.age ? btn("ms-a", [a.t, h("span", "", null, { "data-age-w": "" })], { "data-alert": a.go, "data-lv": a.lv, "data-age": upd() }) : btn("ms-a", a.t, { "data-alert": a.go, "data-lv": a.lv }); }) : [h("span", "ms-a ms-clear", "✓ all clear")], { role: "group", "aria-label": "Alerts" });
+      if (p.age) { at["data-age"] = upd(); at["data-age-l"] = at["aria-label"]; } // limits: the title stays LIMITS; the value gets " · as of HH:MM" (grey) from 10 minutes, "stale" (amber) from 60
+      if (p.old) { at["data-old"] = p.at ? new Date(p.at).toISOString() : "unknown"; at["aria-label"] += ", not checked recently" + (p.at ? ", last good " + hhmm(p.at) : ""); }
+      return btn("ms-p" + (p.old ? " stale" : ""), [h("i"), h("small", "", p.n), h("b", "ms-n", p.v, p.age ? { "data-age-v": p.v } : null)], at); }), { role: "group", "aria-label": "Status" });
+    var al = h("div", "ms-al", A.length ? A.map(function (a) { return a.age ? btn("ms-a", [a.t, h("span", "", null, { "data-age-w": "" })], { "data-alert": a.go, "data-lv": a.lv, "data-age": upd() }) : btn("ms-a", a.t, a.src ? { "data-alert": a.go, "data-lv": a.lv, "data-src": a.src } : { "data-alert": a.go, "data-lv": a.lv }); }) : [h("span", "ms-a ms-clear", "✓ all clear")], { role: "group", "aria-label": "Alerts" });
     var move = h("div", "ms-move", [h("div", "ms-hd", [h("h3", "", "▶ YOUR MOVE"), h("span", "ms-lv", [h("b", "ms-n", "LV " + lv), h("span", "ms-xb", h("i", "", null, { style: "width:" + Math.round(100 * into / PER) + "%" })), h("small", "ms-n", into + "/" + PER + " XP")])]), h("small", "ms-fresh", null, { "data-age-of": "queue", "data-age-word": "checked" }), // LE1: "what needs me" carries its own age
       QS.length ? h("ol", "ms-ql", QS.filter(function (q, n) { return more || n < 4; }).map(function (q) { var d = !!xs.done[q.id];
         return h("li", "", btn("ms-q" + (d ? " done" : ""), [h("span", "ms-id ms-n", /^D-/.test(q.id) ? "⏳" : q.id), h("span", "ms-qt", q.t), h("small", "ms-n ms-xp", d ? "✓" : q.due != null ? (q.due ? q.due + "d" : "now") + " · +" + worth(q.id) : "+" + worth(q.id))], { "data-quest": q.id })); })) : h("p", "ms-dim", "🎉 0 quests"),
@@ -239,7 +281,7 @@
       lanes.length ? h("ol", "ms-ll", lanes.map(function (i) { var p = pct(i), run = i.st === "~";
         return h("li", "", btn("ms-l" + (run ? " run" : ""), [h("span", "ms-id ms-n", i.id), h("span", "ms-qt", i.t), h("span", "ms-pb" + (run && p == null ? " ind" : ""), h("i", "", null, { style: "width:" + (p != null ? p : run ? 100 : 0) + "%" })), h("small", "ms-n", p != null ? p + "%" : run ? "RUN" : "QUE")], { "data-lane": i.id })); })) : h("p", "ms-dim", "idle")]);
     var items = function (dup) { return ships.map(function (r) { return btn("ms-s", [h("span", "", r[0].k === "ship" ? "🚀" : "•"), r[0].t, h("small", "ms-n", whenEl(r[0]))], dup ? { "data-ship": r[1], "aria-hidden": "true", tabindex: "-1" } : { "data-ship": r[1] }); }); };
-    var tick = h("div", "ms-tick", [h("span", "ms-tl", "SHIPS"), h("div", "ms-tw", h("div", "ms-tt" + (ships.length > 2 && !reduced() ? " run" : ""), items(false).concat(ships.length > 2 && !reduced() ? items(true) : []), { style: "--n:" + ships.length }))], { "aria-label": "Ship ticker" });
+    var tick = h("div", "ms-tick", [h("span", "ms-tl", Q.evErr && Q.evAt ? "SHIPS " + hhmm(Q.evAt) : "SHIPS"), h("div", "ms-tw", h("div", "ms-tt" + (ships.length > 2 && !reduced() ? " run" : ""), items(false).concat(ships.length > 2 && !reduced() ? items(true) : []), { style: "--n:" + ships.length }))], { "aria-label": "Ship ticker" });
     root.replaceChildren(bar, h("small", "ms-fresh", null, { "data-age-of": "queue" }), al, h("div", "ms-grid", [move, ln]), ships.length ? tick : ""); paintAges(); if (W.MGRFRESH) W.MGRFRESH.tick();
   }
 
@@ -268,13 +310,19 @@
   D.addEventListener("touchstart", function (e) { var w = e.target.closest && e.target.closest(".ms-tw"); if (!w) return; w.classList.add("hold"); clearTimeout(w._h); w._h = setTimeout(function () { w.classList.remove("hold"); }, 4000); }, { passive: true });
   D.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && sheet) return close();
+    if (e.key === "Tab" && sheet) { // M9: Tab and Shift+Tab stay inside the open sheet
+      var f = [].filter.call(sheet.querySelectorAll("button,a[href],input,select,textarea,summary,[tabindex]:not([tabindex='-1'])"), function (x) { return !x.disabled && x.getClientRects().length > 0; }), a = f[0], z = f[f.length - 1], cur = D.activeElement;
+      if (!a) { e.preventDefault(); return; }
+      if (e.shiftKey && cur === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && cur === z) { e.preventDefault(); a.focus(); } else if (!sheet.contains(cur)) { e.preventDefault(); (e.shiftKey ? z : a).focus(); }
+      return;
+    }
     if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("#control .cr-k > div")) { e.preventDefault(); tile(e.target); }
   });
   // Control Room number tiles are tappable too.
   function tile(el) {
     if (!Q) return; var i = [].indexOf.call(el.parentNode.children, el), n = (el.querySelector("small") || {}).textContent || "", v = (el.querySelector("b") || {}).textContent || "";
     if (el.classList.contains("cr-tok")) return detail("limits");
-    var body = i === 0 ? list(evs().filter(function (e) { return e.d === today; }).map(function (e) { return row(e.t, e.k); })) : i === 1 ? list(Q.claude.map(function (c) { return row(c.t, c.st === "~" ? "RUN" : "QUE", c.st === "~" ? "ok" : "idle"); })) :
+    var t = today(), body = i === 0 ? list(evs().filter(function (e) { return e.d === t; }).map(function (e) { return row(e.t, e.k); })) : i === 1 ? list(Q.claude.map(function (c) { return row(c.t, c.st === "~" ? "RUN" : "QUE", c.st === "~" ? "ok" : "idle"); })) :
       i === 2 ? list(quests().map(function (q) { return row(q.t, xs.done[q.id] ? "✓" : "+" + worth(q.id), xs.done[q.id] ? "ok" : "warn"); })) : list(lims().map(function (x) { return row(x.n, x.p + "%", lvOf(x.p)); }));
     detail("tile", { n: n.replace(/^\W+\s*/, ""), v: v, body: body });
   }
@@ -286,9 +334,17 @@
   }); }).observe(cr, { childList: true, subtree: true });
   // App status changes repaint just the SITE pill.
   var grid = D.getElementById("grid"), gp = 0;
-  if (grid) new MutationObserver(function () { if (gp || !root || root.hidden) return; gp = requestAnimationFrame(function () { gp = 0;
-    var s = root.querySelector("[data-pill=site]"), p = pills()[0]; if (!s) return; s.setAttribute("data-lv", p.lv); s.setAttribute("aria-label", p.n + " " + p.v); if (s.querySelector("b").textContent !== p.v) s.querySelector("b").textContent = p.v;
-  }); }).observe(grid, { childList: true, subtree: true });
+  var siteKey = "";
+  function sitePaint() { gp = 0; if (!root || root.hidden) return;
+    var s = root.querySelector("[data-pill=site]"), p = pills()[0]; if (!s) return; var k = p.lv + "|" + !!p.old;
+    if (siteKey && k !== siteKey) { siteKey = k; return render(); } siteKey = k; // colour or old/fresh flipped: the alert row changes too
+    s.setAttribute("data-lv", p.lv); s.setAttribute("aria-label", p.n + " " + p.v + (p.old ? ", not checked recently" : "")); if (s.querySelector("b").textContent !== p.v) s.querySelector("b").textContent = p.v;
+    var a = root.querySelector("[data-src=apps]"); if (a && p.old) { var t = "⚠️ apps not checked · " + p.v.replace(/^.* · /, ""); if (a.textContent !== t) a.textContent = t; }
+  }
+  if (grid) new MutationObserver(function () { if (gp || !root || root.hidden) return; gp = requestAnimationFrame(sitePaint); }).observe(grid, { childList: true, subtree: true });
+  D.addEventListener("mgr-apps", sitePaint); // index.html: an app check finished, went old, or the device went offline/online
+  var oKey = ""; setInterval(function () { if (!root || root.hidden || D.hidden) return; var o = qOld(), k = o ? o.age : ""; if (k !== oKey) { oKey = k; render(); } }, 1e3); // M2: the pills go grey (and their age moves) by the clock
+  var qKey = ""; D.addEventListener("mgr-queue-state", function (e) { var k = e.detail.ok + "|" + e.detail.why; if (k !== qKey) { qKey = k; render(); } });
 
   D.addEventListener("mgr-queue", function (e) { Q = e.detail; render(); });
   D.addEventListener("mgr-tab", function (e) { visit(e.detail); hud(); });

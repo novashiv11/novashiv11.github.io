@@ -7,6 +7,7 @@ body{padding-top:var(--le-top);padding-bottom:calc(var(--le-bottom) + var(--s2))
 /* 1. live strip slot: pinned to the top of the shell */
 .le-strip{position:sticky;top:var(--le-top);z-index:var(--z-strip);padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
 .le-strip:empty{display:none}
+.le-strip .cl-live{position:static} /* the slot pins it; the strip itself never pins to the viewport */
 
 /* 2. header: the same on every tab. The HUD slot lives in it (no floating corner widget) */
 header{padding:var(--s3) 0 var(--s2);min-height:var(--tap-lg)}

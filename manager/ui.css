@@ -65,6 +65,7 @@ body[data-tab=control] .nudge a.dn{display:none}
 .pulse>h2 small{color:var(--mut);font:500 var(--t-xs)/1 Inter,system-ui,sans-serif;letter-spacing:0}
 .pulse .psub{margin:2px 0 var(--s3);color:var(--mut);font-size:var(--t-sm)}
 .inote{font-size:13px;color:var(--badt);margin:6px 0}
+.istat{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0;font-size:13px;color:var(--mut)}.istat.bad b{color:var(--badt)}.isend textarea[readonly]{opacity:.7}
 
 /* control room */
 .cr-how{margin:0 0 var(--s3);padding:var(--s3);border-radius:var(--r);background:var(--soft);border:1px solid var(--line);font-size:var(--t-sm)}
@@ -86,7 +87,7 @@ body[data-tab=control] .nudge a.dn{display:none}
 .cr-k div.cr-hot b{color:var(--hot)}
 .cr-k .cr-tok{grid-column:1/-1;display:grid;gap:6px;--tc:var(--okt)}
 .cr-tok.tight{--tc:var(--ambt)}.cr-tok.stop{--tc:var(--badt)}
-.cr-as{font-size:var(--t-xs);color:var(--mut)}.cr-tok.stale{--tc:var(--mut)}.cr-tok.stale .cr-lim li{--lc:var(--mut)}.cr-tok.stale .cr-as{font-weight:600}
+.cr-as{font-size:var(--t-xs);color:var(--mut)}.cr-tok.stale{--tc:var(--mut)}.cr-tok.stale .cr-lim li{--lc:var(--mut)}.cr-tok.stale .cr-as{font-weight:600;color:var(--ambt)}
 .cr-tl{font-size:var(--t-sm)}.cr-tl b{font-weight:700}.cr-tl em{font-style:normal;font-weight:700;color:var(--tc)}
 .cr-tb{position:relative;height:8px;border-radius:9px;background:var(--line)}
 .cr-tb i{display:block;height:100%;min-width:4px;border-radius:9px;background:var(--tc)}
@@ -352,6 +353,11 @@ div.mode{margin:0 0 var(--s2);padding:4px 6px 4px 12px;min-height:36px}.mode but
 
 /* Phone (C50, audit C2-phone): tabs in a fixed bottom bar within thumb reach, every tap target >= 44x44, body text >= 14px. */
 @media (max-width:760px){
+  /* M7 (le1): the minimap lives in the header's HUD slot, in the flow, never floating over content; 44px tap target */
+  .ms-hud .ms-mini{display:flex;align-items:center;gap:8px;width:auto;min-height:44px;padding:5px 10px;box-shadow:none}
+  .ms-hud .ms-mg{grid-template-columns:repeat(3,8px);grid-template-rows:repeat(2,8px);grid-auto-rows:8px;gap:2px}
+  /* H3: no HUD on Dak; the tab bar already says where you are */
+  body[data-tab=ideas] .ms-hud{display:none}
   /* 44px targets */
   :is(button,.btn,.chip,summary,input,select,[role=button]){min-height:44px!important}
   :is(button,.btn,.chip,[role=button]){min-width:44px!important}

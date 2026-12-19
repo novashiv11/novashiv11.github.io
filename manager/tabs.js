@@ -1,4 +1,4 @@
-// Router for the shell: 5 bottom tabs (HQ, Map, Quests, Dak, You), each holding one or more screens.
+// Router for the shell: 5 bottom tabs (Control, Map, Quests, Dak, You), each holding one or more screens.
 // A screen is what body[data-tab] names (control, apps, walk, pulse, plan, ideas, soul, quests, you, locked); body[data-nav] names the bottom tab.
 // Every old hash (#control, #apps, #walk, #pulse, #plan, #ideas, #soul) still opens its screen; tab names (#hq, #map...) and the BIBLE routes open theirs.
 (function () {
