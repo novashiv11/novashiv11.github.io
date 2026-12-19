@@ -137,7 +137,7 @@
         if (row) { if (row.getAttribute("aria-expanded") !== String(open)) row.setAttribute("aria-expanded", String(open)); if (open && !row.hasAttribute("data-empty") && row.getClientRects().length) any = true; }
       });
       shut.hidden = all || !any;
-      dakLamp(); drawCard();
+      dakLamp(); drawCard(); tiles(); heroDraw();
     } finally { busy = false; }
   }
   function toggle(key) {
@@ -183,6 +183,56 @@
     var acts = mk("div", "calm-acts"); acts.append(b);
     if (tell) { var t = mk("button", "calm-tell", "Just tell me"); t.type = "button"; t.setAttribute("aria-expanded", "false"); t.setAttribute("aria-controls", "calm-say"); acts.append(t); }
     card.append(mk("p", "calm-k", "Next step"), mk("h2", "calm-st", st), mk("p", "calm-why", why), acts);
+    card.classList.toggle("calm-has-hero", tell); if (tell) card.prepend(hero);
+  }
+  // ---- cockpit (Control tab only): every closed row is a tile with an icon, a lamp, its one value and a small picture of it ----
+  var NS = "http://www.w3.org/2000/svg";
+  var svg = function (t, a) { var e = D.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); return e; };
+  var ICON = { // 24x24 line icons, one stroke style
+    ask: "M4 5h16v11H9l-5 4z", lights: "M12 3a6 6 0 0 1 3.5 10.9V17h-7v-3.1A6 6 0 0 1 12 3zM9.5 20h5", alerts: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
+    move: "M12 3l8 9-8 9-8-9z", "cr-head": "M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5", tip: "M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z",
+    today: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5", "you-list": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", pipeline: "M6 6h.01M18 6h.01M12 18h.01M6 8v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8M12 12v4",
+    mode: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", warn: "M12 3l10 18H2zM12 10v5M12 18h.01", built: "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"
+  };
+  var LIM = /^(\d+(?:\.\d+)?)%?(?:@(\S+))?$/;
+  function lim() { var q = W.MGRQ, m = q && q.status && String(q.status.s5h || "").match(LIM); if (!m) return null;
+    var ms = m[2] ? new Date(m[2]) - new Date() : NaN, mi = Math.round(ms / 6e4);
+    return { p: Math.round(Math.max(0, Math.min(100, +m[1]))), r: isNaN(ms) ? "" : ms <= 0 ? "reset due" : "resets in " + (mi < 60 ? mi + "m" : mi < 2880 ? Math.round(mi / 60) + "h" : Math.round(mi / 1440) + "d") }; }
+  function ring(p, big) { var s = svg("svg", { viewBox: "0 0 36 36", "class": big ? "tl-ring big" : "tl-ring", "aria-hidden": "true" });
+    s.append(svg("circle", { cx: 18, cy: 18, r: 15.9155, "class": "tl-track" }));
+    if (p != null) s.append(svg("circle", { cx: 18, cy: 18, r: 15.9155, "class": "tl-arc", "stroke-dasharray": p + " 100", transform: "rotate(-90 18 18)", "data-lv": p >= 90 ? "bad" : p >= 70 ? "wait" : "" }));
+    s.setAttribute("data-p", p == null ? "" : p); return s; }
+  function setT(e, t) { if (e.textContent !== t) e.textContent = t; }
+  function bump(e, sig) { var o = e.getAttribute("data-sig"); if (o === sig) return false; e.setAttribute("data-sig", sig);
+    if (o != null) { e.classList.remove("tl-pulse"); void e.offsetWidth; e.classList.add("tl-pulse"); } return true; }
+  function tiles() {
+    if (scr() !== "control") return;
+    [].forEach.call(list.querySelectorAll(".calm-row"), function (row) {
+      if (!row.getClientRects().length) return;
+      var key = row.getAttribute("data-for"), part = D.getElementById(row.getAttribute("aria-controls")), p = part ? partOf(part) : [];
+      if (!row.querySelector(".tl-i")) { var ic = svg("svg", { viewBox: "0 0 24 24", "class": "tl-i", "aria-hidden": "true" }); ic.append(svg("path", { d: ICON[key] || "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" })); row.prepend(ic);
+        var lp = D.createElement("i"); lp.className = "tl-lamp"; lp.setAttribute("aria-hidden", "true"); row.append(lp);
+        var tv = D.createElement("span"); tv.className = "tl-v"; row.append(tv); var g = D.createElement("span"); g.className = "tl-g"; g.setAttribute("aria-hidden", "true"); row.append(g); }
+      var lv = p[4] && part ? p[4](part) : "", L = row.querySelector(".tl-lamp");
+      if (L.getAttribute("data-lv") !== lv) L.setAttribute("data-lv", lv);
+      // the picture: a ring for a percent, a segmented bar for a count, a dot row for states; nothing when the row has no value
+      var g = row.querySelector(".tl-g"), tv = row.querySelector(".tl-v"), v = row.querySelector(".calm-v").textContent, k = (v.match(/^\d+/) || [])[0], sig = "", t = "", draw = null;
+      var dots = part && part.matches(".ms-bar") ? [].map.call(part.querySelectorAll("[data-lv]"), function (d) { return d.getAttribute("data-lv"); }) : null, l = part && part.querySelector(".cr-lim") ? lim() : null;
+      if (l) { sig = "r" + l.p; t = l.p + "%"; draw = function () { g.replaceChildren(ring(l.p)); }; }
+      else if (k != null) { sig = "b" + k; draw = function () { g.replaceChildren(); for (var i = 0; i < 5; i++) { var s = D.createElement("b"); if (i < Math.min(+k, 5)) s.className = "on"; g.append(s); } }; }
+      else if (dots && dots.length) { sig = "d" + dots.join(); draw = function () { g.replaceChildren(); dots.slice(0, 8).forEach(function (d) { var s = D.createElement("i"); s.setAttribute("data-lv", d); g.append(s); }); }; }
+      setT(tv, t); row.toggleAttribute("data-g", !!sig); if (t) row.setAttribute("aria-label", row.getAttribute("aria-label") + ", " + t);
+      if (bump(row, sig)) { if (draw) draw(); else g.replaceChildren(); }
+    });
+  }
+  // hero: the 5-hour session limit as one ring, or a quiet empty ring that says "no reading"
+  var hero = D.createElement("div"); hero.className = "calm-hero"; hero.setAttribute("role", "img");
+  function heroDraw() {
+    if (scr() !== "control") return; var l = lim(), sig = l ? l.p + "|" + l.r : "none";
+    if (!bump(hero, sig) && hero.firstChild) return;
+    var w = D.createElement("div"); w.className = "calm-hero-r"; var nEl = D.createElement("span"); nEl.className = "calm-hero-n"; if (l) nEl.textContent = l.p + "%";
+    w.append(ring(l ? l.p : null, true), nEl); var u = D.createElement("p"); u.className = "calm-hero-u"; u.textContent = l ? l.r || "5-hour" : "no reading";
+    hero.replaceChildren(w, u); hero.setAttribute("aria-label", l ? "5-hour limit " + l.p + "% used" + (l.r ? ", " + l.r : "") : "5-hour limit: no reading");
   }
   // "Just tell me": ONE sentence from what the page already knows
   function sentence() {

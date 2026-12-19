@@ -36,3 +36,51 @@ html.calm:not(.calm-all) details[data-calm-key]>summary{display:none}
 @media (prefers-reduced-motion:reduce){.calm-row .calm-c{transition:none}}
 html.calm:not(.calm-all) :is(#mission,#control,#control>.cr-x,#ideas,.ibox){border:0;padding:0;margin:0;background:none;box-shadow:none;min-height:0}
 html.calm:not(.calm-all) :is(#mission,#control,#control>.cr-x,#ideas,.ibox)>.calm-row{margin:0 0 var(--s2)}
+/* Cockpit (Control tab): the closed rows become tiles in a grid, the next-step card carries one limit ring. Same rows, same keys. */
+html.calm:not(.calm-all) body[data-tab=control] .calm-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+html.calm:not(.calm-all) body[data-tab=control] :is(#mission,#control,#control>.cr-x){display:contents}
+html.calm:not(.calm-all) body[data-tab=control] :is(.calm-list,#mission,#control,#control>.cr-x)>:not(.calm-row){grid-column:1/-1}
+html.calm:not(.calm-all) body[data-tab=control] :is(.calm-list,#mission,#control,#control>.cr-x)>.calm-row{margin:0}
+html.calm:not(.calm-all) body[data-tab=control] .calm-shut{justify-self:end}
+@media (min-width:700px){html.calm:not(.calm-all) body[data-tab=control] .calm-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1000px){html.calm:not(.calm-all) body[data-tab=control] .calm-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+body[data-tab=control] .calm-row{display:grid;grid-template-columns:1fr auto;grid-template-areas:"i l" "n n" "v g";align-items:center;align-content:space-between;gap:var(--s2);min-height:104px!important;padding:var(--s3);border-radius:var(--r);background:linear-gradient(180deg,var(--chhat),var(--gali));box-shadow:inset 0 1px 0 rgba(243,239,230,.07),0 1px 0 rgba(0,0,0,.35);transition:transform var(--m-quick) var(--ease),border-color var(--m-quick) var(--ease)}
+body[data-tab=control] .calm-row[data-for=move]{grid-column:1/-1;min-height:88px!important}
+body[data-tab=control] .calm-row:active{transform:scale(.97);box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
+body[data-tab=control] .calm-row[aria-expanded=true]{border-color:var(--kagaz);background:var(--chhat)}
+body[data-tab=control] .calm-row :is(.calm-c,.calm-l){display:none}
+body[data-tab=control] .calm-row .calm-n{grid-area:n;white-space:normal;overflow-wrap:anywhere;font:700 var(--t-md)/1.2 var(--f-ui)}
+body[data-tab=control] .calm-row :is(.calm-v,.tl-v){grid-area:v;color:var(--kagaz);font:600 var(--t-sm)/1.2 var(--f-ui);font-variant-numeric:tabular-nums}
+body[data-tab=control] .calm-row .tl-v:empty{display:none}
+body:not([data-tab=control]) .calm-row :is(.tl-i,.tl-lamp,.tl-v,.tl-g){display:none}
+.tl-i{grid-area:i;width:26px;height:26px;fill:none;stroke:var(--kagaz);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.tl-lamp{grid-area:l;width:12px;height:12px;border-radius:50%;border:2px solid var(--rekha);box-sizing:border-box}
+.tl-lamp[data-lv=bad]{background:var(--toota);border-color:var(--toota)}
+.tl-lamp[data-lv=wait]{background:var(--baasi);border-color:var(--baasi)}
+.tl-lamp[data-lv=ok]{background:var(--taaza);border-color:var(--taaza)}
+.tl-lamp[data-lv=run]{background:var(--chalu);border-color:var(--chalu)}
+.calm-row:is([data-for=move],[data-for=you-list]) .tl-lamp[data-lv=wait]{background:var(--rani);border-color:var(--rani);border-radius:2px;transform:rotate(45deg)} /* his move: the Rani diamond */
+.tl-g{grid-area:g;display:flex;gap:3px;align-items:center}
+.tl-g>b{width:7px;height:14px;border-radius:2px;background:var(--rekha)}
+.tl-g>b.on{background:var(--kagaz)}
+.tl-g>i{width:9px;height:9px;border-radius:50%;background:var(--dhool)}
+.tl-g>i:is([data-lv=bad],[data-lv=red]){background:var(--toota)}.tl-g>i:is([data-lv=warn],[data-lv=amber],[data-lv=old],[data-lv=demo]){background:var(--baasi)}
+.tl-ring{width:34px;height:34px}
+.tl-ring circle{fill:none;stroke-width:3.6}
+.tl-ring .tl-track{stroke:var(--rekha)}
+.tl-ring .tl-arc{stroke:var(--kagaz);stroke-linecap:round}
+.tl-ring .tl-arc[data-lv=wait]{stroke:var(--baasi)}.tl-ring .tl-arc[data-lv=bad]{stroke:var(--toota)}
+.calm-next.calm-has-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s3);align-items:start}
+.calm-next.calm-has-hero>*{grid-column:1}
+.calm-next.calm-has-hero>.calm-acts,.calm-next.calm-has-hero>.calm-say{grid-column:1/-1}
+.calm-next>.calm-hero{grid-column:2;grid-row:1/span 4;display:flex;flex-direction:column;align-items:center;gap:var(--s1);margin:0}
+.calm-hero-r{position:relative;width:88px;height:88px}
+.calm-hero-r .tl-ring{width:88px;height:88px}
+.calm-hero-r .tl-ring circle{stroke-width:3}
+.calm-hero-n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 var(--t-lg)/1 var(--f-ui);color:var(--kagaz);font-variant-numeric:tabular-nums}
+.calm-hero-u{margin:0;font:500 var(--t-xs)/1.2 var(--f-ui);color:var(--dhool);text-align:center;max-width:96px}
+@media (prefers-reduced-motion:no-preference){
+  .tl-pulse{animation:tl-pulse .6s var(--ease)}
+  @keyframes tl-pulse{0%{box-shadow:0 0 0 0 rgba(243,239,230,.35)}100%{box-shadow:0 0 0 10px rgba(243,239,230,0)}}
+}
+@media (prefers-reduced-motion:reduce){body[data-tab=control] .calm-row{transition:none}body[data-tab=control] .calm-row:active{transform:none}}
