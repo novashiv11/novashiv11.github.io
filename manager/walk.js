@@ -12,7 +12,7 @@
   var left = function (n) { return n === 0 ? "today" : n + "d"; };
   function ico(t) { return /bike|motor/i.test(t) ? "🏍️" : /driv|\bcar\b/i.test(t) ? "🚗" : /tax|refund|revenue/i.test(t) ? "🧾" : /exam|test|theory/i.test(t) ? "📝" : /flight|trip|travel/i.test(t) ? "✈️" : "🎯"; }
   function build() {
-    var past = W.stops.filter(function (s) { return s.k !== "ahead"; }), ahead = W.stops.filter(function (s) { return s.k === "ahead"; });
+    WK.renders++; var past = W.stops.filter(function (s) { return s.k !== "ahead"; }), ahead = W.stops.filter(function (s) { return s.k === "ahead"; });
     var due = dl.filter(function (x) { return days(x.d) >= 0; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (x) { return { k: "due", d: x.d, t: x.t, next: x.next, link: x.link, n: days(x.d), i: ico(x.t) }; });
     N = past.concat(ships, [{ k: "today" }], due, ahead); T = past.length + ships.length;
     var lessons = N.filter(function (s) { return s.l; }).length;
@@ -45,7 +45,12 @@
     var b = e.target.closest("[data-i]"); if (b) return go(+b.dataset.i);
     var w = e.target.closest("[data-w]"); if (w) go(w.dataset.w === "today" ? T : cur + (w.dataset.w === "next" ? 1 : -1));
   });
-  function queue(q) { if (!q || !q.dl) return; var own = document.documentElement.classList.contains("owner"); if (!q.demo && !own) return; dl = q.dl; demo = !!q.demo; if (W) build(); }
+  var toShips = function (ev) { return (ev || []).filter(function (e) { return e && e.k === "ship" && e.t && e.d; }).slice(-5).map(function (e) { return { k: "ship", d: dm(e.d), t: e.t, s: e.x }; }); };
+  var WK = window.WALK = { renders: 0 }; // test hook: how many times the path was rebuilt
+  // C63d: the owner's queue event also carries the pulse events the Control Room just reloaded (timer + sync beacon), so the
+  // latest ships land on the path in the same single rebuild, with no request from this file.
+  function queue(q) { if (!q || !q.dl) return; var own = document.documentElement.classList.contains("owner"); if (!q.demo && !own) return; dl = q.dl; demo = !!q.demo;
+    if (own && !q.demo && q.ev && q.ev.length) ships = toShips(q.ev); if (W) build(); }
   document.addEventListener("mgr-queue", function (e) { queue(e.detail); });
   // the tab may be hidden while this draws: centre again when it is opened (tabs.js says when)
   var recentre = function () { if (cur > -1 && root.querySelector(".trail").clientWidth) go(cur, true); };
@@ -55,7 +60,7 @@
   Promise.all([fetch(new URL("walk.json", base), { cache: "no-cache" }).then(function (r) { return r.json(); }),
     window.MGRDATA ? MGRDATA("pulse.json").catch(function () { return null; }) : null]).then(function (r) {
     W = r[0];
-    ships = ((r[1] || {}).events || []).filter(function (e) { return e && e.k === "ship" && e.t && e.d; }).slice(-5).map(function (e) { return { k: "ship", d: dm(e.d), t: e.t, s: e.x }; });
+    ships = toShips((r[1] || {}).events);
     if (window.MGRQ) queue(window.MGRQ); if (!N.length) build();
   });
 })();

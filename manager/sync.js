@@ -6,11 +6,14 @@
 //    and online. A 304 is free (not rate limited). Only when the sha changes, every registered loader runs once.
 //    Owner only: the request lives in owner.js (MGRREF) with the key; visitors and the demo have no MGRREF, so never poll.
 //    Errors, 403, 429: back off 2s -> 5s -> 15s -> 60s. X-RateLimit-Remaining under 50: stop until the limit resets.
+//    A 403/429 with a Retry-After header: wait at least that long (capped at 1 hour), and the chip says how long.
 //    Kill switch: localStorage "mgr-nosync". Never more than one request in flight.
+// 3) Data that is not in git (Dak = GitHub issues) checks itself (C63a): its loader calls mark() on every good check (200 or 304)
+//    and miss() on a failed one. Its counter turns amber/stale only while checks are really failing, never just because time passed.
 (function () {
   var W = window, D = document, now = function () { return Date.now(); };
   var AMBER = 6e4, STALE = 3e5, GIT = /^(queue|pulse|live|plan)$/; // files in the repo: a good beacon check vouches for them too
-  var got = {};
+  var got = {}, missed = {}, SELF = /^dak$/;
   var S = W.MGRSYNC = { mode: "off", why: "", lastCheck: 0, lastChange: 0, remaining: null, delay: 0, sha: "" };
 
   // ---- freshness ----
@@ -18,6 +21,7 @@
     var at = got[name]; if (!at) return null;
     var t = now(), s = Math.max(0, Math.floor((t - at) / 1e3)), seen = Math.max(at, GIT.test(name) ? S.lastCheck : 0), gap = t - seen;
     var txt = (s < 60 ? s + "s" : s < 3600 ? Math.floor(s / 60) + "m" : Math.floor(s / 3600) + "h") + " ago";
+    if (SELF.test(name) && !missed[name]) return { at: at, s: s, lv: "ok", t: txt }; // no failed check since the last good one: honest as it is
     return { at: at, s: s, lv: gap >= STALE ? "stale" : gap > AMBER ? "amber" : "ok", t: txt };
   }
   function paint() {
@@ -29,37 +33,43 @@
       if (!el.hasAttribute("aria-live")) el.setAttribute("aria-live", "off"); // a ticking number is never read out every second
     });
   }
-  W.MGRFRESH = { mark: function (name) { got[name] = now(); paint(); }, at: function (name) { return got[name] || 0; }, info: info, tick: paint };
+  W.MGRFRESH = { mark: function (name) { got[name] = now(); delete missed[name]; paint(); }, miss: function (name) { if (!missed[name]) missed[name] = now(); paint(); }, at: function (name) { return got[name] || 0; }, info: info, tick: paint };
   setInterval(function () { if (!D.hidden) paint(); }, 1e3); // the one timer
 
   // ---- beacon ----
-  var STEPS = [2e3, 5e3, 15e3, 6e4], LOW = 50, lvl = 0, timer = 0, busy = false, etag = "", resumeAt = 0, subs = [];
+  var STEPS = [2e3, 5e3, 15e3, 6e4], LOW = 50, lvl = 0, timer = 0, busy = false, etag = "", resumeAt = 0, subs = [], HOUR = 36e5, waitTill = 0, waitWhy = "", ra = 0;
   var REF = W.MGRREF, killed = false; try { killed = !!localStorage.getItem("mgr-nosync"); } catch (e) {}
   var WORD = { live: "live", paused: "paused", limited: "sync off · limit low", off: "sync off" };
   function show() {
-    var t = !REF ? "" : S.mode === "backoff" ? "retry " + Math.round(S.delay / 1e3) + "s" : WORD[S.mode] || "";
+    var sec = Math.round(S.delay / 1e3), t = !REF ? "" : S.mode === "backoff" ? "retry " + (sec < 120 ? sec + "s" : Math.ceil(sec / 60) + "m") : WORD[S.mode] || "";
     [].forEach.call(D.querySelectorAll("[data-sync]"), function (el) { if (el.textContent !== t) el.textContent = t; el.setAttribute("data-sync", S.mode); el.title = S.why; });
   }
   function set(mode, why) { var ch = S.mode !== mode || S.why !== (why || ""); S.mode = mode; S.why = why || ""; show(); if (ch) D.dispatchEvent(new CustomEvent("mgr-sync", { detail: S })); }
   var can = function () { return !D.hidden && navigator.onLine !== false; };
   function plan(ms) { clearTimeout(timer); S.delay = ms; timer = setTimeout(tick, ms); }
-  function fail(why) { lvl = Math.min(lvl + 1, STEPS.length - 1); if (!can()) return set("paused", why); plan(STEPS[lvl]); set("backoff", why); }
+  // Retry-After: seconds or an HTTP date. 0 when absent or unreadable.
+  function after(v) { if (v === null || v === "") return 0; var n = /^\s*\d+\s*$/.test(v) ? +v * 1e3 : Date.parse(v) - now(); return n > 0 ? Math.min(n, HOUR) : 0; }
+  function fail(why, wait) { lvl = Math.min(lvl + 1, STEPS.length - 1); var ms = Math.max(STEPS[lvl], wait || 0); S.retryAfter = wait || 0;
+    if (wait) { waitTill = now() + ms; waitWhy = why += ": GitHub asked to wait " + Math.round(wait / 1e3) + "s (Retry-After)"; }
+    if (!can()) return set("paused", why); plan(ms); set("backoff", why); }
   function tick() {
     clearTimeout(timer); timer = 0;
     if (!REF || killed || busy) return;
     if (!can()) return set("paused", D.hidden ? "Tab hidden" : "Offline");
+    if (waitTill) { if (now() < waitTill) { plan(waitTill - now()); return set("backoff", waitWhy); } waitTill = 0; } // coming back to the tab never cuts a Retry-After short
     if (resumeAt) { if (now() < resumeAt) { timer = setTimeout(tick, resumeAt - now()); return set("limited", S.why); } resumeAt = 0; }
-    busy = true;
+    busy = true; ra = 0;
     REF(etag).then(function (r) {
       var rem = r.headers.get("X-RateLimit-Remaining"), rst = +r.headers.get("X-RateLimit-Reset");
       if (rem !== null && rem !== "" && !isNaN(+rem)) S.remaining = +rem; if (rst) S.resetAt = rst * 1e3;
       if (r.status === 304) return null;
       if (r.status === 401 && W.MGRSIGNOUT) { W.MGRSIGNOUT(); throw 401; }
+      if (r.status === 403 || r.status === 429) ra = after(r.headers.get("Retry-After"));
       if (!r.ok) throw r.status;
       var et = r.headers.get("ETag");
       return r.json().then(function (j) { var sha = j && j.object && j.object.sha; if (!sha) throw "no sha"; if (et) etag = et; return String(sha); });
     }).then(function (sha) {
-      busy = false; lvl = 0; S.lastCheck = now();
+      busy = false; lvl = 0; S.retryAfter = 0; S.lastCheck = now();
       if (sha && sha !== S.sha) { var first = !S.sha; S.sha = sha; if (!first) { S.lastChange = now(); subs.forEach(function (fn) { try { fn(); } catch (e) {} }); } }
       paint();
       if (S.remaining !== null && S.remaining < LOW) { // leave the rest of the hour's budget for real work
@@ -68,7 +78,7 @@
       }
       if (!can()) return set("paused", D.hidden ? "Tab hidden" : "Offline");
       plan(STEPS[0]); set("live", "Checking for changes every 2s");
-    }, function (s) { busy = false; fail(s === 403 || s === 429 ? "GitHub said slow down (" + s + ")" : "Check failed (" + (typeof s === "number" ? s : "network") + ")"); });
+    }, function (s) { busy = false; fail(s === 403 || s === 429 ? "GitHub said slow down (" + s + ")" : "Check failed (" + (typeof s === "number" ? s : "network") + ")", s === 403 || s === 429 ? ra : 0); });
   }
   S.on = function (fn) { subs.push(fn); };
   S.paint = show;

@@ -28,8 +28,10 @@
     { id: "walk", ic: "🐾", n: "The Trail", s: "Path", c: 3, r: 1 },
     { id: "pulse", ic: "📡", n: "Radio Tower", s: "Pulse", c: 1, r: 2 },
     { id: "ideas", ic: "📮", n: "Post Office", s: "Dak", c: 2, r: 2, own: 1 },
-    { id: "plan", ic: "🗺", n: "Archive", s: "Plan", c: 3, r: 2 }];
-  var places = function () { return PL.filter(function (p) { return p.own ? own() : p.priv ? priv() : true; }); };
+    { id: "plan", ic: "🗺", n: "Archive", s: "Plan", c: 3, r: 2 },
+    { id: "soul", ic: "🔥", n: "Forge", s: "Soul", c: 2, r: 3, forge: 1 }]; // C63g: opens the Soul tab; shown exactly when that tab is (owner, never visitors or the demo)
+  var forge = function () { var a = D.querySelector('.journey a[data-tab="soul"]'); return own() && !demo() && !!a && !a.hidden; };
+  var places = function () { return PL.filter(function (p) { return p.forge ? forge() : p.own ? own() : p.priv ? priv() : true; }); };
   var here = function () { return D.body.dataset.tab || "apps"; };
   var placeOf = function (id) { return PL.filter(function (p) { return p.id === id; })[0] || PL[0]; };
 
@@ -96,6 +98,7 @@
   // not a branch run, or a ship (the train ships only after a green gate on main). So a fail is red only while no pass or ship came after it.
   var BRANCH = /\b(branch|worktree|feat\/|fix\/|tests\/|wt-)/i;
   var onMain = function (e) { return /\bon main\b/i.test(e.t) || !BRANCH.test(e.t); };
+  M.onMain = onMain; // the one main-only rule: ask.js ("Atka kya?") counts gate fails with this same function (C63b)
   var settles = function (e) { return e.k === "ship" || ((e.k === "pass" || e.k === "fail") && onMain(e)); };
   var evName = function (e) { return (e.k === "pass" ? "✅ " : e.k === "fail" ? "❌ " : "🚀 ") + e.t; };
   function gateInfo() { // ev: the event the sheet names, with its age
@@ -208,7 +211,7 @@
   // ---------- HUD: minimap + level + trophies (fixed corner) ----------
   var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }); D.body.appendChild(hudEl);
   function hud() {
-    var at = here(), P = places(), cells = PL.map(function (p) { var vis = P.indexOf(p) > -1; return h("i", (p.id === at ? "on" : "") + (vis ? "" : " off"), null, { style: "grid-column:" + p.c + ";grid-row:" + p.r }); });
+    var at = here(), P = places(), cells = PL.filter(function (p) { return !p.forge || P.indexOf(p) > -1; }).map(function (p) { var vis = P.indexOf(p) > -1; return h("i", (p.id === at ? "on" : "") + (vis ? "" : " off"), null, { style: "grid-column:" + p.c + ";grid-row:" + p.r }); });
     var kids = [btn("ms-mini", [h("span", "ms-mg", cells), h("small", "", placeOf(at).s), priv() ? h("b", "ms-lvb ms-n", "LV" + level()) : ""], { "data-map": "", "aria-label": "Minimap: you are at " + placeOf(at).n + (priv() ? ", level " + level() : "") + ". Open world map" })];
     hudEl.replaceChildren.apply(hudEl, kids);
   }

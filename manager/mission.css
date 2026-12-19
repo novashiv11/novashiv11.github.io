@@ -96,7 +96,7 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 /* HUD: minimap + level, fixed corner */
 .ms-hud{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:9;display:grid;gap:4px;justify-items:end}
 .ms-mini{all:unset;box-sizing:border-box;display:grid;gap:2px;justify-items:center;width:58px;min-height:52px;padding:5px;border-radius:12px;background:#0b0f14e6;border:1px solid #26303b;box-shadow:0 4px 18px #0006;color:#c9d1db}
-.ms-mg{display:grid;grid-template-columns:repeat(3,12px);grid-template-rows:repeat(2,12px);gap:3px}
+.ms-mg{display:grid;grid-template-columns:repeat(3,12px);grid-template-rows:repeat(2,12px);grid-auto-rows:12px;gap:3px}
 .ms-mg i{border-radius:3px;background:#26303b}.ms-mg i.off{background:#151b22}.ms-mg i.on{background:#ffd84d;box-shadow:0 0 8px #ffd84d;animation:ms-blink 1.6s ease-in-out infinite}
 .ms-mini{position:relative}.ms-lvb{position:absolute;top:-8px;right:-8px;font-size:11px;color:#111;background:#ffd84d;border-radius:99px;padding:2px 5px}
 .ms-more{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:44px;margin-top:4px;text-align:center;border-radius:6px;border:1px dashed #2a333e;color:#c9d1db;font-size:14px}

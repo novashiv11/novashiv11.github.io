@@ -14,7 +14,12 @@
   // Every reader of plan.json / pulse.json goes through here.
   var memo = {}, tags = {}, vals = {}; // one fetch per file per page load, however many parts read it
   // fresh=true re-asks with the last ETag (a 304 is free): the live strip uses it for live.json.
-  window.MGRDATA = function (name, fresh) { return (!fresh && memo[name]) || (memo[name] = load(name)); };
+  // Several parts may re-ask the same file for the same change (plan.js, engine.js, nudge.js on a beacon change): while one request is in flight they share it.
+  var fly = {};
+  window.MGRDATA = function (name, fresh) {
+    if (!fresh && memo[name]) return memo[name]; if (fly[name]) return fly[name];
+    var p = memo[name] = fly[name] = load(name), end = function () { if (fly[name] === p) delete fly[name]; }; p.then(end, end); return p;
+  };
   // Sync beacon (sync.js): one conditional GET of the branch ref. The key never leaves this closure; no key (visitor, demo) = no function.
   window.MGRREF = key ? function (etag) { var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" }; if (etag) hd["If-None-Match"] = etag;
     return fetch("https://api.github.com/repos/" + REPO + "/git/ref/heads/main", { cache: "no-store", headers: hd }); } : null;
