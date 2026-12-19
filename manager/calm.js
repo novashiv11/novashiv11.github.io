@@ -37,6 +37,7 @@
     ["#control>.cr-top", "today", "Today", function (e) { var q = Q(); return q ? n(q.dl.length, "dates") : ""; }],
     ["#control>.inote", "today-note", "", null, null, "today"],
     ["#control>.cr-bot", "you-list", "Only you", function () { return n(waiting().length, "waiting"); }, function () { return waiting().length ? "wait" : ""; }],
+    ["#control>.cr-wait", "claude-wait", "Waiting", function (e) { return n(count(e, "li"), "jobs"); }],
     ["#ideas>.sf-door", "forge", "Soulforge"],
     [".ibox>h2", "dak-h", "", null, null, "dak"],
     [".ibox>.fresh", "dak-age", "", null, null, "dak"],
