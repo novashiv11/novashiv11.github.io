@@ -137,7 +137,20 @@
     var s = src(), kids = [s.sample ? h("span.ck-stamp", { "data-testid": "ck-sample" }, "Sample") : null, hero(s), move(s), gauges(s), strips(s)].filter(Boolean);
     var box = h("div", null, kids), now = box.textContent + "|" + [].map.call(box.querySelectorAll("[class]"), function (e) { return e.getAttribute("class"); }).join(",");
     root.hidden = false; root.classList.toggle("ck-sample", !!s.sample);
-    if (now !== sig) { sig = now; root.replaceChildren.apply(root, kids); } tick();
+    if (now !== sig) { sig = now; root.replaceChildren.apply(root, kids); motion(); } tick();
+  }
+  // slice 2: a new ship slides into the film strip; gauge numbers count up once (first paint only). Reduced motion: nothing moves.
+  var seenShip = "", counted = false, still = function () { return W.matchMedia && W.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+  function motion() {
+    var f = root.querySelector(".ck-frame b"), top = f ? f.textContent : "";
+    if (top && seenShip && top !== seenShip && !still()) f.parentNode.classList.add("ck-new");
+    if (top) seenShip = top;
+    if (counted || still() || !root.querySelector(".ck-rv .ck-n[data-ck-at]")) return; counted = true;
+    [].forEach.call(root.querySelectorAll(".ck-rv .ck-n[data-ck-at]"), function (e) {
+      var m = e.textContent.match(/^(\d+)(%?)$/); if (!m) return; var end = +m[1], t0 = 0, run = function (ts) { if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / 700);
+        e.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))) + m[2]; if (k < 1 && e.isConnected) requestAnimationFrame(run); };
+      requestAnimationFrame(run);
+    });
   }
   function tick() {
     var now = Date.now();
