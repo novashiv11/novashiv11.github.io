@@ -9,15 +9,28 @@
   if (!key && !DEMO) return;
   if (DEMO) document.documentElement.classList.add("cr-demo");
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var today = new Date().toISOString().slice(0, 10), sent = {}, note = "";
+  // H4: "today" is asked every time, never captured at load: a page left open past local midnight moves to the new day by itself.
+  var two = function (n) { return ("0" + n).slice(-2); };
+  var today = window.MGRTODAY = function () { var d = new Date(); return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); };
+  var hhmm = function (t) { var d = new Date(t); return two(d.getHours()) + ":" + two(d.getMinutes()); };
+  var sent = {}, note = "";
   // Live owner data: conditional GETs with the last ETag, so an unchanged file comes back as 304 (free, not rate limited).
   var tags = {}, vals = {};
+  // H6: a QUEUE.md with nothing recognisable in it (empty, cut off, merge conflict) is a FAILED read, never an empty queue.
+  function unreadable(md) {
+    if (typeof md !== "string" || !md.trim()) return "empty file";
+    if (/^(<{7}|={7}|>{7})( |$)/m.test(md)) return "merge conflict markers";
+    if (!/^#\s*status:/im.test(md) && !/^##\s/m.test(md) && !/^\[( |x|~)\]\s*[A-Z]\d+/im.test(md)) return "no status line, no sections";
+    return "";
+  }
   function get(file, json) {
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" }; if (tags[file] && vals[file] !== undefined) hd["If-None-Match"] = tags[file];
     return fetch(API + "/contents/" + file, { cache: "no-store", headers: hd }).then(function (r) {
       var seen = function () { if (window.MGRFRESH) MGRFRESH.mark(file.replace(/\.\w+$/, "").toLowerCase()); }; // "queue", "pulse": real fetch time
       if (r.status === 304) { seen(); return vals[file]; } if (!r.ok) throw r.status; var et = r.headers.get("ETag");
-      return (json ? r.json() : r.text()).then(function (v) { if (et) { tags[file] = et; vals[file] = v; } seen(); return v; });
+      return (json ? r.json().catch(function () { throw "unreadable file"; }) : r.text()).then(function (v) {
+        if (!json) { var u = unreadable(v); if (u) throw { unreadable: u }; } else if (!v || typeof v !== "object") throw "unreadable file";
+        if (et) { tags[file] = et; vals[file] = v; } seen(); return v; });
     });
   }
   // QUEUE.md lines: "[ ] S4 | Shiv | what to do -> https://link | state"; "# status: reset=2026-12-22T09:00 | ..."
@@ -40,14 +53,14 @@
     var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5); return (d ? d + "d " : "") + h + "h";
   }
   function dueCard(dl) {
-    var now = new Date(today), up = dl.filter(function (x) { return new Date(x.d) >= now; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+    var now = new Date(today()), up = dl.filter(function (x) { return new Date(x.d) >= now; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; });
     if (!up.length) return "";
     return '<div class="cr-today"><h3>📅 Today</h3>' + up.map(function (x) { var n = Math.round((new Date(x.d) - now) / 864e5);
       return '<div class="cr-d"><b class="cr-n">' + (n === 0 ? "today" : n + "d") + "</b><span><b>" + esc(x.t) + "</b><small>👉 " + esc(x.next) + "</small></span><span class=\"row\">" + (x.link && !DEMO ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(x.link) + '">Go ↗</a>' : "") + '<button class="btn" data-done="' + esc(x.id) + '"' + (sent[x.id] ? " disabled" : "") + ">" + (sent[x.id] ? "Sent ✓" : "Did it") + "</button></span></div>"; }).join("") + "</div>";
   }
   // Age of the limits snapshot (C62c). The numbers are written by hand on the status line ("updated=2026-12-19T02:08", local time),
   // so every surface says how old they are: "as of 02:08 · 3m ago". From 10 minutes on (or with no time logged) they are "stale" and grey.
-  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], two = function (n) { return ("0" + n).slice(-2); };
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function age(iso) {
     var d = iso ? new Date(iso) : null, now = Date.now(); if (!d || isNaN(d)) return { t: "age unknown · stale", stale: true };
     var m = Math.max(0, Math.floor((now - d) / 6e4)), stale = m >= 10;
@@ -85,33 +98,35 @@
   function limits(s) {
     var rows = [], add = function (k, label, v) {
       var m = String(v || "").match(/^(\d+(?:\.\d+)?)%?(?:@(\S+))?$/); if (!m) return;
-      var p = Math.max(0, Math.min(100, +m[1])); rows.push({ k: k, label: label, p: p, r: m[2] ? resetsIn(m[2]) : k === "ctx" ? "this chat" : "" });
+      var p = Math.max(0, Math.min(100, +m[1])); rows.push({ k: k, label: label, p: p, at: m[2] || "", r: m[2] ? resetsIn(m[2]) : k === "ctx" ? "this chat" : "" });
     };
     add("s5h", "5-hour session", s.s5h); add("wkall", "Weekly · all models", s.wkall);
     Object.keys(s).forEach(function (k) { var m = k.match(/^wk([a-z0-9-]{1,20})$/i); if (m && m[1].toLowerCase() !== "all") add(k, "Weekly · " + m[1].charAt(0).toUpperCase() + m[1].slice(1), s[k]); });
     add("ctx", "Context window", s.ctx);
     var ex = String(s.extra || "").toLowerCase(); if (!rows.length && !/^(on|off)$/.test(ex)) return "";
     return '<ul class="cr-lim" aria-label="All limits">' + rows.map(function (r) { var lv = r.p >= 90 ? "bad" : r.p >= 70 ? "warn" : "ok";
-      return '<li class="lv-' + lv + '" data-lim="' + esc(r.k) + '"><span class="cr-ln">' + esc(r.label) + '</span><span class="cr-lb" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + r.p + '" aria-label="' + esc(r.label) + '"><i style="width:' + r.p + '%"></i></span><b>' + r.p + "%</b><small>" + esc(r.r) + "</small></li>"; }).join("") +
+      return '<li class="lv-' + lv + '" data-lim="' + esc(r.k) + '"><span class="cr-ln">' + esc(r.label) + '</span><span class="cr-lb" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + r.p + '" aria-label="' + esc(r.label) + '"><i style="width:' + r.p + '%"></i></span><b>' + r.p + "%</b><small" + (r.at ? ' data-resets="' + esc(r.at) + '"' : "") + ">" + esc(r.r) + "</small></li>"; }).join("") +
       (/^(on|off)$/.test(ex) ? '<li class="lv-' + (ex === "on" ? "warn" : "ok") + '" data-lim="extra"><span class="cr-ln">Extra usage</span><span class="sw" data-on="' + (ex === "on") + '" role="img" aria-label="Extra usage ' + ex + '"><i></i>' + ex + "</span><b></b><small>" + (ex === "on" ? "billed past plan" : "capped at plan") + "</small></li>" : "") + "</ul>";
   }
   var EM = { idea: "💡", ask: "🙋", ship: "🚀", pass: "✅", fail: "❌", block: "🚧" }, how = false, act = false;
-  function rel(d) { var n = Math.round((new Date(today) - new Date(d)) / 864e5); return n <= 0 ? "today" : n + "d"; }
+  function rel(d) { var n = Math.round((new Date(today()) - new Date(d)) / 864e5); return n <= 0 ? "today" : n + "d"; }
   function draw(q, ev) {
-    var did = ev.filter(function (e) { return e.d === today; }), doing = q.claude.filter(function (i) { return i.st === "~"; });
+    var day = drawn = today(), noEv = !!q.evErr && !q.evAt;
+    var did = ev.filter(function (e) { return e.d === day; }), doing = q.claude.filter(function (i) { return i.st === "~"; });
     var reset = q.status.reset, due = dueCard(q.dl), feed = ev.slice(-8).reverse();
     root.innerHTML = '<h2>🎛 Control Room' + (DEMO ? ' <small>(demo: sample data)</small>' : '') +  (DEMO ? "" : ' <span class="cr-live"><small class="cr-up" aria-live="off" data-age-of="queue">' + ago() + '</small><button class="info" type="button" data-refresh aria-label="Refresh now">↻</button></span>') + ' <button class="info" type="button" data-how aria-label="How it works" aria-expanded="' + how + '">ⓘ</button></h2>' +
       '<div class="cr-how"' + (how ? "" : " hidden") + '><p>The DevOps engine for my life: every thought runs the same pipeline.</p><ol><li>🗺 Plan: dump a thought</li><li>🛠 Build: Claude builds</li><li>🧪 Test: all green or no ship</li><li>🚀 Ship: signed as you</li><li>📡 Monitor: pulse + deadlines</li><li>🔧 Maintain: backups, cleanup</li></ol></div>' +
       '<div class="cr-top' + (due ? "" : " solo") + '">' + due +
-      '<div class="cr-k"><div><b>' + did.length + '</b><small>✅ done today</small></div><div><b>' + q.claude.length + '</b><small>⚙️ Claude jobs' + (doing.length ? " · " + doing.length + " doing" : "") + '</small></div><div class="' + (q.you.length ? "cr-hot" : "") + '"><b>' + q.you.length + '</b><small>👉 waiting on you</small></div>' +
-      '<div><b>' + (reset ? until(reset) : "–") + '</b><small>⏱ ' + (reset ? "till limit resets" : "limit: no reset logged") + "</small></div>" + tokens(q.status) + "</div></div>" +
+      '<div class="cr-k"><div><b>' + (noEv ? "?" : did.length) + '</b><small>✅ done today' + (noEv ? " · not loaded" : "") + '</small></div><div><b>' + q.claude.length + '</b><small>⚙️ Claude jobs' + (doing.length ? " · " + doing.length + " doing" : "") + '</small></div><div class="' + (q.you.length ? "cr-hot" : "") + '"><b>' + q.you.length + '</b><small>👉 waiting on you</small></div>' +
+      '<div><b' + (reset ? ' data-until="' + esc(reset) + '"' : "") + '>' + (reset ? until(reset) : "–") + '</b><small>⏱ ' + (reset ? "till limit resets" : "limit: no reset logged") + "</small></div>" + tokens(q.status) + "</div></div>" +
+      (q.evErr ? '<p class="inote" data-pulse-err>⚠️ pulse.json could not load (' + esc(q.evErr) + ") · " + (q.evAt ? "last good " + hhmm(q.evAt) + ": done today, gate and ships below are that old" : "no saved copy: done today, gate and ships are unknown") + "</p>" : "") +
       '<div class="cr-bot"><div><h3>👉 Only you (' + q.you.length + ")</h3>" + (note ? '<p class="inote" role="alert">' + note + "</p>" : "") + (q.you.length ? '<ol class="cr-l cr-you">' + q.you.map(function (i, n) {
         return (n === 3 ? '</ol><details class="cr-more"><summary>+' + (q.you.length - 3) + ' more</summary><ol class="cr-l cr-you">' : "") + '<li title="' + esc(i.id) + '"><span>' + esc(i.t) + (i.note ? "<small>" + esc(i.note) + "</small>" : "") + '</span><span class="row">' +
           (i.link && !DEMO ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(i.link) + '" aria-label="Open">Go ↗</a>' : "") +
           '<button class="btn" data-done="' + esc(i.id) + '"' + (sent[i.id] ? " disabled" : "") + ">" + (sent[i.id] ? "Sent ✓" : "Done ✓") + "</button></span></li>";
       }).join("") + "</ol>" + (q.you.length > 3 ? "</details>" : "") : '<p class="psub">Nothing waiting on you 🎉</p>') + "</div>" +
       "<div><h3>⚙️ Claude is on</h3>" + (q.claude.length ? '<ol class="cr-l">' + q.claude.slice(0, 6).map(function (i) { return '<li title="' + esc(i.id) + '"><span>' + (i.st === "~" ? "⏳ " : "") + esc(i.t) + "</span></li>"; }).join("") + "</ol>" : '<p class="psub">All clear.</p>') +
-      "<h3>📜 Done today</h3>" + (did.length ? '<ol class="cr-l">' + did.slice(-8).reverse().map(function (e) { return "<li><span><b>" + esc(e.t) + "</b><small>" + esc(e.x || "") + "</small></span></li>"; }).join("") + "</ol>" : '<p class="psub">Nothing logged yet today.</p>') +
+      "<h3>📜 Done today</h3>" + (did.length ? '<ol class="cr-l">' + did.slice(-8).reverse().map(function (e) { return "<li><span><b>" + esc(e.t) + "</b><small>" + esc(e.x || "") + "</small></span></li>"; }).join("") + "</ol>" : '<p class="psub">' + (noEv ? "Unknown: pulse.json could not load." : "Nothing logged yet today.") + "</p>") +
       '<details class="cr-act"' + (act ? " open" : "") + "><summary>📡 Activity <small>latest " + feed.length + '</small></summary><ol class="cr-ev">' + feed.map(function (e) { return "<li><span>" + (EM[e.k] || "🚀") + "</span><span>" + esc(e.t) + "</span><small" + (e.at ? ' data-at="' + esc(e.at) + '" data-at-fb="' + esc(rel(e.d)) + '"' : "") + ">" + esc((e.at && window.MGRAGO && MGRAGO(e.at)) || rel(e.d)) + "</small></li>"; }).join("") + '</ol><a class="btn" href="#pulse" data-tab="pulse">All activity ›</a></details></div></div>';
     extras(q);
   }
@@ -123,7 +138,7 @@
   }
   var OPEN = {}, FAQ = null, COST = null, costErr = "";
   function keep(d, id) { d.setAttribute("data-keep", id); if (OPEN[id]) d.open = true; return d; }
-  function days(d) { return Math.round((new Date(d) - new Date(today)) / 864e5); }
+  function days(d) { return Math.round((new Date(d) - new Date(today())) / 864e5); }
   function pill(state, label) { return h("span", "sw", [h("i"), label], { "data-on": String(state === "on"), "data-state": state, role: "img", "aria-label": label }); }
   function go(href, label) { return /^https:\/\/(github\.com|claude\.ai)\//.test(href || "") ? h("a", "btn", label || "Change ↗", { href: href, target: "_blank", rel: "noopener" }) : ""; }
   // Status lines: facts from status-faq.json (public-safe), overridden by the same key on the QUEUE.md status line (e.g. "gate=red").
@@ -201,8 +216,12 @@
   // Demo: made-up sample work, nothing fetched or sent.
   var iso = function (h) { return new Date(Date.now() + h * 36e5).toISOString().slice(0, 16); };
   var SAMPLE = "# status: reset=" + iso(62.4) + " | updated=" + new Date().toISOString() + " | used=58 | pace=ok | s5h=41@" + iso(2.5) + " | wkall=58@" + iso(62.4) + " | wkfable=72@" + iso(62.4) + " | ctx=35 | extra=off\n## Deadlines\n- " + new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) + " | Driving test | next: one 10-minute mock test -> https://example.com/mock\n- " + new Date(Date.now() + 12 * 864e5).toISOString().slice(0, 10) + " | Tax refund claim | next: find last year\'s P60\n## Shiv\n[ ] S1 | Shiv | Approve the Garden app release -> https://example.com/garden | checks green\n[ ] S2 | Shiv | Pick a name for the Recipe app -> https://example.com/names\n## Claude\n[~] C1 | Testing every app on phone and laptop | 6 of 9 done\n[ ] C2 | Nightly backup of all projects\n[ ] C3 | Weekly security scan\n";
-  var SEV = [{ d: today, k: "ship", t: "Garden app 1.3 live", x: "Watering reminders, 212 checks passed" }, { d: today, k: "pass", t: "Security scan clean", x: "20 checks, 0 high" }, { d: today, k: "ship", t: "Recipe app: shopping list", x: "Tap a recipe, get the list" }];
-  var last = null, first = true, sig = "", lastAt = 0, inflight = false, again = false, TICK = +window.MGR_TICK || 6e4;
+  var SEV = [{ d: today(), k: "ship", t: "Garden app 1.3 live", x: "Watering reminders, 212 checks passed" }, { d: today(), k: "pass", t: "Security scan clean", x: "20 checks, 0 high" }, { d: today(), k: "ship", t: "Recipe app: shopping list", x: "Tap a recipe, get the list" }];
+  var last = null, first = true, sig = "", lastAt = 0, inflight = false, again = false, TICK = +window.MGR_TICK || 6e4, drawn = "", evAt = 0;
+  // What the last read of the queue really was. ok=false: the screen shows the last good copy (or nothing), never "all clear".
+  var QS = window.MGRQSTATE = { ok: false, why: "not loaded yet", at: 0 };
+  function state(ok, why) { QS.ok = ok; QS.why = why || ""; QS.at = lastAt; root.toggleAttribute("data-old", !ok && !!last); document.dispatchEvent(new CustomEvent("mgr-queue-state", { detail: QS })); }
+  var reason = function (s) { return typeof s === "number" && s ? String(s) : typeof s === "string" && s ? s : navigator.onLine === false ? "offline" : "no connection"; };
   function ago() { if (!lastAt) return "loading…"; var s = Math.round((Date.now() - lastAt) / 1e3); return "updated " + (s < 60 ? s + "s" : Math.round(s / 60) + "m") + " ago"; }
   function stamp() { var e = root.querySelector(".cr-up"); if (e) { e.removeAttribute("data-age-pre"); e.textContent = ago(); } if (window.MGRFRESH) MGRFRESH.tick(); }
   // Everything that shows "needs you" or deadlines (Do next, Plan, Path) listens to this, so they all agree with this room.
@@ -212,13 +231,24 @@
     if (DEMO) { last = [parse(SAMPLE), SEV]; last[0].demo = true; tell(last[0], last[1]); return draw(last[0], last[1]); }
     if (inflight) { again = true; return; } inflight = true; loadExtras(); // a change seen mid-load is loaded right after, never dropped
     var pulse = first && window.MGRDATA ? MGRDATA("pulse.json") : get("pulse.json", true); first = false;
-    Promise.all([get("QUEUE.md"), pulse.catch(function () { return { events: [] }; })])
+    var pErr = "";
+    Promise.all([get("QUEUE.md"), pulse.then(function (j) { if (!j || !Array.isArray(j.events)) throw "unreadable file"; return j; }).catch(function (s) { pErr = reason(s); return null; })])
       .then(function (r) {
-        inflight = false; lastAt = Date.now(); if (again) { again = false; setTimeout(load, 0); } var ev = (r[1].events || []).filter(function (e) { return e && e.t; }), now = r[0] + "\u0000" + JSON.stringify(ev);
+        inflight = false; lastAt = Date.now(); if (again) { again = false; setTimeout(load, 0); }
+        // B1: a failed pulse is never "no events": keep the last good list (with its time) or say it is unknown.
+        if (r[1]) evAt = lastAt;
+        var ev = r[1] ? r[1].events.filter(function (e) { return e && e.t; }) : last ? last[1] : [], now = r[0] + "\u0000" + JSON.stringify(ev) + "\u0000" + pErr;
+        state(true);
         if (now === sig && last) return stamp(); // nothing changed: no re-render, no flicker
-        sig = now; last = [parse(r[0]), ev]; tell(last[0], ev); var y = window.scrollY; draw(last[0], last[1]); stamp(); if (window.scrollY !== y) window.scrollTo(0, y);
+        sig = now; last = [parse(r[0]), ev]; last[0].evErr = pErr; last[0].evAt = pErr ? evAt : 0; tell(last[0], ev); var y = window.scrollY; draw(last[0], last[1]); stamp(); if (window.scrollY !== y) window.scrollTo(0, y);
       })
-      .catch(function (s) { inflight = false; again = false; if (s === 401 && window.MGRSIGNOUT) return window.MGRSIGNOUT(); if (last) { var u = root.querySelector(".cr-up"); if (u) { u.setAttribute("data-age-pre", "offline · "); u.textContent = "offline · " + ago(); } return; } tell(null); root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote">' + (s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(s) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
+      .catch(function (s) { inflight = false; again = false; if (s === 401 && window.MGRSIGNOUT) return window.MGRSIGNOUT();
+        var un = s && s.unreadable, why = un ? "queue could not be read (" + un + ")" : navigator.onLine === false ? "offline" : "could not load (" + reason(s) + ")";
+        state(false, why);
+        if (last) { var u = root.querySelector(".cr-up"), pre = why + " · last good " + hhmm(lastAt) + " · "; if (u) { u.setAttribute("data-age-pre", pre); u.textContent = pre + ago(); } return; }
+        tell(null);
+        if (un) { root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote" data-queue-bad>⚠️ QUEUE.md could not be read: ' + esc(un) + '. Nothing is shown, because an unreadable queue is not an empty one.</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; return; }
+        root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote">' + (s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(reason(s)) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
   }
   root.addEventListener("click", function (e) {
     if (e.target.closest("[data-how]")) { how = !how; return last && draw(last[0], last[1]); }
@@ -237,7 +267,19 @@
   document.addEventListener("visibilitychange", soon); window.addEventListener("focus", soon); window.addEventListener("pageshow", function (e) { if (e.persisted) soon(); });
   if (!DEMO) { setInterval(function () { if (!document.hidden) load(); }, TICK); if (!window.MGRFRESH) setInterval(stamp, 5e3); }
   if (!DEMO && window.MGRSYNC && MGRSYNC.on) MGRSYNC.on(load); // beacon saw a new commit: reload QUEUE.md + pulse.json now (ETag: unchanged files are free)
-  setInterval(ages, Math.min(15e3, TICK)); // snapshot ages tick, also in the demo
+  // H4: everything on this screen that depends on the clock is repainted while the page stays open, even when the files never change.
+  // Countdown nodes ([data-until], [data-resets]) are rewritten in place; when the local date changes the room is redrawn and every
+  // listener (mission, ask, plan) is told again, so "done today" and the deadline days belong to the new day.
+  function clock() {
+    ages(); if (!last) return;
+    if (drawn && drawn !== today()) { var y = window.scrollY; if (DEMO) { last = [parse(SAMPLE), SEV]; last[0].demo = true; } tell(last[0], last[1]); draw(last[0], last[1]); if (!DEMO) stamp(); if (window.scrollY !== y) window.scrollTo(0, y); return; }
+    [].forEach.call(root.querySelectorAll("[data-until]"), function (el) { var t = until(el.getAttribute("data-until")); if (el.textContent !== t) el.textContent = t; });
+    [].forEach.call(root.querySelectorAll("[data-resets]"), function (el) { var t = resetsIn(el.getAttribute("data-resets")); if (el.textContent !== t) el.textContent = t; });
+  }
+  window.MGRCLOCK = clock; // test hook
+  // The shared one-second timer when sync.js offers it, else one timer here (it also does the snapshot ages, in the demo too).
+  if (window.MGRFRESH && typeof MGRFRESH.on === "function") MGRFRESH.on(clock); else setInterval(clock, 1e3);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) clock(); });
   // Pull to refresh (phone): drag down from the top of the page.
   var y0 = null; root.addEventListener("touchstart", function (e) { y0 = window.scrollY <= 0 ? e.touches[0].clientY : null; }, { passive: true });
   root.addEventListener("touchend", function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 80) load(); y0 = null; }, { passive: true });
