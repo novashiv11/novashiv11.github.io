@@ -1,7 +1,7 @@
 // Demo tour (only with ?demo; see demo.js). It plays by itself, in the order of the OSS ONE pitch:
 // sign-in and roles, one search, ask, approve, estimate, the plan, patch once. Pause, Space or a tap stops it.
 window.DEMO && DEMO.on && DEMO.tour([
-  { go: () => OSS.signOut(), sel: ".roles", title: "One sign-in, roles decide",
+  { go: () => OSS.signOut(), sel: matchMedia("(max-width:780px)").matches ? "#sso .pri" : ".roles", title: "One sign-in, roles decide",
     text: "Every legacy tool had its own login. Here you sign in once, and your role decides which modules you see." },
   { go: () => OSS.as("desk", "m-chargeable"), sel: ".locked", title: "Switch role, modules change",
     text: "Signed in as the service desk: billing is locked, with a one-tap access request. Roles live in one place." },
