@@ -9,7 +9,7 @@ Rules:
   plan  - drop items marked "private": true; drop "you" (needs-you) items unless marked "pub": true;
           drop the owner's how-to fields (why, how, links).
   pulse - drop "block" events (they say what is unprotected or waiting) and events marked "private": true.
-  leak check - emails, phone/ID/IBAN-like numbers, every token format in tools/leakcheck.py, and every word in tijori/private-words.txt.
+  leak check - any email, every leakcheck.py pattern (tokens, phone/ID/IBAN numbers), and every word in tijori/private-words.txt.
 """
 import json, re, sys
 from pathlib import Path
@@ -36,8 +36,10 @@ words = []
 wf = src / "private-words.txt"
 if wf.exists():
     words = [w.strip() for w in wf.read_text().splitlines() if w.strip() and not w.startswith("#")]
-pats = [r"[\w.+-]+@[\w-]+\.[\w.]+", r"\+\d[\d ]{8,}\d|\b0\d{2,3}[ -]?\d{3}[ -]?\d{3,4}\b", r"\b\d{7}[A-Z]{1,2}\b", r"\bIE\d{2}[A-Z]{4}", r"github_pat_|ghp_"]
-rxs = [("email/number/token", re.compile(p)) for p in pats] + list(PATTERNS)
+# Phone, ID and IBAN rules live in leakcheck.PATTERNS (one source, so ship.sh and this check agree).
+# Only two extras here, stricter because plan/pulse text should hold no email at all and no token prefix at all.
+pats = [r"[\w.+-]+@[\w-]+\.[\w.]+", r"github_pat_|ghp_"]
+rxs = [("email/token", re.compile(p)) for p in pats] + list(PATTERNS)
 rxs += [("private word", re.compile(r"(?i)\b" + re.escape(w) + r"\b")) for w in words]
 leaks = [(n, kind) for n, t in out.items() for kind, rx in rxs for _ in rx.finditer(t)]  # kind only, never the value
 if leaks:
