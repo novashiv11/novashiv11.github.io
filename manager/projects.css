@@ -3,7 +3,7 @@
 html body[data-tab=quests] #qst[data-sec]{display:block!important}
 html body[data-tab=quests] #mission,html body[data-tab=quests] .calm-next{display:none!important}
 .qst{color:var(--kagaz);padding:4px 0 24px;overflow-wrap:anywhere}
-.qst button{font:inherit;color:inherit;cursor:pointer}
+.qst button,.qst-sheet button{font:inherit;color:inherit;cursor:pointer;white-space:normal}
 .qst-title{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
 .qst-h{font-size:26px;margin:0;line-height:1.2}
 .qst-stamp{display:inline-block;padding:4px 10px;border-radius:999px;border:1.5px dashed var(--dhool);color:var(--dhool);font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
@@ -77,3 +77,6 @@ html.qst-on{overflow:hidden}
   .qst-lanes>.qst-lane{display:grid!important;gap:10px;align-content:start}
   .qst-lh{display:block}
 }
+.qst-tab{flex-direction:column;gap:2px;min-height:56px;overflow-wrap:normal;word-break:normal;padding:6px 4px}
+.qst-open,.qst-hb{justify-items:start;justify-content:start;align-items:start}
+.qst-top{justify-content:flex-start;width:100%}
