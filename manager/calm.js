@@ -218,7 +218,7 @@
       // the picture: a ring for a percent, a segmented bar for a count, a dot row for states; nothing when the row has no value
       var g = row.querySelector(".tl-g"), tv = row.querySelector(".tl-v"), v = row.querySelector(".calm-v").textContent, k = (v.match(/^\d+/) || [])[0], sig = "", t = "", draw = null;
       var dots = part && part.matches(".ms-bar") ? [].map.call(part.querySelectorAll("[data-lv]"), function (d) { return d.getAttribute("data-lv"); }) : null, l = part && part.querySelector(".cr-lim") ? lim() : null;
-      if (l) { sig = "r" + l.p; t = l.p + "%"; draw = function () { g.replaceChildren(ring(l.p)); }; }
+      if (l && k == null) { sig = "r" + l.p; t = l.p + "%"; draw = function () { g.replaceChildren(ring(l.p)); }; }
       else if (k != null) { sig = "b" + k; draw = function () { g.replaceChildren(); for (var i = 0; i < 5; i++) { var s = D.createElement("b"); if (i < Math.min(+k, 5)) s.className = "on"; g.append(s); } }; }
       else if (dots && dots.length) { sig = "d" + dots.join(); draw = function () { g.replaceChildren(); dots.slice(0, 8).forEach(function (d) { var s = D.createElement("i"); s.setAttribute("data-lv", d); g.append(s); }); }; }
       setT(tv, t); row.toggleAttribute("data-g", !!sig); if (t) row.setAttribute("aria-label", row.getAttribute("aria-label") + ", " + t);

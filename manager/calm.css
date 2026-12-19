@@ -37,8 +37,8 @@ html.calm:not(.calm-all) details[data-calm-key]>summary{display:none}
 html.calm:not(.calm-all) :is(#mission,#control,#control>.cr-x,#ideas,.ibox){border:0;padding:0;margin:0;background:none;box-shadow:none;min-height:0}
 html.calm:not(.calm-all) :is(#mission,#control,#control>.cr-x,#ideas,.ibox)>.calm-row{margin:0 0 var(--s2)}
 /* Cockpit (Control tab): the closed rows become tiles in a grid, the next-step card carries one limit ring. Same rows, same keys. */
-html.calm:not(.calm-all) body[data-tab=control] .calm-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
-html.calm:not(.calm-all) body[data-tab=control] :is(#mission,#control,#control>.cr-x){display:contents}
+html.calm:not(.calm-all) body[data-tab=control] .calm-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:var(--s2)}
+html.calm:not(.calm-all) body[data-tab=control] :is(#mission,#control,#control>.cr-x){display:contents!important}
 html.calm:not(.calm-all) body[data-tab=control] :is(.calm-list,#mission,#control,#control>.cr-x)>:not(.calm-row){grid-column:1/-1}
 html.calm:not(.calm-all) body[data-tab=control] :is(.calm-list,#mission,#control,#control>.cr-x)>.calm-row{margin:0}
 html.calm:not(.calm-all) body[data-tab=control] .calm-shut{justify-self:end}
@@ -59,7 +59,8 @@ body:not([data-tab=control]) .calm-row :is(.tl-i,.tl-lamp,.tl-v,.tl-g){display:n
 .tl-lamp[data-lv=wait]{background:var(--baasi);border-color:var(--baasi)}
 .tl-lamp[data-lv=ok]{background:var(--taaza);border-color:var(--taaza)}
 .tl-lamp[data-lv=run]{background:var(--chalu);border-color:var(--chalu)}
-.calm-row:is([data-for=move],[data-for=you-list]) .tl-lamp[data-lv=wait]{background:var(--rani);border-color:var(--rani);border-radius:2px;transform:rotate(45deg)} /* his move: the Rani diamond */
+.calm-row:is([data-for=move],[data-for=you-list]) .tl-lamp[data-lv=wait]{background:none;border-color:var(--rani);border-radius:2px;transform:rotate(45deg)} /* his move: the Rani diamond, filled once per screen */
+.calm-row[data-for=move] .tl-lamp[data-lv=wait]{background:var(--rani)}
 .tl-g{grid-area:g;display:flex;gap:3px;align-items:center}
 .tl-g>b{width:7px;height:14px;border-radius:2px;background:var(--rekha)}
 .tl-g>b.on{background:var(--kagaz)}
