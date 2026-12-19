@@ -24,11 +24,15 @@ fake = {  # every kind the check must block, assembled at runtime
     "jwt": "ey" + "J" + "x1" * 8 + ".ey" + "J" + "y2" * 8 + ".sig",
     "private key": "-----BEGIN RSA " + "PRIVATE KEY-----",
     "personal email": "shiv.real" + "@" + "gmail.com",
+    "phone number": "08" + "7 123 " + "4567",
+    "id number": "123" + "4567" + "TA",
+    "iban": "IE" + "29" + "AIBK" + "93115212345678",
 }
 for kind, val in fake.items():
     ok([k for _, k in scan_text("x = '" + val + "'\n")] == [kind], "blocks " + kind)
 ok(scan_text("contact: firstname" + "@gmail.com, team@example.com\n") == [], "allows placeholder emails")
 ok(scan_text('const k = "ghp_" + "A1".repeat(20);\n') == [], "allows concatenation test fixtures")
+ok([k for _, k in scan_text('const pad = "A1".repeat(20), k = "' + fake["github token"] + '";\n')] == ["github token"], "no .repeat( loophole: a real token on a fixture line is still blocked")
 
 with tempfile.TemporaryDirectory() as d:
     bad, good = Path(d, "planted.js"), Path(d, "clean.js")

@@ -25,7 +25,7 @@
       var pct = Math.round(100 * all.reduce(function (n, i) { return n + (i.s === "done" ? 1 : i.s === "doing" ? .5 : 0); }, 0) / all.length);
       var ny = you ? you.length : all.filter(function (i) { return i.you && i.s !== "done"; }).length;
       var body = flt === "you" && you
-        ? '<section class="ph open qy"><ul>' + (you.length ? you.map(function (i) { return '<li class="next"><span class="dot"></span><span class="tx">' + esc(i.t) + "</span>" + (i.link ? '<a class="go" target="_blank" rel="noopener" href="' + esc(i.link) + '">Go ↗</a>' : "") + "</li>"; }).join("") : '<li class="done"><span class="dot">✓</span><span>Nothing waiting on you 🎉</span></li>') + '</ul><a class="all" href="#control" data-tab="control">Tick them off in Control ›</a></section>'
+        ? '<section class="ph open qy"><ul>' + (you.length ? you.map(function (i) { return '<li class="next"><span class="dot"></span><span class="tx">' + esc(i.t) + "</span>" + (i.link ? '<a class="go" target="_blank" rel="noopener" href="' + esc(SAFEURL(i.link)) + '">Go ↗</a>' : "") + "</li>"; }).join("") : '<li class="done"><span class="dot">✓</span><span>Nothing waiting on you 🎉</span></li>') + '</ul><a class="all" href="#control" data-tab="control">Tick them off in Control ›</a></section>'
         : plan.phases.map(function (p, n) {
           var its = p.items.filter(keep); if (!its.length) return "";
           var d = p.items.filter(function (i) { return i.s === "done"; }).length;

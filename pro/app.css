@@ -14,11 +14,11 @@ button{font:inherit;color:inherit}
 /* top bar */
 .bar{display:flex;align-items:center;gap:12px;padding:10px max(14px,env(safe-area-inset-left));padding-top:max(10px,env(safe-area-inset-top));
   background:var(--ink);color:var(--paper);border-bottom:1px solid var(--g1);flex:none}
-.brand{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:14px}
+.brand{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding-inline:4px;text-decoration:none;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:14px}
 .brand svg{fill:currentColor}
 .where{margin:0;flex:1;font-size:14px;color:var(--g4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tools{display:flex;gap:8px}
-.tbtn{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--g2);background:transparent;cursor:pointer;font-size:14px}
+.tbtn{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--g2);background:transparent;cursor:pointer;font-size:14px}
 .tbtn.main{background:var(--paper);color:var(--ink);border-color:var(--paper);font-weight:600}
 .tbtn[aria-pressed=true]{background:var(--paper);color:var(--ink)}
 .reading .bar{background:var(--paper);color:var(--ink);border-color:var(--g5)}
@@ -26,7 +26,7 @@ button{font:inherit;color:inherit}
 .reading .tbtn{border-color:var(--g4)}
 .reading .tbtn.main{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .reading #soundBtn{display:none}
-.hint{margin:0;padding:6px 14px;font-size:13px;color:var(--g4);background:var(--ink);border-bottom:1px solid var(--g1)}
+.hint{margin:0;padding:6px 14px;font-size:14px;color:var(--g4);background:var(--ink);border-bottom:1px solid var(--g1)}
 .reading .hint{display:none}
 
 main{flex:1;display:flex;min-height:0}
@@ -50,7 +50,7 @@ main{flex:1;display:flex;min-height:0}
 .sign .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{font:12px/1 var(--mono);padding:5px 8px;border:1px solid var(--g2);border-radius:999px}
 .sign .links{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
-.sign .links a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;background:var(--paper);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+.sign .links a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;background:var(--paper);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
 .sample{display:inline-block;font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:6px 8px;border:1px dashed currentColor;border-radius:4px;margin:0 0 8px}
 
 .keys{position:absolute;right:12px;bottom:10px;margin:0;font:12px/1 var(--mono);color:var(--g2);z-index:1;pointer-events:none}
@@ -66,7 +66,7 @@ main{flex:1;display:flex;min-height:0}
 .read h1{font-size:clamp(30px,6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
 .read .lede{color:var(--g2);margin:0 0 18px;font-size:17px}
 .read nav ul{list-style:none;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:8px}
-.read nav a{display:inline-flex;min-height:40px;align-items:center;padding:0 14px;border:1px solid var(--g4);border-radius:999px;text-decoration:none}
+.read nav a{display:inline-flex;min-height:44px;align-items:center;padding:0 14px;border:1px solid var(--g4);border-radius:999px;text-decoration:none}
 .read section{border-top:2px solid var(--ink);padding-top:16px;margin-top:34px}
 .read h2{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
 .read h2 small{display:block;font:600 11px/1.6 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--g2)}
@@ -89,3 +89,11 @@ main{flex:1;display:flex;min-height:0}
 @media (max-width:520px){.bar{gap:8px}.where{display:none}.brand span{display:none}.tools{margin-left:auto}.tbtn{padding:0 12px}}
 @media (prefers-reduced-motion:reduce){.grain{animation:none}}
 @media print{.bar,.play,.hint{display:none}body{overflow:visible;background:#fff;color:#000}.read{display:block!important}}
+
+/* phone landscape: give the world the height, keep the pad clear of the notch and the home bar */
+@media (orientation:landscape) and (max-height:480px){
+  .hint{display:none}
+  .bar{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px}
+  .pad{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .sign{max-height:52%}
+}

@@ -678,3 +678,10 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 3px; paddi
 .node:focus-visible .hit { stroke: var(--accent); stroke-width: 3; vector-effect: non-scaling-stroke; }
 .map-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
 @media (prefers-reduced-motion: reduce) { .map-world.smooth { transition: none; } }
+
+/* Phone landscape: the bars must not eat the screen. The top bar scrolls away with the page, the bottom nav is one 44px row (icon beside label). */
+@media (orientation: landscape) and (max-height: 480px) {
+  :root { --nav-h: 44px; }
+  .topbar { position: static; padding-top: 0; }
+  .nav a { flex-direction: row; gap: 6px; }
+}
