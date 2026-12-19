@@ -247,8 +247,7 @@
         state(false, why);
         if (last) { var u = root.querySelector(".cr-up"), pre = why + " · last good " + hhmm(lastAt) + " · "; if (u) { u.setAttribute("data-age-pre", pre); u.textContent = pre + ago(); } return; }
         tell(null);
-        if (un) { root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote" data-queue-bad>⚠️ QUEUE.md could not be read: ' + esc(un) + '. Nothing is shown, because an unreadable queue is not an empty one.</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; return; }
-        root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote">' + (s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(reason(s)) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
+        root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote"' + (un ? " data-queue-bad" : "") + '>' + (un ? "⚠️ QUEUE.md could not be read: " + esc(un) + ". Nothing is shown, because an unreadable queue is not an empty one." : s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(reason(s)) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
   }
   root.addEventListener("click", function (e) {
     if (e.target.closest("[data-how]")) { how = !how; return last && draw(last[0], last[1]); }

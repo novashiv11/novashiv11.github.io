@@ -40,5 +40,8 @@
     // Owner: the Control Room reloads pulse.json (timer + sync beacon) and shares it here, so this list is live with no second fetch.
     var live = function (q) { if (!q || q.demo || !q.ev || !q.ev.length || !document.documentElement.classList.contains("owner")) return; var n = conv(q.ev); if (JSON.stringify(n) === JSON.stringify(E)) return; E = n; open = -1; render(); };
     document.addEventListener("mgr-queue", function (e) { live(e.detail); }); if (window.MGRQ) live(window.MGRQ);
-  }).catch(function () { root.innerHTML = '<h2>📡 Pulse</h2><p class="inote" data-pulse-fail>Could not load the pulse. Nothing is shown rather than old or sample events.</p>'; });
+  }).catch(function () { // truth rule: say it could not load; never old or sample events (built with DOM nodes, no HTML string)
+    var hd = document.createElement("h2"), p = document.createElement("p"); hd.textContent = "📡 Pulse"; p.className = "inote"; p.setAttribute("data-pulse-fail", "");
+    p.textContent = "Could not load the pulse. Nothing is shown rather than old or sample events."; root.replaceChildren(hd, p);
+  });
 })();
