@@ -83,7 +83,7 @@
     var top = mk("div", "mp-top"), h = mk("h2", "mp-h", "The road"); top.append(h);
     if (s.sample) { var sm = mk("span", "mp-stamp", "Sample"); sm.setAttribute("data-testid", "map-sample"); top.append(sm); }
     kids.push(top);
-    if (!st) { kids.push(mk("p", "mp-q", err.stages ? "Could not load your stages (" + err.stages + ")" : "Loading your stages…")); }
+    if (!st) { kids.push(mk("p", "mp-q", err.stages ? "Your stages are not available right now. They load again on the next sync." : "Loading your stages…")); }
     else {
       var here = hereIdx(st), cur = st[here] || {}, sum = mk("p", "mp-sub");
       sum.append("Stage " + (here + 1) + " of " + st.length + ": ", mk("b", "", cur.name || ""), " · " + (cur.gloss || ""));
@@ -107,7 +107,7 @@
     // districts
     var pj = s.pj, progs = pj && pj.programs || [];
     var dh = mk("div", "mp-top"); dh.append(mk("h2", "mp-h", "Districts")); kids.push(dh);
-    if (!s.sample && !pj) kids.push(mk("p", "mp-q", err.projects ? "Could not load your programs (" + err.projects + ")" : "Loading your programs…"));
+    if (!s.sample && !pj) kids.push(mk("p", "mp-q", err.projects ? "Your programs are not available right now. They load again on the next sync." : "Loading your programs…"));
     else { var nP = 0; progs.forEach(function (g) { nP += (g.projects || []).length; }); kids.push(mk("p", "mp-sub", progs.length + " programs · " + nP + " projects"));
       var dg = mk("div", "mp-dist"); progs.forEach(function (g) { var b = mk("button", "mp-tile"); b.type = "button"; b.setAttribute("data-testid", "map-district"); b.setAttribute("data-code", g.code || g.name);
         var l = mk("i", "mp-lamp"); l.setAttribute("data-l", lampOf(g, g.as_of || pj.as_of)); l.setAttribute("aria-hidden", "true");
