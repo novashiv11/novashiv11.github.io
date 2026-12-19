@@ -49,7 +49,7 @@
   }
 
   // ---- 2. Claude strip ----
-  var css = ".cl-live{position:sticky;top:var(--demo-pill-h,0px);z-index:9;display:flex;align-items:center;gap:8px;height:25px;box-sizing:border-box;padding:0 12px;font:600 12px/1.3 system-ui,sans-serif;background:var(--bg,#fff);color:var(--ink,#111);border-bottom:1px solid var(--line,#ddd);white-space:nowrap;overflow:hidden}" +
+  var css = "html{scroll-padding-top:calc(var(--demo-pill-h,0px) + 29px)}.cl-live{position:sticky;top:var(--demo-pill-h,0px);z-index:9;display:flex;align-items:center;gap:8px;height:25px;box-sizing:border-box;padding:0 12px;font:600 12px/1.3 system-ui,sans-serif;background:var(--bg,#fff);color:var(--ink,#111);border-bottom:1px solid var(--line,#ddd);white-space:nowrap;overflow:hidden}" +
     ".cl-live .cl-t{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}.cl-live .cl-b{flex:0 0 60px;height:4px;border-radius:2px;background:var(--line,#ddd);overflow:hidden}" +
     ".cl-live .cl-b i{display:block;height:100%;background:#2ea043;transition:width .4s}.cl-live.idle{color:var(--mut,#777)}.cl-live.idle .cl-b{display:none}" +
     ".cl-live .cl-d{width:7px;height:7px;border-radius:50%;background:#2ea043;flex:0 0 7px;animation:clp 1.6s ease-in-out infinite}.cl-live.idle .cl-d{background:var(--mut,#999);animation:none}" +
