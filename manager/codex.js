@@ -29,6 +29,12 @@
     if (pushed && !fromPop) { pushed = false; try { history.back(); } catch (e) {} } pushed = false; open.focus();
     setTimeout(function () { if (box.hidden && document.activeElement === document.body) open.focus(); }, 60); // LE1: the history step back can drop focus
   }
+  // Other modules' toasts wait while the Codex is open (nothing may cover the strip or the chips), then play in order.
+  var held = [], LE = window.LE;
+  if (LE && LE.toast) { var t0 = LE.toast; LE.toast = function (t, ms) { if (!box.hidden) { held.push([t, ms]); return; } t0(t, ms); };
+    var flush = function () { if (!held.length || !box.hidden) return; var x = held.shift(); t0(x[0], x[1]); setTimeout(flush, (x[1] || 2200) + 300); };
+    new MutationObserver(function () { var e = document.getElementById("toast"); if (!box.hidden) { if (e && e.classList.contains("on")) { held.unshift([e.textContent]); e.classList.remove("on"); } } else setTimeout(flush, 400); }).observe(box, { attributes: true, attributeFilter: ["hidden"] });
+    window.CODEX_HELD = function () { return held.length; }; }
   open.onclick = show; x.onclick = function () { hide(); };
   addEventListener("popstate", function () { if (!box.hidden) hide(true); });
   box.addEventListener("keydown", function (e) { if (e.key === "Escape" && !e.defaultPrevented) hide(); });
