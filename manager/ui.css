@@ -28,6 +28,7 @@ button:disabled{opacity:.5}
 .chips button.on,.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:var(--soft);font:600 var(--t-xs)/1 Inter,system-ui,sans-serif;color:var(--ink);white-space:nowrap}
 button.chip{cursor:pointer}
+button.chip[data-soul]{position:relative}button.chip[data-soul]::after{content:"";position:absolute;inset:-8px -4px}
 .none{color:var(--mut);padding:var(--s4) 0}
 
 /* header: name + key. The tagline shows once, where there is room. */
@@ -58,8 +59,8 @@ header .row button{min-height:36px;padding:0 10px}
 .journey div{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
 .journey a{flex:none;display:inline-flex;gap:6px;align-items:center;min-height:38px;padding:0 13px;border-radius:99px;background:var(--bg);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;font-size:var(--t-sm)}
 .journey a[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-body[data-tab=apps] [data-sec]:not([data-sec=apps]),body[data-tab=walk] [data-sec]:not([data-sec=walk]),body[data-tab=pulse] [data-sec]:not([data-sec=pulse]),body[data-tab=plan] [data-sec]:not([data-sec=plan]),body[data-tab=ideas] [data-sec]:not([data-sec=ideas]),body[data-tab=control] [data-sec]:not([data-sec=control]){display:none!important}
-html:not(.owner) .journey a[data-tab=ideas],html:not(.owner) #ideas,html:not(.owner) .journey a[data-tab=control],html:not(.owner) #control{display:none!important}
+body[data-tab=apps] [data-sec]:not([data-sec=apps]),body[data-tab=walk] [data-sec]:not([data-sec=walk]),body[data-tab=pulse] [data-sec]:not([data-sec=pulse]),body[data-tab=plan] [data-sec]:not([data-sec=plan]),body[data-tab=ideas] [data-sec]:not([data-sec=ideas]),body[data-tab=control] [data-sec]:not([data-sec=control]),body[data-tab=soul] [data-sec]:not([data-sec=soul]){display:none!important}
+html:not(.owner) .journey a[data-tab=ideas],html:not(.owner) #ideas,html:not(.owner) .journey a[data-tab=control],html:not(.owner) #control,html:not(.owner) .journey a[data-tab=soul],.journey a[data-tab=soul][hidden],html:not(.owner) #soul{display:none!important}
 html.cr-demo:not(.owner) .journey a[data-tab=control]{display:inline-flex!important}
 html.cr-demo:not(.owner) body[data-tab=control] #control{display:block!important}
 
@@ -369,8 +370,8 @@ div.mode{margin:0 0 var(--s2);padding:4px 6px 4px 12px;min-height:36px}.mode but
   html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
   body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   .journey{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;padding:4px max(4px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:20;box-shadow:0 -6px 20px #0000001f}
-  .journey div{overflow:visible;gap:2px;padding:0}
-  .journey a{flex:1 1 0;flex-direction:column;justify-content:center;gap:1px;min-height:56px;min-width:44px;padding:4px 0;border:0;border-radius:12px;font-size:12px;line-height:1.1}
+  .journey div{overflow-x:auto;overflow-y:hidden;gap:2px;padding:0}
+  .journey a{flex:1 0 44px;flex-direction:column;justify-content:center;gap:1px;min-height:56px;min-width:44px;padding:4px 0;border:0;border-radius:12px;font-size:12px;line-height:1.1}
   .journey a i{font-size:20px;line-height:1}
   html.owner .journey a[href="?demo"]{display:none}
   html.owner .journey a[data-tab=control]::after,html.owner .journey a[data-tab=ideas]::after{content:none!important}

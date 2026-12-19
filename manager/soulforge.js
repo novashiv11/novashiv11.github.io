@@ -87,6 +87,10 @@
   stats.append(bN, bL, bC);
   var stage = mk("div", "sf-stage"), cv = mk("canvas", "sf-cv", null, { tabindex: "0", role: "img", "aria-label": "Soul constellation. Arrow keys pick a star, Enter stokes the core." });
   stage.append(cv);
+  // Selected belief: a card right under the map. Full text, wraps, never drawn on the canvas (so it can never cover the core).
+  var bc = mk("div", "sf-bc"), bcT = mk("div", "sf-bcx", null, { "aria-live": "polite", "aria-atomic": "true" }), bcA = mk("div", "sf-bca");
+  var bcP = mk("button", "sf-bcb sf-bcp", "‹ Prev", { type: "button", "aria-label": "Previous belief" }), bcN = mk("button", "sf-bcb sf-bcn", "Next ›", { type: "button", "aria-label": "Next belief" }), bcC = mk("button", "sf-bcb sf-bcc", "✕ Close", { type: "button", "aria-label": "Close belief" });
+  bcA.append(bcP, bcN, bcC); bc.append(bcT, bcA);
   var leg = mk("div", "sf-leg");
   var ev = mk("div", "sf-ev", "Tap a star to see why Soulforge believes it.", { "aria-live": "polite" });
   var ins = mk("button", "sf-in", "Forging…", { type: "button", "aria-label": "Next insight" });
@@ -97,11 +101,16 @@
   var rng = mk("input", "sf-rng", null, { type: "range", min: "0", max: "0", value: "0", "aria-label": "Timeline" });
   tlTop.append(play, tlL); tl.append(tlTop, rng); tl.hidden = true;
   var side = mk("div", "sf-side"); side.append(ev, ins, game, tl);
-  var body = mk("div", "sf-bd"), left = mk("div", "sf-l"); left.append(stage, leg); body.append(left, side);
+  var body = mk("div", "sf-bd"), left = mk("div", "sf-l"); left.append(stage, bc, leg); body.append(left, side);
   card.append(hd, stats, body);
 
-  if (OWN) { var ideas = document.getElementById("ideas"); if (!ideas) return; ideas.prepend(card); } // ideas.js renders into its own box, so the card survives re-renders and reloads
-  else { var anchor = document.getElementById("tijori-card"); if (!anchor) return; card.setAttribute("data-sec", "apps"); anchor.after(card); }
+  // Owner: Soulforge has its own tab (#soul). Dak keeps only a small door to it (ideas.js renders into its own box, so the door survives re-renders).
+  var tabA = document.querySelector('.journey a[data-tab="soul"]');
+  if (OWN) { var home = document.getElementById("soul"); if (!home) return; home.prepend(card);
+    var ideas = document.getElementById("ideas"); if (ideas) ideas.prepend(mk("a", "sf-door", "🔥 Open Soulforge →", { href: "#soul", "data-tab": "soul" })); }
+  else { if (tabA) tabA.hidden = true; var anchor = document.getElementById("tijori-card"); if (!anchor) return; card.setAttribute("data-sec", "apps"); anchor.after(card); }
+  // #soul or the streak chip without the owner's soul (visitor, demo): land on the labelled sample instead
+  function goSample() { if (OWN || !window.SOULGO) return; window.SOULGO = 0; setTimeout(function () { if (card.offsetParent) card.scrollIntoView({ block: "start" }); }, 60); }
 
   // ---------- state ----------
   var S = { nodes: [], ds: [], tl: [], ins: [], ii: 0, rounds: [], ri: 0, sel: -1, secOn: "", conf: "", cut: "", beat: 0, ripples: [], sparks: [], t: 0, born: 0, secs: [] };
@@ -115,7 +124,7 @@
     ["high", "med", "low"].forEach(function (c, ri) {
       var arr = rings[c]; arr.forEach(function (n, i) { n.ring = ri; n.a0 = (i / Math.max(1, arr.length)) * Math.PI * 2 + (h32(n.text) - 0.5) * 0.25; n.rj = (h32(n.text + "r") - 0.5) * 0.16; n.sz = c === "high" ? 5.6 : c === "med" ? 4.4 : 3.2; n.k = i; });
     });
-    S.nodes = nodes; S.ds = ds; S.tl = tlv; S.born = S.t;
+    S.nodes = nodes; S.ds = ds; S.tl = tlv; S.born = S.t; unpick();
     var w = ds.reduce(function (a, d) { return a + (+d.weight || 1); }, 0), L = level(w);
     countUp(nB, ds.length); lB.textContent = "Lv " + L.n; lS.textContent = L.name + (L.next ? " → " + L.next : " · max"); fill.style.width = Math.round(L.pct * 100) + "%"; S.L = L;
     cB.textContent = nodes.length; S.ins = insights(nodes, ds); S.ii = 0; showIns();
@@ -174,24 +183,30 @@
   ins.onclick = function () { S.ii++; showIns(); S.beat = 1; kick(); };
   function pick(i) {
     S.sel = i; var n = S.nodes[i]; if (!n) return;
-    ev.textContent = ""; var t = mk("b", "sf-evs", n.sec); t.style.color = n.col;
-    ev.append(t, mk("span", "sf-cf " + n.conf, n.conf), mk("p", "", n.text), mk("small", "", "Evidence: " + n.ev));
-    S.beat = 0.6; kick();
+    var vis = visList(), t = mk("b", "sf-evs", n.sec); t.style.color = n.col; bc.style.borderColor = n.col;
+    bcT.textContent = ""; bcT.append(t, mk("span", "sf-cf " + n.conf, n.conf), mk("span", "sf-bcn2", (vis.indexOf(i) + 1) + " of " + vis.length), mk("p", "sf-bt", n.text), mk("small", "", "Evidence: " + n.ev));
+    bc.classList.add("on"); bcC.hidden = false; S.beat = 0.6; kick();
   }
+  function unpick() { S.sel = -1; bc.classList.remove("on"); bc.style.borderColor = ""; bcC.hidden = true; bcT.textContent = ""; bcT.append(mk("p", "sf-bt sf-bt0", S.nodes.length ? "No star picked. Tap one on the map, or use Next." : "No beliefs to show yet.")); kick(); }
+  function visList() { return S.nodes.map(function (n, i) { return visible(n) ? i : -1; }).filter(function (i) { return i >= 0; }); }
+  function step(d) { var vis = visList(); if (!vis.length) return; var p = vis.indexOf(S.sel); pick(vis[p < 0 ? (d > 0 ? 0 : vis.length - 1) : (p + d + vis.length) % vis.length]); }
+  bcP.onclick = function () { step(-1); }; bcN.onclick = function () { step(1); };
+  bcC.onclick = function () { unpick(); cv.focus(); };
+  bc.addEventListener("keydown", function (e) { if (e.key === "Escape" && S.sel >= 0) { unpick(); cv.focus(); } });
   function visible(n) { return (!S.conf || n.conf === S.conf) && (!S.secOn || n.sec === S.secOn); }
   cv.addEventListener("pointerdown", function (e) {
     var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = -1, bd = 1e9;
     S.nodes.forEach(function (n, i) { if (!visible(n) || n.x == null) return; var d = Math.hypot(n.x - x, n.y - y); if (d < n.sz + 14 && d < bd) { bd = d; best = i; } });
     if (best >= 0) { pick(best); burst(x, y, S.nodes[best].col); }
     else if (Math.hypot(x - W / 2, y - H / 2) < coreR() * 1.3) { S.ii++; showIns(); S.beat = 1; for (var i = 0; i < 3; i++) burst(W / 2, H / 2, PAL[(S.ii + i) % PAL.length]); }
-    else { S.sel = -1; ripple(x, y, "#9d8cff"); ev.textContent = S.nodes.length ? "Tap a star to see why Soulforge believes it." : ev.textContent; }
+    else { unpick(); ripple(x, y, "#9d8cff"); ev.textContent = S.nodes.length ? "Tap a star to see why Soulforge believes it." : ev.textContent; }
     kick();
   });
   cv.addEventListener("keydown", function (e) {
-    var vis = S.nodes.map(function (n, i) { return visible(n) ? i : -1; }).filter(function (i) { return i >= 0; }); if (!vis.length) return;
-    var p = vis.indexOf(S.sel);
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); pick(vis[(p + 1) % vis.length]); }
-    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); pick(vis[(p - 1 + vis.length) % vis.length]); }
+    if (!visList().length) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); step(1); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); step(-1); }
+    else if (e.key === "Escape" && S.sel >= 0) { e.preventDefault(); unpick(); }
     else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); S.ii++; showIns(); S.beat = 1; burst(W / 2, H / 2, "#5ee1ff"); kick(); }
   });
 
@@ -239,8 +254,7 @@
       ctx.globalAlpha = al * 0.22; ctx.fillStyle = n.col; ctx.beginPath(); ctx.arc(n.x, n.y, r * 2, 0, 7); ctx.fill();
       ctx.globalAlpha = al; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 7); ctx.fill();
       if (i === S.sel) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(n.x, n.y, r + 4 + 2 * Math.sin(t * 5), 0, 7); ctx.stroke(); } });
-    if (sel) { var lb = sel.text.length > 34 ? sel.text.slice(0, 33) + "…" : sel.text; ctx.font = "600 12px system-ui,sans-serif"; var tw2 = ctx.measureText(lb).width + 12, lx = Math.max(4, Math.min(W - tw2 - 4, sel.x - tw2 / 2)), ly = sel.y < cy ? sel.y + 16 : sel.y - 34;
-      ctx.globalAlpha = 0.9; ctx.fillStyle = "#0c0b1a"; ctx.fillRect(lx, ly, tw2, 20); ctx.strokeStyle = sel.col; ctx.lineWidth = 1; ctx.strokeRect(lx + 0.5, ly + 0.5, tw2 - 1, 19); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText(lb, lx + 6, ly + 10.5); }
+    // no label on the canvas: the picked belief is read in the card under the map (.sf-bc), the star only gets its ring
     // tap ripples
     S.ripples = S.ripples.filter(function (p) { var k = (t - p.t) / 0.9; if (k >= 1 || RM) return false; ctx.globalAlpha = 1 - k; ctx.strokeStyle = p.c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 6 + k * 60, 0, 7); ctx.stroke(); return true; });
     ctx.globalAlpha = 1;
@@ -266,10 +280,12 @@
   }
   if (window.IntersectionObserver) new IntersectionObserver(function (es) { inView = es[0].isIntersecting; if (inView) { load(); kick(); } }).observe(card);
   if (!OWN || card.offsetParent) load(); // the sample costs nothing; the owner's soul loads once the card is on screen
-  document.addEventListener("mgr-tab", function () { setTimeout(function () { if (card.offsetParent) { load(); size(); } }, 30); });
+  document.addEventListener("mgr-tab", function () { goSample(); setTimeout(function () { if (card.offsetParent) { load(); size(); } }, 30); });
+  unpick(); goSample();
 
   window.SOULFORGE = { parseSoul: parseSoul, parseDecisions: parseDecisions, parseTimeline: parseTimeline, level: level, rounds: rounds, state: S,
-    at: function (i) { var n = S.nodes[i], r = cv.getBoundingClientRect(); return n && n.x != null ? { x: r.left + n.x, y: r.top + n.y } : null; } };
+    at: function (i) { var n = S.nodes[i], r = cv.getBoundingClientRect(); return n && n.x != null ? { x: r.left + n.x, y: r.top + n.y } : null; },
+    centre: function () { var r = cv.getBoundingClientRect(), c = coreR(); return { left: r.left + W / 2 - c, right: r.left + W / 2 + c, top: r.top + H / 2 - c, bottom: r.top + H / 2 + c }; } }; // box of the core and its name
 
   // ---------- CSS ----------
   var st = document.createElement("style");
@@ -286,6 +302,9 @@
     ".sf-bd{display:grid;gap:12px}.sf-stage{position:relative}.sf-cv{display:block;width:100%;height:300px;border-radius:14px;background:radial-gradient(circle at 50% 50%,#1a1240 0%,#07070d 75%);touch-action:manipulation;cursor:crosshair}.sf-cv:focus-visible{outline:2px solid #5ee1ff}" +
     ".sf-leg{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;justify-content:center}.sf-chip{font-size:10px!important;padding:4px 8px;border-radius:99px;border:1px solid var(--c);background:#0c0b1a;color:var(--c)!important;opacity:.8}.sf-chip[aria-pressed=true]{background:var(--c);color:#07070d!important;opacity:1}" +
     ".sf-side{display:flex;flex-direction:column;gap:10px;min-width:0}.sf-ev{min-height:64px;padding:10px 12px;border-radius:12px;background:#0c0b1acc;border:1px solid #9d8cff33;font:13px/1.45 system-ui,sans-serif;color:#e6e2ff}.sf-ev p{margin:4px 0}.sf-ev small{color:#9d97c8}.sf-evs{font-size:11px;letter-spacing:.1em;margin-right:6px}" +
+    ".sf-bc{margin-top:8px;padding:10px 12px;border-radius:12px;background:#0c0b1a;border:1px solid #9d8cff55;font:13px/1.45 system-ui,sans-serif;color:#e6e2ff;min-width:0}.sf-bcx{min-width:0}.sf-bt{margin:6px 0 4px;font-size:15px;line-height:1.45;color:#fff;white-space:normal;overflow-wrap:anywhere;word-break:break-word}.sf-bt0{font-size:13px;color:#b9b2e8;margin:0}" +
+    ".sf-bc small{display:block;color:#9d97c8;overflow-wrap:anywhere}.sf-bcn2{float:right;font-size:11px;color:#9d97c8}.sf-bca{display:flex;gap:6px;margin-top:8px}.sf-bcb{flex:1 1 0;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #9d8cff66;background:#1d1440;font:600 13px/1 system-ui,sans-serif!important;color:#fff!important}.sf-bcb:focus-visible{outline:2px solid #5ee1ff}.sf-bcc[hidden]{display:none}" +
+    ".sf-door{display:flex;align-items:center;min-height:44px;margin:0 0 12px;padding:0 14px;border-radius:12px;background:#1d1440;border:1px solid #6d5bd066;color:#e6e2ff;font-weight:700;text-decoration:none}" +
     ".sf-cf{font-size:10px;padding:1px 6px;border-radius:4px;background:#ffffff14}.sf-cf.high{color:#7dffb3}.sf-cf.med{color:#ffd84d}.sf-cf.low{color:#ff9e57}" +
     ".sf-in{text-align:left;padding:10px 12px;border-radius:12px;border:1px solid #5ee1ff44;background:linear-gradient(90deg,#0c1a2a,#0c0b1a);font:600 13px/1.4 system-ui,sans-serif!important;color:#bff3ff!important;min-height:44px}.sf-fl{animation:sff .5s ease}" +
     ".sf-g{padding:10px 12px;border-radius:12px;border:1px solid #ffd84d44;background:#14110acc;font:13px/1.4 system-ui,sans-serif}.sf-gh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.sf-gh b{color:#ffd84d}.sf-gs{font-size:11px;color:#d8c98a}" +
