@@ -118,6 +118,11 @@
   function draw(q, ev) {
     var day = drawn = today(), noEv = !!q.evErr && !q.evAt;
     var did = ev.filter(function (e) { return e.d === day; }), doing = q.claude.filter(function (i) { return i.st === "~"; });
+    // Claude is on = only running lines, newest first (C high→low, then I); not-started lines go to their own Waiting part (a closed calm row)
+    var rank = function (i) { var m = String(i.id).match(/^([A-Z])(\d+)/) || [, "Z", 0]; return [m[1] === "C" ? 0 : m[1] === "I" ? 1 : 2, -m[2]]; };
+    var newest = function (a, b) { var x = rank(a), y = rank(b); return x[0] - y[0] || x[1] - y[1]; };
+    var run = doing.slice().sort(newest), wait = q.claude.filter(function (i) { return i.st !== "~"; }).sort(newest);
+    var li = function (i) { return '<li title="' + esc(i.id) + '"><span>' + esc(i.t) + "</span></li>"; };
     var reset = q.status.reset, due = dueCard(q.dl), feed = ev.slice(-8).reverse();
     root.innerHTML = '<h2>🎛 Control Room' + (DEMO ? ' <small>(demo: sample data)</small>' : '') +  (DEMO ? "" : ' <span class="cr-live"><small class="cr-up" aria-live="off" data-age-of="queue">' + ago() + '</small><button class="info" type="button" data-refresh aria-label="Refresh now">↻</button></span>') + ' <button class="info" type="button" data-how aria-label="How it works" aria-expanded="' + how + '">ⓘ</button></h2>' +
       '<div class="cr-how"' + (how ? "" : " hidden") + '><p>The DevOps engine for my life: every thought runs the same pipeline.</p><ol><li>🗺 Plan: dump a thought</li><li>🛠 Build: Claude builds</li><li>🧪 Test: all green or no ship</li><li>🚀 Ship: signed as you</li><li>📡 Monitor: pulse + deadlines</li><li>🔧 Maintain: backups, cleanup</li></ol></div>' +
@@ -130,9 +135,11 @@
           (i.link && !DEMO ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(i.link) + '" aria-label="Open">Go ↗</a>' : "") +
           '<button class="btn" data-done="' + esc(i.id) + '"' + (sent[i.id] ? " disabled" : "") + ">" + (sent[i.id] ? "Sent ✓" : "Done ✓") + "</button></span></li>";
       }).join("") + "</ol>" + (q.you.length > 3 ? "</details>" : "") : '<p class="psub">Nothing waiting on you 🎉</p>') + "</div>" +
-      "<div><h3>⚙️ Claude is on</h3>" + (q.claude.length ? '<ol class="cr-l">' + q.claude.slice(0, 6).map(function (i) { return '<li title="' + esc(i.id) + '"><span>' + (i.st === "~" ? "⏳ " : "") + esc(i.t) + "</span></li>"; }).join("") + "</ol>" : '<p class="psub">All clear.</p>') +
+      "<div><h3>⚙️ Claude is on (" + run.length + ")</h3>" + (run.length ? '<ol class="cr-l cr-on">' + run.slice(0, 6).map(li).join("") + "</ol>" + (run.length > 6 ? '<p class="psub cr-on-more">+' + (run.length - 6) + " more</p>" : "") :
+        '<p class="psub cr-idle">Nothing running. <small data-age-of="queue" data-age-word="Checked">' + esc(ago().replace(/^updated/, "Checked")) + "</small></p>") +
       "<h3>📜 Done today</h3>" + (did.length ? '<ol class="cr-l">' + did.slice(-8).reverse().map(function (e) { return "<li><span><b>" + esc(e.t) + "</b><small>" + esc(e.x || "") + "</small></span></li>"; }).join("") + "</ol>" : '<p class="psub">' + (noEv ? "Unknown: pulse.json could not load." : "Nothing logged yet today.") + "</p>") +
-      '<details class="cr-act"' + (act ? " open" : "") + "><summary>📡 Activity <small>latest " + feed.length + '</small></summary><ol class="cr-ev">' + feed.map(function (e) { return "<li><span>" + (EM[e.k] || "🚀") + "</span><span>" + esc(e.t) + "</span><small" + (e.at ? ' data-at="' + esc(e.at) + '" data-at-fb="' + esc(rel(e.d)) + '"' : "") + ">" + esc((e.at && window.MGRAGO && MGRAGO(e.at)) || rel(e.d)) + "</small></li>"; }).join("") + '</ol><a class="btn" href="#pulse" data-tab="pulse">All activity ›</a></details></div></div>';
+      '<details class="cr-act"' + (act ? " open" : "") + "><summary>📡 Activity <small>latest " + feed.length + '</small></summary><ol class="cr-ev">' + feed.map(function (e) { return "<li><span>" + (EM[e.k] || "🚀") + "</span><span>" + esc(e.t) + "</span><small" + (e.at ? ' data-at="' + esc(e.at) + '" data-at-fb="' + esc(rel(e.d)) + '"' : "") + ">" + esc((e.at && window.MGRAGO && MGRAGO(e.at)) || rel(e.d)) + "</small></li>"; }).join("") + '</ol><a class="btn" href="#pulse" data-tab="pulse">All activity ›</a></details></div></div>' +
+      (wait.length ? '<div class="cr-wait"><h3>🕒 Waiting (' + wait.length + ')</h3><ol class="cr-l">' + wait.map(li).join("") + "</ol></div>" : "");
     extras(q);
   }
   // ---- Owner-only cards, built with DOM (no HTML strings): Status & FAQ, Cost to build. Never in demo, never for visitors.
