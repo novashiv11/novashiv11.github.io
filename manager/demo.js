@@ -182,8 +182,8 @@
     fill(); [300, 900, 1800].forEach(function (ms) { setTimeout(function () { if (idx === i) fill(); }, ms); }); // the app may redraw
     var tr = target && target.getBoundingClientRect();
     if (keep && tr && tr.bottom > 80 && tr.top < innerHeight - 80) { /* already in view: don't jump */ } else {
-    if (target) target.scrollIntoView({ block: target.getBoundingClientRect().height > innerHeight * 0.4 ? "start" : "center" });
-    if (target && target.getBoundingClientRect().top < 60) scrollBy(0, target.getBoundingClientRect().top - 60);
+    if (target) target.scrollIntoView({ block: target.getBoundingClientRect().height > innerHeight * 0.4 ? "start" : "center", behavior: "instant" }); // instant: a smooth jump still running would override the reader's own scroll
+    if (target && target.getBoundingClientRect().top < 60) scrollBy({ top: target.getBoundingClientRect().top - 60, behavior: "instant" });
     }
     var last = i === D.steps.length - 1;
     tip.innerHTML = '<div class="n">' + esc(D.label.head) + ' · ' + (i + 1) + " of " + D.steps.length + '</div><div class="pb"><i></i></div><h3>' + esc(st.title) + "</h3><p>" + esc(st.text) + '</p><div class="a"><button class="q">' + (last ? "Replay" : "Skip tour") + "</button>" +

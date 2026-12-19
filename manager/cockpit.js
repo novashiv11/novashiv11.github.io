@@ -294,7 +294,7 @@
     }
     D.body.classList.remove("ck-more"); hideItem(); if (bar) bar.hidden = true; if (lnch) lnch.hidden = true;
     var r2 = D.querySelector('.calm-row[aria-expanded="true"]'); if (W.CALM && r2 && D.body.dataset.tab === "control") W.CALM.close();
-    W.scrollTo(0, moreY || 0);
+    W.scrollTo({ top: moreY || 0, behavior: "instant" });
   }
   var moreY = 0;
   function push(k) { try { history.pushState({ ckMore: k }, ""); depth++; } catch (e) {} }

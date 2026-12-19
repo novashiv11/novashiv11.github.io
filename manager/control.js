@@ -267,7 +267,7 @@
         var ev = r[1] ? r[1].events.filter(function (e) { return e && e.t; }) : last ? last[1] : [], now = r[0] + "\u0000" + JSON.stringify(ev) + "\u0000" + pErr;
         state(true);
         if (now === sig && last) return stamp(); // nothing changed: no re-render, no flicker
-        sig = now; last = [parse(r[0]), ev]; last[0].evErr = pErr; last[0].evAt = pErr ? evAt : 0; tell(last[0], ev); var y = window.scrollY; draw(last[0], last[1]); stamp(); if (window.scrollY !== y) window.scrollTo(0, y);
+        sig = now; last = [parse(r[0]), ev]; last[0].evErr = pErr; last[0].evAt = pErr ? evAt : 0; tell(last[0], ev); var y = window.scrollY; draw(last[0], last[1]); stamp(); if (window.scrollY !== y) window.scrollTo({ top: y, behavior: "instant" });
       })
       .catch(function (s) { inflight = false; again = false; if (s === 401 && window.MGRSIGNOUT) return window.MGRSIGNOUT();
         var un = s && s.unreadable, rl = s && s.rl, why = un ? "queue could not be read (" + un + ")" : rl ? s.msg : navigator.onLine === false ? "offline" : "could not load (" + reason(s) + ")";
@@ -301,7 +301,7 @@
   // listener (mission, ask, plan) is told again, so "done today" and the deadline days belong to the new day.
   function clock() {
     ages(); if (!last) return;
-    if (drawn && drawn !== today()) { var y = window.scrollY; if (DEMO) { last = [parse(SAMPLE), SEV]; last[0].demo = true; } tell(last[0], last[1]); draw(last[0], last[1]); if (!DEMO) stamp(); if (window.scrollY !== y) window.scrollTo(0, y); return; }
+    if (drawn && drawn !== today()) { var y = window.scrollY; if (DEMO) { last = [parse(SAMPLE), SEV]; last[0].demo = true; } tell(last[0], last[1]); draw(last[0], last[1]); if (!DEMO) stamp(); if (window.scrollY !== y) window.scrollTo({ top: y, behavior: "instant" }); return; }
     [].forEach.call(root.querySelectorAll("[data-until]"), function (el) { var t = until(el.getAttribute("data-until")); if (el.textContent !== t) el.textContent = t; });
     [].forEach.call(root.querySelectorAll("[data-resets]"), function (el) { var t = resetsIn(el.getAttribute("data-resets")); if (el.textContent !== t) el.textContent = t; });
   }

@@ -156,7 +156,7 @@ body.ck-item nav.ask{flex-wrap:wrap;overflow:visible}body.ck-item .ask-c{flex:0 
 /* text budget (owner screenshot 19 Dec): YOUR MOVE = label, short title (max 2 lines), one quiet line, a full-width button under the text */
 .ck-move{display:grid;grid-template-columns:1fr;gap:10px;padding:12px 14px}
 .ck-mv{all:unset;display:grid;gap:4px;cursor:pointer;min-width:0}.ck-mv:focus-visible{outline:3px solid var(--ck-run);outline-offset:2px;border-radius:10px}
-.ck-mt2{font-size:16px;font-weight:700;line-height:1.3;overflow-wrap:break-word}
+.ck-mt2{font-size:16px;font-weight:700;line-height:1.3;overflow-wrap:break-word;min-height:2.6em} /* two lines reserved: a refresh that changes the title never moves the page */
 .ck-mq{font-size:13px;color:var(--ck-q)}
 .ck-mrow{display:flex;gap:8px;align-items:center}.ck-mrow .ck-act{flex:1;width:100%}
 .ck-mmore{min-height:44px;padding:0 12px;border-radius:14px;border:1px solid var(--ck-line);background:var(--ck-s2);font-weight:600;white-space:nowrap}

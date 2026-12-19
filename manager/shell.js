@@ -22,7 +22,7 @@
       D.body.classList.add("le-modal"); return cur.id; },
     close: function (id, quiet) { if (!cur || (id && cur.id !== id)) return; var c = cur; cur = null;
       c.nodes.forEach(function (n) { n.remove(); }); D.body.classList.remove("le-modal");
-      if (Math.abs(W.scrollY - c.y) > 1) W.scrollTo(0, c.y);
+      if (Math.abs(W.scrollY - c.y) > 1) W.scrollTo({ top: c.y, behavior: "instant" });
       if (c.hist && history.state && history.state.leSheet === c.id) { skip = true; history.back(); }
       if (!quiet && c.opener && c.opener.isConnected && c.opener.focus) try { c.opener.focus({ preventScroll: true }); } catch (e) {} },
     isOpen: function () { return !!cur; }

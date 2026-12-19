@@ -190,7 +190,7 @@
     head.append(vt);
     var kids = [head].concat(view === "map" ? mapView(M) : listView(M));
     sec.replaceChildren.apply(sec, kids);
-    if (Math.abs(scrollY - y0) > 1) scrollTo(0, y0);
+    if (Math.abs(scrollY - y0) > 1) scrollTo({ top: y0, behavior: "instant" });
     if (sheet) openSheet(sheet, M);
   }
   sec.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("qst-shelf")) shelfOpen = e.target.open; }, true);

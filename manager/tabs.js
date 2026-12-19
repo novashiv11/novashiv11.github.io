@@ -34,7 +34,7 @@
     var lk = D.getElementById("le-locked-what"); if (lk) lk.textContent = nav === "dak" ? "Dak" : "Quests";
     var dm = D.getElementById("le-locked-demo"); if (dm) dm.hidden = demo();
     var yo = D.getElementById("le-mode"); if (yo) yo.textContent = demo() ? "Demo: made-up sample data. Nothing here is real." : OWN ? "Owner: this device holds your key." : "Visitor: the same app as the owner's, filled with made-up sample data.";
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "instant" }); // a tab switch lands at the top at once: no smooth scroll left running into the reader's own scroll
     D.dispatchEvent(new CustomEvent("mgr-tab", { detail: t }));
   }
   // the section tabs show only when the current bottom tab has more than one thing to pick

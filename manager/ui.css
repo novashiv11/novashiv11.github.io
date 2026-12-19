@@ -1,7 +1,7 @@
 /* ShivOps visual system. One spacing scale, one type scale, one accent. Every card, chip and button reads these. */
 /* tokens live in tokens.css; the shell (strip, section tabs, bottom bar, toast, which screen shows) lives in shell.css */
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}} /* in-page links only; every scroll the app makes itself is instant (no animation left fighting the reader) */
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:var(--t-md)/1.5 system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
