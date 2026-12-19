@@ -365,6 +365,7 @@ div.mode{margin:0 0 var(--s2);padding:4px 6px 4px 12px;min-height:36px}.mode but
 /* Phone (C50, audit C2-phone): tabs in a fixed bottom bar within thumb reach, every tap target >= 44x44, body text >= 14px. */
 .journey a i{font-style:normal}
 @media (max-width:760px){
+  html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
   body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   .journey{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;padding:4px max(4px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:20;box-shadow:0 -6px 20px #0000001f}
   .journey div{overflow:visible;gap:2px;padding:0}
