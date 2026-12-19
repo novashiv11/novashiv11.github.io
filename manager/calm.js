@@ -60,7 +60,8 @@
     [".tools", "find", "Find and filter"],
     ["details.stk:not(.how)", "stack", "Stack"],
     ["#grid", "apps", "Apps list", function (e) { return n(count(e, "article.card"), "apps"); }],
-    ["#appsMore", "share", "Share and new"]
+    ["#appsMore", "share", "Share and new"],
+    ["#projects", "projects", function (e) { return "Life Engine: programs (" + (+e.getAttribute("data-n") || 0) + ")"; }]
   ];
   var COMPOSITE = "#mission,#control,#control>.cr-x,#ideas,#ideas>.ibox";
   function partOf(el) {
@@ -110,7 +111,7 @@
     if (el.getAttribute("role") !== "dialog" && !el.getAttribute("role")) el.setAttribute("role", "region");
     if (!el.getAttribute("aria-labelledby") && !el.getAttribute("aria-label")) el.setAttribute("aria-labelledby", row.id);
     if (el.hasAttribute("data-sec")) row.setAttribute("data-sec", el.getAttribute("data-sec")); else row.removeAttribute("data-sec");
-    var nm = p[2], v = p[3] ? p[3](el) : "", lv = p[4] ? p[4](el) : "";
+    var nm = typeof p[2] === "function" ? p[2](el) : p[2], v = p[3] ? p[3](el) : "", lv = p[4] ? p[4](el) : "";
     var nEl = row.querySelector(".calm-n"), vEl = row.querySelector(".calm-v");
     if (nEl.textContent !== nm) nEl.textContent = nm;
     if (vEl.textContent !== v) vEl.textContent = v;

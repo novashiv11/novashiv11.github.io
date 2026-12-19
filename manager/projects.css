@@ -1,0 +1,34 @@
+/* Life Engine programs on the Quests tab (projects.js). Dark only, reads tokens.css. */
+#projects{display:none}
+html body[data-nav=quests] #projects[data-sec]:not([data-calm=shut]){display:block!important}
+html:not(.calm-all) body[data-nav=quests] .calm-row[data-for=projects]:not([data-empty]){display:flex!important}
+html.calm:not(.calm-all) #projects>.pj-h{display:none}
+.pj{margin:0 0 var(--s2);color:var(--kagaz);font:500 var(--t-md)/1.35 var(--f-ui)}
+.pj>p{margin:0 0 var(--s2)}
+.pj-h{font:700 var(--t-lg)/1.25 var(--f-ui);margin:0 0 var(--s2)}
+.pj-demo{display:inline-block;padding:2px var(--s2);border:1px solid var(--rekha);border-radius:var(--r-pill);color:var(--dhool);font-size:var(--t-xs)}
+.pj-age{color:var(--dhool);font-size:var(--t-sm)}
+.pj-un{color:var(--baasi);font-size:var(--t-sm)}
+.pj ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s2)}
+.pj-prog,.pj-pr{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:52px;padding:var(--s2) var(--s3);border:1px solid var(--rekha);border-radius:var(--r-sm);background:var(--gali);color:var(--kagaz);font:600 var(--t-md)/1.2 var(--f-ui);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pj-prog[aria-expanded=true],.pj-pr[aria-expanded=true]{border-color:var(--dhool);background:var(--chhat)}
+.pj-prog:focus-visible,.pj-pr:focus-visible{outline:2px solid var(--rani);outline-offset:2px}
+.pj-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.pj-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pj-mean{color:var(--dhool);font:500 var(--t-sm)/1.3 var(--f-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pj-c{flex:none;color:var(--dhool);font:500 var(--t-sm)/1 var(--f-ui);font-variant-numeric:tabular-nums}
+.pj-c .pj-run{color:var(--chalu);font-weight:700}
+.pj-projs{margin:var(--s2) 0 0 var(--s3)!important}
+.pj-id{flex:none;padding:2px 6px;border-radius:6px;background:var(--chhat);border:1px solid var(--rekha);color:var(--dhool);font:600 var(--t-xs)/1.2 var(--f-mono)}
+.pj-own{flex:none;padding:2px 6px;border-radius:var(--r-pill);border:1px solid var(--rekha);color:var(--dhool);font-size:var(--t-xs)}
+.pj-own[data-shiv]{color:var(--a);border-color:var(--a)}
+.pj-l{flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--dhool)}
+.pj-l[data-st=running]{background:var(--chalu);border-color:var(--chalu)}
+.pj-l[data-st=done]{background:var(--dhool)}
+.pj-x{padding:var(--s2) var(--s3);font-size:var(--t-sm);color:var(--kagaz)}
+.pj-x p{margin:0 0 var(--s2);overflow-wrap:anywhere}
+.pj-it li{display:flex;gap:var(--s2);align-items:baseline;color:var(--dhool);min-width:0;overflow-wrap:anywhere}
+.pj-it li.run{color:var(--kagaz)}
+.pj-it li.run .pj-id{color:var(--chalu);border-color:var(--chalu)}
+.pj-more,.pj-none{color:var(--dhool);font-size:var(--t-sm)}
+@media (max-width:420px){.pj-pr{flex-wrap:wrap}.pj-pr .pj-nm{flex-basis:calc(100% - 90px)}}
