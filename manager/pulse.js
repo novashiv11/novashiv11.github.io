@@ -1,4 +1,16 @@
 // Pulse: everything that happened, as a fun filterable feed. Reads pulse.json; stores nothing.
+// Event ages, shared by every list of events (Pulse, Control Room activity, mission sheets, ask answers): "12m ago" / "3h ago" from an
+// event's `at` (ISO time with offset). "" when `at` is missing, unreadable or over a day old: the caller then shows "today" / the date.
+// Every [data-at] element is repainted on a timer, so a listed time keeps ticking; [data-at-fb] is its fallback text.
+(function () {
+  var W = window;
+  var ago = W.MGRAGO = function (at) {
+    var t = at ? Date.parse(at) : NaN; if (isNaN(t)) return ""; var m = Math.floor((Date.now() - t) / 6e4);
+    return m < -5 ? "" : m < 1 ? "just now" : m < 60 ? m + "m ago" : m < 1440 ? Math.floor(m / 60) + "h ago" : "";
+  };
+  W.MGRAGOS = function () { [].forEach.call(document.querySelectorAll("[data-at]"), function (el) { var t = ago(el.getAttribute("data-at")) || el.getAttribute("data-at-fb") || ""; if (el.textContent !== t) el.textContent = t; }); };
+  setInterval(W.MGRAGOS, Math.min(+W.MGR_TICK || 3e4, 3e4));
+})();
 (function () {
   var root = document.querySelector("[data-pulse]"); if (!root) return;
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -13,7 +25,7 @@
       root.innerHTML = '<h2>📡 Pulse <small>💡 ' + n("idea") + " · 🚀 " + n("ship") + " · ❌ " + n("fail") + " · 🚧 " + n("block") + "</small></h2>" +
         '<div class="meter" aria-hidden="true">' + ks.map(function (k) { return '<i style="flex:' + n(k) + ";background:" + T[k][2] + '"></i>'; }).join("") + "</div>" +
         '<div class="pf"><button data-pk="all" aria-pressed="' + (flt === "all") + '">All ' + E.length + "</button>" + ks.map(function (k) { return '<button data-pk="' + k + '" aria-pressed="' + (flt === k) + '">' + T[k][0] + " " + T[k][1] + " " + n(k) + "</button>"; }).join("") + '</div><ol class="pl">' +
-        cut.map(function (r) { var e = r[0], i = r[1]; return '<li class="' + e.k + (open === i ? " on" : "") + '"><button data-pi="' + i + '"><span class="e">' + T[e.k][0] + "</span><span><b>" + esc(e.t) + "</b><small>" + esc(rel(e.d)) + "</small><p>" + esc(e.x) + "</p></span></button></li>"; }).join("") + "</ol>" +
+        cut.map(function (r) { var e = r[0], i = r[1]; return '<li class="' + e.k + (open === i ? " on" : "") + '"><button data-pi="' + i + '"><span class="e">' + T[e.k][0] + "</span><span><b>" + esc(e.t) + "</b><small" + (e.at ? ' data-at="' + esc(e.at) + '" data-at-fb="' + esc(rel(e.d)) + '"' : "") + ">" + esc((e.at && MGRAGO(e.at)) || rel(e.d)) + "</small><p>" + esc(e.x == null ? "" : e.x) + "</p></span></button></li>"; }).join("") + "</ol>" +
         (rows.length > cut.length ? '<button class="pall" type="button" data-pall>Show all ' + rows.length + "</button>" : "");
     }
     root.addEventListener("click", function (ev) {

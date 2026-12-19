@@ -19,27 +19,21 @@
     var s = Math.max(0, Math.round(ms / 1e3)); if (s < 60) return s + "s"; var m = Math.floor(s / 60); if (m < 60) return m + "m";
     var hr = Math.floor(m / 60); return hr < 48 ? hr + "h" + (m % 60 ? " " + (m % 60) + "m" : "") : Math.floor(hr / 24) + "d";
   }
-  var A = W.ASK = { live: null, liveAt: 0, qAt: 0 }; // test hook + state
+  var A = W.ASK = { live: null, liveAt: 0, qAt: 0, src: "" }; // test hook + state (src: where the heartbeat comes from, MGRLIVE or poll)
 
   // ---------- data: nothing here runs on a tap ----------
   var Q = null;
   var evs = function () { return (Q && Q.ev) || []; };
-  // Claude heartbeat (tijori live.json: at, task, step, pct, eta). Demo gets a labelled sample. The owner copy is kept fresh in the
-  // background: through MGRDATA when owner.js knows live.json (the live strip shares that fetch), else one small ETag GET a minute.
-  var API = "https://api.github.com/repos/novashiv11/tijori/contents/live.json", tag = "", tapAt = 0, busy = false;
+  // Claude heartbeat (tijori live.json: at, task, step, pct, eta). Demo gets a labelled sample. The owner copy comes from update.js,
+  // which already fetches live.json for the live strip and shares it as window.MGRLIVE: ONE request serves both. Only when MGRLIVE is
+  // absent (update.js not loaded) does this file ask by itself: once a minute through MGRDATA (owner.js: key-only, ETag). No key is read here.
+  var busy = false, hooked = false;
   function gotLive(j) { if (j && typeof j === "object") { A.live = j; A.liveAt = Date.now(); paint(); } }
-  var MD = W.MGRDATA, shared = !!MD && MD.length >= 2;
-  if (MD) W.MGRDATA = function (name, fresh) { var p = MD(name, fresh); if (name === "live.json") p.then(function (j) { tapAt = Date.now(); gotLive(j); }, function () {}); return p; };
-  function pull() {
-    if (!own() || demo() || D.hidden || busy || Date.now() - tapAt < 9e4) return;
-    if (shared) { W.MGRDATA("live.json", !!A.liveAt); return; }
-    var key = ""; try { key = localStorage.getItem("mgr-key") || ""; } catch (e) {} if (!key) return;
-    var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" }; if (tag && A.live) hd["If-None-Match"] = tag;
-    busy = true;
-    fetch(API, { cache: "no-store", headers: hd }).then(function (r) {
-      busy = false; if (r.status === 304) { A.liveAt = Date.now(); return; } if (!r.ok) return;
-      tag = r.headers.get("ETag") || ""; return r.json().then(gotLive);
-    }).catch(function () { busy = false; });
+  function hook() { if (!hooked && W.MGRLIVE && W.MGRLIVE.on) { hooked = true; A.src = "MGRLIVE"; W.MGRLIVE.on(gotLive); } return hooked; }
+  function pull() { // fallback only
+    if (hook() || !own() || demo() || D.hidden || busy || !W.MGRDATA) return;
+    busy = true; A.src = "poll";
+    W.MGRDATA("live.json", !!A.liveAt).then(function (j) { busy = false; gotLive(j); }, function () { busy = false; });
   }
   function live() {
     if (demo() || !own()) return { at: new Date(Date.now() - 4e4).toISOString(), task: "Testing every app on phone and laptop", step: "phone checks", pct: 67, eta: "6m", sample: 1 };
@@ -102,7 +96,7 @@
     shipped: function () {
       var t = day(), ships = evs().filter(function (e) { return e.d === t && e.k === "ship"; }).reverse(), out = [];
       out.push(big(ships.length ? ships.length + " live today" : "Nothing shipped today yet"));
-      if (ships.length) out.push(list(ships.map(function (e) { var at = Date.parse(e.at || e.ts || ""); return row("🚀 " + e.t, at ? age(Date.now() - at) + " ago" : "today", "ok"); })));
+      if (ships.length) out.push(list(ships.map(function (e) { return row("🚀 " + e.t, (W.MGRAGO && W.MGRAGO(e.at || e.ts)) || "today", "ok"); })));
       out.push(list([row("Running version", ver || "unknown"), row("Read from", ver ? verSrc : "–")]));
       return out;
     },
@@ -169,6 +163,8 @@
   });
   D.addEventListener("mgr-queue", function (e) { Q = e.detail; A.qAt = Date.now(); chips(); paint(); });
   if (W.MGRQ) { Q = W.MGRQ; A.qAt = Date.now(); }
-  chips(); readVer(); pull();
-  setInterval(pull, TICK); D.addEventListener("visibilitychange", pull);
+  chips(); readVer();
+  // update.js is deferred, so MGRLIVE appears only when the page has been read: start after that, or this file would ask first.
+  var start = function () { pull(); setInterval(pull, TICK); D.addEventListener("visibilitychange", pull); };
+  if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 })();
