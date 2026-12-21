@@ -242,8 +242,8 @@
     [/road|bike/i, "Learn", "🎓", "#b48cff"], [/kissa/i, "Stories", "📖", "#ffd84d"], [/soul/i, "Mind", "🔮", "#8a7dff"]];
   function district(name) { var d = DIST.filter(function (x) { return x[0].test(name); })[0]; return d ? [d[1], d[2], d[3]] : ["Outskirts", "🧭", "#6b7380"]; }
   function travel(id) {
-    close(); if (!W.TAB) return;
-    var go = function () { W.TAB(id); };
+    if (!W.TAB) return close();
+    var go = function () { W.TAB(id); close(); W.scrollTo({ top: 0, behavior: "instant" }); }; // move first: closing the map first steps back in history and undid the move
     if (reduced()) { M.last = "instant"; return go(); }
     if (D.startViewTransition) { M.last = "vt"; D.startViewTransition(go); return; }
     M.last = "fallback"; go(); var w = D.querySelector(".wrap"); if (w) { w.classList.remove("ms-zoom"); void w.offsetWidth; w.classList.add("ms-zoom"); }

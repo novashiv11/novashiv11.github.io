@@ -1,4 +1,4 @@
-// 📮 Dak (Hindi for "post"; tab id stays "ideas"): ideas, bugs, questions. Screenshots ride inside the issue body as a small
+// Dak (Hindi for "post"; tab id stays "ideas"): ideas, bugs, questions. Screenshots ride inside the issue body as a small
 // data-URL JPEG (no extra key rights needed) and get the "bug" label.
 // A chat with your second brain. Type, press Enter: the idea goes straight into the PRIVATE repo
 // novashiv11/tijori as an issue labelled "idea" (GitHub API, owner key from owner.js; needs Issues: Read and write).
@@ -18,7 +18,9 @@
   var root = document.querySelector("[data-ideas]"); if (!root) return;
   var REPO = "novashiv11/tijori", API = "https://api.github.com/repos/" + REPO, Q = "mgr-ideas", key = "";
   try { key = (window.DEMO || {}).on ? "" : localStorage.getItem("mgr-key") || ""; } catch (e) {}
-  var queue = []; try { queue = (JSON.parse(localStorage.getItem(Q)) || []).filter(function (x) { return !x.sent; }); } catch (e) {}
+  // unsent notes saved on this device are the owner's own words: read (and so rendered) only with the key. Without it (visitor, demo,
+  // a phone after Lock) they stay in storage untouched, never deleted, never put in the page.
+  var queue = []; if (key) try { queue = (JSON.parse(localStorage.getItem(Q)) || []).filter(function (x) { return !x.sent; }); } catch (e) {}
   var hist = [], note = "", busy = false, att = "", MIN = 6e4, lastTry = 0, etag = "", loading = false, boxed = null, failed = false, started = false;
   var IMG = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/, MAXB = 45 * 1024;
   // Shrink a picked/pasted image: max 720px wide JPEG, quality (then size) stepped down until the data URL is < 45 KB.
@@ -45,9 +47,11 @@
   function pics(shots) { return shots.map(function (u) { return '<img class="ishot" alt="screenshot" src="' + u + '">'; }).join(""); }
   // Render into our own box, so other parts living in #ideas (the Soulforge teaser) are never wiped by a re-render.
   var box = document.createElement("div"); box.className = "ibox"; root.appendChild(box);
+  // the ONE raw-HTML sink of Dak (sec S6 budget): every piece of data inside went through esc() or SAFEURL first
+  var put = function (el, html) { el.innerHTML = html; };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var day = function (s) { return String(s || new Date().toISOString()).slice(0, 10); };
-  function keep() { try { localStorage.setItem(Q, JSON.stringify(queue)); } catch (e) {} }
+  function keep() { if (!key) return; try { localStorage.setItem(Q, JSON.stringify(queue)); } catch (e) {} } // without the key the saved notes are never touched
   function gh(path, opt) {
     opt = opt || {}; opt.headers = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" };
     if (opt.body) opt.headers["Content-Type"] = "application/json";
@@ -59,25 +63,111 @@
     return s === 401 ? "Key expired or wrong: make a new one (🔑 at the top)." : s === 403 || s === 404 ? 'Your key can read but not post. Edit it: Issues → <b>Read and write</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Offline or GitHub busy. Saved here; it retries by itself."; }
   function bubble(me, text, meta, extra) {
     var sp = split(text);
-    return '<div class="ib ' + (me ? "me" : "cl") + '"><div>' + esc(sp.text).replace(/\n/g, "<br>") + pics(sp.shots) + "</div><small>" + meta + "</small>" + (extra || "") + "</div>";
+    return '<div class="ib ' + (me ? "me" : "cl") + '"><div>' + esc(sp.text).replace(/\n/g, "<br>") + pics(sp.shots) + "</div>" + (meta ? "<small>" + meta + "</small>" : "") + (extra || "") + "</div>";
   }
+  // ---------- Dak as a post office: letters that wait on Shiv lie on the counter, the rest stand stamped in the pigeonholes; a tap opens the thread ----------
+  // Status is read, never guessed: closed + "not planned"/"parked" = Parked; closed = Shipped (green ONLY when a reply carries a proof
+  // token: a commit sha or "proof:"/"gate:"); open + matched to an I-line in QUEUE.md (control.js MGRQ, no extra request) = Queued/Running; else Sent.
+  var sheetN = 0, stampSig = "";
+  var norm = function (t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); };
+  function qline(i) { var q = window.MGRQ, t = norm(i.title); if (!q || !t) return null;
+    return (q.claude || []).filter(function (x) { if (!/^I\d/.test(x.id)) return false; var n = norm(x.t); return n && (n.indexOf(t.slice(0, 30)) === 0 || t.indexOf(n.slice(0, 30)) === 0); })[0] || null; }
+  function uniq(rs) { var seen = {}; return (rs || []).filter(function (c) { var k = String(c.body || "").trim(); return seen[k] ? false : (seen[k] = 1); }); }
+  function status(i) {
+    var rs = uniq(i.replies), all = rs.map(function (c) { return String(c.body || ""); }).join("\n"), v = (all.match(/\bv\d+(?:\.\d+)*\b/g) || []).pop() || "";
+    var proof = /\b(?:proof|gate)\s*[:=]\s*\S+/i.test(all) || /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/.test(all);
+    if (i.state === "closed") return i.state_reason === "not_planned" || /\bparked\b/i.test(rs.length ? rs[rs.length - 1].body : "") ? { k: "parked", w: "Parked" } : { k: proof ? "shipped" : "shipped-np", w: "Shipped", v: v, proof: proof };
+    var q = qline(i); if (q) return q.st === "~" ? { k: "running", w: "Running", v: q.id, q: q } : { k: "queued", w: "Queued", v: q.id, q: q };
+    return { k: "sent", w: "Sent" };
+  }
+  var waiting = function (i) { return i.state !== "closed" && uniq(i.replies).length > 0; }; // Claude answered, the ball is with Shiv
+  var PM = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle cx="32" cy="32" r="24"/><path d="M-4 20q9-6 18 0t18 0 18 0 18 0M-4 44q9-6 18 0t18 0 18 0 18 0"/></svg>';
+  function stamp(s) { return '<span class="dk-pm dk-' + s.k + '" data-stamp="' + s.k + '"' + (s.proof ? ' data-proof="1"' : "") + ">" + PM + "<b>" + s.w + "</b>" + (s.v ? "<small>" + esc(s.v) + "</small>" : "") + (s.k === "shipped-np" ? "<small>no proof</small>" : "") + "</span>"; }
+  var mine = function (i) { return i.body ? i.body.replace(/\n*\(from (App Manager|ShivOps)[^)]*\)\s*$/, "") : i.title; };
+  var DN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function dayName(d) { var t = new Date(), y = new Date(Date.now() - 864e5), k = function (x) { return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); };
+    if (d === k(t)) return "Today"; if (d === k(y)) return "Yesterday"; var x = new Date(d + "T12:00:00"); return isNaN(x) ? d : DN[x.getDay()] + " " + x.getDate() + " " + MN[x.getMonth()]; }
+  // one letter: on the counter it shows Claude's question, in a pigeonhole his own words; the other side is one tap deeper
+  function letter(i, s) { var w = waiting(i), rs = uniq(i.replies), r = rs[rs.length - 1];
+    return '<article class="dk-card dk-c-' + s.k + (w ? " dk-w" : "") + '" data-dk="' + i.number + '" tabindex="0" role="button" aria-label="Open thread: ' + esc(String(i.title || "").slice(0, 60)) + '">' + stamp(s) +
+      bubble(true, mine(i), "") + (r ? bubble(false, r.body, "") : "") + (w ? '<span class="dk-you">Waiting on you</span>' : rs.length ? '<span class="dk-more">' + rs.length + (rs.length > 1 ? " replies" : " reply") + "</span>" : "") + "</article>"; }
   function render() {
-    var rows = [], ta0 = box.querySelector("#idea"), draft = ta0 ? ta0.value : "", foc = ta0 && document.activeElement === ta0; if (att && !IMG.test(att)) att = "";
-    hist.slice().reverse().forEach(function (i) {
-      rows.push(bubble(true, i.body ? i.body.replace(/\n*\(from (App Manager|ShivOps)[^)]*\)\s*$/, "") : i.title, day(i.created_at) + (i.state === "closed" ? " · sorted ✓" : " · sent ✓")));
-      var seen = {}; (i.replies || []).filter(function (c) { var k = String(c.body || "").trim(); return seen[k] ? false : (seen[k] = 1); }).forEach(function (c) { rows.push(bubble(false, c.body, "Claude · " + day(c.created_at))); });
-    });
-    queue.forEach(function (x, n) { if (x === boxed) return; // the note being sent from the box is shown in the box, not twice
-      rows.push(bubble(true, x.t + (x.img && IMG.test(x.img) ? "\n![screenshot](" + x.img + ")" : ""), day(x.d) + " · not sent", ' <button class="btn" data-retry>Retry</button> <button class="btn" data-drop="' + n + '">Delete</button>')); });
+    var ta0 = box.querySelector("#idea"), draft = ta0 ? ta0.value : "", foc = ta0 && document.activeElement === ta0; if (att && !IMG.test(att)) att = "";
+    var tray = [], wall = [], sig = [];
+    hist.forEach(function (i) { var s = status(i), d = '<h3 class="dk-day">' + dayName(day(i.created_at)) + "</h3>"; sig.push(i.number + s.k + (s.v || ""));
+      (waiting(i) ? tray : wall).push('<div class="dk-hole">' + letter(i, s) + d + "</div>"); });
+    stampSig = sig.join(",");
+    var un = queue.map(function (x, n) { if (x === boxed) return "";
+      return '<article class="dk-card dk-c-unsent">' + '<span class="dk-pm dk-unsent" data-stamp="unsent">' + PM + "<b>Not sent</b></span>" +
+        bubble(true, x.t + (x.img && IMG.test(x.img) ? "\n![screenshot](" + x.img + ")" : ""), "", '<span class="dk-row"><button class="btn" data-retry>Retry</button><button class="btn" data-drop="' + n + '">Delete</button></span>') + "</article>"; }).join("");
     var st = !boxed ? "" : busy ? '<p class="istat" role="status">sending…</p>' : failed ? '<p class="istat bad" role="status"><b>not sent · retry</b> <button class="btn" type="button" data-retry>Retry</button> <button class="btn" type="button" data-unbox aria-label="Stop trying to send this note, keep the text">Cancel</button></p>' : "";
-    box.innerHTML = '<h2>📮 Dak</h2><small class="fresh" data-age-of="dak" data-age-word="checked"></small><p class="psub">Ideas, bugs, questions. Saved instantly to your private repo; Claude answers next session.</p>' +
-      '<div class="ichat" aria-live="polite">' + (rows.join("") || '<p class="psub">No ideas yet. Say anything below.</p>') + "</div>" +
-      (note ? '<p class="inote">' + note + "</p>" : "") + st +
-      (att ? '<div class="iatt"><img alt="screenshot preview" src="' + att + '"><span>Screenshot attached · sent as a bug</span><button class="btn" type="button" data-unatt aria-label="Remove screenshot">✕</button></div>' : "") +
-      '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot">📎</button><textarea id="idea" rows="1" placeholder="An idea, a gripe, a question… (Enter sends, Shift+Enter new line)" aria-label="New idea"' + (busy && boxed ? " readonly" : "") + '></textarea><button class="btn" ' + (busy ? "disabled" : "") + ">Send</button></form>";
+    var spare = ""; for (var k = wall.length, two = Math.max(4, k + k % 2); k < 4 || k % 4; k++) spare += '<div class="dk-hole dk-void' + (k < two ? "" : " dk-wide") + '" aria-hidden="true"></div>';
+    put(box, '<div class="ichat dk-stream" aria-live="polite">' + (un || tray.length ? '<div class="dk-tray">' + un + tray.join("") + "</div>" : "") +
+      '<div class="dk-wall">' + (hist.length ? "" : '<p class="psub dk-empty">No notes yet. Say anything below.</p>') + wall.join("") + spare + "</div></div>" +
+      '<div class="dk-dock">' + (note ? '<p class="inote">' + note + "</p>" : "") + st +
+      (att ? '<div class="iatt"><img alt="screenshot preview" src="' + att + '"><span>Screenshot attached · sent as a bug</span><button class="btn" type="button" data-unatt aria-label="Remove screenshot">Remove</button></div>' : "") +
+      '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg></button><textarea id="idea" rows="1" placeholder="Anything for Claude…" aria-label="Note for Claude. Saved instantly to your private repo; Claude answers next session."' + (busy && boxed ? " readonly" : "") + '></textarea><button class="btn dk-send" ' + (busy ? "disabled" : "") + ">Send</button></form></div>");
     var ta = box.querySelector("#idea"); if (ta && draft) ta.value = draft; if (ta && foc) ta.focus();
-    var c = box.querySelector(".ichat"); c.scrollTop = c.scrollHeight; if (window.MGRFRESH) MGRFRESH.tick();
+    if (sheetN) openSheet(sheetN); if (window.MGRFRESH) MGRFRESH.tick(); fit();
   }
+  // the room fills the screen, so the write box sits in thumb reach even with few letters
+  function fit() { if (document.body.dataset.tab === "ideas") root.style.minHeight = "calc(100vh - " + Math.round(root.getBoundingClientRect().top + scrollY) + "px - var(--le-bottom))"; }
+  addEventListener("resize", fit); document.addEventListener("mgr-tab", fit);
+  // the thread sheet: his words, what the engine understood (the QUEUE.md line it became), queue id, status history. Built on tap, removed on close.
+  var sheet = null, prevF = null;
+  function closeSheet() { if (sheet) { sheet.remove(); sheet = null; } sheetN = 0; document.documentElement.classList.remove("dk-on"); if (prevF && prevF.focus) prevF.focus(); }
+  var XBAR = '<div class="dk-sh"><button type="button" class="dk-x" data-dkclose aria-label="Close thread"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+  function shell() { if (!sheet) { prevF = document.activeElement; sheet = document.createElement("div"); sheet.className = "dk-sheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); sheet.setAttribute("aria-label", "Thread"); root.appendChild(sheet); }
+    document.documentElement.classList.add("dk-on"); }
+  function openSheet(n) {
+    var i = hist.filter(function (h) { return h.number === n; })[0]; if (!i) return closeSheet();
+    var s = status(i), q = qline(i), rs = uniq(i.replies), H = [[i.created_at, "Sent from ShivOps"]];
+    if (q) H.push(["", (q.st === "~" ? "Running as " : "Queued as ") + q.id]);
+    rs.forEach(function (c) { H.push([c.created_at, "Claude replied"]); }); if (i.closed_at) H.push([i.closed_at, s.w + (s.v ? " " + s.v : "")]);
+    shell(); sheetN = n;
+    put(sheet, XBAR + "<h3>Thread</h3>" + stamp(s) + "</div>" +
+      '<div class="dk-sb"><h4>You said</h4>' + bubble(true, mine(i), dayName(day(i.created_at))) +
+      "<h4>What the engine understood</h4>" + (q ? '<p class="dk-u"><b class="dk-qid">' + esc(q.id) + "</b> " + esc(q.t) + "</p>" : '<p class="dk-u dk-q0">Not in the queue yet. Claude reads it next session.</p>') +
+      (rs.length ? "<h4>Replies</h4>" + rs.map(function (c) { return bubble(false, c.body, "Claude · " + dayName(day(c.created_at))); }).join("") : "") +
+      '<h4>Status history</h4><ol class="dk-hist">' + H.map(function (h) { return "<li><b>" + esc(h[1]) + "</b><small>" + (h[0] ? esc(dayName(day(h[0]))) : "in Claude's queue") + "</small></li>"; }).join("") + "</ol>" +
+      '<a class="btn dk-gh" target="_blank" rel="noopener" href="https://github.com/' + REPO + "/issues/" + (+i.number) + '">Open on GitHub</a></div>');
+    var x = sheet.querySelector(".dk-x"); if (x && document.activeElement !== x) x.focus();
+  }
+  // "Decisions for you": the QUEUE.md lines that are Shiv's (control.js MGRQ.you; no extra request), as a pile of letters with big buttons.
+  // Open = the line's own https link; Answer = puts "S16: " in the composer (the existing send, nothing new on the network); Next = the next card.
+  // short human line for a decision title (shared rule: say.js MGRSAY when present): first clause, max 60 chars at a word boundary
+  var W0 = window; W0.MGRSAY = W0.MGRSAY || function (t) { var s = String(t || "").replace(/\s+/g, " ").trim(), c = s.split(/: | \(|; /)[0] || s;
+    if (c.length <= 60) return c; var k = c.slice(0, 61).lastIndexOf(" "); return c.slice(0, k > 20 ? k : 60).replace(/[,.;:-]+$/, "") + "…"; };
+  var dec = document.createElement("section"); dec.className = "dk-dec"; dec.setAttribute("aria-label", "Decisions for you"); root.insertBefore(dec, box);
+  var sign = document.createElement("div"); sign.className = "dk-head"; root.insertBefore(sign, dec);
+  put(sign, '<h2>Dak</h2><small class="fresh" data-age-of="dak" data-age-word="checked"></small>');
+  var decSig = null, decTop = 0;
+  // the letters lie on one pile: the top one is readable, two edges show under it; Skip puts the top one at the bottom
+  function pile() { var cs = dec.querySelectorAll(".dk-dc"); [].forEach.call(cs, function (c, n) { c.setAttribute("data-pos", Math.min(3, (n - decTop % cs.length + cs.length) % cs.length)); }); }
+  function openDec(id) { var x = ((window.MGRQ || {}).you || []).filter(function (y) { return y.id === id; })[0]; if (!x) return; closeSheet(); shell();
+    var cutUp = function (t) { return String(t || "").split(/;\s+| · /).map(function (p) { return p.trim(); }).filter(Boolean).map(function (p) { return "<li><b>" + esc(p) + "</b></li>"; }).join(""); };
+    put(sheet, XBAR + '<h3>For you</h3></div><div class="dk-sb"><h4>What it asks</h4><div class="ib me"><div>' + esc(x.t) + "</div></div>" + (x.note ? '<h4>Notes</h4><ol class="dk-hist">' + cutUp(x.note) + "</ol>" : "") +
+      '<div class="dk-dbtn"><button type="button" class="btn dk-ans" data-dkans="' + esc(x.id) + '">Answer</button></div></div>'); sheet.querySelector(".dk-x").focus(); }
+  function decisions() {
+    var q = window.MGRQ, you = q ? q.you || [] : null, at = (window.MGRQSTATE || {}).at || 0, sg = JSON.stringify([you, !!at, !!W0.MGRYOU]);
+    if (sg === decSig) return; decSig = sg;
+    if (!you || !you.length) { put(dec, you ? '<h3 class="dk-dh">Counter <small>no decision waits for you</small></h3>' : ""); dec.hidden = !you; return; }
+    dec.hidden = false;
+    put(dec, '<h3 class="dk-dh">Decisions for you <small>' + you.length + ' waiting <span class="fresh" data-age-of="queue" data-age-word="updated"></span></small></h3><div class="dk-swipe">' +
+      you.map(function (x, n) { var link = x.link && /^https:\/\//.test(x.link) ? SAFEURL(x.link) : "", t = esc(W0.MGRYOU ? W0.MGRYOU(x) : W0.MGRSAY(x.t));
+        return '<div class="dk-dc" data-dkdec="' + esc(x.id) + '">' + (link ? '<a class="dk-dt" target="_blank" rel="noopener" href="' + esc(SAFEURL(link)) + '">' + t + "</a>" : '<p class="dk-dt">' + t + "</p>") +
+        '<div class="dk-dbtn"><button type="button" class="btn dk-ans" data-dkans="' + esc(x.id) + '">Answer</button>' + (you.length > 1 ? '<button type="button" class="btn dk-skip" data-dknext="' + n + '">Skip</button>' : "") + "</div></div>"; }).join("") + "</div>"); pile();
+    if (window.MGRFRESH) MGRFRESH.tick();
+  }
+  document.addEventListener("mgr-queue", decisions); document.addEventListener("mgr-queue-state", decisions); addEventListener("load", decisions); decisions(); // load: the titles come from projects.js, which loads later
+  root.addEventListener("click", function (e) {
+    var a = e.target.closest("[data-dkans]"); if (a) { closeSheet(); var ta = root.querySelector("#idea"); if (ta) { ta.value = a.dataset.dkans + ": " + ta.value.replace(/^[A-Z]\d+[a-z]?:\s*/, ""); ta.focus(); } return; }
+    if (e.target.closest("[data-dknext]")) { decTop++; pile(); var t = dec.querySelector('[data-pos="0"] .dk-skip'); if (t) t.focus({ preventScroll: true }); return; }
+    var c = e.target.closest("[data-dkdec]"); if (c && !e.target.closest("a,button")) openDec(c.dataset.dkdec); });
+  // a queue change only repaints when a stamp really changed (a 304 / same QUEUE.md repaints nothing)
+  document.addEventListener("mgr-queue", function () { var was = stampSig, now = hist.map(function (i) { var s = status(i); return i.number + s.k + (s.v || ""); }).join(","); if (now !== was) render(); });
+  document.addEventListener("keydown", function (e) { if (sheet && e.key === "Escape") closeSheet(); });
+  document.addEventListener("mgr-tab", function (e) { if (sheet && e.detail !== "ideas") closeSheet(); });
   function list() { // null = 304: nothing changed since the last answer
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" }; if (etag) hd["If-None-Match"] = etag;
     return fetch(API + "/issues?labels=idea&state=all&per_page=20", { cache: "no-store", headers: hd }).then(function (r) {
@@ -85,8 +175,18 @@
       return r.json().then(function (j) { return { et: et, list: j }; });
     });
   }
+  // Visitor + demo (no key): the same post office filled with a made-up sample, stamped by #ideas[data-sample]. No request, nothing is sent.
+  var SAMPLE = !key;
+  function sampleHist() { var t = Date.now(), at = function (d, h) { return new Date(t - d * 864e5 - (h || 0) * 36e5).toISOString(); };
+    var r = function (b, d) { return { body: b, created_at: at(d) }; };
+    return [
+      { number: 9004, title: "Sample: dark mode for the map", body: "Sample: could the map have a dark mode for night?", created_at: at(0, 2), state: "open", replies: [r("Sample reply: yes, it can follow the phone setting. Want it on by default?", 0)] },
+      { number: 9003, title: "Sample: the add button is hard to reach", body: "Sample: the add button is hard to reach with one thumb.", created_at: at(1, 3), state: "closed", closed_at: at(0, 20), replies: [r("Sample reply: moved it to the bottom. proof: sample-gate", 1)] },
+      { number: 9002, title: "Sample: a weekly summary", body: "Sample: a short weekly summary every Sunday?", created_at: at(1, 5), state: "open", replies: [] },
+      { number: 9001, title: "Sample: sound on every alert", body: "Sample: a sound on every alert.", created_at: at(3), state: "closed", state_reason: "not_planned", closed_at: at(2), replies: [r("Sample reply: parked, alerts stay quiet for now.", 2)] }
+    ]; }
   function load() {
-    if (!key) return render(); if (loading) return; loading = true; lastTry = Date.now(); var bad = 0;
+    if (!key) { if (SAMPLE && !hist.length) { hist = sampleHist(); root.setAttribute("data-sample", ""); } return render(); } if (loading) return; loading = true; lastTry = Date.now(); var bad = 0;
     list().then(function (a) {
       if (!a) return false;
       var nh = a.list.filter(function (i) { return !i.pull_request; });
@@ -120,6 +220,7 @@
   }
   function send() {
     var ta = root.querySelector("#idea"), v = ta.value.trim();
+    if (SAMPLE) { note = "Sample: notes here are not sent anywhere. The real Dak is Shiv\u2019s own."; return render(); }
     if (busy) return; // one send at a time: a second Enter never makes a second note
     if (boxed && queue.indexOf(boxed) > -1) { if (v) boxed.t = v; keep(); return flush(); } // same note, tried again
     if (!v && !att) return;
@@ -127,10 +228,13 @@
     queue.unshift(x); boxed = x; keep(); render(); flush();
   }
   root.addEventListener("submit", function (e) { e.preventDefault(); send(); });
-  root.addEventListener("keydown", function (e) { if (e.target.id === "idea" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+  root.addEventListener("keydown", function (e) { var cd = e.target.closest && e.target.closest("[data-dk]"); if (cd && e.target === cd && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); return openSheet(+cd.dataset.dk); }
+    if (e.target.id === "idea" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
   root.addEventListener("change", function (e) { if (e.target.id === "ifile") { attach(e.target.files[0]); e.target.value = ""; } });
   root.addEventListener("paste", function (e) { var it = [].slice.call((e.clipboardData || {}).items || []).filter(function (i) { return /^image\//.test(i.type); })[0]; if (it) { e.preventDefault(); attach(it.getAsFile()); } });
   root.addEventListener("click", function (e) {
+    if (e.target.closest("[data-dkclose]")) return closeSheet();
+    var cd = e.target.closest("[data-dk]"); if (cd && !e.target.closest("a,button,img")) return openSheet(+cd.dataset.dk);
     if (e.target.closest("[data-clip]")) return root.querySelector("#ifile").click();
     if (e.target.closest("[data-unatt]")) { att = ""; return render(); }
     if (e.target.closest("[data-retry]")) { if (boxed) return send(); return flush(); }

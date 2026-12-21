@@ -22,7 +22,8 @@
   var SPEED = Math.min(4, Math.max(0.25, parseFloat(url.searchParams.get("speed")) || 1)), START = parseInt(url.searchParams.get("step"), 10) || 0;
   if (url.searchParams.has("manual")) try { ss.setItem("demo-play:" + (location.pathname.split("/").length > 2 ? location.pathname.split("/")[1] : "app"), "0"); } catch (e) {}
   var on = false; try { on = ss.getItem(KEY) === "1"; } catch (e) {}
-  var D = W.DEMO = { on: on, prefix: P, steps: [], needsSeed: function () { return false; }, seeded: function () {}, tour: function () {}, start: function () {} };
+  var D = W.DEMO = { on: on, prefix: P, steps: [], label: { head: "✨ Best features", pause: "❚❚", play: "▶", resume: "▶ Resume tour" }, // an app may set DEMO.label before the tour shows
+    needsSeed: function () { return false; }, seeded: function () {}, tour: function () {}, start: function () {} };
   if (!on) return;
 
   // ---------- storage redirect ----------
@@ -133,7 +134,7 @@
   function arm(i) { // (re)start the countdown for step i, or stop it when paused / on the last step
     clearTimeout(timer); if (!tip) return;
     var st = D.steps[i], bar = tip.querySelector(".pb i"), pb = tip.querySelector(".p"), last = i === D.steps.length - 1, on = playing() && !last;
-    if (pb) { pb.textContent = playing() ? "❚❚" : "▶"; pb.setAttribute("aria-label", playing() ? "Pause" : "Play"); }
+    if (pb) { pb.textContent = playing() ? D.label.pause : D.label.play; pb.setAttribute("aria-label", playing() ? "Pause" : "Play"); }
     if (bar) { bar.classList.remove("run"); void bar.offsetWidth; }
     wake(on); if (!on || !st) return;
     var ms = Math.round(Math.min(10000, Math.max(5000, 2500 + (st.title.length + st.text.length) * 38)) / SPEED);
@@ -181,12 +182,12 @@
     fill(); [300, 900, 1800].forEach(function (ms) { setTimeout(function () { if (idx === i) fill(); }, ms); }); // the app may redraw
     var tr = target && target.getBoundingClientRect();
     if (keep && tr && tr.bottom > 80 && tr.top < innerHeight - 80) { /* already in view: don't jump */ } else {
-    if (target) target.scrollIntoView({ block: target.getBoundingClientRect().height > innerHeight * 0.4 ? "start" : "center" });
-    if (target && target.getBoundingClientRect().top < 60) scrollBy(0, target.getBoundingClientRect().top - 60);
+    if (target) target.scrollIntoView({ block: target.getBoundingClientRect().height > innerHeight * 0.4 ? "start" : "center", behavior: "instant" }); // instant: a smooth jump still running would override the reader's own scroll
+    if (target && target.getBoundingClientRect().top < 60) scrollBy({ top: target.getBoundingClientRect().top - 60, behavior: "instant" });
     }
     var last = i === D.steps.length - 1;
-    tip.innerHTML = '<div class="n">✨ Best features · ' + (i + 1) + " of " + D.steps.length + '</div><div class="pb"><i></i></div><h3>' + esc(st.title) + "</h3><p>" + esc(st.text) + '</p><div class="a"><button class="q">' + (last ? "Replay" : "Skip tour") + "</button>" +
-      (last ? "" : '<button class="p"></button>') + (i > 0 ? "<button class=\"b\">Back</button>" : "") + '<button class="y">' + (last ? "Explore" : "Next") + '</button><button class="r" aria-label="Resume the tour">▶ Resume tour · ' + (i + 1) + "/" + D.steps.length + "</button></div>";
+    tip.innerHTML = '<div class="n">' + esc(D.label.head) + ' · ' + (i + 1) + " of " + D.steps.length + '</div><div class="pb"><i></i></div><h3>' + esc(st.title) + "</h3><p>" + esc(st.text) + '</p><div class="a"><button class="q">' + (last ? "Replay" : "Skip tour") + "</button>" +
+      (last ? "" : '<button class="p"></button>') + (i > 0 ? "<button class=\"b\">Back</button>" : "") + '<button class="y">' + (last ? "Explore" : "Next") + '</button><button class="r" aria-label="Resume the tour">' + esc(D.label.resume) + ' · ' + (i + 1) + "/" + D.steps.length + "</button></div>";
     tip.querySelector(".q").onclick = last ? function () { setPlaying(true); show(0); } : end;
     tip.querySelector(".r").onclick = resume;
     var pp = tip.querySelector(".p"); if (pp) pp.onclick = function () { setPlaying(!playing()); };

@@ -3,23 +3,69 @@
 (function () {
   var W = window, D = document, $ = function (id) { return D.getElementById(id); };
   // bottom tab -> the screens inside it (first one a person may see is the tab's home)
-  var NAV = { hq: ["control", "pulse", "plan"], map: ["apps", "walk"], quests: ["quests"], dak: ["ideas"], you: ["you", "soul"] };
+  var NAV = { world: ["world"], hq: ["control", "pulse", "plan"], map: ["road", "apps", "walk"], quests: ["quests"], dak: ["ideas"], you: ["you", "soul"] };
   // every hash that ever worked, and the BIBLE's route names, land on a screen. Old screen names (#control, #apps, #walk, #pulse, #plan, #ideas, #soul) are screens themselves.
-  var ALIAS = { "/hq": "hq", "/map": "map", "/map?list": "apps", "/map?road": "walk", "/hq/radio": "pulse", "/hq/blueprint": "plan", "/quests": "quests", "/dak": "dak", "/dak/drops": "ideas", "/you": "you", "/you/forge": "soul",
+  var ALIAS = { "/hq": "hq", "/map": "map", "/map?list": "apps", "/map?stages": "road", stages: "road", "/map?road": "walk", "/hq/radio": "pulse", "/hq/blueprint": "plan", "/quests": "quests", "/dak": "dak", "/dak/drops": "ideas", "/you": "you", "/you/forge": "soul",
     path: "walk", radio: "pulse", blueprint: "plan", forge: "soul", drops: "ideas", home: "hq", today: "quests" };
   function navOf(screen) { for (var k in NAV) if (NAV[k].indexOf(screen) > -1) return k; return ""; }
   // ---- slots ----
   function slot(name) { return $("le-" + name); }
   // ---- layers: one sheet at a time, one toast at a time ----
   var host = function () { return $("le-layers") || D.body; }, cur = null, seq = 0;
+  // Sheets: one at a time; the page under it keeps its scroll (restored on close, never left locked); focus goes back to the opener;
+  // each open sheet owns one history entry, so Android back (or browser back) closes the top sheet instead of leaving the app.
   var sheet = {
-    // open(nodes, onEvict): mounts a sheet's nodes in the layer host. A sheet that is already open is told to close first (its own onEvict), so two never stack.
-    open: function (nodes, onEvict) { if (cur) { var c = cur; if (c.evict) c.evict(); sheet.close(c.id); }
+    open: function (nodes, onEvict, opener) { if (cur) { var c = cur; if (c.evict) c.evict(); sheet.close(c.id, true); }
       var h = host(), t = $("toast"); nodes.forEach(function (n) { h.insertBefore(n, t && t.parentNode === h ? t : null); });
-      cur = { id: ++seq, nodes: nodes, evict: onEvict }; D.body.classList.add("le-modal"); return cur.id; },
-    close: function (id) { if (!cur || (id && cur.id !== id)) return; cur.nodes.forEach(function (n) { n.remove(); }); cur = null; D.body.classList.remove("le-modal"); },
+      cur = { id: ++seq, nodes: nodes, evict: onEvict, y: W.scrollY, opener: opener || D.activeElement, hist: false };
+      try { history.pushState({ leSheet: cur.id }, ""); cur.hist = true; } catch (e) {}
+      D.body.classList.add("le-modal"); return cur.id; },
+    close: function (id, quiet) { if (!cur || (id && cur.id !== id)) return; var c = cur; cur = null;
+      c.nodes.forEach(function (n) { n.remove(); }); D.body.classList.remove("le-modal");
+      if (Math.abs(W.scrollY - c.y) > 1) W.scrollTo({ top: c.y, behavior: "instant" });
+      // give back the sheet's history entry, unless the tap that closed it also moves to another screen (then going back would undo that move)
+      if (c.hist && history.state && history.state.leSheet === c.id) { var href = location.href; setTimeout(function () { if (location.href === href && history.state && history.state.leSheet === c.id) { skip = true; LE.back ? LE.back(1) : history.back(); } }, 0); }
+      if (!quiet && c.opener && c.opener.isConnected && c.opener.focus) try { c.opener.focus({ preventScroll: true }); } catch (e) {} },
     isOpen: function () { return !!cur; }
   };
-  function toast(text, ms) { var e = $("toast"); if (!e) return; e.textContent = text; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove("on"); }, ms || 2200); }
-  W.LE = { NAV: NAV, ALIAS: ALIAS, navOf: navOf, slot: slot, sheet: sheet, toast: toast };
+  var skip = false;
+  W.addEventListener("popstate", function (e) { if (skip) { skip = false; return; } if (cur) { var c = cur; c.hist = false; if (c.evict) c.evict(); sheet.close(c.id); } });
+  D.addEventListener("keydown", function (e) { if (e.key === "Escape" && cur) { var c = cur; if (c.evict) c.evict(); sheet.close(c.id); } });
+  // Toasts: ONE queue, one at a time, under the header (never over the gauges, dock, road or bar), auto-dismiss, no emoji.
+  var tq = [], tOn = false, EMO = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
+  function toast(text, ms) { text = String(text == null ? "" : text).replace(EMO, "").replace(/\s+/g, " ").trim(); if (!text) return;
+    if (tq.length && tq[tq.length - 1].t === text || tOn && tOn === text) return; tq.push({ t: text, ms: ms || 2400 }); if (!tOn) next(); }
+  function next() { var e = $("toast"), it = tq.shift(); if (!e || !it) { tOn = false; return; } tOn = it.t; e.textContent = it.t; e.classList.add("on");
+    clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove("on"); setTimeout(next, 220); }, it.ms); }
+  // TEXT BUDGET (every home-screen slot): a short human line from machine text. Uses `say` when the data has one; else the first clause
+  // (to the first "(" ";" or sentence end, keeping one "Topic: " head), no parentheses, quotes, file names, URLs or IPs; at most `w` words
+  // and `c` characters, cut at a word, never an ellipsis. The full text belongs in the sheet the slot opens.
+  function short(x, w, c) { w = w || 8; c = c || 60; var t = x && typeof x === "object" ? x.say || x.t || x.task || "" : String(x == null ? "" : x);
+    if (x && typeof x === "object" && x.say) return clip(String(x.say), w, c);
+    t = t.replace(/\([^)]*\)?/g, " ").replace(/["“”«»]|'(?=\s|$)|(^|\s)'/g, " ").replace(/https?:\/\/\S+|www\.\S+/g, " ").replace(/\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b/g, " ")
+      .replace(/\S+\.(md|json|js|cjs|css|html|sh|py|yml|yaml|txt|png)\b/gi, " ").replace(/\b[CSIN]\d+[a-z]?\b:?/g, " ").replace(/\s+/g, " ").trim();
+    var m = t.match(/^([^:;.!?]{2,40}):\s*(.*)$/), head = "", rest = t; if (m) { head = m[1].trim(); rest = m[2]; }
+    rest = rest.split(/[;(]|[.!?](\s|$)/)[0].trim();
+    return clip(head && rest ? head + ": " + rest : head || rest, w, c); }
+  function clip(t, w, c) { var ws = String(t).replace(/\s+/g, " ").trim().split(" "), out = "";
+    for (var i = 0; i < ws.length && i < w; i++) { var n = out ? out + " " + ws[i] : ws[i]; if (n.length > c) break; out = n; }
+    out = out.replace(/[\s,:;\-–]+$/, ""); while (/\s(on|the|a|an|to|of|for|and|or|in|at|with|by|from|is|was)$/i.test(out)) out = out.replace(/\s\S+$/, "");
+    return out; }
+  // YOUR MOVE title: `say` if the data has one; else the first clause that tells HIM what to do (starts with a verb), never a report of what
+  // Claude did ("Claude checked ..."); "<topic>: <do this>", or "<topic>: needs your call" when the note is only a report.
+  var VERB = /^(check|approve|pick|pay|add|set|decide|review|merge|sign|reply|open|fix|choose|confirm|test|try|buy|send|read|renew|turn|enable|disable|delete|remove|update|install|run|call|book|answer|give|tell|move|write|record|accept|reject|rotate|make|look|share|upload|download|plan|schedule|clean|submit|verify|agree|start|stop|finish)\b/i;
+  function move(x) { if (x && typeof x === "object" && x.say) return clip(String(x.say), 9, 60);
+    var t = String(x && typeof x === "object" ? x.t || "" : x || ""), m = t.match(/^([^:;.!?]{2,40}):\s*([\s\S]*)$/), topic = m ? m[1].trim() : "", rest = m ? m[2] : t;
+    var cl = rest.replace(/\([^)]*\)?/g, " ").split(/[;:]|[.!?](?:\s|$)/).map(function (c) { return c.trim(); }).filter(Boolean);
+    var mine = cl.filter(function (c) { return !/^(claude|we|it|i)\b/i.test(c); }), act = mine.filter(function (c) { return VERB.test(c); })[0];
+    if (act) return short((topic ? topic + ": " : "") + act, 9, 60);
+    if (topic && cl.length && /^claude\b/i.test(cl[0])) return clip(topic, 6, 44) + ": needs your call";
+    return short(t, 9, 60); }
+  // a runner's 1-2 word name: "Tools: NOW.md gen" -> "Tools", "Dak + You tabs = game screens" -> "Dak + You"
+  function name(x) { var t = String(x && typeof x === "object" ? x.say || x.name || x.t || "" : x || "").split(/[:=;(]/)[0].replace(/\b[CSIN]\d+[a-z]?\b/g, "").trim(), ws = t.split(/\s+/), out = [ws[0]];
+    for (var i = 1; i < ws.length && out.length < 3; i++) { if (ws[i] === "+" || ws[i] === "&") { out.push(ws[i], ws[i + 1] || ""); i++; } else if (out.length < 2 && ws[0].length < 6) out.push(ws[i]); else break; }
+    return out.join(" ").trim() || "Work"; }
+  // the jobs inside one heartbeat task line: "4 builders: a; b; c" -> ["a", "b", "c"]
+  function jobs(task) { var t = String(task || ""), m = t.match(/^\s*\d+\s+\w+:\s*(.*)$/); return (m ? m[1] : t).split(/\s*;\s*/).map(function (s) { return s.replace(/\s*·\s*working\s*$/, "").trim(); }).filter(Boolean); }
+  W.LE = { NAV: NAV, ALIAS: ALIAS, navOf: navOf, slot: slot, sheet: sheet, toast: toast, short: short, clip: clip, name: name, jobs: jobs, move: move };
 })();

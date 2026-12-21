@@ -62,10 +62,12 @@
     [".tools", "find", "Find and filter"],
     ["details.stk:not(.how)", "stack", "Stack"],
     ["#grid", "apps", "Apps list", function (e) { return n(count(e, "article.card"), "apps"); }],
-    ["#appsMore", "share", "Share and new"],
-    ["#projects", "projects", function (e) { return "Life Engine: programs (" + (+e.getAttribute("data-n") || 0) + ")"; }]
+    ["#appsMore", "share", "Share and new"]
   ];
-  var COMPOSITE = "#mission,#control,#control>.cr-x,#ideas,#ideas>.ibox";
+  var COMPOSITE = "#mission,#control,#control>.cr-x";
+  // game screens (Dak post office, You character sheet) are the screen itself, like the cockpit: never folded into rows, no next-step card
+  var GAME = "#ideas,#you", GAMES = { ideas: 1, you: 1 };
+  var SOLO = { path: 1, pulse: 1, plan: 1, soul: 1, apps: 1 }; // the one thing its screen is for: always open, never a closed row on an empty page
   function partOf(el) {
     for (var i = 0; i < PARTS.length; i++) if (el.matches(PARTS[i][0])) return PARTS[i];
     var h = el.querySelector("h2,h3,summary,b"), nm = plain(h ? h.textContent : el.textContent); // a part nobody named yet: its own heading, in plain words
@@ -80,20 +82,22 @@
   var shut = D.createElement("button"); shut.type = "button"; shut.className = "calm-shut"; shut.textContent = "Close all"; shut.hidden = true;
   head.after(card); card.after(list); list.append(shut);
   var TAIL = [".engine", ".mode", "#ownwarn", "#how-built"]; // the same few rows on every tab sit last, in this order
-  var ck = D.getElementById("cockpit"); // the cockpit (cockpit.js) is the first screen itself: always open, right under the header, never a row
+  var ck = D.getElementById("cockpit"), qs = D.getElementById("qst"); // the cockpit (cockpit.js) and the quest board (projects.js) are screens themselves: always open, right under the header, never a row
   function hoist() { // every other child of the page goes into the list, in its own order
     if (ck && head.nextElementSibling !== ck) head.after(ck);
-    [].slice.call(wrap.children).forEach(function (c) { if (c !== head && c !== foot && c !== card && c !== list && c !== ck && !c.classList.contains("calm-row")) list.insertBefore(c, shut); });
+    if (qs && (ck || head).nextElementSibling !== qs) (ck || head).after(qs);
+    [].slice.call(wrap.children).forEach(function (c) { if (c !== head && c !== foot && c !== card && c !== list && c !== ck && c !== qs && !c.classList.contains("journey") && !c.classList.contains("calm-row")) list.insertBefore(c, shut); });
     if (foot && list.lastElementChild !== foot) list.append(foot); // the footer closes the list, so the page is header, card, list
-    var j = list.querySelector(":scope>.journey"); if (j && list.firstElementChild !== j) list.prepend(j); // the screens of this tab stay first
-    var tail = TAIL.map(function (s) { return list.querySelector(":scope>" + s); }).filter(Boolean), cur = [].slice.call(list.children).filter(function (c) { return c !== shut && c !== foot && !c.classList.contains("calm-row"); }).slice(-tail.length);
+    var j = wrap.querySelector(":scope>.journey"); if (j && list.nextElementSibling === j) j = null; if (j) list.after(j); // the doors to nearby screens close every page, Control too (its list is folded away)
+    var tail = TAIL.map(function (s) { return list.querySelector(":scope>" + s); }).filter(Boolean), cur = [].slice.call(list.children).filter(function (c) { return c !== shut && c !== foot && c !== j && !c.classList.contains("calm-row"); }).slice(-tail.length);
     if (tail.some(function (e, i) { return cur[i] !== e; })) tail.forEach(function (e) { var r = e.previousElementSibling; if (r && r.classList.contains("calm-row")) list.insertBefore(r, shut); list.insertBefore(e, shut); });
   }
   var uid = 0;
   function units() {
     var out = [];
     function scan(p) { [].forEach.call(p.children, function (c) {
-      if (c === shut || c === foot || c.classList.contains("calm-row") || c.classList.contains("journey") || c.classList.contains("nudge") || c.tagName === "SCRIPT" || c.tagName === "STYLE") return;
+      if (c === shut || c === foot || c.id === "road" || c.classList.contains("calm-row") || c.classList.contains("journey") || c.classList.contains("nudge") || c.tagName === "SCRIPT" || c.tagName === "STYLE") return;
+      if (c.matches(GAME) || c.id === "le-soon") return; // the visitor Dak placeholder is never folded into a row (owner: hidden; visitor: the sample post office replaces it)
       if (c.matches(COMPOSITE)) return scan(c);
       out.push(c); }); }
     scan(list); return out;
@@ -136,10 +140,10 @@
       var on = all ? null : openBy[nav()] || "", any = false;
       units().forEach(function (el) {
         var row = attach(el), key = el.getAttribute("data-calm-key"), f = el.getAttribute("data-calm-follow");
-        var open = all || (f ? f === on : key === on);
+        var solo = !!SOLO[key], open = all || solo || (f ? f === on : key === on); if (row) row.classList.toggle("calm-solo", solo);
         if (el.tagName === "DETAILS" && open && !all && !el.open && !f) el.open = true; // only a part he opened; with every part showing, folds keep their own state (no tall block appears under a reader)
         if (open) el.removeAttribute("data-calm"); else if (el.getAttribute("data-calm") !== "shut") el.setAttribute("data-calm", "shut");
-        if (row) { if (row.getAttribute("aria-expanded") !== String(open)) row.setAttribute("aria-expanded", String(open)); if (open && !row.hasAttribute("data-empty") && row.getClientRects().length) any = true; }
+        if (row) { if (row.getAttribute("aria-expanded") !== String(open)) row.setAttribute("aria-expanded", String(open)); if (open && !solo && !row.hasAttribute("data-empty") && row.getClientRects().length) any = true; }
       });
       shut.hidden = all || !any;
       dakLamp(); drawCard();
@@ -153,11 +157,11 @@
   function openPart(key) { if (ALL) return; if ((openBy[nav()] || "") !== key) toggle(key); var r = D.getElementById("calm-r-" + key); if (r) { r.focus(); r.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } }
   list.addEventListener("click", function (e) { var r = e.target.closest(".calm-row"); if (r && list.contains(r)) toggle(r.getAttribute("data-for")); });
   shut.addEventListener("click", function () { var k = openBy[nav()]; openBy[nav()] = ""; save("calm-open", openBy); apply(); var r = k && D.getElementById("calm-r-" + k); if (r) r.focus(); });
-  // ---- Dak: a new reply only lights a lamp on the tab and its row; nothing opens ----
+  // ---- Dak: a new reply only shows on the post office in the World and lights its row; nothing opens ----
   function dakLamp() {
-    var a = D.querySelector('.le-nav a[data-nav="dak"]'); if (!a) return;
-    var c = count(D.querySelector(".ibox .ichat"), ".ib.cl"), on = c > seenDak();
-    a.toggleAttribute("data-calm-new", on);
+    var c = count(D.querySelector(".ibox .ichat"), ".ib.cl"); if (scr() === "ideas" && c > seenDak()) save("calm-dak-seen", c); // on the Dak screen every reply is in sight: seen
+    var fresh = Math.max(0, c - seenDak()); if (W.LE_LETTERS === fresh) return; // the post office in the World shows them
+    W.LE_LETTERS = fresh; D.dispatchEvent(new CustomEvent("le-letters", { detail: fresh }));
   }
   // ---- the next-step card ----
   var SCR = { // tab guidance when nothing of his waits here: [verb-first step, why, button, what it opens]
@@ -179,6 +183,7 @@
     if (mine && w.length) { st = words(w[0].t, 8); why = w[0].note ? words(w[0].note, 8) : "Waiting on you"; btn = "Show me"; act = s === "control" ? "you-list" : "move"; }
     else if (mine) { var c = claudeOn(); st = "Nothing needs you"; why = c ? "Claude is on: " + c : "Claude has it"; btn = "Show"; act = s === "control" ? "you-list" : "move"; }
     else { var g = SCR[s] || SCR.apps; st = g[0]; why = g[1]; btn = g[2]; act = g[3]; if (s === "apps" && OWN()) st = "Check your apps"; }
+    card.hidden = !!GAMES[s];
     var tell = s === "control", k = [s, st, why, btn, act, doneT, tell].join("|");
     if (k === shown) return; shown = k;
     card.replaceChildren();
