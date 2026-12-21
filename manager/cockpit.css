@@ -18,11 +18,11 @@ body:not([data-tab=control]) #cockpit{display:none}
 .ck-pal{fill:none;stroke:#2C3140;stroke-width:2;stroke-dasharray:5 4}
 .ck-shade{fill:#0A0C12;opacity:.55}
 /* the roof */
-.ck-hero{position:relative;display:flex;align-items:flex-end;gap:12px;width:100%;height:112px;padding:0 20px 20px;border:0;border-radius:0;text-align:left;background:none}
+.ck-hero{position:relative;display:flex;align-items:flex-end;gap:12px;width:100%;height:102px;padding:0 20px 18px;border:0;border-radius:0;text-align:left;background:none}
 .ck-sky{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%)}
 .ck-far{fill:#12151D}.ck-farw{fill:#5CB8FF;opacity:.28}.ck-stars{fill:#A8A49A;opacity:.6}
 .ck-roof{position:absolute;left:0;right:0;bottom:0;height:18px;background:linear-gradient(#3A4154,#2C3140 60%,#4A5268 60%,#2C3140);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 60%,100% 100%,0 100%,0 60%)}
-.ck-orb{position:relative;z-index:1;flex:none;width:90px;height:98px;margin-bottom:-11px}
+.ck-orb{position:relative;z-index:1;flex:none;width:84px;height:92px;margin-bottom:-10px}
 .ck-orb svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .ck-mastl{fill:none;stroke:#4A5268;stroke-width:2.6;stroke-linejoin:round}
 .ck-orb{--lamp:var(--ck-q)}.ck-orb.ck-ok{--lamp:var(--ck-ok)}.ck-orb.ck-bad{--lamp:var(--ck-bad)}.ck-orb.ck-old{--lamp:var(--ck-amb)}
@@ -33,9 +33,9 @@ body:not([data-tab=control]) #cockpit{display:none}
 .ck-lamp.ck-ok{color:var(--ck-ok)}.ck-lamp.ck-bad{color:var(--ck-bad)}.ck-lamp.ck-old{color:var(--ck-amb)}
 .ck-ht .ck-age{align-self:start}
 /* your move: the one lit pink room; the way out is a door */
-.ck-move{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:4px 12px;min-height:134px;padding:10px 14px 0;background:radial-gradient(130% 120% at 20% 0,#FF79B9,#FF4FA3 55%);color:#0A0C12;border-inline:6px solid #2C3140}
+.ck-move{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:4px 12px;min-height:122px;padding:6px 14px 0;background:radial-gradient(130% 120% at 20% 0,#FF79B9,#FF4FA3 55%);color:#0A0C12;border-inline:6px solid #2C3140}
 #cockpit .ck-move :is(.ck-k,.ck-mq,.ck-age,.ck-age.ck-stale){color:#0A0C12!important}
-#cockpit .ck-mv{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:4px;padding-bottom:10px;cursor:pointer;min-width:0;color:#0A0C12}
+#cockpit .ck-mv{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:3px;padding-bottom:6px;cursor:pointer;min-width:0;color:#0A0C12}
 .ck-mt2{font-size:18px;font-weight:800;line-height:1.2;overflow-wrap:break-word;min-height:2.4em}
 .ck-mq{font-size:12.5px;font-weight:600}.ck-mq .ck-age{display:inline}
 .ck-mrow{display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
@@ -44,8 +44,8 @@ body:not([data-tab=control]) #cockpit{display:none}
 #cockpit .ck-move .ck-act::after{content:"";position:absolute;right:10px;top:58%;width:5px;height:5px;border-radius:50%;background:#FF4FA3}
 #cockpit .ck-mmore{order:-1;min-height:44px;padding:0;border:0;background:none;color:#0A0C12;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 /* the tank and the three floors beside it */
-.ck-gauges{display:grid;grid-template-columns:124px minmax(0,1fr);grid-template-rows:repeat(3,minmax(82px,auto));border-inline:6px solid #2C3140;background:var(--ck-s1)}
-#cockpit .ck-g{position:relative;display:grid;grid-template-columns:74px minmax(0,1fr);align-items:center;gap:10px;min-width:0;padding:10px 8px 4px 10px;border:0;border-radius:0;text-align:left}
+.ck-gauges{display:grid;grid-template-columns:124px minmax(0,1fr);grid-template-rows:repeat(3,minmax(80px,auto));border-inline:6px solid #2C3140;background:var(--ck-s1)}
+#cockpit .ck-g{position:relative;display:grid;grid-template-columns:74px minmax(0,1fr);align-items:center;gap:10px;min-width:0;padding:9px 8px 3px 10px;border:0;border-radius:0;text-align:left}
 #cockpit .ck-g{background:linear-gradient(#3A4154 0 2px,#2C3140 2px 6px,transparent 6px),radial-gradient(90% 100% at 22% 100%,rgba(92,184,255,.13),transparent 70%),#12151D}
 #cockpit .ck-g.ck-bad{background:linear-gradient(#3A4154 0 2px,#2C3140 2px 6px,transparent 6px),radial-gradient(90% 100% at 22% 100%,rgba(255,107,94,.22),transparent 70%),#12151D}
 #cockpit .ck-g.ck-stale,#cockpit .ck-g.ck-warn{background:linear-gradient(#3A4154 0 2px,#2C3140 2px 6px,transparent 6px),radial-gradient(90% 100% at 22% 100%,rgba(245,176,65,.13),transparent 70%),#12151D}
@@ -86,7 +86,7 @@ body:not([data-tab=control]) #cockpit{display:none}
 .ck-win.off{background:#0A0C12;box-shadow:inset 0 0 0 2px #2C3140}
 .ck-scr{fill:#CBE8FF}.ck-dk{fill:none;stroke:#0A0C12;stroke-width:4}.ck-win.off .ck-dk{stroke:#2C3140}.ck-man{fill:#0A0C12}
 .ck-cn{font-size:13px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
-.ck-heard,.ck-dark{grid-column:1/-1}.ck-heard{color:var(--ck-amb)}.ck-dark{color:var(--ck-q)}
+.ck-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ck-heard,.ck-dark{grid-column:1/-1}.ck-heard{color:var(--ck-amb)}.ck-dark{color:var(--ck-q)}
 .ck-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#A8A49A}
 /* the ship belt: newest crate first, the older ones already leaving */
 .ck-film ol{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:4px 0 0;padding:0;list-style:none}
@@ -108,10 +108,10 @@ body:not([data-tab=control]) #cockpit{display:none}
 :is(.ck-g:active .ck-pic,.ck-hero:active .ck-orb,.ck-chip:active .ck-win,.ck-tile:active .ck-ic){transform:scale(.95)}
 /* tablet: the same tower, taller */
 @media (min-width:600px){
-  #cockpit{min-height:calc(100svh - var(--le-bottom,72px) - 108px);grid-template-rows:auto auto 1fr auto auto}
-  .ck-hero{height:158px;padding:0 36px 26px}.ck-roof{height:24px}.ck-orb{width:132px;height:144px;margin-bottom:-14px}.ck-hv .ck-n{font-size:72px}.ck-lamp{font-size:19px}
+  #cockpit{min-height:calc(100svh - var(--le-bottom,72px) - 150px);grid-template-rows:auto auto 1fr auto auto}
+  .ck-hero{height:142px;padding:0 36px 26px}.ck-roof{height:24px}.ck-orb{width:118px;height:129px;margin-bottom:-14px}.ck-hv .ck-n{font-size:72px}.ck-lamp{font-size:19px}
   .ck-move{grid-template-columns:minmax(0,1fr) 170px;min-height:148px;padding-inline:28px}.ck-mt2{font-size:24px;min-height:0}#cockpit .ck-move .ck-act{border-radius:70px 70px 0 0;font-size:20px;min-height:80px}
-  .ck-gauges{grid-template-columns:230px minmax(0,1fr);grid-template-rows:repeat(3,minmax(112px,1fr))}#cockpit .ck-g{grid-template-columns:170px minmax(0,1fr);gap:28px;padding:12px 20px 6px 28px}.ck-pic .ck-art{height:98px}
+  .ck-gauges{grid-template-columns:230px minmax(0,1fr);grid-template-rows:repeat(3,minmax(104px,1fr))}#cockpit .ck-g{grid-template-columns:170px minmax(0,1fr);gap:28px;padding:12px 20px 6px 28px}.ck-pic .ck-art{height:90px}
   .ck-g .ck-rv .ck-n{font-size:34px}.ck-gl{font-size:19px}.ck-gs{font-size:15px}.ck-tank{margin:6px 16px 6px}
   .ck-chips{grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:10px}.ck-win{height:62px}.ck-on,.ck-film{padding-inline:20px}
   .ck-frame .ck-box{height:64px}.ck-film ol::before{top:56px;left:-20px;right:-20px}}
@@ -124,7 +124,7 @@ body:not([data-tab=control]) #cockpit{display:none}
   #cockpit .ck-g{grid-template-columns:1fr;align-content:end;gap:8px;padding:14px 12px 10px 18px}#cockpit .ck-g+.ck-g+.ck-g{border-left:6px solid #2C3140}.ck-pic .ck-art{height:100px}.ck-g:not([data-ck-g=limits]) .ck-art{width:130px}
   .ck-g .ck-rv .ck-n{font-size:30px}.ck-gl{font-size:17px}.ck-gs{font-size:13.5px}
   .ck-strips{grid-column:1/-1;grid-template-columns:1.25fr 1fr}.ck-film{border-left:6px solid #2C3140}.ck-win{height:58px}.ck-frame .ck-box{height:56px}.ck-film ol::before{top:48px}
-  #cockpit .ck-tile{flex-direction:row;gap:10px;min-height:56px}}
+  #cockpit .ck-tile{flex-direction:row;gap:10px;min-height:56px}.ck-badge{position:static}}
 /* motion: only while something runs or something new arrives; idle = still; all off under reduced motion */
 @keyframes ck-breathe{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.06);opacity:.75}}
 @keyframes ck-slide{from{transform:translateX(-40%);opacity:0}to{transform:none;opacity:1}}

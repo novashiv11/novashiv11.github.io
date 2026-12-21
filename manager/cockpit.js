@@ -170,26 +170,26 @@
   }
   // a window of the working floor: someone at a desk, screen on (i < 0 = dark, nobody)
   function desk(i) { return art("ck-win" + (i < 0 ? ".off" : ""), "0 0 90 48", i < 0 ? [P("ck-dk", "M14 48V38h62v10")] : [P("ck-scr", i % 2 ? "M52 14h24v17H52z" : "M14 14h24v17H14z"), P("ck-dk", "M8 48V38h74v10M" + (i % 2 ? "64 31v7" : "26 31v7")),
-    h("circle.ck-man", { cx: i % 2 ? 34 : 56, cy: 18, r: 6 }), P("ck-man", i % 2 ? "M22 38c0-9 5-12 12-12 5 0 8 2 14 7v5z" : "M68 38c0-9-5-12-12-12-5 0-8 2-14 7v5z")], "xMidYMax " + (i < 0 ? "meet" : "slice")); }
+    h("circle.ck-man", { cx: i % 2 ? 34 : 56, cy: 18, r: 6 }), P("ck-man", i % 2 ? "M22 38c0-9 5-12 12-12 5 0 8 2 14 7v5z" : "M68 38c0-9-5-12-12-12-5 0-8 2-14 7v5z")], "xMidYMax slice"); }
   // a builder's task in plain words; "" when only a machine name (a folder or branch such as "abc-n18") is known
   function human(b) { var x = String(b.say || b.title || b.task || b.d || b.name || "").trim(); return /^[\w.\/-]+$/.test(x) && /[-_\/.\d]/.test(x) ? "" : x; }
   // ON NOW: one chip per runner, a 1-2 word name (LE.name) + state dot; tap = the full title and age. A heartbeat older than 10 min shows
   // ONE amber "last heard" chip and no names (truth rule: a stale runner list is never shown as live).
   var runners = [];
   function strips(s) {
-    var st = s.state || {}, chips = [], lv = s.live || {}, lAt = t(lv.at), N = W.LE ? W.LE.name : function (x) { return String(x).split(" ")[0]; }; runners = []; var quiet = 0;
-    if (lAt && Date.now() - lAt > 10 * M) chips.push(h("span.ck-chip.ck-heard", { "data-testid": "ck-heard" }, [desk(-1), h("span.ck-cn", null, "last heard " + ago(lAt) + " ago")]));
+    var st = s.state || {}, chips = [], lv = s.live || {}, lAt = t(lv.at), N = W.LE ? W.LE.name : function (x) { return String(x).split(" ")[0]; }; runners = []; var quiet = {}; // machine names; a builder's site and tests folders count once
+    if (lAt && Date.now() - lAt > 10 * M) chips.push(h("span.ck-chip.ck-heard", { "data-testid": "ck-heard" }, [h("span.ck-row", null, [desk(-1), desk(-1), desk(-1)]), h("span.ck-cn", null, "last heard " + ago(lAt) + " ago")]));
     else {
-      (st.builders || []).forEach(function (b) { var at = t(b.as_of); if (!at || !fresh(at, FRESH.on)) return; var hn = human(b); if (!hn) { quiet++; return; } runners.push({ full: hn, at: at - (+b.age_min || 0) * M }); });
+      (st.builders || []).forEach(function (b) { var at = t(b.as_of); if (!at || !fresh(at, FRESH.on)) return; var hn = human(b); if (!hn) { quiet[String(b.name).replace(/^(wt|tijori-t|tijori)-/, "")] = 1; return; } runners.push({ full: hn, at: at - (+b.age_min || 0) * M }); });
       if (lv.task && fresh(lAt, FRESH.live) && W.LE) W.LE.jobs(lv.task).forEach(function (j) { if (!runners.some(function (r) { return r.full === j; })) runners.push({ full: j + (lv.step && W.LE.jobs(lv.task).length === 1 ? " · " + lv.step : ""), at: lAt }); });
       (s.running || []).forEach(function (i) { (W.LE ? W.LE.jobs(i.t) : [i.t]).forEach(function (j) { if (!runners.some(function (r) { return r.full.indexOf(j) === 0; })) runners.push({ full: j, id: i.id, at: W.MGRQSTATE ? W.MGRQSTATE.at : 0 }); }); });
-      var extra = quiet - runners.length; // machine-named builders beyond the tasks we can name: a plain count, never a folder name
+      var extra = Object.keys(quiet).length - runners.length; // machine-named builders beyond the tasks we can name: a plain count, never a folder name
       if (extra > 0) { var some = runners.length > 0; runners = runners.slice(0, 5); runners.push({ label: (some ? "+" : "") + extra + " at work", full: extra + (extra === 1 ? " builder is" : " builders are") + " at work. No plain task name was written down for " + (extra === 1 ? "it" : "them") + " yet." }); }
       runners.slice(0, 6).forEach(function (r, i) { chips.push(h("button.ck-chip", { type: "button", "data-testid": "ck-chip", "data-ck-run": i, "aria-label": (r.label || N(r.full)) + ": open the full title" }, [desk(i), h("span.ck-cn", null, r.label || N(r.full))])); });
     }
     var ships = ((s.pulse || {}).events || []).filter(function (e) { return e && e.k === "ship" && e.v && e.at; }).slice(-5).reverse();
     return h("div.ck-strips", null, [
-      h("div.ck-on", { "data-testid": "ck-on" }, [h("span.ck-k", null, ["On now", lAt && Date.now() - lAt <= 10 * M ? " · " : "", lAt && Date.now() - lAt <= 10 * M ? ageEl(lAt, FRESH.live, "heard ") : null]), h("div.ck-chips", null, chips.length ? chips : h("span.ck-chip.ck-dark", null, [desk(-1), h("span.ck-cn", null, "Nothing running")]))]),
+      h("div.ck-on", { "data-testid": "ck-on" }, [h("span.ck-k", null, ["On now", lAt && Date.now() - lAt <= 10 * M ? " · " : "", lAt && Date.now() - lAt <= 10 * M ? ageEl(lAt, FRESH.live, "heard ") : null]), h("div.ck-chips", null, chips.length ? chips : h("span.ck-chip.ck-dark", null, [h("span.ck-row", null, [desk(-1), desk(-1), desk(-1)]), h("span.ck-cn", null, "Nothing running")]))]),
       h("div.ck-film", { "data-testid": "ck-film" }, [h("span.ck-k", null, "Last ships"), h("ol", null, ships.length ? ships.map(function (e) { var at = t(e.at);
         return h("li.ck-frame", null, [art("ck-box", "0 0 60 60", crate(30, 58, 27, true)), h("b", { "data-ck-at": at, "data-ck-max": FRESH.ship, "data-v": e.v }, String(e.v).replace(/^mgr-/, "")), ageEl(at, FRESH.ship)]); }) : h("li.ck-quiet", null, "No ships logged"))])]);
   }
