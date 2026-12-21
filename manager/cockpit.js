@@ -51,7 +51,7 @@
   // ---------- pieces (DOM nodes, no HTML strings) ----------
   var SVG = "http://www.w3.org/2000/svg";
   function h(tag, a, kids) { // h("b.ck-n", {attrs}, [kids]): text kids are text nodes, never markup
-    var p = tag.split("."), sv = /^(svg|circle|ellipse|path|polyline)$/.test(p[0]), e = sv ? D.createElementNS(SVG, p[0]) : D.createElement(p[0]);
+    var p = tag.split("."), sv = /^(svg|g|circle|ellipse|path|polyline)$/.test(p[0]), e = sv ? D.createElementNS(SVG, p[0]) : D.createElement(p[0]);
     if (p.length > 1) e.setAttribute("class", p.slice(1).join(" ").trim());
     for (var k in a || {}) if (a[k] != null && a[k] !== false) e.setAttribute(k, a[k] === true ? "" : a[k]);
     [].concat(kids == null ? [] : kids).forEach(function (c) { if (c == null || c === "") return; e.append(typeof c === "object" ? c : String(c)); });
@@ -78,7 +78,7 @@
   // a stack of at most 10 crates: how many stand there follows the open jobs, how many glow follows the running share
   function crates(open, run) { var n = Math.max(0, Math.min(10, +open || 0)), lit = run > 0 ? Math.max(1, Math.round(n * Math.min(1, run / Math.max(1, open)))) : 0;
     var at = [[24, 66], [50, 66], [76, 66], [37, 73], [63, 73], [37, 46], [63, 46], [50, 53], [50, 80], [50, 33]].slice(0, n), order = [0, 1, 2, 3, 4, 8, 5, 6, 7, 9].filter(function (i) { return i < n; });
-    return art("ck-crates", "8 0 84 84", [P("ck-shade", "M8 68L50 47L92 68L50 89z"), P("ck-pal", "M10 63L50 43L90 63L50 83z")].concat.apply([], order.map(function (i) { return crate(at[i][0], at[i][1], 13, i >= n - lit); }))); }
+    return art("ck-crates", "8 0 84 84", [P("ck-shade", "M8 68L50 47L92 68L50 89z"), P("ck-pal", "M10 63L50 43L90 63L50 83z"), order.map(function (i) { return h("g", null, crate(at[i][0], at[i][1], 13, i >= n - lit)); })].reduce(function (a, b) { return a.concat(b); }, [])); }
   // the road marker: the walked part of the road is lit up to the stage's percent
   function roadArt(p, tone) { var d = "M14 80C64 76 72 58 46 50S22 30 58 18", v = Math.max(0, Math.min(100, +p || 0));
     return art("ck-rd." + tone, "0 0 84 84", [P("ck-asph", d), P("ck-lane", d), v ? P("ck-fg", d, { pathLength: 100, "stroke-dasharray": v + " 100" }) : null, P("ck-pole", "M58 20V2"), P("ck-flag", "M58 2h20l-5 6 5 6H58z")]); }
