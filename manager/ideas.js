@@ -159,7 +159,7 @@
         '<div class="dk-dbtn"><button type="button" class="btn dk-ans" data-dkans="' + esc(x.id) + '">Answer</button>' + (you.length > 1 ? '<button type="button" class="btn dk-skip" data-dknext="' + n + '">Skip</button>' : "") + "</div></div>"; }).join("") + "</div>"); pile();
     if (window.MGRFRESH) MGRFRESH.tick();
   }
-  document.addEventListener("mgr-queue", decisions); document.addEventListener("mgr-queue-state", decisions); document.addEventListener("mgr-tab", decisions); decisions();
+  document.addEventListener("mgr-queue", decisions); document.addEventListener("mgr-queue-state", decisions); addEventListener("load", decisions); decisions(); // load: the titles come from projects.js, which loads later
   root.addEventListener("click", function (e) {
     var a = e.target.closest("[data-dkans]"); if (a) { closeSheet(); var ta = root.querySelector("#idea"); if (ta) { ta.value = a.dataset.dkans + ": " + ta.value.replace(/^[A-Z]\d+[a-z]?:\s*/, ""); ta.focus(); } return; }
     if (e.target.closest("[data-dknext]")) { decTop++; pile(); var t = dec.querySelector('[data-pos="0"] .dk-skip'); if (t) t.focus({ preventScroll: true }); return; }
