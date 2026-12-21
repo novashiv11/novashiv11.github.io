@@ -48,14 +48,21 @@ body[data-tab=quests] [data-sec]:not(#mission),body[data-tab=quests] #mission>:n
 .le-card{margin:var(--s3) 0;padding:var(--s4);border-radius:var(--r);background:var(--soft);border:1px solid var(--line);display:grid;gap:var(--s2);justify-items:start}
 .le-card p{margin:0;color:var(--mut);font-size:var(--t-sm)}
 
-/* 5. bottom bar: 5 tabs, thumb zone */
-.le-nav{position:fixed;left:0;right:0;bottom:0;z-index:var(--z-nav);height:var(--le-bottom);padding:0 max(var(--s1),env(safe-area-inset-right)) env(safe-area-inset-bottom,0px) max(var(--s1),env(safe-area-inset-left));background:var(--gali);border-top:1px solid var(--line);box-shadow:var(--sh3);display:flex;justify-content:center}
-.le-nav>div{display:flex;gap:var(--s1);width:100%;max-width:560px;align-items:center}
-.le-nav a{flex:1 1 0;min-width:var(--tap);height:calc(var(--nav) - var(--s2));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s1);border-radius:var(--r);color:var(--mut);text-decoration:none;font:600 var(--t-sm)/1 var(--f-ui);transition:color var(--m-quick) var(--ease),background-color var(--m-quick) var(--ease)}
-.le-nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.le-nav a[aria-current=page]{color:var(--kagaz);background:var(--chhat);box-shadow:inset 0 2px 0 var(--kagaz)} /* selected: one level up, Kagaz; never green, never pink */
-.le-nav a:active{transform:scale(.97)}
-.le-nav a:focus-visible{outline:3px solid var(--kagaz);outline-offset:-3px}
+/* 5. the World: home, full screen under the live strip; its header floats on it. Every other screen has one way back, in thumb reach */
+#world{display:none;position:fixed;left:0;right:0;bottom:0;top:calc(var(--le-top) + var(--le-strip))}
+body[data-tab=world] #world{display:block}
+body[data-tab=world] .wrap>:not(header),body[data-tab=world] :is(.hchips,.le-hud){display:none!important}
+body[data-tab=world] header{position:relative;z-index:1;pointer-events:none}
+body[data-tab=world] header :is(button,a){pointer-events:auto}
+.wd-new{position:absolute;right:var(--gutter);bottom:calc(12px + env(safe-area-inset-bottom,0px));min-height:var(--tap);padding:0 var(--s4);border:0;border-radius:12px;background:rgba(10,12,18,.84);color:#F3EFE6;font:600 14px/1 var(--f-ui);box-shadow:0 0 0 1px #2C3140;cursor:pointer}
+.to-world{position:fixed;left:max(var(--gutter),env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:var(--z-nav);display:inline-flex;align-items:center;gap:var(--s2);min-height:48px;padding:0 18px 0 14px;border:0;border-radius:14px;background:#F3EFE6;color:#0A0C12;font:700 15px/1 var(--f-ui);box-shadow:0 6px 24px rgba(0,0,0,.55);cursor:pointer}
+.to-world svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.to-world:active{transform:scale(.97)}
+.to-world:focus-visible,.wd-new:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
+body[data-tab=world] .to-world{display:none}
+/* doors to the nearby screens, at the end of a screen */
+.journey{margin:var(--s5,24px) 0 var(--s3)}
+.journey::before{content:"Nearby";display:block;margin-bottom:var(--s2);color:var(--mut);font:600 var(--t-sm)/1.2 var(--f-ui)}
 
 /* 6. layers: sheets and toasts sit in one host, ordered by the --z tokens */
 .le-layers{position:static}
@@ -67,7 +74,7 @@ body[data-tab=quests] [data-sec]:not(#mission),body[data-tab=quests] #mission>:n
 .isend{bottom:var(--le-bottom)!important}
 /* narrow phones: the Soulforge word mark fits the screen instead of running off the right edge */
 @media (max-width:374px){body .sf-t{letter-spacing:.18em;padding-left:.18em}}
-@media (prefers-reduced-motion:reduce){.le-nav a,#toast{transition:none}.le-nav a:active{transform:none}}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
 
 /* 7. one app, two data sets (mode.js): owner = no chip; visitor = quiet "Sample"; demo = pink-outline "Sample" + "Tour" */
 header h1{display:flex;align-items:center;gap:var(--s2);flex-wrap:nowrap;overflow:visible}

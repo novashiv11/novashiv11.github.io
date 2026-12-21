@@ -31,8 +31,6 @@ html.calm-all .calm-row,html.calm-all .calm-next{display:none!important} /* ever
 body[data-tab=quests] #mission>.calm-row[data-for=move]{display:flex!important}
 html.calm:not(.calm-all) details[data-calm-key]>summary{display:none}
 .calm-shut{position:sticky;bottom:calc(var(--le-bottom) + var(--s2));align-self:flex-end;z-index:5;min-height:var(--tap);padding:0 var(--s4);border-radius:var(--r-pill);border:1px solid var(--rekha);background:var(--chhat);color:var(--kagaz);font:600 var(--t-sm)/1 var(--f-ui);cursor:pointer;box-shadow:var(--sh2)}
-.le-nav a[data-calm-new]{position:relative}
-.le-nav a[data-calm-new]::after{content:"";position:absolute;top:10px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:var(--baasi)}
 @media (prefers-reduced-motion:reduce){.calm-row .calm-c{transition:none}}
 html.calm:not(.calm-all) :is(#mission,#control,#control>.cr-x,#ideas,.ibox){border:0;padding:0;margin:0;background:none;box-shadow:none;min-height:0}
 html.calm:not(.calm-all) :is(#mission,#control,#control>.cr-x,#ideas,.ibox)>.calm-row{margin:0 0 var(--s2)}

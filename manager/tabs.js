@@ -1,11 +1,11 @@
-// Router for the shell: 5 bottom tabs (Control, Map, Quests, Dak, You), each holding one or more screens.
-// A screen is what body[data-tab] names (control, apps, walk, pulse, plan, ideas, soul, quests, you, locked); body[data-nav] names the bottom tab.
+// Router for the shell: the World (home) and 5 places (HQ, Map, Quests, Dak, You), each holding one or more screens. There is no tab bar.
+// A screen is what body[data-tab] names (control, apps, walk, pulse, plan, ideas, soul, quests, you, locked); body[data-nav] names the place.
 // Every old hash (#control, #apps, #walk, #pulse, #plan, #ideas, #soul) still opens its screen; tab names (#hq, #map...) and the BIBLE routes open theirs.
 (function () {
   var LE = window.LE, NAV = LE.NAV, D = document, OWN = D.documentElement.classList.contains("owner");
-  var SCREENS = ["control", "road", "apps", "walk", "pulse", "plan", "ideas", "soul", "quests", "you"], lastIn = {}, curNav = "";
+  var SCREENS = ["world", "control", "road", "apps", "walk", "pulse", "plan", "ideas", "soul", "quests", "you"], lastIn = {}, curNav = "";
   var demo = function () { return !!(window.DEMO || {}).on; };
-  var HOME = "control"; // ONE app, two data sets: owner, visitor and demo all open on the cockpit; non-owners see made-up sample data
+  var HOME = "world"; // ONE app, two data sets: owner, visitor and demo all open on the World; non-owners see made-up sample data
   // who may see a screen: every screen for everyone (samples for visitor/demo, the screen says "Sample"); only Soul stays the owner's own
   function may(s) { return s === "soul" ? OWN && !demo() && !soulOff() : true; }
   function soulOff() { var a = D.querySelector('.journey a[data-tab="soul"]'); return !a || a.hidden; }
@@ -23,13 +23,15 @@
     if (t !== "locked" && (SCREENS.indexOf(t) < 0 || !may(t) && t !== "soul")) { t = HOME; nav = ""; } // unknown screen: home
     nav = t === "locked" ? nav || "quests" : LE.navOf(t);
     if (t !== "locked") lastIn[nav] = t;
-    curNav = nav;
+    var from = D.body.dataset.tab; curNav = nav;
     D.body.dataset.tab = t; D.body.dataset.nav = nav;
     D.querySelectorAll("[data-tab]").forEach(function (a) { a.setAttribute("aria-selected", a.dataset.tab === t); });
-    D.querySelectorAll(".le-nav a[data-nav]").forEach(function (a) { if (a.dataset.nav === nav) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     var hash = t === "locked" ? nav : t;
     if (t === HOME) { if (location.hash) history.replaceState(null, "", location.pathname + location.search); }
-    else if (location.hash !== "#" + hash) history.replaceState(null, "", location.pathname + location.search + "#" + hash);
+    else if (location.hash !== "#" + hash) { // leaving the World is one step in history, so back (Android, browser, the World button) returns there
+      var step = from === "world" && !location.hash; // a hash already there = arrived by a link: nothing to go back to
+      history[step ? "pushState" : "replaceState"](null, "", location.pathname + location.search + "#" + hash); LE.fromWorld = step || from !== "world" && LE.fromWorld; }
+    if (t === HOME) LE.fromWorld = false;
     segs();
     var lk = D.getElementById("le-locked-what"); if (lk) lk.textContent = nav === "dak" ? "Dak" : "Quests";
     var dm = D.getElementById("le-locked-demo"); if (dm) dm.hidden = demo();
