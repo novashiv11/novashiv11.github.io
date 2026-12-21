@@ -53,7 +53,7 @@ body:not([data-tab=control]) #cockpit{display:none}
 .ck-pic{display:block;min-width:0}.ck-pic .ck-art{width:100%;height:68px}
 .ck-gt{display:flex;flex-direction:column;gap:1px;min-width:0;width:100%}
 .ck-gh{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px}
-.ck-g .ck-rv .ck-n{font-size:22px;font-weight:800;line-height:1.1}
+.ck-g .ck-rv .ck-n{display:inline-block;font-size:22px;font-weight:800;line-height:1.1}
 .ck-gl{font-size:15px;font-weight:700}
 .ck-gs{font-size:12.5px;line-height:1.3;color:var(--ck-q);overflow-wrap:anywhere}
 .ck-gs .ck-n{color:var(--ck-tx);font-weight:700}
@@ -80,7 +80,7 @@ body:not([data-tab=control]) #cockpit{display:none}
 .ck-strips{display:grid;min-width:0;border-inline:6px solid #2C3140;background:#12151D}
 .ck-on,.ck-film{min-width:0;padding:12px 10px 10px;background:linear-gradient(#3A4154 0 2px,#2C3140 2px 6px,transparent 6px)}
 .ck-on .ck-k .ck-age{display:inline;font-weight:400}
-.ck-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 6px;margin-top:6px}
+.ck-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px 6px;margin-top:6px}
 #cockpit .ck-chip{display:flex;flex-direction:column;gap:3px;min-width:0;min-height:44px;padding:0;border:0;background:none;text-align:center}
 .ck-win{width:100%;height:44px;background:linear-gradient(#17405F,#2A6C9C);box-shadow:0 0 14px rgba(92,184,255,.3),inset 0 0 0 2px #5CB8FF;border-radius:3px}
 .ck-win.off{background:#0A0C12;box-shadow:inset 0 0 0 2px #2C3140}
@@ -113,7 +113,7 @@ body:not([data-tab=control]) #cockpit{display:none}
   .ck-move{grid-template-columns:minmax(0,1fr) 170px;min-height:148px;padding-inline:28px}.ck-mt2{font-size:24px;min-height:0}#cockpit .ck-move .ck-act{border-radius:70px 70px 0 0;font-size:20px;min-height:80px}
   .ck-gauges{grid-template-columns:230px minmax(0,1fr);grid-template-rows:repeat(3,minmax(112px,1fr))}#cockpit .ck-g{grid-template-columns:170px minmax(0,1fr);gap:28px;padding:12px 20px 6px 28px}.ck-pic .ck-art{height:98px}
   .ck-g .ck-rv .ck-n{font-size:34px}.ck-gl{font-size:19px}.ck-gs{font-size:15px}.ck-tank{margin:6px 16px 6px}
-  .ck-chips{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.ck-win{height:62px}.ck-on,.ck-film{padding-inline:20px}
+  .ck-chips{grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:10px}.ck-win{height:62px}.ck-on,.ck-film{padding-inline:20px}
   .ck-frame .ck-box{height:64px}.ck-film ol::before{top:56px;left:-20px;right:-20px}}
 /* landscape tablet and PC: a wide tower. Roof over everything, then the pink room, the tank and the three floors side by side */
 @media (min-width:1000px) and (orientation:landscape){

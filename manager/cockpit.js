@@ -23,7 +23,7 @@
     return { sample: true,
       state: { queue: { open: 12, running: 2, done_today: 5, as_of: iso(-3) }, gate: { green: true, version: "v14", at: iso(-21) }, last_ship: { v: "v14", at: iso(-18) },
         limits: { s5h: 41, wkall: 58, wkfable: 72, as_of: iso(-6), reset_at: iso(150), week_reset_at: iso(3700) },
-        builders: [{ name: "garden-reminders", age_min: 12, as_of: iso(0) }, { name: "recipe-list", age_min: 4, as_of: iso(0) }] },
+        builders: [{ name: "Garden reminders", age_min: 12, as_of: iso(0) }, { name: "Recipe list", age_min: 4, as_of: iso(0) }] },
       live: { at: iso(-0.2), task: "Building garden reminders", step: "tests running" },
       patrol: { as_of: iso(-40), findings_by_severity: { critical: 0, high: 1, normal: 3 } },
       stages: { as_of: iso(-60), stages: [{ id: "S1", name: "Base camp", gloss: "truth floor", percent: 100, checks_total: 4, checks_proven: 4 }, { id: "S2", name: "Watchtower", gloss: "walls up", percent: 34, checks_total: 6, checks_proven: 2, here: true }, { id: "S3", name: "Engine room", gloss: "roof on", percent: 0, checks_total: 5, checks_proven: 0 }] },
@@ -171,17 +171,21 @@
   // a window of the working floor: someone at a desk, screen on (i < 0 = dark, nobody)
   function desk(i) { return art("ck-win" + (i < 0 ? ".off" : ""), "0 0 90 48", i < 0 ? [P("ck-dk", "M14 48V38h62v10")] : [P("ck-scr", i % 2 ? "M52 14h24v17H52z" : "M14 14h24v17H14z"), P("ck-dk", "M8 48V38h74v10M" + (i % 2 ? "64 31v7" : "26 31v7")),
     h("circle.ck-man", { cx: i % 2 ? 34 : 56, cy: 18, r: 6 }), P("ck-man", i % 2 ? "M22 38c0-9 5-12 12-12 5 0 8 2 14 7v5z" : "M68 38c0-9-5-12-12-12-5 0-8 2-14 7v5z")], "xMidYMax " + (i < 0 ? "meet" : "slice")); }
+  // a builder's task in plain words; "" when only a machine name (a folder or branch such as "abc-n18") is known
+  function human(b) { var x = String(b.say || b.title || b.task || b.d || b.name || "").trim(); return /^[\w.\/-]+$/.test(x) && /[-_\/.\d]/.test(x) ? "" : x; }
   // ON NOW: one chip per runner, a 1-2 word name (LE.name) + state dot; tap = the full title and age. A heartbeat older than 10 min shows
   // ONE amber "last heard" chip and no names (truth rule: a stale runner list is never shown as live).
   var runners = [];
   function strips(s) {
-    var st = s.state || {}, chips = [], lv = s.live || {}, lAt = t(lv.at), N = W.LE ? W.LE.name : function (x) { return String(x).split(" ")[0]; }; runners = [];
+    var st = s.state || {}, chips = [], lv = s.live || {}, lAt = t(lv.at), N = W.LE ? W.LE.name : function (x) { return String(x).split(" ")[0]; }; runners = []; var quiet = 0;
     if (lAt && Date.now() - lAt > 10 * M) chips.push(h("span.ck-chip.ck-heard", { "data-testid": "ck-heard" }, [desk(-1), h("span.ck-cn", null, "last heard " + ago(lAt) + " ago")]));
     else {
-      (st.builders || []).forEach(function (b) { var at = t(b.as_of); if (!at || !fresh(at, FRESH.on)) return; runners.push({ full: b.name, at: at - (+b.age_min || 0) * M }); });
+      (st.builders || []).forEach(function (b) { var at = t(b.as_of); if (!at || !fresh(at, FRESH.on)) return; var hn = human(b); if (!hn) { quiet++; return; } runners.push({ full: hn, at: at - (+b.age_min || 0) * M }); });
       if (lv.task && fresh(lAt, FRESH.live) && W.LE) W.LE.jobs(lv.task).forEach(function (j) { if (!runners.some(function (r) { return r.full === j; })) runners.push({ full: j + (lv.step && W.LE.jobs(lv.task).length === 1 ? " · " + lv.step : ""), at: lAt }); });
       (s.running || []).forEach(function (i) { (W.LE ? W.LE.jobs(i.t) : [i.t]).forEach(function (j) { if (!runners.some(function (r) { return r.full.indexOf(j) === 0; })) runners.push({ full: j, id: i.id, at: W.MGRQSTATE ? W.MGRQSTATE.at : 0 }); }); });
-      runners.slice(0, 6).forEach(function (r, i) { chips.push(h("button.ck-chip", { type: "button", "data-testid": "ck-chip", "data-ck-run": i, "aria-label": N(r.full) + ": open the full title" }, [desk(i), h("span.ck-cn", null, N(r.full))])); });
+      var extra = quiet - runners.length; // machine-named builders beyond the tasks we can name: a plain count, never a folder name
+      if (extra > 0) { var some = runners.length > 0; runners = runners.slice(0, 5); runners.push({ label: (some ? "+" : "") + extra + " at work", full: extra + (extra === 1 ? " builder is" : " builders are") + " at work. No plain task name was written down for " + (extra === 1 ? "it" : "them") + " yet." }); }
+      runners.slice(0, 6).forEach(function (r, i) { chips.push(h("button.ck-chip", { type: "button", "data-testid": "ck-chip", "data-ck-run": i, "aria-label": (r.label || N(r.full)) + ": open the full title" }, [desk(i), h("span.ck-cn", null, r.label || N(r.full))])); });
     }
     var ships = ((s.pulse || {}).events || []).filter(function (e) { return e && e.k === "ship" && e.v && e.at; }).slice(-5).reverse();
     return h("div.ck-strips", null, [
@@ -217,7 +221,7 @@
     all("[data-ck-at]").forEach( function (e) { var old = now - +e.getAttribute("data-ck-at") > +e.getAttribute("data-ck-max"); e.classList.toggle("ck-stale", old); if (old) e.setAttribute("data-stale", ""); else e.removeAttribute("data-stale"); });
   }
   root.addEventListener("click", function (e) {
-    var rn = e.target.closest("[data-ck-run]"); if (rn) { var r = runners[+rn.getAttribute("data-ck-run")]; if (r) noteSheet(W.LE ? W.LE.name(r.full) : "On now", r.full, r.at ? "Started " + ago(r.at) + " ago" : ""); return; }
+    var rn = e.target.closest("[data-ck-run]"); if (rn) { var r = runners[+rn.getAttribute("data-ck-run")]; if (r) noteSheet(r.label || (W.LE ? W.LE.name(r.full) : "On now"), r.full, r.at ? "Started " + ago(r.at) + " ago" : ""); return; }
     if (e.target.closest("[data-ck-note]")) { var y = src().you; if (y) noteSheet("Your move", y.t + (y.note ? ". " + y.note : ""), y.id ? "Queue " + y.id : ""); return; }
     var x = e.target.closest("[data-ck-open],[data-ck-g],[data-ck-go],[data-ck-dock]"); if (!x) return;
     var k = x.getAttribute("data-ck-open") || x.getAttribute("data-ck-g") || x.getAttribute("data-ck-go") || x.getAttribute("data-ck-dock");

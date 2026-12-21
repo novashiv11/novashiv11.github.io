@@ -164,6 +164,7 @@
   render(); load();
   if (W.MGRSYNC && MGRSYNC.on) MGRSYNC.on(function () { setTimeout(load, 0); }); // after cockpit.js and projects.js re-asked (fresh): reuse their request
   W.addEventListener("resize", measure);
+  if (W.ResizeObserver) { var ro = new ResizeObserver(function () { drawPath(); }), seen = null, watch = function () { var e = sec.querySelector(".mp-road"); if (e !== seen) { if (seen) ro.unobserve(seen); seen = e; if (e) ro.observe(e); } }; new MutationObserver(watch).observe(sec, { childList: true, subtree: true }); watch(); } // the road follows its landmarks when the scene changes size
   D.addEventListener("mgr-tab", function (e) { if (e.detail === "road") { render(); } });
   W.addEventListener("demo-change", render);
   W.MGRMAP = { render: render, SAMPLE: SAMPLE };
