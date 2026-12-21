@@ -46,7 +46,14 @@
   }
   // ---- pieces ----
   function lamp(st) { return mk("i", "qst-l", null, { "data-st": st, "aria-hidden": "true" }); }
-  var SAY = function (l, n) { return l.say || (W.MGRSAY ? W.MGRSAY(l.t, n || 60) : String(l.t || "").slice(0, n || 60)); };
+  // a title a person can read: `say`, else his own words after the "Shiv 19 Dec 23:00 on v68:" stamp, else the project's name (never a leftover like "on v68")
+  var STAMP = /^\s*(?:(?:Shiv|Claude|Director)\s+)?\d{1,2}\s+[A-Z][a-z]{2}\b[^:'"\u2018\u201c]*(?:\d{1,2}:\d{2}[^:'"\u2018\u201c]*)?:\s*(?=\S)/, FILL = /^(utc|the|and|for|with|now|this|that|from|own|not|v?\d.*)$/i;
+  var DO = /^(make|build|fix|add|give|we need|do|create|move|show|remove|use|check|find|get|start|ship|keep|write|set|turn|hire|open|plan|test|clean|design|let|put|never|always)\b/i;
+  function SAY(l, n, main) { n = n || 60; if (l.say) return l.say; var raw = String(l.t || ""), cut = raw.replace(STAMP, ""), chat = cut !== raw && /^['"\u2018\u201c]/.test(cut), say = function (x) { return W.MGRSAY ? W.MGRSAY(x, n) : x.slice(0, n); };
+    var t = say(cut), real = t.split(/\s+/).filter(function (w) { return w.replace(/[^\p{L}]/gu, "").length > 2 && !FILL.test(w); }).length, name = l.pname && !/^(no project|inbox)/i.test(l.pname) ? l.pname : "";
+    if (l.you) { var m = t.split(" ").length < 3 && W.LE && LE.move ? LE.move({ t: raw }) : ""; return m && m.length > t.length && m.length <= n && !/->|https?$/.test(m) ? m : t; }
+    return name && (!real || main && chat && !DO.test(t)) ? name : t; }
+  W.MGRYOU = function (x) { return SAY({ t: x.t, say: x.say, you: true }, 60); };
   var WORD = { run: "running", open: "open", done: "done", park: "parked", you: "your move" };
   var isWide = function () { return matchMedia("(min-width: 1024px)").matches; };
   var view = (function () { try { return localStorage.getItem("qst-view") === "list" ? "list" : "map"; } catch (e) { return "map"; } })();
@@ -77,7 +84,7 @@
     var h = mk("section", "qst-hero", null, { "data-testid": "qst-main" }), r = M.run[0];
     var tag = mk("p", "qst-tag"); tag.append(ic(I.flag, 16), "MAIN QUEST"); h.append(tag);
     if (!r) { h.append(mk("p", "qst-ht", M.own && !M.d ? (err ? "Could not load your quests (" + err + ")" : "Loading your quests") : "Nothing running right now")); return h; }
-    var b = mk("button", "qst-open qst-hb", null, { type: "button", "data-sheet": r.id }); b.append(mk("span", "qst-ht", SAY(r)));
+    var b = mk("button", "qst-open qst-hb", null, { type: "button", "data-sheet": r.id }); b.append(mk("span", "qst-ht", SAY(r, 60, true)));
     var m = mk("span", "qst-hm"); m.append(lamp("run"), mk("span", "qst-chip", r.pname), mk("span", "", "running" + (M.at ? " · " + ago(M.at) : "") + (M.run.length > 1 ? " · +" + (M.run.length - 1) + " running" : "")));
     b.append(m); h.append(b); return h; // no progress bar: the data has no real progress for a line
   }
@@ -188,7 +195,7 @@
       var lb = mk("button", "qst-lbl" + (big ? " big" : ""), null, { type: "button", "data-st": st, tabindex: "-1", "aria-hidden": "true" }); lb.setAttribute(s.k === "more" ? "data-list" : "data-sheet", s.k === "more" ? s.list : s.l.id);
       if (s.first) lb.setAttribute("data-go", ""); if (isSide) lb.setAttribute("data-side", "");
       if (big) lb.append(mk("span", "qst-mt", "MAIN QUEST")); if (s.first) lb.append(mk("span", "qst-mt", "ONLY YOU"));
-      lb.append(mk("span", "qst-lt", s.k === "more" ? s.lbl : SAY(s.l, big ? 60 : isSide ? 28 : 44))); at(lb, big ? 44 : 34, isSide ? A - 62 : big ? room - 14 : room);
+      lb.append(mk("span", "qst-lt", s.k === "more" ? s.lbl : SAY(s.l, big ? 60 : isSide ? 28 : 44, big))); at(lb, big ? 44 : 34, isSide ? A - 62 : big ? room - 14 : room);
     });
     var all = mk("button", "qst-vb qst-all", null, { type: "button", "data-view": "list", "data-testid": "qst-view-list" }); all.append(ic(I.list, 18), mk("span", "", "All quests as a list")); all.style.left = cx + "px"; map.append(all);
     var head = headBar(M, "map"); if (proven.length) { var pv = mk("button", "qst-proven", null, { type: "button", "data-list": "proven", "data-testid": "qst-proven" }); pv.append(ic(I.flag, 16), mk("span", "", proven.length + " proven")); head.append(pv); }

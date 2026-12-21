@@ -149,18 +149,17 @@
     put(sheet, XBAR + '<h3>For you</h3></div><div class="dk-sb"><h4>What it asks</h4><div class="ib me"><div>' + esc(x.t) + "</div></div>" + (x.note ? '<h4>Notes</h4><ol class="dk-hist">' + cutUp(x.note) + "</ol>" : "") +
       '<div class="dk-dbtn"><button type="button" class="btn dk-ans" data-dkans="' + esc(x.id) + '">Answer</button></div></div>'); sheet.querySelector(".dk-x").focus(); }
   function decisions() {
-    var q = window.MGRQ, you = q ? q.you || [] : null, at = (window.MGRQSTATE || {}).at || 0, sg = JSON.stringify([you, !!at]);
+    var q = window.MGRQ, you = q ? q.you || [] : null, at = (window.MGRQSTATE || {}).at || 0, sg = JSON.stringify([you, !!at, !!W0.MGRYOU]);
     if (sg === decSig) return; decSig = sg;
     if (!you || !you.length) { put(dec, you ? '<h3 class="dk-dh">Counter <small>no decision waits for you</small></h3>' : ""); dec.hidden = !you; return; }
     dec.hidden = false;
-    var say = W0.MGRSAY;
     put(dec, '<h3 class="dk-dh">Decisions for you <small>' + you.length + ' waiting <span class="fresh" data-age-of="queue" data-age-word="updated"></span></small></h3><div class="dk-swipe">' +
-      you.map(function (x, n) { var link = x.link && /^https:\/\//.test(x.link) ? SAFEURL(x.link) : "", t = esc(say(x.t));
+      you.map(function (x, n) { var link = x.link && /^https:\/\//.test(x.link) ? SAFEURL(x.link) : "", t = esc(W0.MGRYOU ? W0.MGRYOU(x) : W0.MGRSAY(x.t));
         return '<div class="dk-dc" data-dkdec="' + esc(x.id) + '">' + (link ? '<a class="dk-dt" target="_blank" rel="noopener" href="' + esc(SAFEURL(link)) + '">' + t + "</a>" : '<p class="dk-dt">' + t + "</p>") +
         '<div class="dk-dbtn"><button type="button" class="btn dk-ans" data-dkans="' + esc(x.id) + '">Answer</button>' + (you.length > 1 ? '<button type="button" class="btn dk-skip" data-dknext="' + n + '">Skip</button>' : "") + "</div></div>"; }).join("") + "</div>"); pile();
     if (window.MGRFRESH) MGRFRESH.tick();
   }
-  document.addEventListener("mgr-queue", decisions); document.addEventListener("mgr-queue-state", decisions); decisions();
+  document.addEventListener("mgr-queue", decisions); document.addEventListener("mgr-queue-state", decisions); document.addEventListener("mgr-tab", decisions); decisions();
   root.addEventListener("click", function (e) {
     var a = e.target.closest("[data-dkans]"); if (a) { closeSheet(); var ta = root.querySelector("#idea"); if (ta) { ta.value = a.dataset.dkans + ": " + ta.value.replace(/^[A-Z]\d+[a-z]?:\s*/, ""); ta.focus(); } return; }
     if (e.target.closest("[data-dknext]")) { decTop++; pile(); var t = dec.querySelector('[data-pos="0"] .dk-skip'); if (t) t.focus({ preventScroll: true }); return; }
