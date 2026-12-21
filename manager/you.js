@@ -1,4 +1,5 @@
-// YOU: a character sheet of what Soulforge has learned about Shiv, plus his owner controls as tiles.
+// YOU: his room. A portrait, his values as lanterns, what Soulforge has learned as books on a shelf, and the lock, phone, radio and arcade
+// on the cabinet. The room shows objects; every word about them is one tap deeper, in a sheet that names its source and age.
 // Owner (not demo): soul/SOUL.md, decisions.jsonl, timeline.md through owner.js MGRSOUL, the same allow-listed, memoised reads Soulforge
 // already makes (one request each per page, shared). Nothing else private is read. Visitor + demo: a made-up sample, stamped "Sample", no request.
 // No invented traits, no numbers without a source: every block names its source file and its age. Built with DOM nodes, no HTML strings.
@@ -22,7 +23,7 @@
     decisions: [{ at: "", choice: "sample" }, { at: "", choice: "sample" }],
     decoder: [["Kitna time?", "How long until it is done, as a time, not a percent"], ["Gui sucks", "Show me a picture, not text rows"], ["Train ka kya hua?", "Did the last ship go live, yes or no"]] };
 
-  var data = null, err = "", asked = false, pick = -1;
+  var data = null, err = "", asked = false, open = "", sheet = null, prevF = null;
   function load() {
     if (!own()) { data = SAMPLE; return paint(); }
     if (asked || !W.MGRSOUL) return; asked = true;
@@ -35,69 +36,89 @@
 
   // ---------- paint ----------
   var box = h("div", "yo"); root.replaceChildren(box);
+  var mode = function () { return demo() ? "Demo: made-up data, nothing here is real" : own() ? "This phone is unlocked" : "Visitor: you see the public parts"; };
+  // short words for an object in the room; the whole sentence is in the sheet
+  var bare = function (t) { return String(t || "").replace(/^Sample:\s*/, ""); };
+  var word = function (t, w, c) { var full = t = bare(t).split(/[.:;(]|, /)[0].trim(); t = (W.LE && LE.clip ? LE.clip(t, w, c) : "") || t.slice(0, c); while (t !== full && /\s(not|no|that|his|he|him|as|when|than|if|but|must|over)$/i.test(t)) t = t.replace(/\s\S+$/, ""); return t.charAt(0).toUpperCase() + t.slice(1); };
+  var values = function (d) { var o = { high: 0, med: 1, low: 2 }; return d.nodes.filter(function (n) { return n.sec === "Values"; }).map(function (n, i) { return [n, i]; }).sort(function (a, b) { return (o[a[0].conf] - o[b[0].conf]) || a[1] - b[1]; }).map(function (x) { return x[0]; }); };
+  var books = function (d) { var m = {}, l = []; d.nodes.forEach(function (n) { if (n.sec === "Values") return; if (!m[n.sec]) l.push(m[n.sec] = { sec: n.sec, ns: [] }); m[n.sec].ns.push(n); }); return l.sort(function (a, b) { return b.ns.length - a.ns.length; }); };
   function hero(d) {
-    var mode = h("p", "yo-role", demo() ? "Demo: made-up data, nothing here is real" : own() ? "This phone is unlocked" : "Visitor: you see the public parts");
     var cnt = d ? [[d.nodes.length, "beliefs"], [d.decisions.length, "decisions"]].filter(function (c) { return c[0] > 0; }) : [], known = [];
     cnt.forEach(function (c, i) { if (i) known.push(" and "); known.push(h("b", "", String(c[0])), " " + c[1]); }); if (cnt.length) known.push(" on record"); else if (!d) known.push("Reading what you have taught it…");
-    var few = d ? needCards(d) : []; few = few.length < 2 ? few : [];
     return h("section", "yo-hero", [
-      svg("0 0 96 96", [["circle", { cx: 48, cy: 48, r: 44, class: "yo-r1" }], ["circle", { cx: 48, cy: 48, r: 36, class: "yo-r2" }], ["circle", { cx: 48, cy: 38, r: 12, class: "yo-f" }], ["path", { d: "M24 74c4-12 14-17 24-17s20 5 24 17", class: "yo-f" }]], "yo-av"),
-      h("div", "yo-hw", [h("h2", "", d ? d.name : "You"), mode, known.length ? h("p", "yo-known", known) : "", few.length ? h("div", "yo-chips", few.map(function (n) { return h("span", "yo-chip", n.text); })) : "", d ? stamp(d.sample, d.digested) : ""])]);
+      h("button", "yo-frame", svg("0 0 96 112", [["rect", { x: 3, y: 3, width: 90, height: 106, rx: 5, class: "yo-wood" }], ["rect", { x: 12, y: 12, width: 72, height: 88, rx: 2, class: "yo-pic" }], ["circle", { cx: 66, cy: 32, r: 9, class: "yo-moon" }], ["circle", { cx: 46, cy: 50, r: 14, class: "yo-skin" }], ["path", { d: "M32 50a14 14 0 0 1 28 0c-6-6-20-8-28 0z", class: "yo-hair" }], ["path", { d: "M20 100c2-22 14-30 26-30s24 8 26 30z", class: "yo-shirt" }]]), { type: "button", "data-yo-open": "me", "aria-label": "Portrait: what it knows about " + (d ? d.name : "you") }),
+      h("div", "yo-hw", [h("h2", "", d ? d.name : "You"), h("p", "yo-role", mode()), known.length ? h("p", "yo-known", known) : "", d ? stamp(d.sample, d.digested) : ""])]);
   }
-  function block(title, smp, at, kids, cls) { return h("section", "yo-b " + (cls || ""), [h("h3", "", title), stamp(smp, at)].concat(kids)); }
+  function view() { // the window: the same night city he walks in. Decoration only
+    var p = [["rect", { x: 0, y: 0, width: 160, height: 116, rx: 5, class: "yo-wood" }], ["rect", { x: 8, y: 8, width: 144, height: 100, class: "yo-sky" }], ["circle", { cx: 122, cy: 32, r: 11, class: "yo-moon" }]], i, x, z;
+    for (i = 0; i < 9; i++) { x = 10 + i * 16; z = 22 + (i * 37) % 46; p.push(["path", { d: "M" + x + " 108v-" + z + "l7-4l7 4v" + z + "z", class: "yo-bl" + i % 3 }]); for (var k = 0; k < z - 12; k += 10) if ((i + k) % 3) p.push(["rect", { x: x + 3 + (k % 20 ? 5 : 0), y: 108 - z + 6 + k, width: 3, height: 4, class: "yo-lit" }]); }
+    p.push(["path", { d: "M80 8v100M8 56h144", class: "yo-bar" }]); return svg("0 0 160 120", p, "yo-win"); }
+  function lamps(d) { // each value is a lantern; brighter = more sure
+    var vs = values(d); if (!vs.length) return null;
+    return h("section", "yo-rail", [h("div", "yo-cap", [h("h3", "", "Values"), vs.length > 3 ? h("button", "yo-all", "All " + vs.length, { type: "button", "data-yo-open": "values", "data-yo-more": "" }) : ""]),
+      h("div", "yo-lamps", vs.slice(0, 6).map(function (n, i) { return h("button", "yo-star yo-" + n.conf, [svg("0 0 48 74", [["path", { d: "M24 0v16", class: "yo-cord" }], ["path", { d: "M16 20l8-6l8 6z", class: "yo-top" }], ["path", { d: "M12 22h24l4 30H8z", class: "yo-glass" }], ["path", { d: "M10 52h28l-4 8H14z", class: "yo-top" }], ["path", { d: "M24 28c5 6 7 9 7 13a7 7 0 0 1-14 0c0-4 2-7 7-13z", class: "yo-flame" }]]), h("span", "yo-sl", word(n.text, 5, 26))], { type: "button", "data-star": String(i), "data-yo-open": "star:" + i, "aria-label": bare(n.text) }); }))]);
+  }
+  function shelf(d) { // each part of what it knows is a book; the thicker the pile inside, the taller the book
+    var bs = books(d), B = bs.slice(0, 8).map(function (b, i) { return h("button", "yo-book yo-bk" + i % 5, h("span", "", word(b.sec, 6, 32)), { type: "button", "data-yo-open": "book:" + i, "data-yo-book": String(i), "aria-label": b.sec + ": " + b.ns.length + (b.ns.length === 1 ? " belief" : " beliefs"), style: "--n:" + Math.min(8, b.ns.length) }); });
+    if (d.decoder && d.decoder.length) B.splice(1, 0, h("button", "yo-book yo-bk4", h("span", "", "Say → want"), { type: "button", "data-yo-open": "decoder", "data-yo-book": "decoder", "aria-label": "Say to want: a phrase book", style: "--n:5" })); // the real say-want decoder is not loaded by the app today: no book, never made up
+    if (!B.length) return null; if (bs.length > 6) B.push(h("button", "yo-book yo-idx", h("span", "", "All " + bs.length), { type: "button", "data-yo-open": "books", "data-yo-book": "all", "aria-label": "All " + bs.length + " books" }));
+    return h("section", "yo-shelf", [h("div", "yo-cap", h("h3", "", "What it has learned")), h("div", "yo-books", B.concat(plant()))]);
+  }
+  function plant() { return svg("0 0 70 96", [["path", { d: "M35 66C30 40 14 34 8 14c18 4 26 20 27 40c0-24 4-38 20-50c6 24-8 40-18 62z", fill: "#2C6B4A" }], ["path", { d: "M35 66c2-20 14-26 28-28c-4 16-14 22-26 28z", fill: "#245A3E" }], ["path", { d: "M18 64h34l-5 32H23z", class: "yo-wood" }]], "yo-plant"); }
+  // ---------- the sheets ----------
+  function card(n) { return h("article", "yo-det", [h("p", "", bare(n.text)), h("small", "yo-" + n.conf, n.conf + " confidence · " + (n.ev || "no source noted"))]); }
   var NEED = ["Energy / attention", "What delights him", "Recurring frustrations", "Goals over time"];
-  function needCards(d) { return NEED.map(function (s) { var ns = d.nodes.filter(function (n) { return n.sec === s; }); if (!ns.length) return null;
-      var n = ns.filter(function (x) { return x.conf === "high"; })[0] || ns[0]; return { sec: s, text: W.MGRSAY ? W.MGRSAY(n.text) : n.text, conf: n.conf }; }).filter(Boolean); }
-  function needs(d) { // no numbers in the data: cards, not rings; fewer than 2 ride in the hero as chips
-    var cs = needCards(d); if (cs.length < 2) return null;
-    return block("Needs and drives", d.sample, d.digested, [h("div", "yo-needs", cs.map(function (n) { return h("div", "yo-need", [h("span", "yo-k", n.sec), h("p", "", n.text), h("small", "yo-conf yo-" + n.conf, n.conf + " confidence")]); }))]);
+  function needs(d) { return NEED.map(function (s) { var ns = d.nodes.filter(function (n) { return n.sec === s; }); if (!ns.length) return null;
+      var n = ns.filter(function (x) { return x.conf === "high"; })[0] || ns[0]; return h("div", "yo-need", [h("span", "yo-k", n.sec), h("p", "", word(n.text, 9, 60)), h("small", "yo-conf yo-" + n.conf, n.conf + " confidence")]); }).filter(Boolean); }
+  function syncWord() { var sy = W.MGRSYNC || {}; return sy.mode === "backoff" || /fail/.test(sy.label || "") ? "Sync is having trouble" : sy.lastCheck ? "Last synced " + ago(sy.lastCheck) + " ago" : "Syncing"; }
+  function inside(key, d) { var k = key.split(":")[0], i = +key.split(":")[1], x;
+    if (k === "sync") return ["Radio", [h("article", "yo-det", [h("p", "", syncWord()), h("small", "", "It listens by itself. Nothing to press.")])], 1];
+    if (!d) return null;
+    if (k === "me") return [d.name, [h("p", "yo-role", mode()), h("p", "yo-hint", "What it is most sure about, one line each.")].concat(needs(d))];
+    if (k === "star") return (x = values(d)[i]) && ["Value", [card(x)]];
+    if (k === "values") return ["Values", values(d).map(card)];
+    if (k === "book") return (x = books(d)[i]) && [x.sec, x.ns.map(card)];
+    if (k === "books") return ["All books", books(d).map(function (b, n) { return h("button", "yo-row", [h("b", "", b.sec), h("small", "", b.ns.length + (b.ns.length === 1 ? " belief" : " beliefs"))], { type: "button", "data-yo-open": "book:" + n }); })];
+    if (k === "decoder" && d.decoder) return ["Say → want", [h("p", "yo-hint", "Tap a card to flip it."), h("div", "yo-flips", d.decoder.map(function (x, i) {
+      return h("button", "yo-flip", [h("span", "yo-front", [h("small", "", "He says"), h("b", "", x[0])]), h("span", "yo-back", [h("small", "", "He wants"), h("b", "", x[1])])], { type: "button", "aria-pressed": "false", "data-flip": String(i), "aria-label": "Says " + x[0] + ". Tap to see what he wants." }); }))]];
+    return null; }
+  function show1(key) { var d = data, r = inside(key, d); if (!r) return shut(); open = key;
+    if (!sheet) { prevF = D.activeElement && D.activeElement.getAttribute("data-yo-open"); sheet = h("div", "dk-sheet yo-sheet", null, { role: "dialog", "aria-modal": "true", "data-testid": "yo-sheet" }); root.append(sheet); D.documentElement.classList.add("dk-on"); }
+    sheet.setAttribute("aria-label", r[0]); var x = h("button", "dk-x", svg("0 0 24 24", [["path", { d: "M6 6l12 12M18 6L6 18" }]]), { type: "button", "data-yo-shut": "", "aria-label": "Close" });
+    sheet.replaceChildren(h("div", "dk-sh", [x, h("h3", "", r[0]), d && d.sample && !r[2] ? h("span", "yo-smp", "Sample") : ""]), h("div", "dk-sb yo-in", (r[2] || !d ? [] : [stamp(d.sample, d.digested)]).concat(r[1]))); x.focus(); }
+  function shut() { open = ""; if (!sheet) return; sheet.remove(); sheet = null; D.documentElement.classList.remove("dk-on"); var f = prevF && box.querySelector('[data-yo-open="' + prevF + '"]'); if (f) f.focus({ preventScroll: true }); }
+  // ---------- the cabinet: his controls ----------
+  function cabinet() {
+    var T = [], obj = function (id, name, val, art, at, href) { at = Object.assign({ "data-yo-tile": id }, at || {}, href ? { href: href } : { type: "button" }); T.push(h(href ? "a" : "button", "yo-tile", [svg("0 0 64 64", art), h("b", "", name), h("small", "", val)], at)); };
+    var DOOR = [["path", { d: "M14 62V6h36v56z", class: "yo-wood" }], ["path", { d: "M20 12h24v18H20zM20 36h24v20H20z", class: "yo-dk" }], ["path", { d: "M24 38v-6a8 8 0 0 1 16 0v6", class: "yo-ring" }], ["rect", { x: 20, y: 37, width: 24, height: 18, rx: 3, class: "yo-gold" }], ["circle", { cx: 32, cy: 46, r: 3, class: "yo-dk" }]];
+    var PHONE = [["path", { d: "M12 58h40l4 4H8z", class: "yo-wood" }], ["rect", { x: 20, y: 6, width: 24, height: 50, rx: 5, class: "yo-body" }], ["rect", { x: 23, y: 11, width: 18, height: 36, class: "yo-scr" }], ["path", { d: "M27 30l4 4l7-9", class: "yo-tick" }]];
+    if (own()) { obj("lock", "Lock", locking ? "Tap again to lock" : "Lock this phone", DOOR, { "aria-pressed": String(!!locking) }); obj("device", "Device", "Manage", PHONE);
+      obj("sync", "Sync", syncWord().replace(/^Last synced |^Sync is /, ""), [["path", { d: "M40 20L52 4", class: "yo-ring" }], ["rect", { x: 6, y: 20, width: 52, height: 38, rx: 6, class: "yo-body" }], ["circle", { cx: 22, cy: 39, r: 11, class: "yo-dk" }], ["circle", { cx: 22, cy: 39, r: 5, class: "yo-wood" }], ["path", { d: "M38 30h14M38 38h14M38 46h9", class: "yo-ring" }]], { "data-yo-open": "sync" }); // sync.js has no public retry: it only says how it is
+    } else obj("device", "Owner sign-in", "Only Shiv", DOOR);
+    obj("demo", demo() ? "Leave demo" : "Demo", demo() ? "Back to the real app" : "Made-up data", [["path", { d: "M14 62V14l6-10h24l6 10v48z", class: "yo-body" }], ["rect", { x: 19, y: 14, width: 26, height: 20, rx: 2, class: "yo-scr" }], ["path", { d: "M28 18l9 6l-9 6z", class: "yo-lit" }], ["path", { d: "M12 38h40v7H12z", class: "yo-wood" }], ["circle", { cx: 24, cy: 41, r: 2.5, class: "yo-lit" }], ["circle", { cx: 34, cy: 41, r: 2.5, class: "yo-tick" }]], null, demo() ? "./" : "?demo");
+    return h("section", "yo-ctl", T, { "aria-label": "Controls" });
   }
-  function decoder(d) {
-    if (!d.decoder || !d.decoder.length) return null; // the real say-want decoder is not loaded by the app today: hidden, never made up
-    return block("Say → want", d.sample, d.digested, [h("p", "yo-hint", "Tap a card to flip it."), h("div", "yo-flips", d.decoder.map(function (x, i) {
-      return h("button", "yo-flip", [h("span", "yo-front", [h("small", "", "He says"), h("b", "", x[0])]), h("span", "yo-back", [h("small", "", "He wants"), h("b", "", x[1])])], { type: "button", "aria-pressed": "false", "data-flip": String(i), "aria-label": "Says " + x[0] + ". Tap to see what he wants." }); }))]);
-  }
-  function stars(d) {
-    var vs = d.nodes.filter(function (n) { return n.sec === "Values"; }); if (!vs.length) return null;
-    var path = h("div", "yo-path"), line = svg("0 0 100 " + (vs.length * 64), [["path", { d: vs.map(function (n, i) { return (i ? "L" : "M") + (i % 2 ? 72 : 28) + " " + (i * 64 + 32); }).join(" "), class: "yo-pl" }]], "yo-line");
-    line.setAttribute("preserveAspectRatio", "none"); path.append(line);
-    vs.forEach(function (n, i) { path.append(h("div", "yo-step yo-s" + (i % 2), [h("button", "yo-star yo-" + n.conf + (pick === i ? " on" : ""), svg("0 0 24 24", [["path", { d: "M12 2l3 7 7 .6-5.3 4.7L18.4 22 12 18l-6.4 4 1.7-7.7L2 9.6 9 9z" }]]), { type: "button", "data-star": String(i), "aria-pressed": String(pick === i), "aria-label": n.text }),
-      h("span", "yo-sl", n.text.split(/[.:;]/)[0])])); });
-    var n = vs[pick] || null, det = h("div", "yo-det", n ? [h("p", "", n.text), h("small", "", n.conf + " confidence · " + (n.ev || "no source noted"))] : [h("p", "yo-hint", "Tap a star to see why Soulforge believes it.")], { "aria-live": "polite" });
-    return block("Values", d.sample, d.digested, [path, det], "yo-cons");
-  }
-  function tiles() {
-    var T = [], sy = W.MGRSYNC || {};
-    var tile = function (id, name, val, at, href) { var kids = [svg("0 0 24 24", [["path", { d: ICON[id] }]]), h("b", "", name), h("small", "", val)];
-      return href ? h("a", "yo-tile", kids, Object.assign({ href: href, "data-yo-tile": id }, at || {})) : h("button", "yo-tile", kids, Object.assign({ type: "button", "data-yo-tile": id }, at || {})); };
-    if (own()) {
-      T.push(tile("lock", "Lock", locking ? "Tap again to lock this phone" : "Lock this phone", { "aria-pressed": String(!!locking) }));
-      T.push(tile("device", "Device", "This phone is unlocked · manage"));
-      var sw = sy.mode === "backoff" || /fail/.test(sy.label || "") ? "Sync is having trouble" : sy.lastCheck ? "Last synced " + ago(sy.lastCheck) + " ago" : "Syncing";
-      T.push(tile("sync", "Sync", sw, { "aria-disabled": "true", tabindex: "-1" })); // sync.js has no public retry: no button
-    } else T.push(tile("device", "Owner sign-in", "Only Shiv: add the key"));
-    T.push(tile("demo", demo() ? "Leave demo" : "Demo", demo() ? "Back to the real app" : "Made-up data, same screens", null, demo() ? "./" : "?demo"));
-    return h("section", "yo-b yo-ctl", [h("h3", "", "Controls"), h("div", "yo-tiles", T)]);
-  }
-  var ICON = { lock: "M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3", device: "M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2", sync: "M20 7a8 8 0 0 0-15 2M4 17a8 8 0 0 0 15-2M20 3v4h-4M4 21v-4h4", demo: "M7 4l12 8-12 8z" };
+  function dog() { return svg("0 0 170 54", [["ellipse", { cx: 85, cy: 40, rx: 82, ry: 13, class: "yo-rug" }], ["ellipse", { cx: 85, cy: 40, rx: 66, ry: 9, class: "yo-rug2" }], ["path", { d: "M50 42c-4-18 18-26 38-22c18 3 30 10 30 22z", class: "yo-fur" }], ["circle", { cx: 116, cy: 31, r: 11, class: "yo-fur" }], ["path", { d: "M110 22l-3 14l8-6z", class: "yo-ear" }], ["path", { d: "M118 32q3 2 5 0", class: "yo-eye" }], ["path", { d: "M52 40c-10 2-12-8-4-10", class: "yo-tail" }]], "yo-dog"); }
   var locking = false;
   function paint() {
     var d = data, kids = [];
     if (d && d.sample) kids.push(h("span", "yo-smp", "Sample", { "data-testid": "yo-sample" }));
-    kids.push(hero(d));
+    kids.push(h("div", "yo-wall", [hero(d), view()]));
     if (err) kids.push(h("p", "yo-err", err));
-    if (d) [needs(d), decoder(d), stars(d)].forEach(function (b) { if (b) kids.push(b); });
-    kids.push(tiles());
-    box.replaceChildren.apply(box, kids);
+    if (d) [lamps(d), shelf(d)].forEach(function (b) { if (b) kids.push(b); });
+    kids.push(cabinet(), h("div", "yo-floor", dog(), { "aria-hidden": "true" }));
+    box.replaceChildren.apply(box, kids); if (sheet) show1(open);
   }
-  box.addEventListener("click", function (e) {
+  root.addEventListener("click", function (e) {
+    if (e.target.closest("[data-yo-shut]")) return shut();
     var f = e.target.closest("[data-flip]"); if (f) { f.setAttribute("aria-pressed", String(f.getAttribute("aria-pressed") !== "true")); return; }
-    var s = e.target.closest("[data-star]"); if (s) { var i = +s.dataset.star; pick = pick === i ? -1 : i; paint(); var b = box.querySelector('[data-star="' + i + '"]'); if (b) b.focus(); return; }
+    var o1 = e.target.closest("[data-yo-open]"); if (o1) return show1(o1.dataset.yoOpen);
     var t = e.target.closest("[data-yo-tile]"); if (!t) return; var id = t.dataset.yoTile;
     if (id === "device") { var o = D.getElementById("own"); if (o) { o.click(); W.scrollTo(0, 0); } }
     if (id === "lock") { if (!locking) { locking = true; paint(); setTimeout(function () { locking = false; paint(); }, 4000); return; } try { localStorage.removeItem("mgr-key"); } catch (x) {} location.reload(); }
   });
-  function show() { if (D.body.dataset.tab === "you") load(); }
+  D.addEventListener("keydown", function (e) { if (sheet && e.key === "Escape") shut(); });
+  function show() { if (D.body.dataset.tab === "you") load(); else shut(); }
   paint(); D.addEventListener("mgr-tab", show); show();
   W.YOU = { paint: paint, state: function () { return { data: data, err: err }; } }; // test hook
 })();

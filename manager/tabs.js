@@ -28,7 +28,7 @@
     D.querySelectorAll("[data-tab]").forEach(function (a) { a.setAttribute("aria-selected", a.dataset.tab === t); });
     var hash = t === "locked" ? nav : t;
     if (t === HOME) { if (location.hash) history.replaceState(null, "", location.pathname + location.search); }
-    else if (location.hash !== "#" + hash) { // leaving the World is one step in history, so back (Android, browser, the World button) returns there
+    else if (location.hash !== "#" + hash && !(boot && from !== "world")) { // leaving the World is one step in history, so back (Android, browser, the World button) returns there
       var step = from === "world" && !location.hash; // a hash already there = arrived by a link: nothing to go back to
       history[step ? "pushState" : "replaceState"](null, "", location.pathname + location.search + "#" + hash); LE.fromWorld = step || from !== "world" && LE.fromWorld; }
     if (t === HOME) LE.fromWorld = false;
@@ -48,7 +48,11 @@
     var n = e.target.closest("a[data-nav]"); if (n) { e.preventDefault(); return tab(n.dataset.nav, true); }
     var a = e.target.closest("a[data-tab]"); if (a) { e.preventDefault(); tab(a.dataset.tab); } });
   addEventListener("hashchange", function () { tab(location.hash.slice(1)); });
-  tab(location.hash.slice(1));
+  // a link such as /#control names a screen, not a spot on the page: while the page loads the address carries no #, so the browser never jumps to the part with that id
+  var boot = false, first = location.hash.slice(1); if (first && D.readyState !== "complete") { boot = true; history.replaceState(history.state, "", location.pathname + location.search); }
+  tab(first);
+  // the address gets its #screen back once the page has loaded (see boot above)
+  addEventListener("load", function () { setTimeout(function () { boot = false; var t = D.body.dataset.tab, h = t === "locked" ? curNav : t; if (h !== HOME && !location.hash) history.replaceState(history.state, "", location.pathname + location.search + "#" + h); }, 0); });
   // scripts that load later add to the section tabs (Codex) or hide one (Soul): recount once they have
   addEventListener("load", function () { segs(); setTimeout(segs, 300); });
   // Demo tour steps that drive the app list should land on the Apps tab.

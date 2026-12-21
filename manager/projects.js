@@ -46,7 +46,14 @@
   }
   // ---- pieces ----
   function lamp(st) { return mk("i", "qst-l", null, { "data-st": st, "aria-hidden": "true" }); }
-  var SAY = function (l, n) { return l.say || (W.MGRSAY ? W.MGRSAY(l.t, n || 60) : String(l.t || "").slice(0, n || 60)); };
+  // a title a person can read: `say`, else his own words after the "Shiv 19 Dec 23:00 on v68:" stamp, else the project's name (never a leftover like "on v68")
+  var STAMP = /^\s*(?:(?:Shiv|Claude|Director)\s+)?\d{1,2}\s+[A-Z][a-z]{2}\b[^:'"\u2018\u201c]*(?:\d{1,2}:\d{2}[^:'"\u2018\u201c]*)?:\s*(?=\S)/, FILL = /^(utc|the|and|for|with|now|this|that|from|own|not|v?\d.*)$/i;
+  var DO = /^(make|build|fix|add|give|we need|do|create|move|show|remove|use|check|find|get|start|ship|keep|write|set|turn|hire|open|plan|test|clean|design|let|put|never|always)\b/i;
+  function SAY(l, n, main) { n = n || 60; if (l.say) return l.say; var raw = String(l.t || ""), cut = raw.replace(STAMP, ""), chat = cut !== raw && /^['"\u2018\u201c]/.test(cut), say = function (x) { return W.MGRSAY ? W.MGRSAY(x, n) : x.slice(0, n); };
+    var t = say(cut), real = t.split(/\s+/).filter(function (w) { return w.replace(/[^\p{L}]/gu, "").length > 2 && !FILL.test(w); }).length, name = l.pname && !/^(no project|inbox)/i.test(l.pname) ? l.pname : "";
+    if (l.you) { var m = t.split(" ").length < 3 && W.LE && LE.move ? LE.move({ t: raw }) : ""; return m && m.length > t.length && m.length <= n && !/->|https?$/.test(m) ? m : t; }
+    return name && (!real || main && chat && !DO.test(t)) ? name : t; }
+  W.MGRYOU = function (x) { return SAY({ t: x.t, say: x.say, you: true }, 60); };
   var WORD = { run: "running", open: "open", done: "done", park: "parked", you: "your move" };
   var isWide = function () { return matchMedia("(min-width: 1024px)").matches; };
   var view = (function () { try { return localStorage.getItem("qst-view") === "list" ? "list" : "map"; } catch (e) { return "map"; } })();
@@ -77,7 +84,7 @@
     var h = mk("section", "qst-hero", null, { "data-testid": "qst-main" }), r = M.run[0];
     var tag = mk("p", "qst-tag"); tag.append(ic(I.flag, 16), "MAIN QUEST"); h.append(tag);
     if (!r) { h.append(mk("p", "qst-ht", M.own && !M.d ? (err ? "Could not load your quests (" + err + ")" : "Loading your quests") : "Nothing running right now")); return h; }
-    var b = mk("button", "qst-open qst-hb", null, { type: "button", "data-sheet": r.id }); b.append(mk("span", "qst-ht", SAY(r)));
+    var b = mk("button", "qst-open qst-hb", null, { type: "button", "data-sheet": r.id }); b.append(mk("span", "qst-ht", SAY(r, 60, true)));
     var m = mk("span", "qst-hm"); m.append(lamp("run"), mk("span", "qst-chip", r.pname), mk("span", "", "running" + (M.at ? " · " + ago(M.at) : "") + (M.run.length > 1 ? " · +" + (M.run.length - 1) + " running" : "")));
     b.append(m); h.append(b); return h; // no progress bar: the data has no real progress for a line
   }
@@ -122,74 +129,87 @@
     if (shelfOpen) shelf.open = true; out.push(shelf);
     return out;
   }
-  // ---- the quest map (default view): a winding trail, top = now ----
+  // ---- the trail (default view): an isometric night road, top = now. Every bend is a place; side quests are small paths that leave the road ----
+  var LIT = "#FFD48A", WALL = { run: ["#3B6E99", "#294F70", "#1A3650"], open: ["#4A5677", "#343E5A", "#232B40"], you: ["#A8417A", "#7C3D6B", "#4F2546"], sign: ["#58648A", "#3D4867", "#293149"], far: [["#3C4866", "#28324A", "#1B2335"], ["#4B4666", "#332F4A", "#231F35"], ["#364A5E", "#243547", "#182533"]] };
+  function el(p, t, at) { var e = D.createElementNS(NS, t); for (var k in at) e.setAttribute(k, at[k]); p.appendChild(e); return e; }
+  function rnd(n) { var h = Math.imul(n + 11, 374761393); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  // an isometric box standing on (x, y = centre of its base): half width a, height z, colours [top, left, right], lit = windows
+  function cube(p, x, y, a, z, c, lit, v) { var b = a / 2, P = function (pts, f) { el(p, "path", { d: "M" + pts.map(function (q) { return q.join(" "); }).join("L") + "Z", fill: f }); };
+    P([[x - a, y], [x, y + b], [x, y + b - z], [x - a, y - z]], c[1]); P([[x + a, y], [x, y + b], [x, y + b - z], [x + a, y - z]], c[2]); P([[x, y - b - z], [x + a, y - z], [x, y + b - z], [x - a, y - z]], c[0]);
+    if (!lit) return; var d = ""; for (var f = 0; f * 12 + 16 < z; f++) for (var s = 0; s < 4; s++) { if ((f * 5 + s * 3 + (v || 0) * 7) % 5 > 1) continue; var u = (s % 2 + .55) / 2.3, side = s < 2 ? -1 : 1, px = x + side * a * (1 - u), py = y + b * u - 8 - f * 12; d += "M" + px + " " + py + "l" + -side * 4 + " 2v-5l" + side * 4 + " -2z"; }
+    if (d) el(p, "path", { d: d, fill: LIT, opacity: .85 }); }
+  // the place at a bend, by kind; base centre at (32, 56) of a 64 x 72 box
+  function place(k, st) { var big = k === "main", s = D.createElementNS(NS, "svg"); s.setAttribute("viewBox", big ? "0 0 84 112" : "0 0 64 72"); s.setAttribute("width", big ? 84 : 64); s.setAttribute("height", big ? 112 : 72); s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "qst-pl");
+    if (big) { cube(s, 42, 88, 30, 12, WALL.run, 1, 1); cube(s, 42, 76, 17, 50, WALL.run, 1, 2); cube(s, 42, 26, 21, 6, WALL.run); el(s, "ellipse", { cx: 42, cy: 12, rx: 15, ry: 6, fill: "none", stroke: "#5CB8FF", "stroke-width": 3 }); return s; }
+    if (k === "you") { cube(s, 17, 49, 8, 34, WALL.you); cube(s, 47, 64, 8, 34, WALL.you); el(s, "path", { d: "M9 7l46 23v10L9 17z", fill: "#7C3D6B" }); el(s, "path", { d: "M9 7l46 23l-5 2.5L4 9.5z", fill: "#A8417A" }); [16, 30, 44].forEach(function (x, i) { el(s, "path", { d: "M" + x + " " + (11 + i * 7) + "v-11l8 4l-8 3", fill: "#FF4FA3", stroke: "#FF4FA3" }); }); return s; }
+    if (k === "side") { el(s, "path", { d: "M12 56L32 26L40 60z", fill: "#7A5A24" }); el(s, "path", { d: "M32 26L54 50L40 60z", fill: "#4F3B1B" }); el(s, "path", { d: "M27 58l4-14l4 15z", fill: "#0A0C12" }); el(s, "path", { d: "M32 26v-10l7 3l-7 3", fill: "#F5B041", stroke: "#F5B041" }); return s; }
+    if (k === "region") { cube(s, 32, 52, 20, 12, WALL.sign, 1, 1); cube(s, 32, 41, 12, 30, WALL.sign, 1, 3); return s; }
+    if (k === "more") { cube(s, 32, 52, 22, 20, WALL[st === "you" ? "you" : "open"]); return s; }
+    var c = st === "run" ? WALL.run : WALL.open; cube(s, 32, 54, 18, 17, c); el(s, "path", { d: "M10 36L32 47L54 36L32 14z", fill: c[1] }); el(s, "path", { d: "M10 36L32 14V47z", fill: c[0] }); el(s, "path", { d: "M36 60l8-4v-10l-8 4z", fill: st === "run" ? "#5CB8FF" : LIT, opacity: .9 }); return s; }
+  function scene(W1, H, pts, side, Y0, dy) { // the ground, the city around the road, then the road itself. Nothing here is data
+    var s = D.createElementNS(NS, "svg"), n = 0; [["class", "qst-trail"], ["width", W1], ["height", H], ["viewBox", "0 0 " + W1 + " " + H], ["aria-hidden", "true"]].forEach(function (a) { s.setAttribute(a[0], a[1]); });
+    var df = el(s, "defs", {}), pt = el(df, "pattern", { id: "qst-tile", width: 64, height: 32, patternUnits: "userSpaceOnUse" }); el(pt, "path", { d: "M0 16L32 0L64 16L32 32Z", fill: "#131823", stroke: "#1B2230", "stroke-width": 1 });
+    WALL.far.forEach(function (c, i) { [20, 38, 62, 90].forEach(function (z, j) { var b = el(df, "g", { id: "qst-b" + i + j }); cube(b, 0, 0, 25, z, c, 1, i + j); if (j > 2) el(b, "path", { d: "M-1 " + (-z - 8) + "h2v7h-2z", fill: "#FF6B5E" }); }); });
+    [0, 1].forEach(function (i) { var t = el(df, "g", { id: "qst-t" + i }); el(t, "path", { d: "M-1.5 4v-9h3v9z", fill: "#3A2D28" }); el(t, "path", { d: "M0 " + (-36 - i * 6) + "L8 -18H4L12 -4H-12L-4 -18H-8z", fill: i ? "#245A3E" : "#2C6B4A" }); });
+    el(s, "rect", { width: W1, height: H, fill: "#0F131C" }); el(s, "rect", { width: W1, height: H, fill: "url(#qst-tile)" });
+    var segs = []; for (var i = 1; i < pts.length; i++) segs.push([pts[i - 1], pts[i]]); segs = segs.concat(side);
+    var road = function (d, w, cls) { el(s, "path", { d: d, class: cls, "stroke-width": w }); }, line = function (a) { return "M" + a.map(function (q) { return q[0] + " " + q[1]; }).join("L"); };
+    side.forEach(function (g) { road(line(g), 16, "qst-road dash"); road(line(g), 2, "qst-road-in dash"); });
+    road(line(pts), 38, "qst-edge"); road(line(pts), 32, "qst-road"); road(line(pts), 2.5, "qst-road-in");
+    pts.forEach(function (p) { el(s, "path", { d: "M" + (p[0] - 46) + " " + p[1] + "L" + p[0] + " " + (p[1] - 23) + "L" + (p[0] + 46) + " " + p[1] + "L" + p[0] + " " + (p[1] + 23) + "Z", class: "qst-plaza" }); });
+    var hit = function (x, y, up) { for (var k = 0; k < segs.length; k++) { var a = segs[k][0], b = segs[k][1], lo = Math.min(a[1], b[1]), hi = Math.max(a[1], b[1]); if (y + 34 < lo || y - up - 30 > hi) continue;
+        for (var q = -26; q <= 26; q += 13) { var px = x + q; if (px < Math.min(a[0], b[0]) - 30 || px > Math.max(a[0], b[0]) + 30) continue; var ry = a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (px - a[0]) / (b[0] - a[0]))); if (ry > y - up - 26 && ry < y + 38) return true; } }
+      return side.some(function (g) { return Math.abs(g[1][0] - x) < 56 && y > g[1][1] - 50 && y - up < g[1][1] + 26; }) || pts.some(function (p, k) { return Math.abs(p[0] - x) < 62 && y > p[1] - (k ? 62 : 100) && y - up < p[1] + 30; }); };
+    for (var r = 0; r * 16 < H + 60; r++) for (var c = r % 2 ? 0 : 32; c <= W1 + 32; c += 64) { n++; var a = rnd(n), b = rnd(n + 5e4), y = r * 16;
+      if (a < .3) { var j = Math.floor(b * b * 4), z = [20, 38, 62, 90][j]; while (j >= 0 && (hit(c, y, z) || y - z < 64)) { j--; z = [20, 38, 62, 90][j]; } if (j >= 0) el(s, "use", { href: "#qst-b" + Math.floor(a * 10) + j, x: c, y: y }); }
+      else if (a < .46 && !hit(c, y, 30)) el(s, "use", { href: "#qst-t" + (b > .5 ? 1 : 0), x: c, y: y }); }
+    return s; }
   function mapView(M) {
-    var W0 = Math.max(300, Math.min(isWide() ? 520 : 900, sec.clientWidth || (innerWidth - 32))), slots = [], you = M.you || [], groups = groupsOf(M);
+    var W1 = Math.max(300, sec.clientWidth || root.clientWidth || innerWidth), wide = isWide(), A = Math.min(300, Math.min(W1, 1e3) - 152), dy = A / 2, cx = wide ? (W1 - 420) / 2 : W1 / 2, Y0 = 176, slots = [], you = M.you || [], groups = groupsOf(M), left = M.side.slice(), shown = 0;
     var proven = M.done.filter(function (l) { return l.proof; });
-    if (M.run[0]) slots.push({ k: "main", l: M.run[0], h: 128, anchor: "main" }); else slots.push({ k: "empty", h: 96, anchor: "main" });
-    you.slice(0, you.length > 3 ? 2 : 3).forEach(function (i, n) { slots.push({ k: "you", l: youLine(i), h: 100, anchor: n ? "" : "you" }); });
-    if (you.length > 3) slots.push({ k: "more", h: 100, n: you.length - 2, list: "you", st: "you", lbl: "More of your moves" });
-    groups.forEach(function (g, gi) { slots.push({ k: "region", g: g, h: 64, anchor: gi ? "" : "missions" });
-      var cap = g.ls.length > 3 ? 2 : 3; g.ls.slice(0, cap).forEach(function (l) { slots.push({ k: "node", l: l, h: 100 }); });
-      if (g.ls.length > 3) slots.push({ k: "more", h: 100, n: g.ls.length - cap, list: "r:" + g.pid, st: "open", lbl: "More in " + g.name }); });
-    if (M.side.length) { slots.push({ k: "fork", h: 56, anchor: "side" });
-      M.side.slice(0, M.side.length > 6 ? 5 : 6).forEach(function (l) { slots.push({ k: "side", l: l, h: 92 }); });
-      if (M.side.length > 6) slots.push({ k: "more", h: 92, n: M.side.length - 5, list: "side", st: "park", lbl: "More side quests", side: 1 }); }
-    var y = 24, n = 0, pts = [], map = mk("div", "qst-map", null, { "data-testid": "qst-map" }), sideStart = null;
-    slots.forEach(function (s) { s.y = y + s.h / 2;
-      if (s.k === "region" || s.k === "fork") { s.x = W0 / 2; }
-      else if (s.k === "side") { s.tx = W0 / 2; s.x = n % 2 ? W0 * 0.82 : W0 * 0.18; n++; }
-      else { s.x = s.k === "main" || s.k === "empty" ? W0 * 0.24 : n % 2 ? W0 * 0.76 : W0 * 0.24; if (s.k !== "main" && s.k !== "empty") n++; else n = 1; }
-      if (s.k === "fork") sideStart = pts.length;
-      if (s.k !== "side" && !(s.k === "more" && s.side)) pts.push([s.x, s.y]); else pts.push([s.tx || W0 / 2, s.y]);
-      y += s.h; });
-    var H = y + 24, svg = D.createElementNS(NS, "svg"); svg.setAttribute("class", "qst-trail"); svg.setAttribute("width", W0); svg.setAttribute("height", H); svg.setAttribute("viewBox", "0 0 " + W0 + " " + H); svg.setAttribute("aria-hidden", "true");
-    function path(a, dash) { if (a.length < 2) return; var d = "M" + a[0][0] + " " + a[0][1];
-      for (var i = 1; i < a.length; i++) { var p = a[i - 1], q = a[i], my = (p[1] + q[1]) / 2; d += " C" + p[0] + " " + my + " " + q[0] + " " + my + " " + q[0] + " " + q[1]; }
-      ["qst-road", "qst-road-in"].forEach(function (c) { var e = D.createElementNS(NS, "path"); e.setAttribute("d", d); e.setAttribute("class", c + (dash ? " dash" : "")); svg.appendChild(e); }); }
-    var road = sideStart == null ? pts : pts.slice(0, sideStart + 1); path(road, false);
-    if (sideStart != null) { path(pts.slice(sideStart), true);
-      slots.forEach(function (s) { if (s.k === "side" || (s.k === "more" && s.side)) { var e = D.createElementNS(NS, "path"); e.setAttribute("d", "M" + W0 / 2 + " " + s.y + " L" + s.x + " " + s.y); e.setAttribute("class", "qst-branch"); svg.appendChild(e); } }); }
-    map.style.height = H + "px"; map.style.width = W0 + "px"; map.append(svg);
-    if (proven.length) { var pv = mk("button", "qst-proven", null, { type: "button", "data-list": "proven", "data-testid": "qst-proven" }); pv.append(ic(I.flag, 16), mk("span", "", proven.length + " proven")); map.append(pv); }
+    var branch = function (pid, max) { for (var i = 0; i < left.length && max > 0 && shown < 6;) { if (pid == null || left[i].pid === pid) { slots.push({ k: "side", l: left.splice(i, 1)[0] }); max--; shown++; } else i++; } };
+    slots.push(M.run[0] ? { k: "main", l: M.run[0], anchor: "main" } : { k: "empty", anchor: "main" });
+    you.slice(0, you.length > 3 ? 2 : 3).forEach(function (i, n) { slots.push({ k: "you", l: youLine(i), first: !n, anchor: n ? "" : "you" }); });
+    if (you.length > 3) slots.push({ k: "more", n: you.length - 2, list: "you", st: "you", lbl: "More of your moves" });
+    groups.forEach(function (g, gi) { slots.push({ k: "region", g: g, anchor: gi ? "" : "missions" });
+      var cap = g.ls.length > 3 ? 2 : 3; g.ls.slice(0, cap).forEach(function (l) { slots.push({ k: "node", l: l }); });
+      if (g.ls.length > 3) slots.push({ k: "more", n: g.ls.length - cap, list: "r:" + g.pid, st: "open", lbl: "More in " + g.name });
+      branch(g.pid, 2); });
+    branch(null, 6); if (left.length) slots.push({ k: "more", n: left.length, list: "side", st: "park", lbl: "More side quests" });
+    var pts = [], side = [], map = mk("div", "qst-map", null, { "data-testid": "qst-map" });
+    slots.forEach(function (s, n) { s.dir = n % 2 ? -1 : 1; s.x = cx - s.dir * A / 2; s.y = Y0 + n * dy; pts.push([s.x, s.y]);
+      if (s.k === "side") { var xo = cx + s.dir * A / 2, d = -s.dir; s.cx = xo - d * 24; side.push([[xo + d * (dy - 12), s.y - dy / 2 - 6], [s.cx, s.y]]); } });
+    var last = slots[slots.length - 1], H = last.y + dy / 2 + 130; pts.push([cx, last.y + dy / 2]);
+    map.style.height = H + "px"; map.append(scene(W1, H, pts, side, Y0, dy));
     slots.forEach(function (s) {
-      if (s.k === "region") { var rg = mk("button", "qst-region", null, { type: "button", "data-region": s.g.pid, style: "top:" + (s.y - 22) + "px" });
-        rg.append(lamp(s.g.run ? "run" : "open"), mk("span", "qst-rn", s.g.name), mk("span", "qst-rc", s.g.ls.length + " open")); if (s.anchor) rg.id = "qst-a-" + s.anchor; map.append(rg); return; }
-      if (s.k === "fork") { var f = mk("p", "qst-fork", "Side quests", { style: "top:" + (s.y - 14) + "px", id: "qst-a-side" }); map.append(f); return; }
-      if (s.k === "empty") { var e0 = mk("p", "qst-mempty", M.own && !M.d ? (err ? "Could not load your quests (" + err + ")" : "Loading your quests") : "Nothing running right now", { style: "top:" + (s.y - 12) + "px", id: "qst-a-main" }); map.append(e0); return; }
-      var st = s.k === "main" ? "run" : s.k === "you" ? "you" : s.k === "more" ? s.st : s.l.st, big = s.k === "main", sz = big ? 64 : s.k === "side" || (s.k === "more" && s.side) ? 44 : 52;
-      var nd = mk("button", "qst-node", null, { type: "button", "data-st": st, "data-k": s.k, style: "left:" + (s.x - sz / 2) + "px;top:" + (s.y - sz / 2) + "px;width:" + sz + "px;height:" + sz + "px" });
+      var isSide = s.k === "side", x = isSide ? s.cx : s.x, dir = isSide ? -s.dir : s.dir, big = s.k === "main", at = function (e, gap, w) { e.style.top = s.y - 14 + "px"; e.style[dir > 0 ? "left" : "right"] = (dir > 0 ? x : W1 - x) + gap + "px"; e.style.maxWidth = w + "px"; e.setAttribute("data-dir", dir > 0 ? "r" : "l"); map.append(e); };
+      var room = A + (isSide ? 24 : 68) - 34;
+      if (s.k === "region") { var rg = mk("button", "qst-region", null, { type: "button", "data-region": s.g.pid }), rt = mk("span", "qst-rt"), rn = mk("span", "qst-rc"); rn.append(lamp(s.g.run ? "run" : "open"), s.g.ls.length + " open"); rt.append(mk("span", "qst-rn", s.g.name), rn); rg.append(place("region"), rt); if (s.anchor) rg.id = "qst-a-" + s.anchor; return at(rg, -32, room + 60); }
+      if (s.k === "empty") return at(mk("p", "qst-mempty", M.own && !M.d ? (err ? "Could not load your quests (" + err + ")" : "Loading your quests") : "Nothing running right now", { id: "qst-a-main" }), 40, room);
+      var st = big ? "run" : s.k === "you" ? "you" : s.k === "more" ? s.st : s.l.st, w = big ? 84 : 64, h = big ? 112 : 72, up = big ? 88 : 54;
+      var nd = mk("button", "qst-node", null, { type: "button", "data-st": st, "data-k": s.k, style: "left:" + (x - w / 2) + "px;top:" + (s.y - up) + "px;width:" + w + "px;height:" + h + "px" }); nd.append(place(isSide ? "side" : s.k, st));
       if (s.k === "more") { nd.setAttribute("data-list", s.list); nd.setAttribute("aria-label", s.lbl + ": " + s.n); nd.append(mk("b", "", "+" + s.n)); }
-      else { nd.setAttribute("data-sheet", s.l.id); nd.setAttribute("aria-label", SAY(s.l) + ", " + (big ? "main quest" : WORD[st] || st)); nd.append(ic(big ? I.flag : s.k === "you" ? I.gate : s.k === "side" ? I.leaf : I.dot, big ? 28 : 20)); }
+      else { nd.setAttribute("data-sheet", s.l.id); nd.setAttribute("aria-label", SAY(s.l) + ", " + (big ? "main quest" : isSide ? "side quest" : WORD[st] || st)); }
       if (s.anchor) nd.id = "qst-a-" + s.anchor; if (big) nd.setAttribute("data-testid", "qst-main-node");
       map.append(nd);
-      if (s.k === "more") return;
-      var left = s.x < W0 / 2, lb = mk("button", "qst-lbl" + (big ? " big" : ""), null, { type: "button", "data-sheet": s.l.id, tabindex: "-1", "aria-hidden": "true" });
-      var gap = sz / 2 + 10, lw = left ? W0 - s.x - gap - 8 : s.x - gap - 8;
-      if (s.k === "side") lw = left ? W0 / 2 - s.x - gap - 10 + W0 * 0.3 : s.x - W0 / 2 - gap - 10 + W0 * 0.3;
-      lw = Math.min(lw, W0 - 16 - (left ? s.x + gap : 0));
-      lb.style.cssText = "top:" + (s.y - 22) + "px;width:" + Math.max(80, lw) + "px;" + (left ? "left:" + (s.x + gap) + "px" : "left:" + (s.x - gap - Math.max(80, lw)) + "px;text-align:right");
-      if (big) lb.append(mk("span", "qst-mt", "MAIN QUEST"));
-      lb.append(mk("span", "qst-lt", SAY(s.l, big ? 60 : 44)));
-      map.append(lb);
+      var lb = mk("button", "qst-lbl" + (big ? " big" : ""), null, { type: "button", "data-st": st, tabindex: "-1", "aria-hidden": "true" }); lb.setAttribute(s.k === "more" ? "data-list" : "data-sheet", s.k === "more" ? s.list : s.l.id);
+      if (s.first) lb.setAttribute("data-go", ""); if (isSide) lb.setAttribute("data-side", "");
+      if (big) lb.append(mk("span", "qst-mt", "MAIN QUEST")); if (s.first) lb.append(mk("span", "qst-mt", "ONLY YOU"));
+      lb.append(mk("span", "qst-lt", s.k === "more" ? s.lbl : SAY(s.l, big ? 60 : isSide ? 28 : 44, big))); at(lb, big ? 44 : 34, isSide ? A - 62 : big ? room - 14 : room);
     });
-    var legend = mk("div", "qst-legend", null, { role: "navigation", "aria-label": "Jump to part of the map" });
-    [["main", "Main", ""], ["you", "Yours", you.length], ["missions", "Missions", Math.max(0, M.run.length - 1) + M.open.length], ["side", "Side", M.side.length]].forEach(function (x) {
-      var b = mk("button", "qst-chipb", null, { type: "button", "data-jump": x[0], "data-st": x[0] }); b.append(mk("span", "", x[1])); if (x[2] !== "") b.append(mk("b", "", x[2])); if (x[0] !== "main" && !x[2]) b.disabled = true; legend.append(b); });
-    var wrapM = mk("div", "qst-mapwrap"); wrapM.append(map);
-    if (isWide()) { var pane = mk("aside", "qst-pane", null, { "data-testid": "qst-pane", "aria-label": "Selected quest" }); var id = sel || (M.run[0] && M.run[0].id) || (you[0] && you[0].id) || "";
-      var l = find(id, M); if (l) pane.append.apply(pane, body(l, M, true)); else pane.append(mk("p", "qst-note", "Tap a quest on the map")); wrapM.append(pane); wrapM.classList.add("wide"); }
-    return [legend, wrapM];
+    var all = mk("button", "qst-vb qst-all", null, { type: "button", "data-view": "list", "data-testid": "qst-view-list" }); all.append(ic(I.list, 18), mk("span", "", "All quests as a list")); all.style.left = cx + "px"; map.append(all);
+    var head = headBar(M, "map"); if (proven.length) { var pv = mk("button", "qst-proven", null, { type: "button", "data-list": "proven", "data-testid": "qst-proven" }); pv.append(ic(I.flag, 16), mk("span", "", proven.length + " proven")); head.append(pv); }
+    var wrapM = mk("div", "qst-mapwrap"); wrapM.append(map, head);
+    if (wide) { var col = mk("div", "qst-pcol"), pane = mk("aside", "qst-pane", null, { "data-testid": "qst-pane", "aria-label": "Selected quest" }), id = sel || (M.run[0] && M.run[0].id) || (you[0] && you[0].id) || "";
+      var l = find(id, M); if (l) pane.append.apply(pane, body(l, M, true)); else pane.append(mk("p", "qst-note", "Tap a quest on the trail")); col.append(pane); wrapM.append(col); wrapM.classList.add("wide"); }
+    return [wrapM];
   }
+  function headBar(M, v) { var head = mk("div", "qst-head"); head.append(mk("h2", "qst-h", "Quests")); if (!M.own) head.append(mk("span", "qst-stamp", "Sample", { "data-testid": "qst-sample" }));
+    if (v === "list") { var b = mk("button", "qst-vb", null, { type: "button", "data-view": "map", "data-testid": "qst-view-map" }); b.append(ic(I.map, 18), mk("span", "", "Back to the trail")); head.append(b); } return head; }
   // ---- render ----
   function render() {
     var M = model(), y0 = scrollY; sec.toggleAttribute("data-sample", !M.own); sec.setAttribute("data-view", view);
-    var head = mk("div", "qst-head"); head.append(mk("h2", "qst-h", "Quests")); if (!M.own) head.append(mk("span", "qst-stamp", "Sample", { "data-testid": "qst-sample" }));
-    var vt = mk("div", "qst-view", null, { role: "group", "aria-label": "Map or list" });
-    [["map", "Map", I.map], ["list", "List", I.list]].forEach(function (v) { var b = mk("button", "qst-vb", null, { type: "button", "data-view": v[0], "aria-pressed": String(view === v[0]), "data-testid": "qst-view-" + v[0] }); b.append(ic(v[2], 18), mk("span", "", v[1])); vt.append(b); });
-    head.append(vt);
-    var kids = [head].concat(view === "map" ? mapView(M) : listView(M));
-    sec.replaceChildren.apply(sec, kids);
+    sec.replaceChildren.apply(sec, view === "map" ? mapView(M) : [headBar(M, "list")].concat(listView(M)));
     if (Math.abs(scrollY - y0) > 1) scrollTo({ top: y0, behavior: "instant" });
     if (sheet) openSheet(sheet, M);
   }
@@ -246,8 +266,7 @@
   function copy(txt, msg) { var ok = function () { if (W.TOAST) TOAST(msg); }; try { navigator.clipboard.writeText(txt).then(ok, ok); } catch (x) { ok(); } }
   function tap(e) {
     if (e.currentTarget === box && (e.target === box || e.target.closest(".qst-x"))) return closeSheet();
-    var vb = e.target.closest(".qst-vb"); if (vb) { view = vb.getAttribute("data-view"); try { localStorage.setItem("qst-view", view); } catch (x) {} render(); var f0 = sec.querySelector('.qst-vb[data-view="' + view + '"]'); if (f0) f0.focus({ preventScroll: true }); return; }
-    var j = e.target.closest("[data-jump]"); if (j) { var a = D.getElementById("qst-a-" + j.getAttribute("data-jump")); if (a) { var top = a.getBoundingClientRect().top + scrollY - 140; scrollTo({ top: Math.max(0, top), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } return; }
+    var vb = e.target.closest(".qst-vb"); if (vb) { view = vb.getAttribute("data-view"); try { localStorage.setItem("qst-view", view); } catch (x) {} render(); scrollTo({ top: 0, behavior: "instant" }); var f0 = sec.querySelector(".qst-vb"); if (f0) f0.focus({ preventScroll: true }); return; }
     var t = e.target.closest(".qst-tab"); if (t) return setLane(t.getAttribute("data-lane"));
     if (e.target.closest(".qst-tog")) { reorder = !reorder; lane = "missions"; render(); var g = sec.querySelector(".qst-tog"); if (g) g.focus(); return; }
     var mv = e.target.closest("[data-mv]"); if (mv) { var M = model(), ids = M.open.map(function (l) { return l.id; }), id = mv.getAttribute("data-id"), i = ids.indexOf(id), k2 = i + +mv.getAttribute("data-mv");
@@ -278,6 +297,6 @@
   render(); load(false);
   D.addEventListener("mgr-queue", function () { render(); });
   if (W.MGRSYNC && MGRSYNC.on) MGRSYNC.on(function () { load(true); });
-  D.addEventListener("click", function (e) { var a = e.target.closest('.le-nav a[data-nav=quests]'); if (a && view === "map") setTimeout(render, 30); }); // the map measures its width once the tab shows
+  D.addEventListener("mgr-tab", function (e) { if (e.detail === "quests" && view === "map" && Math.abs(sec.clientWidth - lastW) > 8) { lastW = sec.clientWidth; render(); } }); // the trail measures its width once the screen shows
   W.MGRPROJ = { render: render, SAMPLE: SAMPLE };
 })();

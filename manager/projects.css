@@ -1,4 +1,4 @@
-/* Quests tab (projects.js): a quest MAP by default (winding trail, top = now) and a List view (3 lanes of cards). Dark only, tokens.css palette. */
+/* Quests tab (projects.js): a night road by default (projects.js mapView, top = now) and a List view (3 lanes of cards). Dark only, tokens.css palette. */
 #qst{display:none}
 html body[data-tab=quests] #qst[data-sec]{display:block!important}
 html body[data-tab=quests] #mission,html body[data-tab=quests] .calm-next{display:none!important}
@@ -7,9 +7,6 @@ html body[data-tab=quests] #mission,html body[data-tab=quests] .calm-next{displa
 .qst-head{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
 .qst-h{font-size:22px;margin:0;line-height:1.2}
 .qst-stamp{display:inline-block;padding:2px 9px;border-radius:999px;border:1.5px dashed var(--dhool);color:var(--dhool);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.qst-view{margin-left:auto;display:flex;padding:3px;border-radius:999px;background:var(--gali);border:1px solid var(--rekha)}
-.qst-vb{display:flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;border:0;background:none;color:var(--dhool)!important;font-weight:600;font-size:14px}
-.qst-vb[aria-pressed=true]{background:var(--chhat);color:var(--kagaz)!important;box-shadow:inset 0 0 0 1.5px var(--rekha)}
 /* ---- list view ---- */
 .qst-hero{position:relative;padding:10px 14px 12px;border-radius:20px;background:linear-gradient(150deg,#1f2433,var(--gali));border:1px solid var(--rekha);margin-bottom:8px}
 .qst-tag{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.1em;color:#5CB8FF}
@@ -65,43 +62,46 @@ html body[data-tab=quests] #mission,html body[data-tab=quests] .calm-next{displa
 .qst-shelf>summary{display:flex;align-items:center;gap:10px;min-height:52px;font-weight:700;cursor:pointer;list-style:none}
 .qst-shelf>summary::-webkit-details-marker{display:none}
 .qst-shelf[open]{display:grid;gap:10px;padding-bottom:12px}
-/* ---- map view ---- */
-.qst-legend{position:sticky;top:var(--qst-stick,44px);z-index:5;display:flex;gap:6px;overflow-x:auto;padding:6px 0;margin-bottom:4px;background:var(--raat);scrollbar-width:none}
-.qst-chipb{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--rekha);background:var(--chhat);font-size:14px;font-weight:600}
-.qst-chipb b{font-size:13px;color:var(--dhool)}
-.qst-chipb[data-st=main]{border-color:#2d5a80;color:#5CB8FF!important}
-.qst-chipb[data-st=you]{border-color:#7a2f58}.qst-chipb[data-st=you] b{color:#FF4FA3}
-.qst-chipb:disabled{opacity:.4}
-.qst-mapwrap{display:block}
-.qst-map{position:relative;margin:0 auto;border-radius:24px;background:radial-gradient(120% 60% at 50% 0%,#141a26,transparent 70%)}
-.qst-trail{position:absolute;inset:0;pointer-events:none}
-.qst-road{fill:none;stroke:#1E2330;stroke-width:22;stroke-linecap:round}
-.qst-road-in{fill:none;stroke:#3a4152;stroke-width:3;stroke-dasharray:2 12;stroke-linecap:round}
-.qst-road.dash{stroke-width:10;stroke:#1a1e28}.qst-road-in.dash{stroke:#F5B04155;stroke-dasharray:6 8}
-.qst-branch{stroke:#F5B04166;stroke-width:2.5;stroke-dasharray:5 6;fill:none}
-.qst-node{position:absolute;display:grid;place-items:center;padding:0;border-radius:50%;border:3px solid var(--dhool);background:var(--raat);color:var(--dhool)!important;z-index:2}
-.qst-node[data-st=open]{border-color:#A8A49A;background:var(--gali)}
-.qst-node[data-st=run]{border-color:#5CB8FF;color:#5CB8FF!important;background:#0f1e2e;box-shadow:0 0 0 6px #5CB8FF22,0 0 24px #5CB8FF66}
-.qst-node[data-k=main]{color:#0A0C12!important;background:#5CB8FF;border-color:#bfe3ff}
-.qst-node[data-st=run]::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid #5CB8FF;animation:qst-ring 1.8s ease-out infinite}
-.qst-node[data-st=you]{border-radius:16px 16px 8px 8px;border-color:#FF4FA3;background:#2a1424;color:#FF4FA3!important;box-shadow:0 0 0 5px #FF4FA322;animation:qst-pulse 2.2s ease-in-out infinite}
-.qst-node[data-st=park]{border-color:#F5B04199;color:#F5B041!important;background:var(--gali);opacity:.8}
-.qst-node[data-st=ok]{border-color:#3FE08C;color:#3FE08C!important}
-.qst-node b{font-size:15px}
-@keyframes qst-ring{from{transform:scale(.85);opacity:.9}to{transform:scale(1.35);opacity:0}}
-@keyframes qst-pulse{50%{box-shadow:0 0 0 10px #FF4FA311}}
-@media (prefers-reduced-motion:reduce){.qst-node::after,.qst-node[data-st=you]{animation:none!important}}
-.qst-lbl{position:absolute;z-index:1;display:block;min-height:44px;padding:2px 0;border:0;background:none;text-align:left;font-size:14px;line-height:1.3;font-weight:600;color:var(--kagaz)!important}
-.qst-lbl.big .qst-lt{font-size:17px;font-weight:700}
-.qst-mt{display:block;font-size:11px;letter-spacing:.12em;font-weight:700;color:#5CB8FF}
-.qst-region{position:absolute;left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;max-width:calc(100% - 16px);min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--rekha);background:var(--gali);font-weight:700;font-size:15px;box-shadow:0 4px 14px #0008}
-.qst-rn{overflow-wrap:anywhere}
-.qst-rc{font-weight:400;font-size:13px;color:var(--dhool);white-space:nowrap}
-.qst-fork{position:absolute;left:50%;transform:translateX(-50%);margin:0;z-index:3;padding:4px 12px;border-radius:999px;background:var(--raat);border:1px dashed #F5B04199;color:#F5B041;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.qst-mempty{position:absolute;left:40%;right:8px;margin:0;color:var(--dhool)}
-.qst-proven{position:absolute;top:-6px;right:8px;z-index:3;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:999px;border:1px solid #2a7a52;background:#10241a;color:#3FE08C!important;font-size:13px;font-weight:700}
-.qst-mapwrap.wide{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:start}
-.qst-pane{position:sticky;top:96px;max-height:calc(100vh - 200px);overflow:auto;display:grid;gap:12px;align-content:start;padding:16px;border-radius:24px;background:var(--gali);border:1px solid var(--rekha)}
+/* ---- the trail: an isometric night road, edge to edge ---- */
+body[data-tab=quests]{overflow-x:clip}
+.qst[data-view=map]{margin-inline:calc(50% - 50vw);padding:0}
+.qst-mapwrap{position:relative;background:#0F131C}
+.qst-mapwrap .qst-head{position:absolute;top:0;left:0;right:0;z-index:4;margin:0;padding:10px var(--gutter) 28px;background:linear-gradient(var(--raat),#0A0C1200);pointer-events:none}
+.qst-mapwrap .qst-head>*{pointer-events:auto}
+.qst-map{position:relative;overflow:hidden}
+.qst-trail{position:absolute;inset:0;display:block;pointer-events:none}
+.qst-road,.qst-edge,.qst-road-in{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.qst-edge{stroke:#39435A}.qst-road{stroke:#232938}.qst-road-in{stroke:#F3EFE6;opacity:.4;stroke-dasharray:4 14}
+.qst-road.dash{stroke:#2B2A2E}.qst-road-in.dash{stroke:#F5B041;opacity:.6;stroke-dasharray:3 9}
+.qst-plaza{fill:#1F2636;stroke:#39435A;stroke-width:1.5}
+.qst-node{position:absolute;z-index:2;display:block;padding:0;border:0;background:none;min-width:0;min-height:0;color:var(--dhool)!important;border-radius:14px}
+.qst-pl{display:block;overflow:visible;position:relative;z-index:1}
+.qst-node[data-st=run]{color:#5CB8FF!important}.qst-node[data-st=you]{color:#FF4FA3!important}.qst-node[data-st=park]{color:#F5B041!important}
+.qst-node::before{content:"";position:absolute;left:50%;bottom:-14px;width:120px;height:64px;margin-left:-60px;border-radius:50%;background:radial-gradient(closest-side,currentColor,transparent);opacity:.22}
+.qst-node[data-k=main]::before{width:190px;height:110px;margin-left:-95px;bottom:-32px;opacity:.4}
+.qst-node[data-st=you]::before{opacity:.4}
+.qst-node b{position:absolute;left:0;right:0;top:24px;z-index:2;text-align:center;font-size:16px;color:var(--kagaz)}
+.qst-node:focus-visible,.qst-lbl:focus-visible,.qst-region:focus-visible,.qst-vb:focus-visible{outline:2px solid var(--kagaz);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.qst-node:is([data-st=run],[data-st=you])::before{animation:qst-glow 2.6s ease-in-out infinite}}
+@keyframes qst-glow{50%{opacity:.12;transform:scale(.86)}}
+.qst .qst-lbl,.qst-rt{border:1px solid #39435A;border-radius:12px;background:#0A0C12EB;color:var(--kagaz);text-align:left;font-size:15px;line-height:1.3;font-weight:600}
+.qst-lbl{position:absolute;z-index:1;display:block;width:max-content;min-height:44px;padding:7px 11px;transform:translateY(-50%)}
+.qst .qst-lbl[data-st=run]{border-color:#2d5a80}.qst .qst-lbl[data-st=you]{border-color:#a13a72}.qst .qst-lbl[data-side]{border-style:dashed;border-color:#7a5a24;padding:6px 9px}
+.qst .qst-lbl[data-go]{background:#FF4FA3;border-color:#FF4FA3;color:#0A0C12!important}
+.qst-lbl.big .qst-lt{font-size:18px;font-weight:700}
+.qst-lt{display:block}
+.qst-mt{display:block;font-size:12.5px;letter-spacing:.08em;font-weight:700;color:#5CB8FF}.qst-lbl[data-go] .qst-mt{color:#0A0C12}
+.qst-region{position:absolute;z-index:3;display:flex;align-items:center;gap:4px;width:max-content;min-height:44px;padding:0;border:0;background:none;transform:translateY(-54%)}
+.qst-region[data-dir=l]{flex-direction:row-reverse}.qst-region .qst-pl{flex:none}
+.qst-rt{display:block;min-width:0;padding:7px 12px;background:#1B1F2AF2;border-color:#58648A;font-weight:700;font-size:16px}
+.qst-rn{display:block;overflow-wrap:anywhere}
+.qst-rc{display:flex;align-items:center;gap:6px;font-weight:500;font-size:13px;color:var(--dhool);white-space:nowrap}
+.qst-mempty{position:absolute;z-index:1;margin:0;padding:8px 12px;transform:translateY(-50%);border-radius:12px;background:#0A0C12EB;color:var(--kagaz);font-size:15px}
+.qst .qst-proven{margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #2a7a52;background:#10241a;color:#3FE08C!important;font-size:14px;font-weight:700}
+.qst .qst-vb{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-left:auto;padding:0 16px;border-radius:14px;border:1px solid var(--rekha);background:#0A0C12EB;color:var(--kagaz);font-weight:600;font-size:15px}
+.qst .qst-all{position:absolute;bottom:28px;z-index:3;margin:0;white-space:nowrap!important;transform:translateX(-50%)}
+.qst-pcol{position:absolute;top:68px;right:24px;bottom:24px;width:380px;z-index:4;pointer-events:none}
+.qst-pane{pointer-events:auto;position:sticky;top:60px;max-height:calc(100vh - 100px - var(--le-bottom));overflow:auto;display:grid;gap:12px;align-content:start;padding:18px;border-radius:20px;background:#12151DF5;border:1px solid #39435A}
 /* ---- the sheet ---- */
 .qst-sheet{position:fixed;inset:0;z-index:var(--z-overlay,60);background:#0A0C12f2;display:flex;justify-content:center}
 .qst-sheet[hidden]{display:none}
@@ -112,7 +112,7 @@ html body[data-tab=quests] #mission,html body[data-tab=quests] .calm-next{displa
 .qst-sec{display:grid;gap:8px}
 .qst-cap{margin:0;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dhool)}
 .qst-what{margin:0;padding-left:18px;display:grid;gap:8px;font-size:15px;line-height:1.5}
-.qst-tl{list-style:none;margin:0;padding:0 0 0 18px;display:grid;gap:10px;border-left:2px solid var(--rekha);margin-left:5px;font-size:14px;line-height:1.45;color:var(--dhool)}
+.qst-tl{list-style:none;margin:0;padding:0 0 0 18px;display:grid;gap:10px;border-left:2px solid var(--rekha);margin-left:5px;font-size:14px;line-height:1.45;color:var(--dhool)}.qst-sheet .qst-tl,.qst-pane .qst-tl{font-size:15px}.qst .qst-act,.qst-sheet .qst-act{font-weight:700}
 .qst-tl li{position:relative}
 .qst-tl li::before{content:"";position:absolute;left:-25px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--gali);border:2px solid #5CB8FF}
 .qst-p{margin:0;font-size:15px;line-height:1.5}
@@ -133,4 +133,4 @@ html.qst-on{overflow:hidden}
 .qst-open{justify-content:stretch;align-content:start}
 .qst-gh{justify-content:flex-start}
 .qst-sin{overflow-wrap:anywhere}
-.qst-legend{gap:4px}.qst-chipb{padding:0 10px;font-size:13px;gap:4px}
+.qst-slist .qst-c+.qst-c .qst-act,.qst-lane .qst-c+.qst-c .qst-act{background:none;border:2px solid #FF4FA3;color:var(--kagaz)!important}.qst-slist .qst-c+.qst-c .qst-act:disabled,.qst-lane .qst-c+.qst-c .qst-act:disabled{border-color:var(--rekha);color:var(--dhool)!important}
