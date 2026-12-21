@@ -1,4 +1,5 @@
-// Cockpit (Chowk, the first screen): one pulse ring, YOUR MOVE, four gauges, ON NOW chips, LAST SHIPS film strip.
+// Cockpit (Control): inside the HQ tower, cut open. Roof = gate beacon + live version; a pink room = YOUR MOVE; a tank = Limits;
+// crates = Queue; a road = Stage; a shield = Guard; lit windows = who works now; crates on the belt = last ships; basement = Ask/Alerts/Cost/More.
 // Real data only. Owner: state.json, live.json, patrol.json, pulse.json, stages.json, forecast.json (plan.json when stages.json is missing)
 // through owner.js MGRDATA (key only, never a public copy) + the queue control.js already read (mgr-queue). Demo: a made-up sample, stamped "Sample";
 // a visitor gets the same sample (one app, two data sets) and nothing private is asked for without the key.
@@ -50,7 +51,7 @@
   // ---------- pieces (DOM nodes, no HTML strings) ----------
   var SVG = "http://www.w3.org/2000/svg";
   function h(tag, a, kids) { // h("b.ck-n", {attrs}, [kids]): text kids are text nodes, never markup
-    var p = tag.split("."), sv = /^(svg|circle|path|polyline)$/.test(p[0]), e = sv ? D.createElementNS(SVG, p[0]) : D.createElement(p[0]);
+    var p = tag.split("."), sv = /^(svg|circle|ellipse|path|polyline)$/.test(p[0]), e = sv ? D.createElementNS(SVG, p[0]) : D.createElement(p[0]);
     if (p.length > 1) e.setAttribute("class", p.slice(1).join(" ").trim());
     for (var k in a || {}) if (a[k] != null && a[k] !== false) e.setAttribute(k, a[k] === true ? "" : a[k]);
     [].concat(kids == null ? [] : kids).forEach(function (c) { if (c == null || c === "") return; e.append(typeof c === "object" ? c : String(c)); });
@@ -67,10 +68,32 @@
     return h("svg.ck-ring." + (tone || ""), { viewBox: "0 0 64 64", "aria-hidden": "true" }, [h("circle.ck-tr", { cx: 32, cy: 32, r: r }),
       h("circle.ck-fg", { cx: 32, cy: 32, r: r, "stroke-dasharray": (c * v / 100).toFixed(1) + " " + c.toFixed(1), transform: "rotate(-90 32 32)" })]);
   }
-  function gauge(key, label, inner, sub, at, max, tone, title) {
+  // ---------- the scene's art (SVG paths only; every word and number is a DOM node beside it) ----------
+  var P = function (c, d, a) { a = a || {}; a.d = d; return h("path" + (c ? "." + c : ""), a); };
+  var art = function (c, box, kids, fit) { return h("svg.ck-art." + c, { viewBox: box, "aria-hidden": "true", preserveAspectRatio: fit || "xMidYMax meet" }, kids); };
+  // one crate: x = centre, y = its lowest point, a = half width
+  function crate(x, y, a, on) { var b = a / 2, z = a * 1.05, k = on ? " on" : "", m = function (l) { return "M" + l.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L") + "z"; };
+    return [P("ck-f1" + k, m([[x - a, y - b], [x, y], [x, y - z], [x - a, y - b - z]])), P("ck-f2" + k, m([[x + a, y - b], [x, y], [x, y - z], [x + a, y - b - z]])),
+      P("ck-f3" + k, m([[x - a, y - b - z], [x, y - 2 * b - z], [x + a, y - b - z], [x, y - z]])), P("ck-tape" + k, m([[x - a * .55, y - b * 1.45 - z], [x + a * .45, y - b * .45 - z], [x + a * .6, y - b * .6 - z], [x - a * .4, y - b * 1.6 - z]]))]; }
+  // a stack of at most 10 crates: how many stand there follows the open jobs, how many glow follows the running share
+  function crates(open, run) { var n = Math.max(0, Math.min(10, +open || 0)), lit = run > 0 ? Math.max(1, Math.round(n * Math.min(1, run / Math.max(1, open)))) : 0;
+    var at = [[24, 66], [50, 66], [76, 66], [37, 73], [63, 73], [37, 46], [63, 46], [50, 53], [50, 80], [50, 33]].slice(0, n), order = [0, 1, 2, 3, 4, 8, 5, 6, 7, 9].filter(function (i) { return i < n; });
+    return art("ck-crates", "8 0 84 84", [P("ck-shade", "M8 68L50 47L92 68L50 89z"), P("ck-pal", "M10 63L50 43L90 63L50 83z")].concat.apply([], order.map(function (i) { return crate(at[i][0], at[i][1], 13, i >= n - lit); }))); }
+  // the road marker: the walked part of the road is lit up to the stage's percent
+  function roadArt(p, tone) { var d = "M14 80C64 76 72 58 46 50S22 30 58 18", v = Math.max(0, Math.min(100, +p || 0));
+    return art("ck-rd." + tone, "0 0 84 84", [P("ck-asph", d), P("ck-lane", d), v ? P("ck-fg", d, { pathLength: 100, "stroke-dasharray": v + " 100" }) : null, P("ck-pole", "M58 20V2"), P("ck-flag", "M58 2h20l-5 6 5 6H58z")]); }
+  function shield(tone) { return art("ck-shd.ck-" + tone, "0 0 84 84", [P("ck-shade", "M12 72L42 58L72 72L42 86z"), P("ck-sh1", "M42 4l28 10v22c0 20-12 32-28 40-16-8-28-20-28-40V14z"), P("ck-sh2", "M42 4v72c-16-8-28-20-28-40V14z"), P("ck-sh3", tone === "ok" ? "M29 40l9 9 18-20" : tone === "none" ? "M30 40h24" : "M42 24v20M42 54v3")]); }
+  // the tank: a glass cylinder, filled to the tightest limit
+  function tank(p, tone) { var v = Math.max(0, Math.min(100, +p || 0)); return h("span.ck-tank." + tone, { "aria-hidden": "true" }, [v ? h("i.ck-fg", { style: "height:" + v + "%", "data-fill": v }) : null, h("i.ck-marks")]); }
+  function gauge(key, label, pic, big, sub, at, max, tone, title) {
     return h("button.ck-g.ck-" + tone, { type: "button", "data-testid": "ck-g-" + key, "data-ck-g": key, "data-ck-at": at || null, "data-ck-max": at ? max : null, "aria-label": title },
-      [h("span.ck-gv", null, inner), h("span.ck-gt", null, [h("span.ck-gl", null, label), sub && sub.length ? h("span.ck-gs", null, sub) : null, ageEl(at, max)])]);
+      [h("span.ck-pic", null, pic), h("span.ck-gt", null, [h("span.ck-gh", null, [h("span.ck-rv", null, big), h("span.ck-gl", null, label)]), sub && sub.length ? h("span.ck-gs", null, sub) : null, ageEl(at, max)])]);
   }
+  // the sky over the roof: a far skyline, drawn once from a fixed pattern
+  function sky() { var d = "", w = "", x = 0, i = 0, H1 = [30, 52, 38, 64, 44, 26, 58, 34, 70, 40, 54, 28, 46, 60, 36, 50, 30, 62, 42, 56];
+    while (x < 1200) { var a = 22 + (i * 7) % 16, z = H1[i % 20]; d += "M" + x + " 120V" + (120 - z) + "h" + a + "V120z"; for (var r = 0; r < z - 14; r += 11) for (var c = 5; c < a - 5; c += 8) if ((i * 5 + r + c * 3) % 7 < 2) w += "M" + (x + c) + " " + (126 - z + r) + "h3v4h-3z"; x += a + 3 + (i * 5) % 9; i++; }
+    var st = ""; for (i = 0; i < 46; i++) st += "M" + (i * 197 % 1200) + " " + (i * 53 % 62) + "h1.4v1.4h-1.4z";
+    return art("ck-sky", "0 0 1200 120", [P("ck-stars", st), P("ck-far", d), P("ck-farw", w)], "xMinYMax slice"); }
   function src() { if (!own()) { var x = sample(); if (q && q.you && q.you[0]) x.you = q.you[0]; return x; } return { state: data.state, live: data.live, patrol: data.patrol, pulse: q && q.ev ? { events: q.ev } : null, stages: data.stages && data.stages.stages ? data.stages : null, plan: data.plan, forecast: data.forecast, you: q && q.you && q.you[0], running: q ? q.claude.filter(function (i) { return i.st === "~"; }) : [] }; }
   var fresh = function (at, max) { return at && Date.now() - at < max; };
   // one number = one source: other surfaces (Cost sheet, More tiles) read the cockpit's limits through this, never their own copy
@@ -83,11 +106,11 @@
     var gOk = g.green === true && v && g.version === v && fresh(gAt, FRESH.gate), gTone = g.green === false ? "bad" : gOk ? "ok" : gAt ? "old" : "none";
     var lv = s.live || {}, lAt = t(lv.at), running = !!lv.task && fresh(lAt, FRESH.live);
     var gWord = gTone === "ok" ? "Gate green" : gTone === "bad" ? "Gate red" : g.green === true ? "Gate green, not for " + (v || "live") : "Gate unknown";
-    return h("button.ck-hero" + (running ? ".ck-run" : ""), { type: "button", "data-testid": "ck-hero", "data-ck-open": "gate", "aria-label": "Live version and gate: open Pulse" }, [
-      h("span.ck-orb.ck-" + gTone, { "aria-hidden": "true" }, [h("svg", { viewBox: "0 0 120 120" }, [h("circle.ck-tr", { cx: 60, cy: 60, r: 52 }), h("circle.ck-orbline", { cx: 60, cy: 60, r: 52 })]),
-        h("span.ck-orbv", null, num(String(v || "–").replace(/^mgr-/, ""), shipAt, FRESH.ship))]),
-      h("span.ck-ht", null, [h("span.ck-k", null, "Live"), h("span.ck-hv", null, v || "No ship found"), ageEl(shipAt, FRESH.ship, "shipped "),
-        h("span.ck-lamp.ck-" + gTone, { "data-testid": "ck-gate", "data-ck-at": gAt || null, "data-ck-max": gAt ? FRESH.gate : null }, [h("i", { "aria-hidden": "true" }), gWord])])]);
+    return h("button.ck-hero" + (running ? ".ck-run" : ""), { type: "button", "data-testid": "ck-hero", "data-ck-open": "gate", "aria-label": "Live version and gate: open Pulse" }, [sky(),
+      h("span.ck-orb.ck-" + gTone, { "aria-hidden": "true" }, [art("ck-mast", "0 0 100 110", [P("ck-mastl", "M50 30L34 110M50 30L66 110M46 52L58 70L41 80L64 98M54 52L42 70L59 80L37 98")]),
+        art("ck-lampart", "0 0 100 110", [h("circle.ck-glow", { cx: 50, cy: 28, r: 27 }), h("ellipse.ck-orbline", { cx: 50, cy: 28, rx: 38, ry: 13 }), h("circle.ck-bulb", { cx: 50, cy: 28, r: 8 })])]),
+      h("span.ck-ht", null, [h("span.ck-hv", null, num(String(v || "").replace(/^mgr-/, ""), shipAt, FRESH.ship)), h("span.ck-lamp.ck-" + gTone, { "data-testid": "ck-gate", "data-ck-at": gAt || null, "data-ck-max": gAt ? FRESH.gate : null }, gWord),
+        v ? ageEl(shipAt, FRESH.ship, "shipped ") : h("small.ck-age", null, "No ship found")]), h("span.ck-roof", { "aria-hidden": "true" })]);
   }
   // YOUR MOVE: max 3 lines: "Your move · 1 of N", a short title (text budget, max 2 lines), one quiet line (cost or queue id),
   // then a full-width button. The whole note is in the sheet a tap opens ("N more" opens the Only-you list).
@@ -117,20 +140,17 @@
     var f = s.forecast || {}, fAt = t(f.as_of || f.at || f.generated), fl = f.verdict || f.line || "", FL = f.limits || {};
     var worst = ["week_fable", "week_all", "five_hour"].map(function (k) { return FL[k]; }).filter(function (x) { return x && x.verdict === "runs_out" && x.runs_out_at; })
       .sort(function (a, b) { return t(a.runs_out_at) - t(b.runs_out_at); })[0];
-    if (!fl && worst) { fl = worst.name + " runs out ~" + when(t(worst.runs_out_at)) + (worst.resets_at ? " · resets " + when(t(worst.resets_at)) : ""); f = { runs_out: true, as_of: f.as_of }; }
-    var lsub = [];
-    if (!isNaN(parseFloat(L.wkall))) lsub.push("Week ", num(L.wkall + "%", lAt, FRESH.limits));
-    if (!isNaN(parseFloat(L.wkfable))) lsub.push(" · Fable ", num(L.wkfable + "%", lAt, FRESH.limits));
+    if (!fl && worst) { fl = (worst.name === "Fable week" ? "Fable" : String(worst.name || "").replace(/ \(all\)$/, "")) + " out ~" + when(t(worst.runs_out_at)).replace(" ", "\u00a0"); f = { runs_out: true, as_of: f.as_of }; }
+    var lsub = []; // the other limits and the reset times are in the sheet
     if (fl && fresh(fAt, FRESH.forecast)) lsub.push(h("span.ck-fc" + (f.runs_out ? ".ck-amber" : ""), { "data-testid": "ck-forecast", "data-ck-at": fAt, "data-ck-max": FRESH.forecast }, fl));
     var tight = [["5-hour", p5], ["Week", parseFloat(L.wkall)], ["Fable", parseFloat(L.wkfable)]].filter(function (x) { return !isNaN(x[1]); }).sort(function (a, b) { return b[1] - a[1]; })[0];
     if (tight) { lTone = !fresh(lAt, FRESH.limits) ? "stale" : tight[1] >= 90 ? "bad" : tight[1] >= 70 ? "warn" : "run";
-      var fc = lsub.filter(function (x) { return x && x.classList && x.classList.contains("ck-fc"); }); // the other two limits are in the sheet
-      lsub = [h("span.ck-tight", { "data-testid": "ck-limits-tight" }, tight[0] + " tightest")].concat(fc); }
-    out.push(gauge("limits", "Limits", !tight ? num(null) : [ring(tight[1], lTone), h("span.ck-rv", null, num(tight[1] + "%", lAt, FRESH.limits))], lsub, lAt, FRESH.limits, lTone, "Limits: open details"));
+      lsub = [h("span.ck-tight", { "data-testid": "ck-limits-tight" }, tight[0] + " tightest")].concat(lsub); }
+    out.push(gauge("limits", "Limits", tank(tight && lAt ? tight[1] : 0, lTone), tight ? num(tight[1] + "%", lAt, FRESH.limits) : num(null), lsub, lAt, FRESH.limits, lTone, "Limits: open details"));
     // Queue: open jobs, ring = running share
     var Q = st.queue || {}, qAt = t(Q.as_of), qTone = fresh(qAt, FRESH.queue) ? "run" : "stale", qsub = [num(Q.running, qAt, FRESH.queue), " running"];
     if (Q.done_today != null) qsub.push(" · ", num(Q.done_today, qAt, FRESH.queue), " done today");
-    out.push(gauge("queue", "Queue", Q.open == null ? num(null) : [ring(Q.running ? Math.min(100, Q.running / Math.max(1, Q.open) * 100) : 0, qTone), h("span.ck-rv", null, num(Q.open, qAt, FRESH.queue))], qsub, qAt, FRESH.queue, qTone, "Queue: open details"));
+    out.push(gauge("queue", "Queue", crates(qAt ? Q.open : 0, qTone === "run" ? +Q.running : 0), num(Q.open, qAt, FRESH.queue), qsub, qAt, FRESH.queue, qTone, "Queue: open details"));
     // Stage: stages.json, else plan.json phases labelled "old plan"
     var sg = s.stages, sAt = 0, cur = 0, n = 0, name = "", pct = 0, old = false;
     if (sg && sg.stages && sg.stages.length) { sAt = t(sg.as_of || sg.generated); n = sg.stages.length; cur = 1; sg.stages.forEach(function (x, i) { if (x.here) cur = i + 1; }); if (!sg.stages.some(function (x) { return x.here; })) cur = Math.min(n, +sg.current || 1);
@@ -139,32 +159,35 @@
       for (cur = 1; cur < n; cur++) { var it = ph[cur - 1].items || []; if (it.some(function (x) { return x.s !== "done"; })) break; }
       var its = (ph[cur - 1] || {}).items || []; name = (ph[cur - 1] || {}).name; pct = its.length ? Math.round(its.filter(function (x) { return x.s === "done"; }).length / its.length * 100) : 0; }
     var sTone = old || !fresh(sAt, FRESH.stage) ? "stale" : "run";
-    out.push(gauge("stage", "Stage", n ? [ring(pct, sTone), h("span.ck-rv", null, num(pct + "%", sAt, FRESH.stage))] : num(null),
-      n ? ["Stage ", num(cur, sAt, FRESH.stage), " of " + n + " · " + (name || ""), old ? " " : null, old ? h("em.ck-amber", null, "old plan") : null] : ["Not loaded yet"], sAt, FRESH.stage, sTone, "Stage: open plan"));
+    out.push(gauge("stage", "Stage", roadArt(n && sAt ? pct : 0, sTone), n ? num(pct + "%", sAt, FRESH.stage) : num(null),
+      n ? ["Stage ", num(cur, sAt, FRESH.stage), " of " + n + (name ? " · " + name : ""), old ? " " : null, old ? h("em.ck-amber", null, "old plan") : null] : ["Not loaded yet"], sAt, FRESH.stage, sTone, "Stage: open plan"));
     // Guard: patrol.json severities, red when anything is critical
     var P = s.patrol || {}, pAt = t(P.as_of), C = P.findings_by_severity || {}, cr = +C.critical || 0, hi = +C.high || 0, no = +C.normal || 0;
     var gTone = !pAt ? "none" : cr ? "bad" : !fresh(pAt, FRESH.guard) ? "stale" : hi ? "warn" : "ok";
-    out.push(gauge("guard", "Guard", pAt ? [h("span.ck-sh.ck-" + gTone, null, h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: "M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" }))), h("span.ck-rv", null, num(cr, pAt, FRESH.guard))] : num(null),
+    out.push(gauge("guard", "Guard", shield(gTone), num(pAt ? cr : null, pAt, FRESH.guard),
       pAt ? [num(cr, pAt, FRESH.guard), " critical · ", num(hi, pAt, FRESH.guard), " high · ", num(no, pAt, FRESH.guard), " normal"] : ["Not loaded yet"], pAt, FRESH.guard, gTone, "Guard: open details"));
     return h("div.ck-gauges", { "data-testid": "ck-gauges" }, out);
   }
+  // a window of the working floor: someone at a desk, screen on (i < 0 = dark, nobody)
+  function desk(i) { return art("ck-win" + (i < 0 ? ".off" : ""), "0 0 90 48", i < 0 ? [P("ck-dk", "M14 48V38h62v10")] : [P("ck-scr", i % 2 ? "M52 14h24v17H52z" : "M14 14h24v17H14z"), P("ck-dk", "M8 48V38h74v10M" + (i % 2 ? "64 31v7" : "26 31v7")),
+    h("circle.ck-man", { cx: i % 2 ? 34 : 56, cy: 18, r: 6 }), P("ck-man", i % 2 ? "M22 38c0-9 5-12 12-12 5 0 8 2 14 7v5z" : "M68 38c0-9-5-12-12-12-5 0-8 2-14 7v5z")], "xMidYMax " + (i < 0 ? "meet" : "slice")); }
   // ON NOW: one chip per runner, a 1-2 word name (LE.name) + state dot; tap = the full title and age. A heartbeat older than 10 min shows
   // ONE amber "last heard" chip and no names (truth rule: a stale runner list is never shown as live).
   var runners = [];
   function strips(s) {
     var st = s.state || {}, chips = [], lv = s.live || {}, lAt = t(lv.at), N = W.LE ? W.LE.name : function (x) { return String(x).split(" ")[0]; }; runners = [];
-    if (lAt && Date.now() - lAt > 10 * M) chips.push(h("span.ck-chip.ck-heard", { "data-testid": "ck-heard" }, [h("i.ck-dot.ck-amb", { "aria-hidden": "true" }), "last heard " + ago(lAt) + " ago"]));
+    if (lAt && Date.now() - lAt > 10 * M) chips.push(h("span.ck-chip.ck-heard", { "data-testid": "ck-heard" }, [desk(-1), h("span.ck-cn", null, "last heard " + ago(lAt) + " ago")]));
     else {
       (st.builders || []).forEach(function (b) { var at = t(b.as_of); if (!at || !fresh(at, FRESH.on)) return; runners.push({ full: b.name, at: at - (+b.age_min || 0) * M }); });
       if (lv.task && fresh(lAt, FRESH.live) && W.LE) W.LE.jobs(lv.task).forEach(function (j) { if (!runners.some(function (r) { return r.full === j; })) runners.push({ full: j + (lv.step && W.LE.jobs(lv.task).length === 1 ? " · " + lv.step : ""), at: lAt }); });
       (s.running || []).forEach(function (i) { (W.LE ? W.LE.jobs(i.t) : [i.t]).forEach(function (j) { if (!runners.some(function (r) { return r.full.indexOf(j) === 0; })) runners.push({ full: j, id: i.id, at: W.MGRQSTATE ? W.MGRQSTATE.at : 0 }); }); });
-      runners.slice(0, 6).forEach(function (r, i) { chips.push(h("button.ck-chip", { type: "button", "data-testid": "ck-chip", "data-ck-run": i, "aria-label": N(r.full) + ": open the full title" }, [h("i.ck-dot.on", { "aria-hidden": "true" }), N(r.full)])); });
+      runners.slice(0, 6).forEach(function (r, i) { chips.push(h("button.ck-chip", { type: "button", "data-testid": "ck-chip", "data-ck-run": i, "aria-label": N(r.full) + ": open the full title" }, [desk(i), h("span.ck-cn", null, N(r.full))])); });
     }
     var ships = ((s.pulse || {}).events || []).filter(function (e) { return e && e.k === "ship" && e.v && e.at; }).slice(-5).reverse();
     return h("div.ck-strips", null, [
-      h("div.ck-on", { "data-testid": "ck-on" }, [h("span.ck-k", null, ["On now", lAt && Date.now() - lAt <= 10 * M ? " · " : "", lAt && Date.now() - lAt <= 10 * M ? ageEl(lAt, FRESH.live, "heard ") : null]), h("div.ck-chips", null, chips.length ? chips : h("span.ck-quiet", null, "Nothing running"))]),
+      h("div.ck-on", { "data-testid": "ck-on" }, [h("span.ck-k", null, ["On now", lAt && Date.now() - lAt <= 10 * M ? " · " : "", lAt && Date.now() - lAt <= 10 * M ? ageEl(lAt, FRESH.live, "heard ") : null]), h("div.ck-chips", null, chips.length ? chips : h("span.ck-chip.ck-dark", null, [desk(-1), h("span.ck-cn", null, "Nothing running")]))]),
       h("div.ck-film", { "data-testid": "ck-film" }, [h("span.ck-k", null, "Last ships"), h("ol", null, ships.length ? ships.map(function (e) { var at = t(e.at);
-        return h("li.ck-frame", null, [h("b", { "data-ck-at": at, "data-ck-max": FRESH.ship }, e.v), ageEl(at, FRESH.ship)]); }) : h("li.ck-quiet", null, "No ships logged"))])]);
+        return h("li.ck-frame", null, [art("ck-box", "0 0 60 60", crate(30, 58, 27, true)), h("b", { "data-ck-at": at, "data-ck-max": FRESH.ship, "data-v": e.v }, String(e.v).replace(/^mgr-/, "")), ageEl(at, FRESH.ship)]); }) : h("li.ck-quiet", null, "No ships logged"))])]);
   }
 
   var sig = "";
@@ -247,7 +270,7 @@
     return [].filter.call(D.querySelectorAll(".calm-row[data-for]"), function (r) { var k = r.getAttribute("data-for"); return !SKIP[k] && onControl(r); }).map(function (r) {
       var k = r.getAttribute("data-for"), info = tinfo(k), nm = (r.querySelector(".calm-n") || {}).textContent || k, lock = /\s+owner$/i.test(nm);
       nm = nm.replace(/\s+owner$/i, "").trim(); var v = ((r.querySelector(".calm-v") || {}).textContent || "").trim(), lv = (r.querySelector(".calm-l") || { getAttribute: function () { return ""; } }).getAttribute("data-lv") || "";
-      if (k === "ships") { var f = root.querySelector(".ck-frame"); if (f) v = (f.querySelector("b") || {}).textContent || ""; } // one number on a tile: the version; its age is inside
+      if (k === "ships") { var f = root.querySelector(".ck-frame"); if (f) v = f.querySelector("b").getAttribute("data-v") || ""; } // one number on a tile: the version; its age is inside
       if (k === "lights") { var g = root.querySelector("[data-testid=ck-gate]"); if (g) { v = g.textContent.trim(); lv = /green/i.test(v) ? "ok" : /red|fail/i.test(v) ? "bad" : lv || "q"; } }
       if (v) v = v.charAt(0).toUpperCase() + v.slice(1); if (k === "alerts" && v && !/clear/i.test(v)) lv = "amb"; if (k === "you-list" && /^\d/.test(v)) lv = "own";
       return { k: k, g: info[0], o: info[1], ic: info[2], nm: nm, v: v, lv: v ? lv : "", lock: lock || k.indexOf("x-cost") === 0 || k.indexOf("x-status") === 0 };

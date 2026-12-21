@@ -1,96 +1,138 @@
-/* Cockpit (Chowk): ring, Your move, 2x2 gauges, On now + Last ships. Palette from the approved mock. No sideways scroll. */
+/* Cockpit (Control): the HQ tower cut open. Sky and roof, a pink room (Your move), a tall tank beside three floors, lit windows, the ship belt, the basement.
+   Rooms are divided by floor slabs, not card borders. Text sits beside the art, never on it. */
 #cockpit{--ck-bg:#0A0C12;--ck-s1:#12151D;--ck-s2:#1B1F2A;--ck-line:#2C3140;--ck-tx:#F3EFE6;--ck-q:#A8A49A;--ck-ok:#3FE08C;--ck-run:#5CB8FF;--ck-amb:#F5B041;--ck-bad:#FF6B5E;--ck-own:#FF4FA3;
-  position:relative;display:grid;gap:12px;margin:4px 0 16px;color:var(--ck-tx);min-width:0;max-width:100%}
+  position:relative;display:grid;margin:-6px calc(-1*var(--gutter,16px)) 0;color:var(--ck-tx);min-width:0}
 #cockpit[hidden]{display:none}
 body:not([data-tab=control]) #cockpit{display:none}
 #cockpit *{box-sizing:border-box}
-#cockpit button,#cockpit a.ck-act{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.ck-k{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ck-q)}
-.ck-age{display:block;font-size:12px;color:var(--ck-q);font-variant-numeric:tabular-nums}
-.ck-stamp{justify-self:end;grid-column:1/-1;padding:3px 10px;border:1.5px solid var(--ck-amb);border-radius:999px;color:var(--ck-amb);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--ck-bg)}
+#cockpit button,#cockpit a.ck-act{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:normal}
+.ck-k{display:block;font-size:12.5px;font-weight:700;color:var(--ck-q)}
+.ck-age{display:block;font-size:12.5px;color:var(--ck-q);font-variant-numeric:tabular-nums}
+.ck-stamp{justify-self:end;padding:3px 10px;border:1.5px solid var(--ck-amb);border-radius:999px;color:var(--ck-amb);font-size:12.5px;font-weight:700;background:#0A0C12}
 #cockpit .ck-stale,#cockpit [data-stale]{color:var(--ck-amb)!important}
 .ck-amber{color:var(--ck-amb);font-style:normal}
-/* hero */
-.ck-hero{display:flex;align-items:center;gap:14px;width:100%;min-height:132px;padding:14px;text-align:left;background:radial-gradient(120% 140% at 0% 0%,#1d2533 0%,var(--ck-s1) 60%);border:1px solid var(--ck-line);border-radius:22px}
-.ck-orb{position:relative;flex:none;width:104px;height:104px;display:grid;place-items:center}
-.ck-orb svg{position:absolute;inset:0;width:100%;height:100%}
-.ck-tr{fill:none;stroke:var(--ck-s2);stroke-width:8}
-.ck-orbline{fill:none;stroke:var(--ck-q);stroke-width:8;stroke-linecap:round}
-.ck-orb.ck-ok .ck-orbline{stroke:var(--ck-ok)}.ck-orb.ck-bad .ck-orbline{stroke:var(--ck-bad)}.ck-orb.ck-old .ck-orbline{stroke:var(--ck-amb)}
-.ck-run .ck-orb .ck-orbline{stroke:var(--ck-run)}
-.ck-orbv .ck-n{font-size:22px;font-weight:800;letter-spacing:-.02em}
-.ck-ht{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
-.ck-hv{font-size:24px;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
-.ck-lamp{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;overflow-wrap:anywhere}
-.ck-lamp i{width:12px;height:12px;border-radius:50%;background:var(--ck-q);flex:none}
-.ck-lamp.ck-ok i{background:var(--ck-ok);box-shadow:0 0 10px var(--ck-ok)}.ck-lamp.ck-bad i{background:var(--ck-bad)}.ck-lamp.ck-old i{background:var(--ck-amb)}
-.ck-lamp.ck-ok{color:var(--ck-ok)}.ck-lamp.ck-bad{color:var(--ck-bad)}
-.ck-doing{display:block;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
-.ck-doing .ck-age{display:inline}
-.ck-dot{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:var(--ck-q);vertical-align:middle}
-.ck-dot.on{background:var(--ck-run);box-shadow:0 0 8px var(--ck-run)}
-/* your move */
-.ck-move{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:12px 14px;border-radius:18px;background:linear-gradient(90deg,rgba(255,79,163,.16),rgba(255,79,163,.04));border:1.5px solid var(--ck-own)}
-.ck-move .ck-k{color:var(--ck-own);grid-column:1/-1}
-.ck-move p{margin:0;font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
-.ck-act{display:inline-grid;place-items:center;min-height:44px;min-width:72px;padding:0 16px;border-radius:14px;border:0;background:var(--ck-own);color:#0A0C12!important;font-weight:800;text-decoration:none}
-/* gauges */
-.ck-gauges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.ck-g{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:150px;min-width:0;padding:12px;text-align:left;background:var(--ck-s1);border:1px solid var(--ck-line);border-radius:18px}
-.ck-gv{position:relative;display:grid;place-items:center;width:64px;height:64px;flex:none}
-.ck-gv .ck-ring,.ck-gv .ck-sh{position:absolute;inset:0;width:100%;height:100%}
-.ck-ring .ck-tr{stroke-width:7}.ck-fg{fill:none;stroke:var(--ck-q);stroke-width:7;stroke-linecap:round}
-.ck-ring.run .ck-fg{stroke:var(--ck-run)}.ck-ring.warn .ck-fg,.ck-ring.stale .ck-fg{stroke:var(--ck-amb)}.ck-ring.bad .ck-fg{stroke:var(--ck-bad)}.ck-ring.ok .ck-fg{stroke:var(--ck-ok)}
-.ck-sh svg{width:100%;height:100%;fill:var(--ck-s2);stroke:var(--ck-q);stroke-width:1.4}
-.ck-sh.ck-ok svg{stroke:var(--ck-ok)}.ck-sh.ck-bad svg{stroke:var(--ck-bad);fill:rgba(255,107,94,.15)}.ck-sh.ck-warn svg,.ck-sh.ck-stale svg{stroke:var(--ck-amb)}
-.ck-rv{position:relative;font-size:17px;font-weight:800}
-.ck-gt{display:flex;flex-direction:column;gap:2px;min-width:0;width:100%}
+.ck-art{display:block;overflow:hidden}
+.ck-f1{fill:#2C3140}.ck-f2{fill:#1B1F2A}.ck-f3{fill:#3A4154}.ck-tape{fill:#4A5268}
+.ck-f1.on{fill:#3A7FB5}.ck-f2.on{fill:#255D88}.ck-f3.on{fill:#5CB8FF}.ck-tape.on{fill:#A9DAFF}
+.ck-f1,.ck-f2,.ck-f3{stroke:#0A0C12;stroke-width:1.1;stroke-linejoin:round}
+.ck-pal{fill:none;stroke:#2C3140;stroke-width:2;stroke-dasharray:5 4}
+.ck-shade{fill:#0A0C12;opacity:.55}
+/* the roof */
+.ck-hero{position:relative;display:flex;align-items:flex-end;gap:12px;width:100%;height:112px;padding:0 20px 20px;border:0;border-radius:0;text-align:left;background:none}
+.ck-sky{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%)}
+.ck-far{fill:#12151D}.ck-farw{fill:#5CB8FF;opacity:.28}.ck-stars{fill:#A8A49A;opacity:.6}
+.ck-roof{position:absolute;left:0;right:0;bottom:0;height:18px;background:linear-gradient(#3A4154,#2C3140 60%,#4A5268 60%,#2C3140);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 60%,100% 100%,0 100%,0 60%)}
+.ck-orb{position:relative;z-index:1;flex:none;width:90px;height:98px;margin-bottom:-11px}
+.ck-orb svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ck-mastl{fill:none;stroke:#4A5268;stroke-width:2.6;stroke-linejoin:round}
+.ck-orb{--lamp:var(--ck-q)}.ck-orb.ck-ok{--lamp:var(--ck-ok)}.ck-orb.ck-bad{--lamp:var(--ck-bad)}.ck-orb.ck-old{--lamp:var(--ck-amb)}
+.ck-glow{fill:var(--lamp);opacity:.16}.ck-bulb{fill:var(--lamp)}.ck-orbline{fill:none;stroke:var(--lamp);stroke-width:4}
+.ck-ht{position:relative;z-index:1;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;min-width:0;flex:1}
+.ck-hv{grid-row:1/3}.ck-hv .ck-n{font-size:40px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.ck-lamp{align-self:end;font-size:15px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.ck-lamp.ck-ok{color:var(--ck-ok)}.ck-lamp.ck-bad{color:var(--ck-bad)}.ck-lamp.ck-old{color:var(--ck-amb)}
+.ck-ht .ck-age{align-self:start}
+/* your move: the one lit pink room; the way out is a door */
+.ck-move{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:4px 12px;min-height:134px;padding:10px 14px 0;background:radial-gradient(130% 120% at 20% 0,#FF79B9,#FF4FA3 55%);color:#0A0C12;border-inline:6px solid #2C3140}
+#cockpit .ck-move :is(.ck-k,.ck-mq,.ck-age,.ck-age.ck-stale){color:#0A0C12!important}
+#cockpit .ck-mv{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:4px;padding-bottom:10px;cursor:pointer;min-width:0;color:#0A0C12}
+.ck-mt2{font-size:18px;font-weight:800;line-height:1.2;overflow-wrap:break-word;min-height:2.4em}
+.ck-mq{font-size:12.5px;font-weight:600}.ck-mq .ck-age{display:inline}
+.ck-mrow{display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+.ck-act{display:inline-grid;place-items:center;min-height:44px;min-width:72px;padding:0 16px;border-radius:14px;border:0;background:var(--ck-own,#FF4FA3);color:#0A0C12;font-weight:800;text-decoration:none}
+#cockpit .ck-move .ck-act{position:relative;flex:1;min-width:0;min-height:64px;padding:0 6px;border-radius:40px 40px 0 0;background:#0A0C12;color:#F3EFE6;font-size:17px;font-weight:800}
+#cockpit .ck-move .ck-act::after{content:"";position:absolute;right:10px;top:58%;width:5px;height:5px;border-radius:50%;background:#FF4FA3}
+#cockpit .ck-mmore{order:-1;min-height:44px;padding:0;border:0;background:none;color:#0A0C12;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+/* the tank and the three floors beside it */
+.ck-gauges{display:grid;grid-template-columns:124px minmax(0,1fr);grid-template-rows:repeat(3,minmax(82px,auto));border-inline:6px solid #2C3140;background:var(--ck-s1)}
+#cockpit .ck-g{position:relative;display:grid;grid-template-columns:74px minmax(0,1fr);align-items:center;gap:10px;min-width:0;padding:10px 8px 4px 10px;border:0;border-radius:0;text-align:left}
+#cockpit .ck-g{background:linear-gradient(#3A4154 0 2px,#2C3140 2px 6px,transparent 6px),radial-gradient(90% 100% at 22% 100%,rgba(92,184,255,.13),transparent 70%),#12151D}
+#cockpit .ck-g.ck-bad{background:linear-gradient(#3A4154 0 2px,#2C3140 2px 6px,transparent 6px),radial-gradient(90% 100% at 22% 100%,rgba(255,107,94,.22),transparent 70%),#12151D}
+#cockpit .ck-g.ck-stale,#cockpit .ck-g.ck-warn{background:linear-gradient(#3A4154 0 2px,#2C3140 2px 6px,transparent 6px),radial-gradient(90% 100% at 22% 100%,rgba(245,176,65,.13),transparent 70%),#12151D}
+#cockpit .ck-g.ck-ok{background:linear-gradient(#3A4154 0 2px,#2C3140 2px 6px,transparent 6px),radial-gradient(90% 100% at 22% 100%,rgba(63,224,140,.12),transparent 70%),#12151D}
+.ck-pic{display:block;min-width:0}.ck-pic .ck-art{width:100%;height:68px}
+.ck-gt{display:flex;flex-direction:column;gap:1px;min-width:0;width:100%}
+.ck-gh{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px}
+.ck-g .ck-rv .ck-n{font-size:22px;font-weight:800;line-height:1.1}
 .ck-gl{font-size:15px;font-weight:700}
-.ck-gs{font-size:12.5px;line-height:1.35;color:var(--ck-q);overflow-wrap:anywhere}
+.ck-gs{font-size:12.5px;line-height:1.3;color:var(--ck-q);overflow-wrap:anywhere}
 .ck-gs .ck-n{color:var(--ck-tx);font-weight:700}
-.ck-fc{display:block;margin-top:2px}
-.ck-g.ck-bad{border-color:var(--ck-bad)}.ck-g.ck-stale{border-color:rgba(245,176,65,.55)}
-/* strips */
-.ck-strips{display:grid;gap:10px;min-width:0}
-.ck-on,.ck-film{min-width:0;padding:10px 12px;background:var(--ck-s1);border:1px solid var(--ck-line);border-radius:16px}
-.ck-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.ck-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-height:32px;padding:4px 10px;border-radius:999px;background:var(--ck-s2);font-size:13px;overflow-wrap:anywhere}
-.ck-chip .ck-age{display:inline;margin-left:4px}
-.ck-quiet{color:var(--ck-q);font-size:13px}
-.ck-film ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0 0;padding:0;list-style:none}
-.ck-frame{min-width:0;padding:8px 4px;text-align:center;border-radius:10px;background:var(--ck-s2);border-top:3px solid var(--ck-run)}
-.ck-frame:first-child{border-top-color:var(--ck-ok)}
-.ck-frame b{display:block;font-size:13px;overflow-wrap:anywhere}
-.ck-film li.ck-quiet{grid-column:1/-1}
-/* press feel */
-.ck-hero:active,.ck-g:active,.ck-act:active{transform:scale(.98)}
-.ck-hero:focus-visible,.ck-g:focus-visible,.ck-act:focus-visible{outline:3px solid var(--ck-run);outline-offset:2px}
-/* tablet portrait: 4 gauges across */
-@media (min-width:760px){.ck-gauges{grid-template-columns:repeat(4,minmax(0,1fr))}.ck-strips{grid-template-columns:1fr 1fr}}
-/* landscape tablet / PC: hero left, gauges right, strips below */
-@media (min-width:1000px) and (orientation:landscape){#cockpit{grid-template-columns:minmax(300px,.9fr) 1.4fr;align-items:start}
-  .ck-hero{grid-column:1;grid-row:1/span 2;flex-direction:column;align-items:flex-start;min-height:100%}.ck-orb{width:140px;height:140px}
-  .ck-move{grid-column:2}.ck-gauges{grid-column:2;grid-template-columns:repeat(2,minmax(0,1fr))}.ck-strips{grid-column:1/-1}}
-@media (prefers-reduced-motion:reduce){.ck-hero:active,.ck-g:active,.ck-act:active{transform:none}}
-#cockpit button,#cockpit .ck-ht,#cockpit .ck-gt{white-space:normal}
-.ck-doing .ck-age{white-space:nowrap}
 .ck-gs em,.ck-gs .ck-n{display:inline-block;white-space:nowrap}
-body[data-tab=control] #cockpit:not([hidden]):has(.ck-move) ~ .calm-next{display:none} /* on Control the cockpit holds Your move: no second next-step card */
-.ck-move .ck-k .ck-age{display:inline;letter-spacing:0;text-transform:none;font-weight:400}
-/* slice 2: motion. Only when something runs or something new arrives; idle = still. All off under reduced motion. */
-@keyframes ck-breathe{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.035);opacity:.82}}
+.ck-fc{display:block}
+#cockpit .ck-g[data-ck-g=limits]{grid-row:1/4;display:flex;flex-direction:column;align-items:stretch;padding:14px 10px 8px;border-right:6px solid #2C3140}
+.ck-g[data-ck-g=limits] .ck-pic{flex:1;display:flex;min-height:110px}
+.ck-tank{position:relative;flex:1;margin:4px 8px 2px;border-radius:50%/9px;background:linear-gradient(90deg,#1B1F2A,#2C3140 30%,#1B1F2A 70%,#0A0C12);border:2px solid #4A5268;overflow:hidden}
+.ck-tank .ck-fg{position:absolute;left:0;right:0;bottom:0;background-color:var(--ck-q);background-image:linear-gradient(90deg,rgba(10,12,18,.35),rgba(255,255,255,.18) 30%,transparent 60%,rgba(10,12,18,.45));border-top:3px solid rgba(243,239,230,.75);transform-origin:bottom}
+.ck-tank.run .ck-fg{background-color:var(--ck-run)}.ck-tank.warn .ck-fg,.ck-tank.stale .ck-fg{background-color:var(--ck-amb)}.ck-tank.bad .ck-fg{background-color:var(--ck-bad)}
+.ck-marks{position:absolute;right:0;top:0;bottom:0;width:12px;background:repeating-linear-gradient(transparent 0 calc(25% - 2px),rgba(243,239,230,.55) calc(25% - 2px) 25%)}
+.ck-asph,.ck-lane,.ck-rd .ck-fg{fill:none;stroke-linecap:round}.ck-asph{stroke:#2C3140;stroke-width:13}.ck-lane{stroke:#4A5268;stroke-width:1.6;stroke-dasharray:4 5}
+.ck-rd .ck-fg{stroke:var(--ck-run);stroke-width:7}.ck-rd.stale .ck-fg{stroke:var(--ck-amb)}
+.ck-pole{stroke:#A8A49A;stroke-width:2.4}.ck-flag{fill:var(--ck-run)}.ck-rd.stale .ck-flag{fill:var(--ck-amb)}
+.ck-shd{--sh:var(--ck-q)}.ck-shd.ck-ok{--sh:var(--ck-ok)}.ck-shd.ck-bad{--sh:var(--ck-bad)}.ck-shd.ck-warn,.ck-shd.ck-stale{--sh:var(--ck-amb)}
+.ck-sh1{fill:#1B1F2A;stroke:var(--sh);stroke-width:3}.ck-sh2{fill:var(--sh);opacity:.16}.ck-sh3{fill:none;stroke:var(--sh);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+/* rings and lines the sheets use */
+.ck-gv{position:relative;display:grid;place-items:center;width:64px;height:64px;flex:none}
+.ck-gv .ck-ring{position:absolute;inset:0;width:100%;height:100%}.ck-gv .ck-rv{position:relative;font-size:17px;font-weight:800}
+.ck-ring .ck-tr{fill:none;stroke:#1B1F2A;stroke-width:7}.ck-ring .ck-fg{fill:none;stroke:#A8A49A;stroke-width:7;stroke-linecap:round}
+.ck-ring.run .ck-fg{stroke:#5CB8FF}.ck-ring.warn .ck-fg,.ck-ring.stale .ck-fg{stroke:#F5B041}.ck-ring.bad .ck-fg{stroke:#FF6B5E}.ck-ring.ok .ck-fg{stroke:#3FE08C}
+.ck-quiet{color:#A8A49A;font-size:14px}
+/* the working floor: windows with someone in them */
+.ck-strips{display:grid;min-width:0;border-inline:6px solid #2C3140;background:#12151D}
+.ck-on,.ck-film{min-width:0;padding:12px 10px 10px;background:linear-gradient(#3A4154 0 2px,#2C3140 2px 6px,transparent 6px)}
+.ck-on .ck-k .ck-age{display:inline;font-weight:400}
+.ck-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 6px;margin-top:6px}
+#cockpit .ck-chip{display:flex;flex-direction:column;gap:3px;min-width:0;min-height:44px;padding:0;border:0;background:none;text-align:center}
+.ck-win{width:100%;height:44px;background:linear-gradient(#17405F,#2A6C9C);box-shadow:0 0 14px rgba(92,184,255,.3),inset 0 0 0 2px #5CB8FF;border-radius:3px}
+.ck-win.off{background:#0A0C12;box-shadow:inset 0 0 0 2px #2C3140}
+.ck-scr{fill:#CBE8FF}.ck-dk{fill:none;stroke:#0A0C12;stroke-width:4}.ck-win.off .ck-dk{stroke:#2C3140}.ck-man{fill:#0A0C12}
+.ck-cn{font-size:13px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.ck-heard,.ck-dark{grid-column:1/-1}.ck-heard{color:var(--ck-amb)}.ck-dark{color:var(--ck-q)}
+.ck-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#A8A49A}
+/* the ship belt: newest crate first, the older ones already leaving */
+.ck-film ol{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:4px 0 0;padding:0;list-style:none}
+.ck-film ol::before{content:"";position:absolute;left:-10px;right:-10px;top:42px;height:12px;background:repeating-linear-gradient(90deg,#3A4154 0 10px,#2C3140 10px 14px);border-bottom:3px solid #0A0C12}
+.ck-frame{position:relative;min-width:0;text-align:center}
+.ck-frame .ck-box{width:100%;height:50px;margin-bottom:8px}
+.ck-frame:nth-child(n+2) .ck-box{opacity:.8}.ck-frame:nth-child(n+3) .ck-box{opacity:.6}.ck-frame:nth-child(n+4) .ck-box{opacity:.42}
+.ck-frame b{display:block;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.ck-film li.ck-quiet{grid-column:1/-1;padding-top:58px}
+/* the basement: four ways further in */
+.ck-dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:6px solid #2C3140;border-top:0;background:linear-gradient(#3A4154 0 2px,#2C3140 2px 6px,#0A0C12 6px)}
+#cockpit .ck-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:68px;padding:10px 4px 6px;border:0;background:none;font-size:15px;font-weight:600}
+.ck-ic{width:24px;height:24px;fill:none;stroke:#F3EFE6;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ck-badge{position:absolute;top:10px;left:calc(50% + 8px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--ck-amb);color:#0A0C12;font-size:12.5px;line-height:20px;text-align:center}
+/* press feel */
+#cockpit :is(.ck-hero,.ck-g,.ck-act,.ck-chip,.ck-tile,.ck-mv,.ck-mmore):focus-visible{outline:3px solid #5CB8FF;outline-offset:-3px}
+#cockpit .ck-move :is(.ck-act,.ck-mv,.ck-mmore):focus-visible{outline-color:#0A0C12}
+.ck-pic,.ck-orb,.ck-win,.ck-tile .ck-ic{transition:transform .12s ease}
+:is(.ck-g:active .ck-pic,.ck-hero:active .ck-orb,.ck-chip:active .ck-win,.ck-tile:active .ck-ic){transform:scale(.95)}
+/* tablet: the same tower, taller */
+@media (min-width:600px){
+  #cockpit{min-height:calc(100svh - var(--le-bottom,72px) - 108px);grid-template-rows:auto auto 1fr auto auto}
+  .ck-hero{height:158px;padding:0 36px 26px}.ck-roof{height:24px}.ck-orb{width:132px;height:144px;margin-bottom:-14px}.ck-hv .ck-n{font-size:72px}.ck-lamp{font-size:19px}
+  .ck-move{grid-template-columns:minmax(0,1fr) 170px;min-height:148px;padding-inline:28px}.ck-mt2{font-size:24px;min-height:0}#cockpit .ck-move .ck-act{border-radius:70px 70px 0 0;font-size:20px;min-height:80px}
+  .ck-gauges{grid-template-columns:230px minmax(0,1fr);grid-template-rows:repeat(3,minmax(112px,1fr))}#cockpit .ck-g{grid-template-columns:170px minmax(0,1fr);gap:28px;padding:12px 20px 6px 28px}.ck-pic .ck-art{height:98px}
+  .ck-g .ck-rv .ck-n{font-size:34px}.ck-gl{font-size:19px}.ck-gs{font-size:15px}.ck-tank{margin:6px 16px 6px}
+  .ck-chips{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.ck-win{height:62px}.ck-on,.ck-film{padding-inline:20px}
+  .ck-frame .ck-box{height:64px}.ck-film ol::before{top:56px;left:-20px;right:-20px}}
+/* landscape tablet and PC: a wide tower. Roof over everything, then the pink room, the tank and the three floors side by side */
+@media (min-width:1000px) and (orientation:landscape){
+  #cockpit{grid-template-columns:330px minmax(0,1fr);grid-template-rows:auto 1fr auto auto;margin-inline:0}
+  .ck-hero,.ck-dock{grid-column:1/-1}.ck-hero{height:132px;padding-bottom:22px}.ck-orb{width:112px;height:122px}.ck-hv .ck-n{font-size:56px}
+  .ck-move{grid-template-columns:minmax(0,1fr) 96px;padding:14px 14px 0 18px;border-right:0}.ck-mt2{font-size:21px}#cockpit .ck-move .ck-act{border-radius:48px 48px 0 0;min-height:110px}
+  .ck-gauges{grid-template-columns:180px repeat(3,minmax(0,1fr));grid-template-rows:minmax(214px,auto)}#cockpit .ck-g[data-ck-g=limits]{grid-row:1}
+  #cockpit .ck-g{grid-template-columns:1fr;align-content:end;gap:8px;padding:14px 12px 10px 18px}#cockpit .ck-g+.ck-g+.ck-g{border-left:6px solid #2C3140}.ck-pic .ck-art{height:100px}.ck-g:not([data-ck-g=limits]) .ck-art{width:130px}
+  .ck-g .ck-rv .ck-n{font-size:30px}.ck-gl{font-size:17px}.ck-gs{font-size:13.5px}
+  .ck-strips{grid-column:1/-1;grid-template-columns:1.25fr 1fr}.ck-film{border-left:6px solid #2C3140}.ck-win{height:58px}.ck-frame .ck-box{height:56px}.ck-film ol::before{top:48px}
+  #cockpit .ck-tile{flex-direction:row;gap:10px;min-height:56px}}
+/* motion: only while something runs or something new arrives; idle = still; all off under reduced motion */
+@keyframes ck-breathe{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.06);opacity:.75}}
 @keyframes ck-slide{from{transform:translateX(-40%);opacity:0}to{transform:none;opacity:1}}
-.ck-run .ck-orb svg{animation:ck-breathe 3.6s ease-in-out infinite;transform-origin:50% 50%}
+.ck-run .ck-lampart{animation:ck-breathe 3.6s ease-in-out infinite;transform-origin:50% 25%}
 .ck-frame.ck-new{animation:ck-slide .6s cubic-bezier(.2,.8,.2,1) both}
-.ck-hero,.ck-g,.ck-act{transition:transform .12s ease,box-shadow .12s ease}
-.ck-hero:active,.ck-g:active{box-shadow:inset 0 0 0 2px var(--ck-line)}
-@media (prefers-reduced-motion:reduce){.ck-run .ck-orb svg,.ck-frame.ck-new{animation:none}.ck-hero,.ck-g,.ck-act{transition:none}}
+@media (prefers-reduced-motion:reduce){.ck-run .ck-lampart,.ck-frame.ck-new{animation:none}.ck-pic,.ck-orb,.ck-win,.ck-tile .ck-ic{transition:none}:is(.ck-g:active .ck-pic,.ck-hero:active .ck-orb,.ck-chip:active .ck-win,.ck-tile:active .ck-ic){transform:none}}
+body[data-tab=control] #cockpit:not([hidden]):has(.ck-move) ~ .calm-next{display:none} /* the tower holds Your move: no second next-step card */
 /* slice 3: dock + More sheet + gauge sheets */
-.ck-dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-@media (min-width:1000px) and (orientation:landscape){.ck-dock{grid-column:1/-1}}
-.ck-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:8px 4px;background:var(--ck-s1);border:1px solid var(--ck-line);border-radius:16px;font-size:13px;font-weight:600}
-.ck-ic{width:24px;height:24px;fill:none;stroke:var(--ck-tx);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ck-badge{position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--ck-amb);color:#0A0C12;font-size:12px;line-height:20px;text-align:center}
 /* Control tab: the old rows and the Control/Pulse/Plan row only show inside the More sheet (calm-all = test hook: everything open) */
 html:not(.calm-all) body[data-tab=control]:not(.ck-more) .calm-list{display:none}
 /* More: the launcher (cockpit.js) over the page; an item = that one part, full screen, under the same bar with a back arrow */
@@ -153,24 +195,7 @@ body.ck-item nav.ask{flex-wrap:wrap;overflow:visible}body.ck-item .ask-c{flex:0 
 .ck-sev-critical{border-left-color:var(--ck-bad)}.ck-sev-high{border-left-color:var(--ck-amb)}
 .ck-sheet .ck-act{justify-self:start}
 .chip .chip-i{width:14px;height:14px;margin-right:4px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* text budget (owner screenshot 19 Dec): YOUR MOVE = label, short title (max 2 lines), one quiet line, a full-width button under the text */
-.ck-move{display:grid;grid-template-columns:1fr;gap:10px;padding:12px 14px}
-.ck-mv{all:unset;display:grid;gap:4px;cursor:pointer;min-width:0}.ck-mv:focus-visible{outline:3px solid var(--ck-run);outline-offset:2px;border-radius:10px}
-.ck-mt2{font-size:16px;font-weight:700;line-height:1.3;overflow-wrap:break-word;min-height:2.6em} /* two lines reserved: a refresh that changes the title never moves the page */
-.ck-mq{font-size:13px;color:var(--ck-q)}
-.ck-mrow{display:flex;gap:8px;align-items:center}.ck-mrow .ck-act{flex:1;width:100%}
-.ck-mmore{min-height:44px;padding:0 12px;border-radius:14px;border:1px solid var(--ck-line);background:var(--ck-s2);font-weight:600;white-space:nowrap}
-.ck-chip{border:0;color:inherit;font:inherit;font-size:13px;min-height:44px}.ck-heard{color:#F5B041}.ck-dot.ck-amb{background:#F5B041!important}
 .le-note{margin:0;padding-left:18px;display:grid;gap:6px;color:#F3EFE6;font-size:14px;line-height:1.45;overflow-wrap:break-word}
-/* first screen = the whole cockpit on a phone (360x700): compact hero and gauges, ring beside the words */
-@media (max-width:600px){
-  #cockpit{gap:10px}
-  .ck-hero{min-height:0;padding:10px 12px;gap:12px}.ck-orb{width:76px;height:76px}.ck-orbv .ck-n{font-size:18px}.ck-hv{font-size:20px}.ck-ht .ck-k{display:none}
-  .ck-move{padding:10px 12px;gap:8px}
-  .ck-gauges{gap:8px}
-  .ck-g{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:4px 10px;min-height:92px;padding:10px}
-  .ck-g .ck-gv{width:44px;height:44px}.ck-g .ck-rv{font-size:13px}.ck-g .ck-gl{font-size:14px}.ck-g .ck-gs{font-size:12px}.ck-g .ck-age{font-size:11px}
-}
 /* Cost sheet (control.js costCard): hero stats row, equal known cards (odd count: last spans 2), quiet rows for unset items and methods */
 .cf .cf-hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0;padding:14px 12px;border-radius:16px;background:#12151D;border:1px solid #2C3140}
 .cf .cf-s{display:flex;flex-direction:column;gap:2px;min-width:0}.cf .cf-s b{font:800 22px/1.1 var(--f-ui,system-ui);color:#F3EFE6;font-variant-numeric:tabular-nums}.cf .cf-s small{font-size:12px;color:#A8A49A}
@@ -180,9 +205,7 @@ body.ck-item nav.ask{flex-wrap:wrap;overflow:visible}body.ck-item .ask-c{flex:0 
 .cf .cf-row{margin-top:12px;border-top:1px solid #2C3140;padding-top:10px}.cf .cf-row summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#A8A49A;font-weight:600}
 .cf .cf-ul{margin:4px 0 0;padding-left:18px;display:grid;gap:8px;font-size:14px;line-height:1.45}.cf .cf-ul p{margin:0 0 6px}
 body.ck-item .cf>h3{display:none}
-.ck-mq .ck-age{display:inline}
 .cf .cf-row{margin-top:8px;padding-top:0;border-top:0}.cf .cf-row summary{list-style:none;padding:0 14px;border-radius:14px;background:#12151D;border:1px solid #2C3140;color:#F3EFE6;justify-content:space-between}
 .cf .cf-row summary::-webkit-details-marker{display:none}.cf .cf-row summary::after{content:"";width:8px;height:8px;border-right:2px solid #A8A49A;border-bottom:2px solid #A8A49A;transform:rotate(-45deg);flex:none}
 .cf .cf-row[open] summary::after{transform:rotate(45deg)}.cf .cf-ul{padding:10px 14px 0 30px}
 .cf .cf-meter{display:block;height:6px;margin-top:6px;border-radius:3px;background:#2C3140;overflow:hidden}.cf .cf-meter i{display:block;height:100%;background:#5CB8FF}
-.ck-on .ck-k .ck-age{display:inline;text-transform:none;letter-spacing:0;font-weight:400}
