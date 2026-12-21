@@ -43,5 +43,6 @@
   function youExit() { var y = D.getElementById("you"); if (!y || !demo() || D.getElementById("le-you-exit")) return;
     var e = mk("div", "le-card"); e.id = "le-you-exit"; e.append(mk("h2", "", "Demo"), mk("p", "", "You are looking at made-up sample data. Exit deletes the demo copy from this device."));
     var b = mk("button", "btn", "Exit demo"); b.type = "button"; b.onclick = function () { W.DEMO.exit(); }; e.appendChild(b); y.appendChild(e); }
+  var you = D.getElementById("you"); if (you && demo()) new MutationObserver(youExit).observe(you, { childList: true }); // the You room repaints itself: the exit stays
   draw(); youExit(); new MutationObserver(draw).observe(root, { attributes: true, attributeFilter: ["class"] });
 })();
