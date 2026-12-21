@@ -87,8 +87,8 @@
     if (qs && (ck || head).nextElementSibling !== qs) (ck || head).after(qs);
     [].slice.call(wrap.children).forEach(function (c) { if (c !== head && c !== foot && c !== card && c !== list && c !== ck && c !== qs && !c.classList.contains("calm-row")) list.insertBefore(c, shut); });
     if (foot && list.lastElementChild !== foot) list.append(foot); // the footer closes the list, so the page is header, card, list
-    var j = list.querySelector(":scope>.journey"); if (j && list.firstElementChild !== j) list.prepend(j); // the screens of this tab stay first
-    var tail = TAIL.map(function (s) { return list.querySelector(":scope>" + s); }).filter(Boolean), cur = [].slice.call(list.children).filter(function (c) { return c !== shut && c !== foot && !c.classList.contains("calm-row"); }).slice(-tail.length);
+    var j = list.querySelector(":scope>.journey"); if (j && foot && j.nextElementSibling !== foot) foot.before(j); // the doors to nearby screens close the page
+    var tail = TAIL.map(function (s) { return list.querySelector(":scope>" + s); }).filter(Boolean), cur = [].slice.call(list.children).filter(function (c) { return c !== shut && c !== foot && c !== j && !c.classList.contains("calm-row"); }).slice(-tail.length);
     if (tail.some(function (e, i) { return cur[i] !== e; })) tail.forEach(function (e) { var r = e.previousElementSibling; if (r && r.classList.contains("calm-row")) list.insertBefore(r, shut); list.insertBefore(e, shut); });
   }
   var uid = 0;
@@ -156,12 +156,11 @@
   function openPart(key) { if (ALL) return; if ((openBy[nav()] || "") !== key) toggle(key); var r = D.getElementById("calm-r-" + key); if (r) { r.focus(); r.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } }
   list.addEventListener("click", function (e) { var r = e.target.closest(".calm-row"); if (r && list.contains(r)) toggle(r.getAttribute("data-for")); });
   shut.addEventListener("click", function () { var k = openBy[nav()]; openBy[nav()] = ""; save("calm-open", openBy); apply(); var r = k && D.getElementById("calm-r-" + k); if (r) r.focus(); });
-  // ---- Dak: a new reply only lights a lamp on the tab and its row; nothing opens ----
+  // ---- Dak: a new reply only shows on the post office in the World and lights its row; nothing opens ----
   function dakLamp() {
-    var a = D.querySelector('.le-nav a[data-nav="dak"]'); if (!a) return;
     var c = count(D.querySelector(".ibox .ichat"), ".ib.cl"); if (scr() === "ideas" && c > seenDak()) save("calm-dak-seen", c); // on the Dak screen every reply is in sight: seen
-    var on = c > seenDak();
-    a.toggleAttribute("data-calm-new", on);
+    var fresh = Math.max(0, c - seenDak()); if (W.LE_LETTERS === fresh) return; // the post office in the World shows them
+    W.LE_LETTERS = fresh; D.dispatchEvent(new CustomEvent("le-letters", { detail: fresh }));
   }
   // ---- the next-step card ----
   var SCR = { // tab guidance when nothing of his waits here: [verb-first step, why, button, what it opens]

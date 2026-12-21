@@ -1,0 +1,37 @@
+// Home: the World is the screen the app opens on, and the only way around it (no tab bar).
+// world.js draws it; this file ties each place to a screen and to the number that screen itself shows, so the two can never disagree:
+// HQ = the runners the cockpit lists, Quests = the queue control.js read (or the quest sample), Map = the stages the road uses, Dak = calm.js's unread count.
+// It asks for nothing of its own: MGRDATA hands back the copy already loaded. The World stops drawing whenever another screen or a sheet is open.
+(function () {
+  var W = window, D = document, root = D.documentElement, box = D.getElementById("world"), back = D.getElementById("to-world"); if (!box || !W.WORLD || !W.TAB) return;
+  var own = function () { return root.classList.contains("owner") && !(W.DEMO || {}).on; };
+  var PLACES = [{ id: "hq", name: "HQ", at: [-1, -1] }, { id: "map", name: "Map", at: [0, -1] }, { id: "quests", name: "Quests", at: [0, 0] },
+    { id: "dak", name: "Dak", at: [-1, 0] }, { id: "you", name: "Home", at: [1, 1], tone: "amber" }, { id: "codex", name: "Codex", at: [-2, -2], tone: "blue" }];
+  var api = null, sig = {};
+  function put(id, v) { var p = PLACES.filter(function (x) { return x.id === id; })[0], k = JSON.stringify(v); if (sig[id] === k) return; sig[id] = k; Object.assign(p, v); if (api) api.set(id, v); }
+  function enter(id) { if (id === "codex") { var c = D.querySelector(".cx-open"); if (c) c.click(); return; } W.TAB(id, true); }
+  function sync() { // one rule for running: on the World, nothing open above it
+    var show = D.body.dataset.tab === "world" && !D.body.classList.contains("le-modal") && !root.classList.contains("cx-on");
+    if (show && !api) { api = W.WORLD(box, { places: PLACES, onEnter: enter, top: 74, bottom: 70, camY: -14 }); var g = D.createElement("button"); g.type = "button"; g.className = "wd-new"; g.textContent = "New ground"; g.onclick = function () { api.reseed(); }; box.append(g); }
+    else if (api) api[show ? "play" : "pause"]();
+  }
+  // ---- the numbers ----
+  function hq() { var c = D.getElementById("cockpit"); if (!c) return; var n = c.querySelectorAll("[data-testid=ck-chip]").length, old = c.querySelector("[data-testid=ck-heard]"), gate = c.querySelector("[data-testid=ck-gate]");
+    var bad = gate && gate.classList.contains("ck-bad"), ok = gate && gate.classList.contains("ck-ok") && !gate.classList.contains("ck-stale");
+    put("hq", old ? { value: old.textContent.trim(), n: 0, tone: "amber" } : { value: bad ? "Tests red" : n ? n + " building" : "Quiet", n: n, tone: bad ? "red" : ok ? "green" : n ? "blue" : "quiet" }); }
+  function quests() { var s = W.MGRQSTATE || {}, y = own() ? W.MGRQ && W.MGRQ.you : ((W.MGRPROJ || {}).SAMPLE || {}).you;
+    if (own() && !y) return put("quests", { value: s.at && !s.ok ? "Not loaded" : "Loading", n: 0, tone: "quiet" });
+    var n = (y || []).length; put("quests", { value: n ? n + (n === 1 ? " needs you" : " need you") : "All clear", n: n, tone: n ? "pink" : "quiet" }); }
+  function map() { if (!own()) return stage((W.MGRMAP || {}).SAMPLE); if (W.MGRDATA) W.MGRDATA("stages.json").then(stage, function () { put("map", { value: "Not loaded", n: 0, tone: "quiet" }); }); }
+  function stage(j) { var l = j && j.stages; if (!l || !l.length) return; var i = 0; l.forEach(function (x, k) { if (x.here) i = k; }); put("map", { value: "Stage " + (i + 1) + " of " + l.length, n: i, of: l.length, tone: "blue" }); }
+  function dak(e) { var n = e && e.detail || 0; put("dak", { value: n ? n + (n === 1 ? " letter" : " letters") : "No new letters", n: n, tone: n ? "amber" : "quiet" }); }
+  D.addEventListener("le-letters", dak); dak({ detail: W.LE_LETTERS });
+  D.addEventListener("mgr-queue", quests); D.addEventListener("mgr-queue-state", quests); quests();
+  var ck = D.getElementById("cockpit"), late = 0; if (ck) new MutationObserver(function () { clearTimeout(late); late = setTimeout(hq, 60); }).observe(ck, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] }); hq();
+  map(); if (W.MGRSYNC && W.MGRSYNC.on) W.MGRSYNC.on(function () { setTimeout(map, 0); });
+  // ---- the way back ----
+  back.onclick = function () { if (W.LE.fromWorld) history.back(); else W.TAB("world"); };
+  D.addEventListener("mgr-tab", sync); new MutationObserver(sync).observe(D.body, { attributes: true, attributeFilter: ["class"] }); new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["class"] });
+  W.LEWORLD = { state: function () { return api ? api.state() : { on: false }; }, go: function (id) { if (api) api.go(id); } };
+  sync();
+})();
