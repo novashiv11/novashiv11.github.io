@@ -94,7 +94,7 @@ html.dk-on,html.dk-on body{overflow:hidden}
 @keyframes dk-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 /* ---------- YOU: his room ---------- */
 #you{margin:0 calc(50% - 50vw)!important;padding:0!important;max-width:none}
-.yo{position:relative;overflow:hidden;display:grid;gap:14px;padding:18px max(var(--gutter),calc(50% - 440px)) 0;background:radial-gradient(60% 300px at 74% 90px,#5CB8FF1F,transparent),radial-gradient(75% 420px at 40% 330px,#F5B0412B,transparent),repeating-linear-gradient(90deg,#FFFFFF05 0 1px,transparent 1px 26px),linear-gradient(#231D2C,#1A1622)}
+.yo{position:relative;overflow:hidden;box-sizing:border-box;min-height:calc(100vh - 250px);align-content:space-between;display:grid;gap:14px;padding:18px max(var(--gutter),calc(50% - 440px)) 0;background:radial-gradient(60% 300px at 74% 90px,#5CB8FF1F,transparent),radial-gradient(75% 420px at 40% 330px,#F5B0412B,transparent),repeating-linear-gradient(90deg,#FFFFFF05 0 1px,transparent 1px 26px),linear-gradient(#231D2C,#1A1622)}
 #you button,#you a{font-family:inherit}
 .yo-smp{align-self:center;justify-self:start;font:700 12.5px/1 system-ui,sans-serif;color:var(--old);border:1.5px dashed var(--old);padding:7px 10px;border-radius:99px}
 .yo-wood{fill:#6B4A33;stroke:#8A6448;stroke-width:1.5}.yo-dk{fill:#171018}.yo-pic{fill:#24324A}.yo-sky{fill:#101A2C}.yo-moon{fill:#F3EFE6}.yo-skin{fill:#C98F68}.yo-hair{fill:#15171E}.yo-shirt{fill:var(--own)}
@@ -115,7 +115,7 @@ html.dk-on,html.dk-on body{overflow:hidden}
 .yo-all{min-height:44px;min-width:44px;padding:0 4px;border:0;background:none;color:#E7D3AC;font:600 15px/1 system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 /* lanterns on a cord */
 .yo-lamps{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;border-top:5px solid #4A3426}
-.yo-star{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:120px;padding:0 2px;border:0;background:none;color:var(--tx);cursor:pointer;text-align:center}
+.yo-star{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:4px;min-height:120px;padding:0 2px;border:0;background:none;color:var(--tx);cursor:pointer;text-align:center}
 .yo-star svg{flex:none;width:48px;height:74px;overflow:visible}
 .yo-cord{stroke:#8A6448;stroke-width:2;fill:none}.yo-top{fill:#8A6448}.yo-glass{fill:#F5B04133;stroke:#8A6448;stroke-width:1.5}.yo-flame{fill:#FFD48A}
 .yo-high svg{filter:drop-shadow(0 0 14px #F5B041AA)}.yo-star.yo-med svg{filter:drop-shadow(0 0 8px #F5B04166)}.yo-star.yo-med .yo-flame{opacity:.75}.yo-star.yo-low .yo-flame{opacity:.4}
@@ -130,7 +130,7 @@ html.dk-on,html.dk-on body{overflow:hidden}
 /* the cabinet and the floor */
 .yo-ctl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:10px 4px 12px;margin-top:6px;border-radius:8px 8px 0 0;border-top:8px solid #8A6448;background:linear-gradient(#4A3426,#33241B)}
 .yo-ctl:has(>:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
-.yo-tile{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:118px;padding:4px 2px;border:0;border-radius:10px;background:none;color:var(--tx);text-decoration:none;text-align:center;cursor:pointer}
+.yo-tile{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:3px;min-height:118px;padding:4px 2px;border:0;border-radius:10px;background:none;color:var(--tx);text-decoration:none;text-align:center;cursor:pointer}
 .yo-tile svg{flex:none;width:60px;height:60px;filter:drop-shadow(0 4px 5px #0008)}
 .yo-tile>*{max-width:100%}.yo-tile b{font-size:15px;line-height:1.25}.yo-tile small{font-weight:500;font-size:13px;line-height:1.25;color:#D8CDB9!important}
 .yo-body{fill:#2C3448;stroke:#58648A;stroke-width:1.5}.yo-scr{fill:#16314A}.yo-tick{fill:none;stroke:var(--run);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.yo-ring{fill:none;stroke:#D8CDB9;stroke-width:3;stroke-linecap:round}.yo-gold{fill:#D9A441}
@@ -146,7 +146,7 @@ html.dk-on,html.dk-on body{overflow:hidden}
 .yo-need{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:12px;background:var(--s2)}.yo-need p{margin:0;font-size:16px;line-height:1.4}
 .yo-k{font:700 13px/1.2 system-ui,sans-serif;color:#E7D3AC}.yo-conf{font-size:13px;color:var(--qt)}
 .yo-flips{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.yo-flip{position:relative;min-height:132px;padding:0;border:0;background:none;cursor:pointer;color:var(--tx);text-align:left}
+.yo-flip{position:relative;height:132px;padding:0;border:0;background:none;cursor:pointer;color:var(--tx);text-align:left}
 .yo-flip>span{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:14px;border-radius:8px;transition:transform .3s ease,opacity .3s ease}
 .yo-front{background:#F3EFE6;color:#12151D}.yo-back{background:#331D30;border:1px solid var(--own);transform:scaleX(0);opacity:0}
 .yo-flip[aria-pressed=true] .yo-front{transform:scaleX(0);opacity:0}.yo-flip[aria-pressed=true] .yo-back{transform:none;opacity:1}
