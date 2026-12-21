@@ -134,7 +134,9 @@
     W.requestAnimationFrame(drawPath);
   }
   function drawPath() { var road = sec.querySelector(".mp-road"), svg = road && road.querySelector(".mp-path"); if (!svg) return;
-    var R = road.getBoundingClientRect(); if (!R.width) return; road.style.setProperty("--mp-y", Math.round(Math.min(240, R.top + W.scrollY)) + "px"); R = road.getBoundingClientRect(); /* ends above the World button whatever the header holds */ svg.setAttribute("viewBox", "0 0 " + R.width + " " + R.height); svg.setAttribute("width", R.width); svg.setAttribute("height", R.height);
+    var R = road.getBoundingClientRect(); if (!R.width) return; var top = Math.round(Math.min(240, Math.max(0, R.top + W.scrollY))), was = parseFloat(road.style.getPropertyValue("--mp-y")); if (!(Math.abs(top - was) <= 2)) { road.style.setProperty("--mp-y", top + "px"); R = road.getBoundingClientRect(); }
+    var key = Math.round(R.width) + "x" + Math.round(R.height); if (svg.getAttribute("data-key") === key) return; svg.setAttribute("data-key", key); // same size = same picture, never drawn twice
+    /* ends above the World button whatever the header holds */ svg.setAttribute("viewBox", "0 0 " + R.width + " " + R.height); svg.setAttribute("width", R.width); svg.setAttribute("height", R.height);
     var pts = [].map.call(road.querySelectorAll(".mp-ring"), function (r) { var b = r.getBoundingClientRect(); return [b.left - R.left + b.width / 2, b.top - R.top + b.height * 78 / 108]; });
     while (svg.firstChild) svg.removeChild(svg.firstChild); if (pts.length < 2) return;
     var here = -1; [].forEach.call(road.querySelectorAll(".mp-node"), function (n, k) { if (n.getAttribute("data-here")) here = k; });
