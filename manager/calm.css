@@ -34,3 +34,5 @@ html.calm:not(.calm-all) details[data-calm-key]>summary{display:none}
 @media (prefers-reduced-motion:reduce){.calm-row .calm-c{transition:none}}
 html.calm:not(.calm-all) :is(#mission,#control,#control>.cr-x,#ideas,.ibox){border:0;padding:0;margin:0;background:none;box-shadow:none;min-height:0}
 html.calm:not(.calm-all) :is(#mission,#control,#control>.cr-x,#ideas,.ibox)>.calm-row{margin:0 0 var(--s2)}
+.calm-row.calm-solo,html.owner .calm-row[data-for=tijori]{display:none!important} /* the screen itself, and the owner's old shortcut card (the World leads there now) */
+body[data-tab=apps] .calm-list>#grid{order:-1} /* the apps first, tools for them under */

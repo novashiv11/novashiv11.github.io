@@ -67,6 +67,7 @@
   var COMPOSITE = "#mission,#control,#control>.cr-x";
   // game screens (Dak post office, You character sheet) are the screen itself, like the cockpit: never folded into rows, no next-step card
   var GAME = "#ideas,#you", GAMES = { ideas: 1, you: 1 };
+  var SOLO = { path: 1, pulse: 1, plan: 1, soul: 1, apps: 1 }; // the one thing its screen is for: always open, never a closed row on an empty page
   function partOf(el) {
     for (var i = 0; i < PARTS.length; i++) if (el.matches(PARTS[i][0])) return PARTS[i];
     var h = el.querySelector("h2,h3,summary,b"), nm = plain(h ? h.textContent : el.textContent); // a part nobody named yet: its own heading, in plain words
@@ -139,10 +140,10 @@
       var on = all ? null : openBy[nav()] || "", any = false;
       units().forEach(function (el) {
         var row = attach(el), key = el.getAttribute("data-calm-key"), f = el.getAttribute("data-calm-follow");
-        var open = all || (f ? f === on : key === on);
+        var solo = !!SOLO[key], open = all || solo || (f ? f === on : key === on); if (row) row.classList.toggle("calm-solo", solo);
         if (el.tagName === "DETAILS" && open && !all && !el.open && !f) el.open = true; // only a part he opened; with every part showing, folds keep their own state (no tall block appears under a reader)
         if (open) el.removeAttribute("data-calm"); else if (el.getAttribute("data-calm") !== "shut") el.setAttribute("data-calm", "shut");
-        if (row) { if (row.getAttribute("aria-expanded") !== String(open)) row.setAttribute("aria-expanded", String(open)); if (open && !row.hasAttribute("data-empty") && row.getClientRects().length) any = true; }
+        if (row) { if (row.getAttribute("aria-expanded") !== String(open)) row.setAttribute("aria-expanded", String(open)); if (open && !solo && !row.hasAttribute("data-empty") && row.getClientRects().length) any = true; }
       });
       shut.hidden = all || !any;
       dakLamp(); drawCard();
