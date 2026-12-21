@@ -81,7 +81,7 @@ body:not([data-tab=control]) #cockpit{display:none}
 .ck-on,.ck-film{min-width:0;padding:12px 10px 10px;background:linear-gradient(#3A4154 0 2px,#2C3140 2px 6px,transparent 6px)}
 .ck-on .ck-k .ck-age{display:inline;font-weight:400}
 .ck-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 6px;margin-top:6px}
-#cockpit .ck-chip{display:flex;flex-direction:column;gap:3px;min-width:0;min-height:44px;padding:0;border:0;background:none;text-align:center}
+#cockpit .ck-chip{display:flex;flex-direction:column;justify-content:flex-start;gap:3px;min-width:0;min-height:44px;padding:0;border:0;background:none;text-align:center}
 .ck-win{width:100%;height:44px;background:linear-gradient(#17405F,#2A6C9C);box-shadow:0 0 14px rgba(92,184,255,.3),inset 0 0 0 2px #5CB8FF;border-radius:3px}
 .ck-win.off{background:#0A0C12;box-shadow:inset 0 0 0 2px #2C3140}
 .ck-scr{fill:#CBE8FF}.ck-dk{fill:none;stroke:#0A0C12;stroke-width:4}.ck-win.off .ck-dk{stroke:#2C3140}.ck-man{fill:#0A0C12}

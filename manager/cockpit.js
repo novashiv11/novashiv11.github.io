@@ -171,18 +171,21 @@
   // a window of the working floor: someone at a desk, screen on (i < 0 = dark, nobody)
   function desk(i) { return art("ck-win" + (i < 0 ? ".off" : ""), "0 0 90 48", i < 0 ? [P("ck-dk", "M14 48V38h62v10")] : [P("ck-scr", i % 2 ? "M52 14h24v17H52z" : "M14 14h24v17H14z"), P("ck-dk", "M8 48V38h74v10M" + (i % 2 ? "64 31v7" : "26 31v7")),
     h("circle.ck-man", { cx: i % 2 ? 34 : 56, cy: 18, r: 6 }), P("ck-man", i % 2 ? "M22 38c0-9 5-12 12-12 5 0 8 2 14 7v5z" : "M68 38c0-9-5-12-12-12-5 0-8 2-14 7v5z")], "xMidYMax slice"); }
+  // the words under a window: the job itself in at most 26 characters, without the queue's "who, when" stamps
+  function task(x) { var s = String(x || "").replace(/^(\s*(Shiv|Claude|Director)\b[,:]?|\s*\d{1,2}\s+[A-Z][a-z]{2}\b,?|\s*\d{1,2}:\d{2}\b|\s*\([^)]*\)|\s*[:;,"'\u201c-]+)+/, "").replace(/^\s*the\s+/i, "");
+    s = (W.MGRSAY ? W.MGRSAY(s, 26) : s.slice(0, 26)).trim() || "Work"; return s.charAt(0).toUpperCase() + s.slice(1); }
   // a builder's task in plain words; "" when only a machine name (a folder or branch such as "abc-n18") is known
   function human(b) { var x = String(b.say || b.title || b.task || b.d || b.name || "").trim(); return /^[\w.\/-]+$/.test(x) && /[-_\/.\d]/.test(x) ? "" : x; }
   // ON NOW: one chip per runner, a 1-2 word name (LE.name) + state dot; tap = the full title and age. A heartbeat older than 10 min shows
   // ONE amber "last heard" chip and no names (truth rule: a stale runner list is never shown as live).
   var runners = [];
   function strips(s) {
-    var st = s.state || {}, chips = [], lv = s.live || {}, lAt = t(lv.at), N = W.LE ? W.LE.name : function (x) { return String(x).split(" ")[0]; }; runners = []; var quiet = {}; // machine names; a builder's site and tests folders count once
+    var st = s.state || {}, chips = [], lv = s.live || {}, lAt = t(lv.at), N = task; runners = []; var quiet = {}; // machine names; a builder's site and tests folders count once
     if (lAt && Date.now() - lAt > 10 * M) chips.push(h("span.ck-chip.ck-heard", { "data-testid": "ck-heard" }, [h("span.ck-row", null, [desk(-1), desk(-1), desk(-1)]), h("span.ck-cn", null, "last heard " + ago(lAt) + " ago")]));
     else {
       (st.builders || []).forEach(function (b) { var at = t(b.as_of); if (!at || !fresh(at, FRESH.on)) return; var hn = human(b); if (!hn) { quiet[String(b.name).replace(/^(wt|tijori-t|tijori)-/, "")] = 1; return; } runners.push({ full: hn, at: at - (+b.age_min || 0) * M }); });
       if (lv.task && fresh(lAt, FRESH.live) && W.LE) W.LE.jobs(lv.task).forEach(function (j) { if (!runners.some(function (r) { return r.full === j; })) runners.push({ full: j + (lv.step && W.LE.jobs(lv.task).length === 1 ? " · " + lv.step : ""), at: lAt }); });
-      (s.running || []).forEach(function (i) { (W.LE ? W.LE.jobs(i.t) : [i.t]).forEach(function (j) { if (!runners.some(function (r) { return r.full.indexOf(j) === 0; })) runners.push({ full: j, id: i.id, at: W.MGRQSTATE ? W.MGRQSTATE.at : 0 }); }); });
+      (s.running || []).forEach(function (i) { (W.LE && /^\s*\d+\s+\w+:/.test(i.t) ? W.LE.jobs(i.t) : [i.t]).forEach(function (j) { if (!runners.some(function (r) { return r.full.indexOf(j) === 0; })) runners.push({ full: j, id: i.id, at: W.MGRQSTATE ? W.MGRQSTATE.at : 0 }); }); });
       var extra = Object.keys(quiet).length - runners.length; // machine-named builders beyond the tasks we can name: a plain count, never a folder name
       if (extra > 0) { var some = runners.length > 0; runners = runners.slice(0, 5); runners.push({ label: (some ? "+" : "") + extra + " at work", full: extra + (extra === 1 ? " builder is" : " builders are") + " at work. No plain task name was written down for " + (extra === 1 ? "it" : "them") + " yet." }); }
       runners.slice(0, 6).forEach(function (r, i) { chips.push(h("button.ck-chip", { type: "button", "data-testid": "ck-chip", "data-ck-run": i, "aria-label": (r.label || N(r.full)) + ": open the full title" }, [desk(i), h("span.ck-cn", null, r.label || N(r.full))])); });
@@ -221,7 +224,7 @@
     all("[data-ck-at]").forEach( function (e) { var old = now - +e.getAttribute("data-ck-at") > +e.getAttribute("data-ck-max"); e.classList.toggle("ck-stale", old); if (old) e.setAttribute("data-stale", ""); else e.removeAttribute("data-stale"); });
   }
   root.addEventListener("click", function (e) {
-    var rn = e.target.closest("[data-ck-run]"); if (rn) { var r = runners[+rn.getAttribute("data-ck-run")]; if (r) noteSheet(r.label || (W.LE ? W.LE.name(r.full) : "On now"), r.full, r.at ? "Started " + ago(r.at) + " ago" : ""); return; }
+    var rn = e.target.closest("[data-ck-run]"); if (rn) { var r = runners[+rn.getAttribute("data-ck-run")]; if (r) noteSheet(r.label || task(r.full), r.full, r.at ? "Started " + ago(r.at) + " ago" : ""); return; }
     if (e.target.closest("[data-ck-note]")) { var y = src().you; if (y) noteSheet("Your move", y.t + (y.note ? ". " + y.note : ""), y.id ? "Queue " + y.id : ""); return; }
     var x = e.target.closest("[data-ck-open],[data-ck-g],[data-ck-go],[data-ck-dock]"); if (!x) return;
     var k = x.getAttribute("data-ck-open") || x.getAttribute("data-ck-g") || x.getAttribute("data-ck-go") || x.getAttribute("data-ck-dock");
