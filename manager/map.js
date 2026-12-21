@@ -1,5 +1,5 @@
-// Map tab: the Life Engine road. Six stages on a winding road (ring = proven exit checks / all checks), YOU ARE HERE on the here stage,
-// later stages locked. Tap a stage: its meaning, exit checks (next proof marked) and asks. Under the road: the programs as district tiles.
+// Map tab: the Life Engine road, one night scene that fills the screen. A road climbs past one landmark per stage; the lit ring around a landmark =
+// proven exit checks / all checks. YOU ARE HERE on the here stage (lit), later stages dark and locked. Tap a stage: its meaning, exit checks (next proof marked) and asks. Under the road: the programs as city blocks.
 // Owner: stages.json + projects.json through MGRDATA, sharing the copy cockpit.js / projects.js already asked for (never a second fetch).
 // Visitor and demo: made-up SAMPLE below, stamped "Sample", no private request. textContent only, inline SVG icons, no emoji.
 (function () {
@@ -33,6 +33,26 @@
     if (f > 0) g.appendChild(a);
     var tx = sv("text", { x: 42, y: 48, "text-anchor": "middle", class: "mp-ring-n" }); tx.textContent = s.p + "/" + s.t; g.appendChild(tx);
     return g; }
+  // ---- the scene's art: isometric shapes, SVG paths only
+  function pt(g, c, d) { g.appendChild(sv("path", { d: d, class: c })); }
+  // a box standing on (x, y = its lowest point): half width a, height z
+  function box(g, x, y, a, z) { var b = a / 2; pt(g, "mp-f1", "M" + (x - a) + " " + (y - b) + "L" + x + " " + y + "V" + (y - z) + "L" + (x - a) + " " + (y - b - z) + "z"); pt(g, "mp-f2", "M" + (x + a) + " " + (y - b) + "L" + x + " " + y + "V" + (y - z) + "L" + (x + a) + " " + (y - b - z) + "z");
+    pt(g, "mp-f3", "M" + (x - a) + " " + (y - b - z) + "L" + x + " " + (y - 2 * b - z) + "L" + (x + a) + " " + (y - b - z) + "L" + x + " " + (y - z) + "z"); }
+  function pine(g, x, y, k) { pt(g, "mp-tr", "M" + x + " " + (y - 26 * k) + "l" + 9 * k + " " + 14 * k + "h" + -5 * k + "l" + 7 * k + " " + 9 * k + "h" + -22 * k + "l" + 7 * k + " " + -9 * k + "h" + -5 * k + "z"); }
+  var MARKS = [
+    function (g) { box(g, 60, 88, 34, 9); box(g, 60, 78, 23, 9); box(g, 60, 67, 12, 26); pt(g, "mp-w", "M50 52l6 3v8l-6-3zM50 38l6 3v8l-6-3z"); }, // the floor it all stands on
+    function (g) { box(g, 34, 82, 9, 20); box(g, 86, 82, 9, 20); box(g, 60, 88, 14, 48); box(g, 60, 42, 21, 13); pt(g, "mp-w", "M42 27l7 3.5v6l-7-3.5zM52 32l6 3v6l-6-3zM63 35l6-3v6l-6 3zM72 30.5l6-3v6l-6 3z"); }, // the watchtower
+    function (g) { box(g, 60, 88, 24, 10); pt(g, "mp-f1", "M49 74L60 79V26l-5 1z"); pt(g, "mp-f2", "M71 74L60 79V26l5 1z"); pt(g, "mp-w", "M52 62l5 2.5v7l-5-2.5z"); var b = sv("g", { class: "mp-blades" }); pt(b, "mp-bl", "M60 28L56 0h8zM60 28L88 24v8zM60 28L64 56h-8zM60 28L32 32v-8z"); g.appendChild(b); g.appendChild(sv("circle", { cx: 60, cy: 28, r: 4, class: "mp-w" })); }, // the mill that runs itself
+    function (g) { box(g, 32, 78, 11, 46); pt(g, "mp-door", "M43 72L77 89V50L43 33z"); box(g, 88, 92, 11, 46); pt(g, "mp-f1", "M21 26L88 58V44L21 12z"); pt(g, "mp-f3", "M21 12L32 6L99 39L88 44z"); pt(g, "mp-f2", "M88 58L99 52V39L88 44z"); }, // the gate
+    function (g) { pine(g, 34, 74, 1.5); pine(g, 62, 62, 1.7); pine(g, 90, 76, 1.4); pine(g, 48, 90, 1.3); pine(g, 76, 92, 1.5); pt(g, "mp-w", "M59 84l3-3 3 3-3 3zM34 86l2.5-2.5 2.5 2.5-2.5 2.5z"); }, // the garden
+    function (g) { box(g, 60, 90, 30, 26); pt(g, "mp-f2", "M76 28h8v18h-8z"); pt(g, "mp-r1", "M24 52L60 24V72z"); pt(g, "mp-r2", "M96 52L60 24V72z"); pt(g, "mp-w", "M38 60l8 4v10l-8-4zM68 70l9-4.5v13L68 83z"); }]; // home
+  // the landmark of stage i on its plaza; the plaza's ring is lit for the proven share
+  function mark(x, i) { var s = stat(x), f = s.t ? s.p / s.t : 0, g = sv("svg", { viewBox: "0 0 120 108", "aria-hidden": "true", class: "mp-ring mp-mark" });
+    g.appendChild(sv("ellipse", { cx: 60, cy: 78, rx: 54, ry: 25, class: "mp-halo" })); g.appendChild(sv("ellipse", { cx: 60, cy: 78, rx: 54, ry: 25, class: "mp-ring-bg" }));
+    if (f > 0) g.appendChild(sv("ellipse", { cx: 60, cy: 78, rx: 54, ry: 25, class: "mp-ring-arc", pathLength: 100, "stroke-dasharray": (f * 100).toFixed(2) + " 100", "data-arc": f.toFixed(4) }));
+    MARKS[i % MARKS.length](g); return g; }
+  function block(n) { var g = sv("svg", { viewBox: "0 0 96 78", "aria-hidden": "true", class: "mp-block" }), at = [[48, 44, 40], [26, 55, 26], [70, 55, 33], [48, 66, 20], [48, 77, 8]].slice(0, Math.max(1, Math.min(5, n)));
+    pt(g, "mp-lot", "M2 53L48 30L94 53L48 76z"); at.forEach(function (b) { box(g, b[0], b[1], 10, b[2]); for (var w = 6; w < b[2] - 6; w += 9) pt(g, "mp-w", "M" + (b[0] - 7) + " " + (b[1] - w - 7) + "l4 2v4l-4-2z"); }); return g; }
   function hereIdx(st) { var i = -1; st.forEach(function (x, k) { if (x.here) i = k; }); return i < 0 ? 0 : i; }
   function lampOf(o, asOf) { var l = String(o.lamp || ""); if (!l) l = num(o.running) ? "working" : num(o.open) ? "idle" : "live";
     if (l === "live" && asOf && Date.now() - Date.parse(asOf) > 15 * 60e3) l = "stale"; // green only while fresh
@@ -82,22 +102,19 @@
     sec.toggleAttribute("data-sample", s.sample);
     var top = mk("div", "mp-top"), h = mk("h2", "mp-h", "The road"); top.append(h);
     if (s.sample) { var sm = mk("span", "mp-stamp", "Sample"); sm.setAttribute("data-testid", "map-sample"); top.append(sm); }
-    kids.push(top);
-    if (!st) { kids.push(mk("p", "mp-q", err.stages ? "Your stages are not available right now. They load again on the next sync." : "Loading your stages…")); }
+    if (!st) { kids.push(top, mk("p", "mp-q", err.stages ? "Your stages are not available right now. They load again on the next sync." : "Loading your stages…")); }
     else {
-      var here = hereIdx(st), cur = st[here] || {}, sum = mk("p", "mp-sub");
-      sum.append("Stage " + (here + 1) + " of " + st.length + ": ", mk("b", "", cur.name || ""), " · " + (cur.gloss || ""));
-      kids.push(sum); if (s.st.as_of) kids.push(mk("p", "mp-age", ago(s.st.as_of)));
+      var here = hereIdx(st), cur = st[here] || {}; top.append(mk("p", "mp-sub", "Stage " + (here + 1) + " of " + st.length)); if (s.st.as_of) top.append(mk("p", "mp-age", ago(s.st.as_of)));
       if (!sel || !st.some(function (x) { return x.id === sel; })) sel = wide ? cur.id : sel && "";
       var grid = mk("div", "mp-grid"), road = mk("div", "mp-road"); road.setAttribute("data-testid", "map-road");
-      var path = sv("svg", { class: "mp-path", "aria-hidden": "true" }); road.append(path);
-      st.forEach(function (x, i) { var row = mk("div", "mp-stop" + (i % 2 ? " r" : "")), b = mk("button", "mp-node"); b.type = "button";
+      var path = sv("svg", { class: "mp-path", "aria-hidden": "true" }); road.append(path, top); road.style.setProperty("--n", Math.max(1, st.length - 1));
+      st.forEach(function (x, i) { var row = mk("div", "mp-stop" + (i % 2 ? " r" : "")), b = mk("button", "mp-node"); row.style.setProperty("--i", st.length - 1 - i); row.style.setProperty("--x", [0, .8, .1, .94, .22, 1][i % 6]); b.type = "button";
         b.setAttribute("data-testid", "map-stage"); b.setAttribute("data-id", x.id || ""); var sx = stat(x);
         b.setAttribute("data-state", i < here ? "done" : i === here ? "here" : "locked"); if (i === here) b.setAttribute("data-here", "1");
         b.setAttribute("aria-label", "Stage " + (i + 1) + " " + (x.name || "") + ", " + sx.p + " of " + sx.t + " checks proven" + (i === here ? ", you are here" : i > here ? ", locked" : ""));
         if (wide && sel === x.id) b.setAttribute("aria-current", "true");
-        var rw = mk("span", "mp-rw"); rw.append(ring(x, 84)); if (i > here) { var lk = mk("span", "mp-lock"); lk.append(icon("lock")); rw.append(lk); }
-        var lab = mk("span", "mp-lab"); lab.append(mk("span", "mp-k", "Stage " + (i + 1)), mk("span", "mp-nm", x.name || x.id), mk("span", "mp-gl", x.gloss || ""));
+        var rw = mk("span", "mp-rw"); rw.append(mark(x, i)); if (i > here) { var lk = mk("span", "mp-lock"); lk.append(icon("lock")); rw.append(lk); }
+        var lab = mk("span", "mp-lab"); lab.append(mk("span", "mp-nm", x.name || x.id), mk("span", "mp-gl", x.gloss || ""), mk("span", "mp-ct2", sx.t ? sx.p + " of " + sx.t + " proven" : "no checks yet"));
         if (i === here) { var yh = mk("span", "mp-here"); yh.setAttribute("data-testid", "map-here"); yh.append(icon("pin"), "You are here"); lab.append(yh); }
         b.append(rw, lab); row.append(b); road.append(row); });
       grid.append(road);
@@ -106,26 +123,31 @@
     }
     // districts
     var pj = s.pj, progs = pj && pj.programs || [];
-    var dh = mk("div", "mp-top"); dh.append(mk("h2", "mp-h", "Districts")); kids.push(dh);
+    var dh = mk("div", "mp-dh2"); dh.append(mk("h2", "mp-h", "Districts")); kids.push(dh);
     if (!s.sample && !pj) kids.push(mk("p", "mp-q", err.projects ? "Your programs are not available right now. They load again on the next sync." : "Loading your programs…"));
-    else { var nP = 0; progs.forEach(function (g) { nP += (g.projects || []).length; }); kids.push(mk("p", "mp-sub", progs.length + " programs · " + nP + " projects"));
+    else { var nP = 0; progs.forEach(function (g) { nP += (g.projects || []).length; }); dh.append(mk("span", "mp-q", progs.length + " programs, " + nP + " projects"));
       var dg = mk("div", "mp-dist"); progs.forEach(function (g) { var b = mk("button", "mp-tile"); b.type = "button"; b.setAttribute("data-testid", "map-district"); b.setAttribute("data-code", g.code || g.name);
         var l = mk("i", "mp-lamp"); l.setAttribute("data-l", lampOf(g, g.as_of || pj.as_of)); l.setAttribute("aria-hidden", "true");
-        var top2 = mk("span", "mp-th"); top2.append(l, mk("b", "", g.name || g.code)); b.append(top2,
-          mk("span", "mp-q", (g.projects || []).length + ((g.projects || []).length === 1 ? " project" : " projects")), mk("span", "mp-q", num(g.open) + " open asks"));
+        var top2 = mk("span", "mp-th"); top2.append(l, mk("b", "", g.name || g.code)); b.append(block((g.projects || []).length), top2, mk("span", "mp-q", num(g.open) + " open"));
         dg.append(b); }); kids.push(dg); }
     sec.replaceChildren.apply(sec, kids);
     W.requestAnimationFrame(drawPath);
   }
   function drawPath() { var road = sec.querySelector(".mp-road"), svg = road && road.querySelector(".mp-path"); if (!svg) return;
     var R = road.getBoundingClientRect(); if (!R.width) return; svg.setAttribute("viewBox", "0 0 " + R.width + " " + R.height); svg.setAttribute("width", R.width); svg.setAttribute("height", R.height);
-    var pts = [].map.call(road.querySelectorAll(".mp-ring"), function (r) { var b = r.getBoundingClientRect(); return [b.left - R.left + b.width / 2, b.top - R.top + b.height / 2]; });
-    if (pts.length < 2) return; var d = "M" + pts[0][0] + " " + pts[0][1];
-    for (var i = 1; i < pts.length; i++) { var a = pts[i - 1], c = pts[i], my = (a[1] + c[1]) / 2; d += " C" + a[0] + " " + my + " " + c[0] + " " + my + " " + c[0] + " " + c[1]; }
+    var pts = [].map.call(road.querySelectorAll(".mp-ring"), function (r) { var b = r.getBoundingClientRect(); return [b.left - R.left + b.width / 2, b.top - R.top + b.height * 78 / 108]; });
+    while (svg.firstChild) svg.removeChild(svg.firstChild); if (pts.length < 2) return;
     var here = -1; [].forEach.call(road.querySelectorAll(".mp-node"), function (n, k) { if (n.getAttribute("data-here")) here = k; });
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    svg.appendChild(sv("path", { d: d, class: "mp-asphalt" })); svg.appendChild(sv("path", { d: d, class: "mp-dash" }));
-    if (here > 0) { var d2 = "M" + pts[0][0] + " " + pts[0][1]; for (var j = 1; j <= here; j++) { var p = pts[j - 1], q = pts[j], m = (p[1] + q[1]) / 2; d2 += " C" + p[0] + " " + m + " " + q[0] + " " + m + " " + q[0] + " " + q[1]; } svg.appendChild(sv("path", { d: d2, class: "mp-walked" })); } }
+    var line = function (to) { var d = "M" + pts[0][0] + " " + pts[0][1]; for (var i = 1; i <= to; i++) { var a = pts[i - 1], c = pts[i], dy = (c[1] - a[1]) * .96; d += " C" + a[0] + " " + (a[1] + dy) + " " + c[0] + " " + (c[1] - dy) + " " + c[0] + " " + c[1]; } return d; };
+    var all = line(pts.length - 1), edge = sv("path", { d: all, class: "mp-edge" }), land = sv("g", { class: "mp-land" }); svg.append(land, edge, sv("path", { d: all, class: "mp-asphalt" }), sv("path", { d: all, class: "mp-dash" }));
+    if (here > 0) svg.appendChild(sv("path", { d: line(here), class: "mp-walked" }));
+    // the land beside the road: blocks and pines from a fixed pattern, never on the road, a landmark or a word
+    var keep = [].map.call(road.querySelectorAll(".mp-ring,.mp-lab,.mp-top"), function (e) { var b = e.getBoundingClientRect(); return [b.left - R.left - 5, b.top - R.top - 3, b.right - R.left + 5, b.bottom - R.top + 5]; }), L = edge.getTotalLength(), way = [];
+    for (var q = 0; q <= L; q += 14) { var p = edge.getPointAtLength(q); way.push([p.x, p.y]); }
+    var step = R.width > 600 ? 52 : 38, n = 0;
+    for (var y = 34; y < R.height + 30; y += step * .62) for (var x = (Math.round(y / step * 1.6) % 2) * step / 2 - 6; x < R.width + 20; x += step) { n++; var h = (n * 7919 + Math.round(y) * 31) % 97, a = step * .24, tree = h % 3 === 0, z = tree ? 28 : 12 + h % 5 * 11, X = x + h % 9 - 4, Y = y + h % 7;
+      if (h % 8 === 0 || keep.some(function (k) { return X + a > k[0] && X - a < k[2] && Y > k[1] && Y - z - a < k[3]; }) || way.some(function (w) { return Math.abs(w[0] - X) < 24 + a && w[1] - Y < 22 && Y - z - w[1] < 20; })) continue;
+      if (tree) pine(land, X, Y, step / 42); else { box(land, X, Y, a, z); for (var f = 5; f < z - 6; f += 9) if ((f + h) % 4 < 2) pt(land, "mp-w", "M" + (X - a * .7) + " " + (Y - f - a * .35 - 5) + "l3.5 1.7v4l-3.5-1.7z"); } } }
   sec.addEventListener("click", function (e) {
     var n = e.target.closest(".mp-node"), t = e.target.closest(".mp-tile"), s = src();
     if (n && s.st) { var st = s.st.stages, id = n.getAttribute("data-id"), k = -1; st.forEach(function (x, i) { if (x.id === id) k = i; }); if (k < 0) return;
