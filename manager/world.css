@@ -4,8 +4,8 @@
 .wd-cv:focus-visible{outline:2px solid #5CB8FF;outline-offset:-3px}
 .wd-tags{position:absolute;inset:0;pointer-events:none}
 .wd-tag{position:absolute;left:0;top:0;pointer-events:auto;display:grid;gap:1px;min-height:44px;align-content:center;padding:6px 12px;border:0;border-radius:12px;background:rgba(10,12,18,.84);color:#F3EFE6;font:inherit;text-align:center;cursor:pointer;touch-action:manipulation;box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent);will-change:transform}
-.wd-tag b{font-size:15px;line-height:1.2;font-weight:700;white-space:nowrap}
-.wd-tag span{font-size:12.5px;line-height:1.25;color:var(--c);white-space:nowrap;font-variant-numeric:tabular-nums}
+.wd-tag b{font-size:min(.9375rem,26px);line-height:1.2;font-weight:700;white-space:nowrap}
+.wd-tag span{font-size:min(.78125rem,21px);line-height:1.25;color:var(--c);white-space:nowrap;font-variant-numeric:tabular-nums}
 .wd-tag.wd-near{background:var(--c);color:#0A0C12}
 .wd-tag.wd-near span{color:#0A0C12}
 .wd-tag.wd-off{opacity:.78}

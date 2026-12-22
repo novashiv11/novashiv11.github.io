@@ -122,10 +122,13 @@
   function fit() { if (document.body.dataset.tab === "ideas") root.style.minHeight = "calc(100vh - " + Math.round(root.getBoundingClientRect().top + scrollY) + "px - var(--le-bottom))"; }
   addEventListener("resize", fit); document.addEventListener("mgr-tab", fit);
   // the thread sheet: his words, what the engine understood (the QUEUE.md line it became), queue id, status history. Built on tap, removed on close.
-  var sheet = null, prevF = null;
-  function closeSheet() { if (sheet) { sheet.remove(); sheet = null; } sheetN = 0; document.documentElement.classList.remove("dk-on"); if (prevF && prevF.focus) prevF.focus(); }
+  // It sits on the shared layer (LE.sheet), so the X, Escape and Back each close only it, and the focus goes back to the card.
+  var sheet = null, layer = 0;
+  function gone() { if (sheet) { sheet.remove(); sheet = null; } layer = 0; sheetN = 0; document.documentElement.classList.remove("dk-on"); }
+  function closeSheet() { var id = layer; gone(); if (id) LE.sheet.close(id); }
   var XBAR = '<div class="dk-sh"><button type="button" class="dk-x" data-dkclose aria-label="Close thread"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
-  function shell() { if (!sheet) { prevF = document.activeElement; sheet = document.createElement("div"); sheet.className = "dk-sheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); sheet.setAttribute("aria-label", "Thread"); root.appendChild(sheet); }
+  var opener = null; // the card he tapped: a tap gives it no focus on a phone
+  function shell() { if (!sheet) { var from = document.activeElement; sheet = document.createElement("div"); sheet.className = "dk-sheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); sheet.setAttribute("aria-label", "Thread"); root.appendChild(sheet); layer = LE.sheet.open([], gone, opener || from); opener = null; }
     document.documentElement.classList.add("dk-on"); }
   function openSheet(n) {
     var i = hist.filter(function (h) { return h.number === n; })[0]; if (!i) return closeSheet();
@@ -152,7 +155,7 @@
   var decSig = null, decTop = 0;
   // the letters lie on one pile: the top one is readable, two edges show under it; Skip puts the top one at the bottom
   function pile() { var cs = dec.querySelectorAll(".dk-dc"); [].forEach.call(cs, function (c, n) { c.setAttribute("data-pos", Math.min(3, (n - decTop % cs.length + cs.length) % cs.length)); }); }
-  function openDec(id) { var x = ((window.MGRQ || {}).you || []).filter(function (y) { return y.id === id; })[0]; if (!x) return; closeSheet(); shell();
+  function openDec(id) { var x = ((window.MGRQ || {}).you || []).filter(function (y) { return y.id === id; })[0]; if (!x) return; sheetN = 0; shell();
     var cutUp = function (t) { return String(t || "").split(/;\s+| · /).map(function (p) { return p.trim(); }).filter(Boolean).map(function (p) { return "<li><b>" + esc(p) + "</b></li>"; }).join(""); };
     put(sheet, XBAR + '<h3>For you</h3></div><div class="dk-sb"><h4>What it asks</h4><div class="ib me"><div>' + esc(x.t) + "</div></div>" + (x.note ? '<h4>Notes</h4><ol class="dk-hist">' + cutUp(x.note) + "</ol>" : "") +
       '<div class="dk-dbtn"><button type="button" class="btn dk-ans" data-dkans="' + esc(x.id) + '">Answer</button></div></div>'); sheet.querySelector(".dk-x").focus(); }
@@ -163,7 +166,7 @@
     dec.hidden = false;
     put(dec, '<h3 class="dk-dh">Decisions for you <small>' + you.length + ' waiting <span class="fresh" data-age-of="queue" data-age-word="updated"></span></small></h3><div class="dk-swipe">' +
       you.map(function (x, n) { var link = x.link && /^https:\/\//.test(x.link) ? SAFEURL(x.link) : "", t = esc(W0.MGRYOU ? W0.MGRYOU(x) : W0.MGRSAY(x.t));
-        return '<div class="dk-dc" data-dkdec="' + esc(x.id) + '">' + (link ? '<a class="dk-dt" target="_blank" rel="noopener" href="' + esc(SAFEURL(link)) + '">' + t + "</a>" : '<p class="dk-dt">' + t + "</p>") +
+        return '<div class="dk-dc" tabindex="-1" data-dkdec="' + esc(x.id) + '">' + (link ? '<a class="dk-dt" target="_blank" rel="noopener" href="' + esc(SAFEURL(link)) + '">' + t + "</a>" : '<p class="dk-dt">' + t + "</p>") +
         '<div class="dk-dbtn"><button type="button" class="btn dk-ans" data-dkans="' + esc(x.id) + '">Answer</button>' + (you.length > 1 ? '<button type="button" class="btn dk-skip" data-dknext="' + n + '">Skip</button>' : "") + "</div></div>"; }).join("") + "</div>"); pile();
     if (window.MGRFRESH) MGRFRESH.tick();
   }
@@ -171,10 +174,9 @@
   root.addEventListener("click", function (e) {
     var a = e.target.closest("[data-dkans]"); if (a) { closeSheet(); var ta = root.querySelector("#idea"); if (ta) { ta.value = a.dataset.dkans + ": " + ta.value.replace(/^[A-Z]\d+[a-z]?:\s*/, ""); ta.focus(); draft(); } return; }
     if (e.target.closest("[data-dknext]")) { decTop++; pile(); var t = dec.querySelector('[data-pos="0"] .dk-skip'); if (t) t.focus({ preventScroll: true }); return; }
-    var c = e.target.closest("[data-dkdec]"); if (c && !e.target.closest("a,button")) openDec(c.dataset.dkdec); });
+    var c = e.target.closest("[data-dkdec]"); if (c && !e.target.closest("a,button")) { opener = c; openDec(c.dataset.dkdec); } });
   // a queue change only repaints when a stamp really changed (a 304 / same QUEUE.md repaints nothing)
   document.addEventListener("mgr-queue", function () { var was = stampSig, now = hist.map(function (i) { var s = status(i); return i.number + s.k + (s.v || ""); }).join(","); if (now !== was) render(); });
-  document.addEventListener("keydown", function (e) { if (sheet && e.key === "Escape") closeSheet(); });
   document.addEventListener("mgr-tab", function (e) { if (sheet && e.detail !== "ideas") closeSheet(); });
   function list() { // null = 304: nothing changed since the last answer
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" }; if (etag) hd["If-None-Match"] = etag;
@@ -249,7 +251,7 @@
   root.addEventListener("paste", function (e) { var it = [].slice.call((e.clipboardData || {}).items || []).filter(function (i) { return /^image\//.test(i.type); })[0]; if (it) { e.preventDefault(); attach(it.getAsFile()); } });
   root.addEventListener("click", function (e) {
     if (e.target.closest("[data-dkclose]")) return closeSheet();
-    var cd = e.target.closest("[data-dk]"); if (cd && !e.target.closest("a,button,img")) return openSheet(+cd.dataset.dk);
+    var cd = e.target.closest("[data-dk]"); if (cd && !e.target.closest("a,button,img")) { opener = cd; return openSheet(+cd.dataset.dk); }
     if (e.target.closest("[data-clip]")) return root.querySelector("#ifile").click();
     if (e.target.closest("[data-unatt]")) { att = ""; render(); return draft(); }
     if (e.target.closest("[data-retry]")) { if (boxed) return send(); return flush(); }

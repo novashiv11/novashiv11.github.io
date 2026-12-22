@@ -18,7 +18,7 @@
   // still on its way waits for that step. So after the sheet closes, Back is never spent on an empty entry.
   function entry() { if (!cur || cur.hist) return; var st = history.state; try { history[st && st.leSheet ? "replaceState" : "pushState"]({ leSheet: cur.id }, ""); cur.hist = true; } catch (e) {} }
   // the opener is often redrawn while its sheet is open: find it again by what it is, not by the old node
-  function mark(el) { if (!el || !el.getAttribute || el === D.body) return null; var a = ["data-testid", "data-tab", "aria-label"].filter(function (k) { return el.hasAttribute(k); })[0], s = el.id ? "#" + CSS.escape(el.id) : a ? el.tagName + "[" + a + '="' + CSS.escape(el.getAttribute(a)) + '"]' : "";
+  function mark(el) { if (!el || !el.getAttribute || el === D.body) return null; var a = ["data-testid", "data-tab", "data-dk", "data-dkdec", "data-yo-open", "aria-label"].filter(function (k) { return el.hasAttribute(k); })[0], s = el.id ? "#" + CSS.escape(el.id) : a ? el.tagName + "[" + a + '="' + CSS.escape(el.getAttribute(a)) + '"]' : "";
     return { el: el, s: s, i: s ? Math.max(0, [].indexOf.call(D.querySelectorAll(s), el)) : 0 }; }
   function giveBack(m) { if (!m) return; var e = m.el.isConnected ? m.el : null, l; if (!e && m.s) { l = D.querySelectorAll(m.s); e = l[m.i] || l[0]; } if (e && e.focus) try { e.focus({ preventScroll: true }); } catch (x) {} }
   // swipe down on a bottom sheet (.le-sheet), from the top of its text
@@ -26,6 +26,7 @@
     n.addEventListener("touchend", function (e) { var t = e.changedTouches[0], dy = t.clientY - y0; if (y0 !== null && dy > 80 && dy > Math.abs(t.clientX - x0)) top(id); y0 = null; }, { passive: true });
     n.addEventListener("touchcancel", function () { y0 = null; }, { passive: true }); }
   function top(id) { if (!cur || id && cur.id !== id) return; var c = cur; if (c.evict) c.evict(); sheet.close(c.id); } // close the open sheet the way its owner wants it
+  // a sheet that must stay inside its own screen (its clicks and colours live there) opens with no nodes: open([], evict), and evict removes it
   var sheet = {
     mark: mark, giveBack: giveBack,
     open: function (nodes, onEvict, opener) { if (cur) { var c = cur; if (c.evict) c.evict(); sheet.close(c.id, true); }

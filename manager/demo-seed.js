@@ -105,7 +105,7 @@ window.MGRSAMPLE = (function () {
   var findings = [{ severity: "high", what: "The garden app still asks for a location it does not need." }, { severity: "normal", what: "The recipe photos have no short description." }, { severity: "normal", what: "The backup was last tried out five weeks ago." }, { severity: "normal", what: "Two pages use the old button colour." }];
   var limits = { s5h: 41, wkall: 58, wkfable: 72, reset: 150, week: 3700 }, dates = [{ d: day(T0 + 3 * D1), n: 3, t: "Driving test", next: "one 10-minute mock test" }, { d: day(T0 + 12 * D1), n: 12, t: "Tax refund claim", next: "find last year's P60" }];
   document.addEventListener("DOMContentLoaded", function () { if (document.documentElement.classList.contains("owner") || !board() || !road()) return; jobs(); W.MGRMAP.render(); }); // the district tiles count the same lines
-  return { events: events, jobs: jobs, you: you, stages: stages, findings: findings, limits: limits, dates: dates, iso: iso, today: function () { var d = day(Date.now()); return events.filter(function (e) { return e.d === d; }).length; },
+  return { live: { task: "Fix the drip line", step: "testing it", pct: 62, eta: "4m" }, events: events, jobs: jobs, you: you, stages: stages, findings: findings, limits: limits, dates: dates, iso: iso, today: function () { var d = day(Date.now()); return events.filter(function (e) { return e.d === d; }).length; },
     ready: function () { return !!(board() && road()); }, when: function (fn) { if (board() && road()) fn(); else document.addEventListener("DOMContentLoaded", fn); },
     cost: { hours: 12, days: 5, ships: events.filter(function (e) { return e.v; }).length } };
 })();

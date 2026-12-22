@@ -3,7 +3,7 @@
 .cx{--pg:#0A0C12;--s1:#12151D;--s2:#1B1F2A;--ln:#2C3140;--tx:#F3EFE6;--qt:#A8A49A;--ok:#3FE08C;--run:#5CB8FF;--old:#F5B041;--bad:#FF6B5E;--own:#FF4FA3;
   position:fixed;inset:0;z-index:var(--z-overlay,60);display:flex;flex-direction:column;
   padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));
-  background:var(--pg);color:var(--tx);color-scheme:dark;font:400 15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;box-sizing:border-box}
+  background:var(--pg);color:var(--tx);color-scheme:dark;font:400 .9375rem/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;box-sizing:border-box}
 .cx[hidden]{display:none}
 .cx *,.cx *::before,.cx *::after{box-sizing:border-box}
 html.cx-on,html.cx-on body{overflow:hidden}
@@ -12,8 +12,8 @@ html.cx-on,html.cx-on body{overflow:hidden}
 .cx button:focus-visible,.cx input:focus-visible{outline:2px solid var(--own);outline-offset:2px}
 .cx button:disabled{opacity:.35;cursor:default}
 .cx-top{flex:none;display:flex;align-items:center;gap:8px;min-height:52px}
-.cx-h{flex:1;margin:0;font:700 20px/1.2 system-ui,sans-serif;color:var(--tx);letter-spacing:.01em}
-.cx-mode{flex:none;font:600 14px/1.2 ui-monospace,Consolas,monospace;color:var(--qt);padding:6px 10px;border:1px solid var(--ln);border-radius:99px}
+.cx-h{flex:1;margin:0;font:700 1.25rem/1.2 system-ui,sans-serif;color:var(--tx);letter-spacing:.01em}
+.cx-mode{flex:none;font:600 .875rem/1.2 ui-monospace,Consolas,monospace;color:var(--qt);padding:6px 10px;border:1px solid var(--ln);border-radius:99px}
 .cx-mode.cx-smp{color:var(--pg);background:var(--old);border-color:var(--old)}
 .cx-mode:empty{display:none}
 .cx .cx-find,.cx .cx-x{flex:none;width:44px;padding:0;border-radius:50%;display:grid;place-items:center}

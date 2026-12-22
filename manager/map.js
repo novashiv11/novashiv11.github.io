@@ -68,7 +68,7 @@
     var ul = mk("ul", "mp-checks"), nextDone = false;
     (x.checks || []).forEach(function (c) { var li = mk("li", c.proven ? "ok" : ""); li.setAttribute("data-testid", "map-check"); li.setAttribute("data-proven", c.proven ? "1" : "0");
       var b = mk("span", "mp-box"); if (c.proven) b.append(icon("tick")); li.append(b);
-      var tx = mk("span", "mp-ct", c.text || ""); li.append(tx);
+      var tx = mk("span", "mp-ct", c.say || (W.LE && W.LE.short ? W.LE.short(c.text, 16, 90) : c.text) || ""); li.append(tx);
       if (!c.proven && !nextDone && idx <= here) { nextDone = true; li.className = "next"; li.setAttribute("data-testid", "map-check"); li.setAttribute("data-next", "1"); tx.prepend(mk("b", "mp-nx", "Next proof")); }
       ul.append(li); });
     if (!(x.checks || []).length) ul.append(mk("li", "mp-none", "No exit checks written yet"));

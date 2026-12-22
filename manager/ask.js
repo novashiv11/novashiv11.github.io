@@ -38,7 +38,7 @@
     W.MGRDATA("live.json", !!A.liveAt).then(function (j) { busy = false; gotLive(j); }, function () { busy = false; });
   }
   function live() {
-    if (demo() || !own()) return { at: new Date(Date.now() - 4e4).toISOString(), task: "Testing every app on phone and laptop", step: "phone checks", pct: 67, eta: "6m", sample: 1 };
+    if (demo() || !own()) return Object.assign({ at: new Date(Date.now() - 4e4).toISOString(), sample: 1 }, W.MGRSAMPLE.live);
     return A.live;
   }
   function apps() {
