@@ -139,3 +139,4 @@ main:has(>.plan){max-width:1120px}
 @media (max-width:19.9em),(min-width:600px) and (max-width:30em),(min-width:1000px) and (max-width:44em){.plan{--gr:1.4;--h:calc(50px*var(--k)*var(--gr))}.pl-art{height:calc(50px*var(--k));align-self:flex-start;transform:scaleY(var(--gr));transform-origin:0 0}}
 @media (max-width:14em){.plan{--k:.7;--gr:2.1}}
 @media (max-width:19.9em),(min-width:600px) and (max-width:30em),(min-width:1000px) and (max-width:57em){.pl-ln{display:block;overflow:visible}}
+.plan .pl-more[data-retry]{width:auto;min-height:48px;padding:0 24px;border-style:solid;color:#F3EFE6;background:#1B1F2A;font-size:1rem;border-radius:14px}

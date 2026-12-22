@@ -32,9 +32,18 @@
   var hhmm = function (t) { var d = new Date(t), two = function (n) { return ("0" + n).slice(-2); }; return two(d.getHours()) + ":" + two(d.getMinutes()); };
   function note(name, err, good) {
     var o = st[name] || (st[name] = { err: "", at: 0 }), was = o.err; o.err = err; if (good) o.at = Date.now();
-    if (good && bad && !Object.keys(st).some(function (k) { return st[k].err; })) { bad = ""; mark(); }
+    if (good && bad && !Object.keys(st).some(function (k) { return PRIV.test(k) && st[k].err; })) { bad = ""; mark(); }
     if (was !== err) { warn(); try { document.dispatchEvent(new CustomEvent("mgr-data", { detail: { name: name, err: err, at: o.at } })); } catch (e) {} }
   }
+  // Heals by itself: a private file that failed is asked again after 5 s, 15 s, then every minute, only on a visible, online page and never
+  // before a rate limit ends. A refused key (401, 403) or a missing file (404) waits for a tap or a new commit. Every reader hears "mgr-data".
+  var HEAL = /^(plan|pulse|state|patrol|stages|forecast|projects|cost)\.json$/, tries = {}, timers = {}, limit = {};
+  function heal(name, s) {
+    clearTimeout(timers[name]); if (!key || !HEAL.test(name) || s === 401 || s === 403 || s === 404) return;
+    var n = tries[name] = (tries[name] || 0) + 1, wait = Math.max([5e3, 15e3, 6e4][Math.min(n, 3) - 1], (limit[name] || 0) - Date.now()); limit[name] = 0;
+    timers[name] = setTimeout(function go() { if (document.hidden || navigator.onLine === false) { timers[name] = setTimeout(go, 5e3); return; } window.MGRDATA(name, true).catch(function () {}); }, wait);
+  }
+  function healed(name) { clearTimeout(timers[name]); tries[name] = 0; }
   // state("pulse.json") -> { err: "" | reason, at: time of the last good private copy (0 = none) }. No key (visitor, demo): null.
   window.MGRDATA.state = function (name) { var o = st[name]; return key && o ? { err: o.err, at: o.at } : null; };
   // The banner under the header: one line per private file that could not load, with the time of the last good copy.
@@ -46,20 +55,20 @@
     if (!warnEl) { warnEl = mk("div", "outbar ownwarn"); warnEl.id = "ownwarn"; warnEl.setAttribute("role", "status"); hdr.after(warnEl);
       warnEl.onclick = function (e) { if (e.target.closest("[data-ownretry]")) retry(true); }; }
     var tx = mk("span", "ob-t"); tx.append(mk("b", "", "Could not load your " + names.map(function (k) { return LABEL[k]; }).join(" and ")));
-    names.forEach(function (k) { var o = st[k], s = mk("small", "", k + ": " + o.err + " · " + (o.at ? "last good " + hhmm(o.at) + " (shown, greyed as old)" : "no saved copy, nothing shown. The public showcase is never used here."));
+    tx.append(mk("small", "", "It tries again by itself."));
+    names.forEach(function (k) { var o = st[k], s = mk("small", "", (o.at ? "Your " + LABEL[k] + " on screen is from " + hhmm(o.at) + "." : "")), raw = mk("span", "", " " + k + ": " + o.err + " · " + (o.at ? "last good " + hhmm(o.at) : "no saved copy"));
+      raw.hidden = true; s.append(raw); s.hidden = !o.at; // the exact reason is for a report, not for the screen
       s.setAttribute("data-warn", k); s.setAttribute("data-last-good", o.at ? hhmm(o.at) : ""); tx.append(s); });
-    var b = mk("button", "btn", "↻ Try again"); b.type = "button"; b.setAttribute("data-ownretry", "");
+    var b = mk("button", "btn", "Retry"); b.type = "button"; b.setAttribute("data-ownretry", "");
     warnEl.replaceChildren(mk("span", "ob-i", "⚠️"), tx, b);
   }
-  // Ask the failed files again. One that had nothing to show and now loads needs its tab built: reload the page (only on a tap or on coming back online).
+  // Ask the failed files again. Every screen that had nothing to show fills itself when its file arrives ("mgr-data"): no page reload.
   var retrying = false;
   function retry(tap) {
-    var names = Object.keys(st).filter(function (k) { return PRIV.test(k) && st[k].err; }); if (!names.length || retrying) return; retrying = true;
-    Promise.all(names.map(function (k) { var none = !st[k].at; return window.MGRDATA(k, true).then(function () { return none && !st[k].err; }, function () { return false; }); }))
-      .then(function (r) { retrying = false; if (r.some(Boolean)) calm(tap); else if (tap && window.TOAST) TOAST(names.some(function (k) { return st[k].err; }) ? "Still could not load" : "Loaded ✓"); });
+    var names = Object.keys(st).filter(function (k) { return (tap ? PRIV : HEAL).test(k) && st[k].err; }); if (!names.length || retrying) return; retrying = true;
+    Promise.all(names.map(function (k) { return window.MGRDATA(k, true).catch(function () {}); }))
+      .then(function () { retrying = false; if (tap && window.TOAST) TOAST(names.some(function (k) { return st[k].err; }) ? "Still could not load" : "Loaded ✓"); });
   }
-  // the reload by itself waits while he is writing or has a sheet open; his own tap reloads at once
-  function calm(tap) { var a = document.activeElement; if (!tap && (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || document.querySelector("dialog[open],[aria-modal=true]"))) return void setTimeout(calm, 2000); location.reload(); }
   window.addEventListener("online", function () { retry(false); });
   function load(name) {
     var pub = function () { return fetch(name, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
@@ -72,10 +81,10 @@
     if (!key || !/^(plan|pulse|cost|live|projects|codex|state|patrol|stages|forecast)\.json$/.test(name)) return pub();
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" }; if (tags[name] && vals[name] !== undefined) hd["If-None-Match"] = tags[name];
     return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: hd })
-      .then(function (r) { if (r.status === 304) { fresh(name); note(name, "", true); return vals[name]; } if (!r.ok) { if (window.MGRRL) return MGRRL(r).then(function (x) { throw x ? x.msg : r.status; }); throw r.status; } var et = r.headers.get("ETag");
-        return r.json().then(function (j) { if (PRIV.test(name) && (!j || typeof j !== "object")) throw "unreadable file"; if (et) tags[name] = et; vals[name] = j; fresh(name); note(name, "", true); return j; }, function () { throw "unreadable file"; }); })
+      .then(function (r) { if (r.status === 304) { fresh(name); healed(name); note(name, "", true); return vals[name]; } if (!r.ok) { if (window.MGRRL) return MGRRL(r).then(function (x) { if (x) limit[name] = x.rl; throw x ? x.msg : r.status; }); throw r.status; } var et = r.headers.get("ETag");
+        return r.json().then(function (j) { if (PRIV.test(name) && (!j || typeof j !== "object")) throw "unreadable file"; if (et) tags[name] = et; vals[name] = j; fresh(name); healed(name); note(name, "", true); return j; }, function () { throw "unreadable file"; }); })
       .catch(function (s) {
-        if (s === 401) signOut(); if (!PRIV.test(name)) throw s;
+        if (s === 401) signOut(); heal(name, s); if (!PRIV.test(name)) { if (HEAL.test(name)) note(name, typeof s === "string" ? s : why(s)); throw s; }
         var r = typeof s === "string" ? s : why(s);
         bad = s === 401 ? "Key expired or wrong. Make a new one." : s === 404 ? "Key can't see " + REPO + " (or the file isn't there yet)." : "Couldn't load " + name + " (" + r + ").";
         note(name, r); mark();

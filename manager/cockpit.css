@@ -95,7 +95,8 @@ body:not([data-tab=control]) #cockpit{display:none}
 .ck-frame .ck-box{width:100%;height:50px;margin-bottom:8px}
 .ck-frame:nth-child(n+2) .ck-box{opacity:.8}.ck-frame:nth-child(n+3) .ck-box{opacity:.6}.ck-frame:nth-child(n+4) .ck-box{opacity:.42}
 .ck-frame b{display:block;font-size:.9375rem;line-height:1.2;overflow-wrap:anywhere}
-.ck-film li.ck-quiet{grid-column:1/-1;padding-top:58px}
+.ck-film li.ck-quiet{grid-column:1/-1;padding:12px 0 52px} /* above the belt, never under it */
+.ck-ages{display:flex;flex-wrap:wrap;gap:0 8px;align-self:start}
 /* the basement: four ways further in */
 .ck-dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:6px solid #2C3140;border-top:0;background:linear-gradient(#3A4154 0 2px,#2C3140 2px 6px,#0A0C12 6px)}
 #cockpit .ck-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:68px;padding:10px 4px 6px;border:0;background:none;font-size:.9375rem;font-weight:600}
@@ -220,3 +221,6 @@ html.le-sample :is(.ck-sheet,.ck-morebar) .ck-stamp{display:inline-block!importa
 @media (max-width:19.9em){.ck-hero{padding-top:12px}.ck-hv .ck-n{font-size:min(2.5rem,52px)}.ck-gauges{grid-template-columns:calc(124px + 2*var(--fs)) minmax(0,1fr)}#cockpit .ck-g{grid-template-columns:56px minmax(0,1fr);gap:8px}}
 @media (max-width:19.9em){.ck-morebar .ck-stamp{padding:3px 7px;font-size:min(.78125rem,16px)}.ck-morebar .ck-x{padding:0 10px;font-size:min(1rem,24px)}.ck-mt{font-size:min(1.0625rem,22px);line-height:1.1;white-space:normal}}
 @media (max-width:19.9em),(min-width:600px) and (max-width:36em),(min-width:1000px) and (max-width:57em){.ck-ln{display:block;white-space:normal}}
+/* the queue did not load: the room is dark, never pink (pink = something of his is known to wait) */
+#cockpit .ck-move-off{background:#1B1F2A;color:#F3EFE6}#cockpit .ck-move-off :is(.ck-mv,.ck-mt2){color:#F3EFE6;cursor:default}#cockpit .ck-move.ck-move-off :is(.ck-k,.ck-mq){color:#A8A49A!important}#cockpit .ck-move-off .ck-mt2{color:#FF6B5E;min-height:0}
+#cockpit .ck-move-off .ck-act{background:#2C3140}#cockpit .ck-move-off .ck-act::after{background:#F3EFE6}#cockpit .ck-move-off .ck-act:focus-visible{outline-color:#5CB8FF}

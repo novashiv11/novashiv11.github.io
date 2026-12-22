@@ -16,7 +16,7 @@
 (function () {
   var W = window, D = document, now = function () { return Date.now(); };
   var AMBER = 6e4, STALE = 3e5, GIT = /^(queue|pulse|live|plan)$/; // files in the repo: a good beacon check vouches for them too
-  var got = {}, missed = {}, SELF = /^dak$/;
+  var got = {}, missed = {}, dat = {}, HOLD = 36e5, SELF = /^dak$/;
   var S = W.MGRSYNC = { mode: "off", why: "", lastCheck: 0, lastChange: 0, vouched: 0, failed: [], label: "", remaining: null, delay: 0, sha: "" };
   var NAMES = ["queue", "pulse", "live", "plan"];
   // loaded before the last change = not the current copy: no 304 may vouch for it
@@ -30,16 +30,23 @@
     if (SELF.test(name) && !missed[name]) return { at: at, s: s, lv: "ok", t: txt }; // no failed check since the last good one: honest as it is
     return { at: at, s: s, lv: gap >= STALE ? "stale" : gap > AMBER ? "amber" : "ok", t: txt };
   }
-  function paint() {
-    [].forEach.call(D.querySelectorAll("[data-age-of]"), function (el) {
+  // "updated" means the DATA, "checked" means the last look at it. A file that says when it was written (the queue: MGRFRESH.data) shows that age
+  // wherever the word "updated" is asked for by name; a plain counter (when this page last read it) gets the age in front from one hour on: "9h old · updated 8s ago".
+  function wrote(name, el) { var d = dat[name], g = d ? now() - d : 0, by = el.getAttribute("data-age-word"); if (!d || g < 0 || by && by !== "updated" || !by && g < HOLD) return null; var m = Math.floor(g / 6e4);
+    return { by: !!by, old: g >= HOLD, t: m < 1 ? "just now" : (m < 60 ? m + "m" : m < 2880 ? Math.floor(m / 60) + "h" : Math.floor(m / 1440) + "d") + " ago" }; }
+  function paint(box) { // box = only the ages in there (a screen that was just redrawn); without it, every age
+    [].forEach.call((box && box.querySelectorAll ? box : D).querySelectorAll("[data-age-of]"), function (el) {
       var a = info(el.getAttribute("data-age-of")); if (!a) return;
-      var t = (el.getAttribute("data-age-pre") || "") + (a.lv === "stale" ? "stale · " + a.t : (el.getAttribute("data-age-word") || "updated") + " " + a.t);
+      var d = wrote(el.getAttribute("data-age-of"), el); if (d) { if (d.old && a.lv === "ok") a.lv = "amber"; if (d.by) a.t = d.t; }
+      var t = (el.getAttribute("data-age-pre") || "") + (d && !d.by ? d.t.replace(" ago", " old") + " \u00b7 " : "") + (a.lv === "stale" ? "stale · " + a.t : (el.getAttribute("data-age-word") || "updated") + " " + a.t);
       if (el.textContent !== t) el.textContent = t;
       if (el.getAttribute("data-age-lv") !== a.lv) el.setAttribute("data-age-lv", a.lv);
       if (!el.hasAttribute("aria-live")) el.setAttribute("aria-live", "off"); // a ticking number is never read out every second
     });
   }
-  W.MGRFRESH = { mark: function (name) { got[name] = now(); delete missed[name]; paint(); }, miss: function (name) { if (!missed[name]) missed[name] = now(); paint(); }, at: function (name) { return got[name] || 0; }, info: info, tick: paint };
+  function flip(name) { D.dispatchEvent(new CustomEvent("mgr-fresh", { detail: name })); } // first good read, first failure, recovery: said once each
+  W.MGRFRESH = { mark: function (name) { var f = !got[name] || missed[name]; got[name] = now(); delete missed[name]; paint(); if (f) flip(name); }, miss: function (name) { var f = !missed[name]; if (f) missed[name] = now(); paint(); if (f) flip(name); },
+    missed: function (name) { return !!missed[name]; }, data: function (name, at) { dat[name] = at || 0; }, at: function (name) { return got[name] || 0; }, info: info, tick: paint };
   setInterval(function () { if (!D.hidden) paint(); }, 1e3); // the one timer
 
   // ---- M1: is this failed GitHub answer a rate limit (primary or secondary), and until when? ----

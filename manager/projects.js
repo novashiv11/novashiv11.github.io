@@ -38,7 +38,7 @@
         lines.push({ id: String(i.id), st: st, say: i.say || (full && full.say) || "", t: full ? full.t : String(i.t || ""), note: full ? full.note : "", proof: i.proof || i.version || i.commit || "", pid: p.id, pname: p.name || p.id, at: p.as_of || (d && d.as_of) || "" }); }); }); });
     var seen = {}; lines.forEach(function (l) { seen[l.id] = 1; });
     if (q) q.claude.forEach(function (i) { if (!seen[i.id]) lines.push({ id: i.id, st: i.st === "~" ? "run" : "open", t: i.t, note: i.note, proof: "", pid: "", pname: "No project", at: "" }); });
-    var you = own ? (q ? q.you : null) : SAMPLE.you, at = own ? (W.MGRQSTATE && W.MGRQSTATE.at) || (d && d.as_of) : "";
+    var you = own ? (q ? q.you : null) : SAMPLE.you, at = own ? (W.MGRQSTATE && (W.MGRQSTATE.dataAt || W.MGRQSTATE.at)) || (d && d.as_of) : ""; // the age of the queue itself, not of the last look at it
     var side = function (l) { return l.st === "park" || /^I\d/.test(l.id); };
     var run = lines.filter(function (l) { return l.st === "run" && !side(l); }), open = lines.filter(function (l) { return l.st === "open" && !side(l); });
     var ord = store(), rank = {}; ord.forEach(function (id, n) { rank[id] = n; });
@@ -212,14 +212,14 @@
       var l = find(id, M); if (l) pane.append.apply(pane, body(l, M, true)); else pane.append(mk("p", "qst-note", "Tap a quest on the trail")); col.append(pane); wrapM.append(col); wrapM.classList.add("wide"); }
     return [wrapM];
   }
-  function headBar(M, v) { var head = mk("div", "qst-head"); head.append(mk("h2", "qst-h", "Quests")); if (!M.own) head.append(mk("span", "qst-stamp", "Sample", { "data-testid": "qst-sample" }));
+  function headBar(M, v) { var head = mk("div", "qst-head"); head.append(mk("h2", "qst-h", "Quests")); if (!M.own) head.append(mk("span", "qst-stamp", "Sample", { "data-testid": "qst-sample" })); else if (W.MGRQ && W.MGRQ.you) head.append(mk("small", "qst-when", null, { "data-age-of": "queue", "data-age-word": W.MGRQSTATE && W.MGRQSTATE.dataAt ? "updated" : "checked" }));
     if (v === "list") { var b = mk("button", "qst-vb", null, { type: "button", "data-view": "map", "data-testid": "qst-view-map" }); b.append(ic(I.map, 18), mk("span", "", "Back to the trail")); head.append(b); } return head; }
   // ---- render ----
   function render() {
     var M = model(), y0 = scrollY; sec.toggleAttribute("data-sample", !M.own); sec.setAttribute("data-view", view);
     sec.replaceChildren.apply(sec, view === "map" ? mapView(M) : [headBar(M, "list")].concat(listView(M)));
     if (Math.abs(scrollY - y0) > 1) scrollTo({ top: y0, behavior: "instant" });
-    if (sheet) openSheet(sheet, M);
+    if (sheet) openSheet(sheet, M); if (W.MGRFRESH) MGRFRESH.tick(sec);
   }
   sec.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("qst-shelf")) shelfOpen = e.target.open; }, true);
   // ---- the quest sheet: short title, then What / History / Goal / Done means / Proof, then the actions that exist ----
@@ -313,5 +313,6 @@
   D.addEventListener("mgr-queue", function () { render(); });
   if (W.MGRSYNC && MGRSYNC.on) MGRSYNC.on(function () { load(true); });
   D.addEventListener("mgr-tab", function (e) { if (e.detail === "quests" && view === "map" && Math.abs(sec.clientWidth - lastW) > 8) { lastW = sec.clientWidth; render(); } }); // the trail measures its width once the screen shows
+  D.addEventListener("mgr-data", function (e) { if (e.detail.name === "projects.json" && !e.detail.err) load(false); }); // a failed load that recovered
   W.MGRPROJ = { render: render, SAMPLE: SAMPLE, counts: function () { return OWN() && data && W.MGRQ && W.MGRQ.you ? counts() : null; } };
 })();

@@ -38,12 +38,15 @@
   var HILLS = '<svg class="pu-hills" viewBox="0 0 800 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path class="pu-h1" d="M0 90V58l40-20 34 17V40l22-11 22 11v24l46-23 38 19V34l18-9 18 9v30l60-30 52 26V46l24-12 24 12v18l50-25 44 22V38l20-10 20 10v28l54-27 40 20V44l22-11 22 11v20l60-30 70 35v27z"/><path class="pu-h2" d="M0 90V76l70-18 90 22 120-26 110 24 130-22 120 22 160-20v32z"/><path class="pu-hw" d="M88 44l4 2v4l-4-2zM214 40l4 2v4l-4-2zM214 50l4 2v4l-4-2zM368 52l4 2v4l-4-2zM506 44l4 2v4l-4-2zM506 54l4 2v4l-4-2zM644 50l4 2v4l-4-2z"/></svg>';
   var frame = function (air, rest, cls) { root.innerHTML = '<div class="pu-desk"><div class="pu-top' + (cls || "") + '">' + HILLS + mast() + '<div class="pu-air"><h2>Pulse</h2>' + air + "</div></div>" + rest; };
   var off = function () { // truth rule: say it could not load; never old or sample events. The mast stays dark.
-    frame('<p class="inote" data-pulse-fail></p>', "</div>", " pu-off");
-    root.querySelector("[data-pulse-fail]").textContent = "Could not load the pulse. Nothing is shown rather than old or sample events.";
+    frame('<p class="inote" data-pulse-fail></p>', "</div>", " pu-off"); up = false;
+    var p = root.querySelector("[data-pulse-fail]"), b = h("button", { type: "button", "class": "pu-retry", "data-retry": true }, ["Retry"]); p.textContent = "Could not load the pulse. Nothing is shown rather than old or sample events. It tries again by itself."; p.after(b);
+    b.onclick = function () { b.disabled = true; b.textContent = "Trying\u2026"; ask(true).then(build).catch(function () { off(); root.querySelector("[data-retry]").focus({ preventScroll: true }); }); };
   };
   // visitors and the demo: the one made-up sample every other screen reads (demo-seed.js), so the newest signal is the ship Control shows
   var SMP = window.MGRSAMPLE && !document.documentElement.classList.contains("owner") ? window.MGRSAMPLE : null, place = window.MGRPLACE ? MGRPLACE("pulse") : null;
-  (SMP ? Promise.resolve({ events: SMP.events }) : window.MGRDATA ? MGRDATA("pulse.json") : fetch(new URL("pulse.json", document.currentScript ? document.currentScript.src : location.href), { cache: "no-cache" }).then(function (r) { return r.json(); })).then(function (P) {
+  var up = false, file = new URL("pulse.json", document.currentScript ? document.currentScript.src : location.href);
+  var ask = function (fresh) { return SMP ? Promise.resolve({ events: SMP.events }) : window.MGRDATA ? MGRDATA("pulse.json", fresh) : fetch(file, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
+  function build(P) { if (up) return; up = true;
     var dayOf = function (e) { return String(e.d || String(e.at || "").slice(0, 10)); };
     // newest first; the log is grouped by day, so days are in order (inside a day the file's own order stays)
     var conv = function (list) { return list.filter(function (e) { return e && e.k; }).map(function (e) { return T[e.k] ? e : Object.assign({}, e, { k: "ship" }); }).reverse().map(function (e, i) { return [e, i, dayOf(e)]; })
@@ -103,5 +106,9 @@
     // Owner: the Control Room reloads pulse.json (timer + sync beacon) and shares it here, so this list is live with no second fetch.
     var live = function (q) { if (!q || q.demo || !q.ev || !q.ev.length || !document.documentElement.classList.contains("owner")) return; var n = conv(q.ev); if (JSON.stringify(n) === JSON.stringify(E)) return; E = n; render(); };
     document.addEventListener("mgr-queue", function (e) { live(e.detail); }); if (window.MGRQ) live(window.MGRQ);
-  }).catch(off);
+  }
+  ask().then(build).catch(off);
+  // a first load that failed heals by itself: the file arrived for another reader (mgr-data), or the Control Room read it (mgr-queue)
+  document.addEventListener("mgr-data", function (e) { if (!up && e.detail.name === "pulse.json" && !e.detail.err) ask().then(build).catch(off); });
+  document.addEventListener("mgr-queue", function (e) { var q = e.detail; if (!up && !SMP && q && !q.demo && !q.evErr && q.ev && root.querySelector("[data-pulse-fail]")) Promise.resolve({ events: q.ev }).then(build).catch(off); });
 })();

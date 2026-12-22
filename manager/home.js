@@ -20,14 +20,16 @@
   function unzoom() { var v = W.visualViewport, m = D.querySelector("meta[name=viewport]"); if (!v || v.scale < 1.02 || !m || m._t) return; var c = m.content; m.content = c + ", maximum-scale=1"; m._t = setTimeout(function () { m.content = c; m._t = 0; }, 400); }
   // ---- the numbers ----
   function hq() { var c = D.getElementById("cockpit"); if (!c) return; var n = c.querySelectorAll("[data-testid=ck-chip]").length, old = c.querySelector("[data-testid=ck-heard]"), gate = c.querySelector("[data-testid=ck-gate]");
-    var bad = gate && gate.classList.contains("ck-bad"), ok = gate && gate.classList.contains("ck-ok") && !gate.classList.contains("ck-stale");
+    if (own() && c.querySelector("[data-ck-off=on]")) return put("hq", { value: "Not loaded", n: 0, tone: "quiet" }); var bad = gate && gate.classList.contains("ck-bad"), ok = gate && gate.classList.contains("ck-ok") && !gate.classList.contains("ck-stale");
     put("hq", old ? { value: old.textContent.trim(), n: 0, tone: "amber" } : { value: bad ? "Tests red" : n ? n + " building" : "Quiet", n: n, tone: bad ? "red" : ok ? "green" : n ? "blue" : "quiet" }); }
   function quests() { var s = W.MGRQSTATE || {}, y = own() || W.MGRQ ? W.MGRQ && W.MGRQ.you : ((W.MGRPROJ || {}).SAMPLE || {}).you; // the demo ticks its moves off too
-    if (own() && !y) return put("quests", { value: s.at && !s.ok ? "Not loaded" : "Loading", n: 0, tone: "quiet" });
+    if (own() && !y) return put("quests", { value: s.why && s.why !== "not loaded yet" ? "Not loaded" : "Loading", n: 0, tone: "quiet" });
     var n = (y || []).length; put("quests", { value: n ? n + (n === 1 ? " needs you" : " need you") : "All clear", n: n, tone: n ? "pink" : "quiet" }); }
   function map() { if (!own()) return stage((W.MGRMAP || {}).SAMPLE); if (W.MGRDATA) W.MGRDATA("stages.json").then(stage, function () { put("map", { value: "Not loaded", n: 0, tone: "quiet" }); }); }
   function stage(j) { var l = j && j.stages; if (!l || !l.length) return; var i = 0; l.forEach(function (x, k) { if (x.here) i = k; }); put("map", { value: "Stage " + (i + 1) + " of " + l.length, n: i, of: l.length, tone: "blue" }); }
-  function dak(e) { var n = e && e.detail || 0; put("dak", { value: n ? n + (n === 1 ? " letter" : " letters") : "No new letters", n: n, tone: n ? "amber" : "quiet" }); }
+  function dak(e) { var n = e && e.detail || 0, F = W.MGRFRESH; if (own() && !n && F && F.missed && (F.missed("dak") || !F.at("dak"))) return put("dak", { value: F.missed("dak") ? "Not loaded" : "Loading", n: 0, tone: "quiet" }); // no letters is only said after a good read
+    put("dak", { value: n ? n + (n === 1 ? " letter" : " letters") : "No new letters", n: n, tone: n ? "amber" : "quiet" }); }
+  D.addEventListener("mgr-fresh", function (e) { if (e.detail === "dak") dak({ detail: W.LE_LETTERS }); }); D.addEventListener("mgr-data", function (e) { if (e.detail.name === "stages.json" && !e.detail.err) map(); });
   D.addEventListener("le-letters", dak); dak({ detail: W.LE_LETTERS });
   D.addEventListener("mgr-queue", quests); D.addEventListener("mgr-queue-state", quests); quests();
   var ck = D.getElementById("cockpit"), late = 0; if (ck) new MutationObserver(function () { clearTimeout(late); late = setTimeout(hq, 60); }).observe(ck, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] }); hq();

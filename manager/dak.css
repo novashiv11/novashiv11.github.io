@@ -46,7 +46,7 @@ body:is([data-tab=ideas],[data-tab=you]){overflow-x:clip}
 .dk-card:focus-visible,.dk-dc:focus-visible{outline:2px solid var(--own);outline-offset:2px}
 .dk-card .ib{position:relative;max-width:100%;margin:0;padding:0;border:0;border-radius:0;background:none;color:inherit;align-self:stretch;font-size:.9375rem;line-height:1.35}
 .dk-card .ib.cl,.dk-w .ib.me{display:none}.dk-w .ib.cl{display:block}
-.dk-card .ib .ishot{max-height:44px;width:auto;margin-top:4px}
+.dk-card .ib .ishot{max-height:44px;width:auto;min-width:44px;object-fit:cover;object-position:top;margin-top:4px}
 .dk-card.dk-w{min-height:150px;padding:calc(72px + 1.5*var(--fs)) 12px 12px;background:linear-gradient(var(--paper),#E4DED0);color:var(--ink);box-shadow:0 5px 14px #0008}
 .dk-card.dk-w::before{height:52px;background:#D9D1BF}
 .dk-card.dk-c-unsent{min-height:0;padding:14px calc(100px + 1.5*var(--fs)) 12px 14px;box-shadow:inset 0 0 0 2px var(--bad)}.dk-c-unsent::before{content:none}
@@ -164,3 +164,16 @@ a.dk-dt{text-decoration:underline;text-decoration-color:#A8A49A;text-underline-o
 /* bigger browser text (em in a media query is the reader's own text size: none of this fires at the default) */
 @media (max-width:19.9em){#ideas .isend textarea:placeholder-shown{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media (max-width:14em){.dk-dbtn .dk-ans,.dk-dbtn .dk-skip{flex:1 1 100%}.yo-hero{flex-wrap:wrap}.yo-hw{flex:1 1 100%}.yo-hw h2,.yo-role{padding-right:0}}
+/* a very tall or very wide picture is cropped, never squeezed to a line */
+#ideas .iatt img{height:56px;min-width:56px;max-width:140px;object-fit:cover;object-position:top}
+/* a phone on its side: the write box is one slim row on the bottom edge, with the World button in it, so a letter and its Answer button stay in view */
+@media (max-height:480px) and (orientation:landscape){
+  body[data-tab=ideas]{padding-bottom:0}#ideas{--le-bottom:0px}
+  body[data-tab=ideas] .to-world{bottom:calc(5px + env(safe-area-inset-bottom,0px));min-height:46px}
+  .dk-dock{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;padding:4px var(--gutter) calc(4px + env(safe-area-inset-bottom,0px)) calc(var(--gutter) + 124px)}
+  .dk-dock>:is(.inote,.istat){flex:1 0 100%;margin:2px 0}
+  #ideas .dk-dock .isend{flex:1 1 260px;min-width:0}#ideas .isend textarea{max-height:96px}
+  #ideas .iatt{flex:none;margin:0;padding:0;border:0}#ideas .iatt span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#ideas .iatt img{height:44px;min-width:44px;max-width:80px}
+  .dk-head{min-height:44px;flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;padding:18px var(--gutter) 0}#ideas .sf-door{top:18px}
+  .dk-dec{padding-top:0}.dk-dh{margin:0 0 4px}.dk-dc{gap:6px;padding:8px 14px}.dk-dt{min-height:0}.dk-dc::after{top:6px;width:28px;height:28px}
+}

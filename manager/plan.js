@@ -158,9 +158,14 @@
     return function (grow) { var put = function () { if (!y || moved || !on()) return; if (grow) grow(y + innerHeight); if (Math.abs(W.scrollY - y) > 1) W.scrollTo({ top: y, behavior: "instant" }); };
       put(); if (D.readyState !== "complete") addEventListener("load", function () { put(); setTimeout(put, 350); }); else setTimeout(put, 350); }; };
   var roots = D.querySelectorAll("[data-plan]"); if (!roots.length) return; var place = D.getElementById("planBand") ? W.MGRPLACE("plan") : null;
-  (W.MGRDATA ? MGRDATA("plan.json") : fetch(new URL("plan.json", D.currentScript ? D.currentScript.src : location.href), { cache: "no-cache" }).then(function (r) { return r.json(); })).then(function (j) {
-    roots.forEach(function (r) { mount(r, j); }); if (place) place();
-    // sync beacon saw a new commit: re-ask plan.json (ETag) and repaint in place
-    if (W.MGRSYNC && MGRSYNC.on && W.MGRDATA) MGRSYNC.on(function () { MGRDATA("plan.json", true).then(function (n) { if (n && n.phases) roots.forEach(function (r) { if (r._plan) r._plan.set(n); }); }, function () {}); });
-  }).catch(function () { roots.forEach(function (r) { r.innerHTML = '<p class="goal">Couldn\'t load the plan. Pull to refresh.</p>'; }); });
+  var file = new URL("plan.json", D.currentScript ? D.currentScript.src : location.href), up = false;
+  var ask = function (fresh) { return W.MGRDATA ? MGRDATA("plan.json", fresh) : fetch(file, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
+  function got(j) { if (up) { if (j && j.phases) roots.forEach(function (r) { if (r._plan) r._plan.set(j); }); return; } roots.forEach(function (r) { r.replaceChildren(); mount(r, j); }); up = true; if (place) place(); }
+  // nothing to show: say so, offer Retry; it also fills itself the moment the file arrives (owner.js asks again, the beacon, or the Retry)
+  function off() { if (up) return; roots.forEach(function (r) { var p = D.createElement("p"), b = D.createElement("button"); p.className = "goal"; p.setAttribute("role", "status"); p.textContent = "Couldn't load your plan. It tries again by itself.";
+    b.type = "button"; b.className = "pl-more"; b.setAttribute("data-retry", ""); b.textContent = "Retry"; b.onclick = function () { b.disabled = true; b.textContent = "Trying\u2026"; ask(true).then(got).catch(function () { off(); var n = r.querySelector("[data-retry]"); if (n) n.focus({ preventScroll: true }); }); }; r.replaceChildren(p, b); }); }
+  ask().then(got).catch(off);
+  // sync beacon saw a new commit: re-ask plan.json (ETag) and repaint in place. Listening from the start, so a first load that failed heals too
+  if (W.MGRSYNC && MGRSYNC.on && W.MGRDATA) MGRSYNC.on(function () { ask(true).then(got).catch(off); });
+  if (W.MGRDATA) D.addEventListener("mgr-data", function (e) { if (e.detail.name === "plan.json" && !e.detail.err) ask().then(got).catch(off); });
 })();

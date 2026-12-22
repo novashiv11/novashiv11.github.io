@@ -133,7 +133,7 @@
     var pj = s.pj, progs = pj && pj.programs || [];
     var dh = mk("div", "mp-dh2"); dh.append(mk("h2", "mp-h", "Districts")); kids.push(dh);
     if (!s.sample && !pj) kids.push(err.projects ? sorry("Could not load your programs.") : mk("p", "mp-q", "Loading your programs…"));
-    else { var nP = 0; progs.forEach(function (g) { nP += (g.projects || []).length; }); dh.append(mk("span", "mp-q", progs.length + " programs, " + nP + " projects")); if (!s.sample && pj.as_of) dh.append(mk("span", "mp-age", ago(pj.as_of)));
+    else { var nP = 0; progs.forEach(function (g) { nP += (g.projects || []).length; }); dh.append(mk("span", "mp-q", progs.length + (progs.length === 1 ? " program, " : " programs, ") + nP + (nP === 1 ? " project" : " projects"))); if (!s.sample && pj.as_of) dh.append(mk("span", "mp-age", ago(pj.as_of)));
       var dg = mk("div", "mp-dist"); progs.forEach(function (g) { var b = mk("button", "mp-tile"); b.type = "button"; b.setAttribute("data-testid", "map-district"); b.setAttribute("data-code", g.code || g.name);
         var l = mk("i", "mp-lamp"); l.setAttribute("data-l", lampOf(g, g.as_of || pj.as_of)); l.setAttribute("aria-hidden", "true");
         var top2 = mk("span", "mp-th"); top2.append(l, mk("b", "", g.name || g.code)); b.append(block((g.projects || []).length), top2, mk("span", "mp-q", num(sumOpen(g)) + " open"));
@@ -174,6 +174,7 @@
   wide = W.matchMedia("(min-width: 1024px) and (orientation: landscape)").matches;
   render(); load();
   if (W.MGRSYNC && MGRSYNC.on) MGRSYNC.on(function () { setTimeout(function () { load(); }, 0); }); // after cockpit.js and projects.js re-asked (fresh): reuse their request
+  D.addEventListener("mgr-data", function (e) { if (/^(stages|projects)\.json$/.test(e.detail.name) && !e.detail.err) load(); }); // a failed load that recovered: the shared copy, no request
   W.addEventListener("resize", measure);
   if (W.ResizeObserver) { var ro = new ResizeObserver(function () { drawPath(); }), seen = null, watch = function () { var e = sec.querySelector(".mp-road"); if (e !== seen) { if (seen) ro.unobserve(seen); seen = e; if (e) ro.observe(e); } }; new MutationObserver(watch).observe(sec, { childList: true, subtree: true }); watch(); ro.observe(D.body); } // the road follows its landmarks when the scene changes size
   D.addEventListener("mgr-tab", function (e) { if (e.detail === "road") { render(); } });

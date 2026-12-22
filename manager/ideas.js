@@ -40,7 +40,10 @@
       }; fr.readAsDataURL(file);
     });
   }
-  function attach(file) { if (!file || !/^image\//.test(file.type)) return; shrink(file).then(function (d) { att = d; note = ""; render(); draft(); }, function () { note = "Could not use that picture. Try another one, or a smaller screenshot."; render(); }); }
+  // what went wrong with a picture has its own line (pnote), so a new choice clears it and never hides a message about the letters
+  var pnote = "", picks = 0;
+  function attach(file) { if (!file) return; var n = ++picks, NO = "Only pictures can be attached", bad = file.type && !/^image\//.test(file.type); pnote = bad ? NO : ""; render(); if (bad) return;
+    shrink(file).then(function (d) { if (n !== picks) return; att = d; note = ""; render(); draft(); }, function () { if (n !== picks) return; pnote = file.type ? "Could not use that picture. Try another one, or a smaller screenshot." : NO; render(); }); }
   // Text with any embedded screenshots split out; only strict data:image/jpeg|png URLs ever become an <img>.
   function split(body) {
     var shots = [], text = String(body || "").replace(/!\[[^\]]*\]\(([^)\s]+)\)/g, function (m, u) { if (IMG.test(u)) shots.push(u); return ""; });
@@ -110,7 +113,7 @@
     var spare = ""; for (var k = wall.length, two = Math.max(4, k + k % 2); k < 4 || k % 4; k++) spare += '<div class="dk-hole dk-void' + (k < two ? "" : " dk-wide") + '" aria-hidden="true"></div>';
     put(box, '<div class="ichat dk-stream" aria-live="polite">' + (un || tray.length ? '<div class="dk-tray">' + un + tray.join("") + "</div>" : "") +
       '<div class="dk-wall">' + (hist.length ? "" : '<p class="psub dk-empty">' + (read ? "No notes yet. Say anything below." : note ? "Your letters are not loaded yet." : "Loading your letters…") + "</p>") + wall.join("") + spare + "</div></div>" +
-      '<div class="dk-dock">' + (note ? '<p class="inote">' + note + "</p>" : "") + (snote && queue.length ? '<p class="inote" data-dk-kept>' + snote + "</p>" : "") + st +
+      '<div class="dk-dock">' + (note ? '<p class="inote">' + note + "</p>" : "") + (pnote ? '<p class="inote" role="status" data-dk-pic>' + pnote + "</p>" : "") + (snote && queue.length ? '<p class="inote" data-dk-kept>' + snote + "</p>" : "") + st +
       (att ? '<div class="iatt"><img alt="screenshot preview" src="' + att + '"><span>Screenshot attached · sent as a bug</span><button class="btn" type="button" data-unatt aria-label="Remove screenshot">Remove</button></div>' : "") +
       '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg></button><textarea id="idea" rows="1" placeholder="Anything for Claude…" aria-label="Note for Claude. Saved instantly to your private repo; Claude answers next session."' + (busy && boxed ? " readonly" : "") + '></textarea><button class="btn dk-send" ' + (busy ? "disabled" : "") + ">Send</button></form></div>");
     var ta = box.querySelector("#idea"); if (ta && draft0) ta.value = draft0; if (ta && foc) ta.focus(); grow(ta);
@@ -141,7 +144,7 @@
       "<h4>What the engine understood</h4>" + (q ? '<p class="dk-u"><b class="dk-qid">' + esc(q.id) + "</b> " + esc(q.t) + "</p>" : '<p class="dk-u dk-q0">Not in the queue yet. Claude reads it next session.</p>') +
       (rs.length ? "<h4>Replies</h4>" + rs.map(function (c) { return bubble(false, c.body, "Claude · " + dayName(day(c.created_at))); }).join("") : "") +
       '<h4>Status history</h4><ol class="dk-hist">' + H.map(function (h) { return "<li><b>" + esc(h[1]) + "</b><small>" + (h[0] ? esc(dayName(day(h[0]))) : "in Claude's queue") + "</small></li>"; }).join("") + "</ol>" +
-      '<a class="btn dk-gh" target="_blank" rel="noopener" href="https://github.com/' + REPO + "/issues/" + (+i.number) + '">Open on GitHub</a></div>');
+      (SAMPLE ? "" : '<a class="btn dk-gh" target="_blank" rel="noopener" href="https://github.com/' + REPO + "/issues/" + (+i.number) + '">Open on GitHub</a>') + "</div>"); // a made-up letter has no page to open
     var x = sheet.querySelector(".dk-x"); if (x && document.activeElement !== x) x.focus();
   }
   // "Decisions for you": the QUEUE.md lines that are Shiv's (control.js MGRQ.you; no extra request), as a pile of letters with big buttons.
@@ -160,8 +163,9 @@
     put(sheet, XBAR + '<h3>For you</h3></div><div class="dk-sb"><h4>What it asks</h4><div class="ib me"><div>' + esc(x.t) + "</div></div>" + (x.note ? '<h4>Notes</h4><ol class="dk-hist">' + cutUp(x.note) + "</ol>" : "") +
       '<div class="dk-dbtn"><button type="button" class="btn dk-ans" data-dkans="' + esc(x.id) + '">Answer</button></div></div>'); sheet.querySelector(".dk-x").focus(); }
   function decisions() {
-    var q = window.MGRQ, you = q ? q.you || [] : null, at = (window.MGRQSTATE || {}).at || 0, sg = JSON.stringify([you, !!at, !!W0.MGRYOU]);
+    var q = window.MGRQ, you = q ? q.you || [] : null, qs = window.MGRQSTATE || {}, lost = !!key && !q && !qs.ok && !!qs.why && qs.why !== "not loaded yet", sg = JSON.stringify([you, lost, !!qs.at, !!W0.MGRYOU]); // lost: the first read failed; control.js asks again by itself, and its answer repaints this
     if (sg === decSig) return; decSig = sg;
+    if (lost) { put(dec, '<h3 class="dk-dh">Decisions for you <small role="status" data-dk-lost>Your decisions are not loaded yet</small></h3>'); dec.hidden = false; return; }
     if (!you || !you.length) { put(dec, you ? '<h3 class="dk-dh">Counter <small>no decision waits for you</small></h3>' : ""); dec.hidden = !you; return; }
     dec.hidden = false;
     put(dec, '<h3 class="dk-dh">Decisions for you <small>' + you.length + ' waiting <span class="fresh" data-age-of="queue" data-age-word="updated"></span></small></h3><div class="dk-swipe">' +
@@ -205,12 +209,14 @@
           bad = s || 1; var was = hist.filter(function (h) { return h.number === i.number; })[0]; if (was && was.replies) i.replies = was.replies; }); // keep the replies already shown
       })).then(function () { hist = nh; if (bad) { etag = ""; throw { replies: bad }; } etag = a.et; return true; });
     }).then(function (changed) { loading = false; var first = !read; read = true; if (window.MGRFRESH) MGRFRESH.mark("dak"); if (changed || note || first) { note = ""; render(); } if (!started) { started = true; flush(); } })
-      .catch(function (s) { loading = false; if (window.MGRFRESH && MGRFRESH.miss) MGRFRESH.miss("dak");
+      .catch(function (s) { loading = false; refused = s === 401 || s === 403 || s === 404; if (window.MGRFRESH && MGRFRESH.miss) MGRFRESH.miss("dak");
         var n = s && s.replies ? (s.replies === 401 ? why(401) : s.replies.rl ? why(s.replies) : "Couldn't load Claude's replies. Trying again in a minute.") : why(s); note = n; render(); // the list itself did load: show it, with the note
         if (!started) { started = true; flush(); } });
   }
-  // the once-a-minute rule: only the owner, only while Dak is the open tab of a visible, online page
-  function check() { if (key && document.body.dataset.tab === "ideas" && !document.hidden && navigator.onLine !== false && Date.now() - lastTry >= MIN) load(); }
+  // the once-a-minute rule: only the owner, only on a visible, online page, while Dak is the open tab, or on any screen as long as the letters never
+  // loaded (the World shows "Dak: Not loaded" and must heal by itself). A refused key or a missing repo is not asked again from another screen.
+  var refused = false;
+  function check() { if (key && (document.body.dataset.tab === "ideas" || !read && !refused) && !document.hidden && navigator.onLine !== false && Date.now() - lastTry >= MIN) load(); }
   // true when this exact note is already in the repo (an earlier try did arrive although its answer was lost)
   function arrived(x) { var b = body(x); return list0().then(function (l) { var hit = l.filter(function (i) { return !i.pull_request && String(i.body || "").replace(/\r\n/g, "\n") === b; })[0]; return hit || null; }); }
   function list0() { return fetch(API + "/issues?labels=idea&state=all&per_page=20", { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" } }).then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } return r.json(); }); }
@@ -233,7 +239,7 @@
   function again_(s) { clearTimeout(tm); if (s && s.rl || s >= 400 && s < 500) return; tm = setTimeout(function () { if (!queue.length || busy) return; if (navigator.onLine === false) return again_(s); flush(); }, Math.min(3e5, 3e4 * Math.pow(2, tries++))); }
   // the box after a letter that did not go: a changed wording is still that letter; other words are a new one, and the first stays in the tray
   function same(a, b) { if (emptied) return false; var n = Math.min(a.length, b.length), i = 0, j = 0; while (i < n && a[i] === b[i]) i++; while (j < n - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++; return (i + j) * 2 >= a.length; }
-  function send() {
+  function send() { pnote = "";
     var ta = root.querySelector("#idea"), v = ta.value.trim();
     if (SAMPLE) { note = "Sample: notes here are not sent anywhere. The real Dak is Shiv\u2019s own."; return render(); }
     if (busy) return; // one send at a time: a second Enter never makes a second note
@@ -248,12 +254,16 @@
   root.addEventListener("keydown", function (e) { var cd = e.target.closest && e.target.closest("[data-dk]"); if (cd && e.target === cd && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); return openSheet(+cd.dataset.dk); }
     if (e.target.id === "idea" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
   root.addEventListener("change", function (e) { if (e.target.id === "ifile") { attach(e.target.files[0]); e.target.value = ""; } });
+  // a picture dropped anywhere in Dak goes to the letter box (the browser would leave the app and show the file instead)
+  var files = function (e) { return [].indexOf.call((e.dataTransfer || {}).types || [], "Files") > -1; };
+  root.addEventListener("dragover", function (e) { if (files(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } });
+  root.addEventListener("drop", function (e) { if (files(e)) { e.preventDefault(); attach(e.dataTransfer.files[0]); } });
   root.addEventListener("paste", function (e) { var it = [].slice.call((e.clipboardData || {}).items || []).filter(function (i) { return /^image\//.test(i.type); })[0]; if (it) { e.preventDefault(); attach(it.getAsFile()); } });
   root.addEventListener("click", function (e) {
     if (e.target.closest("[data-dkclose]")) return closeSheet();
     var cd = e.target.closest("[data-dk]"); if (cd && !e.target.closest("a,button,img")) { opener = cd; return openSheet(+cd.dataset.dk); }
     if (e.target.closest("[data-clip]")) return root.querySelector("#ifile").click();
-    if (e.target.closest("[data-unatt]")) { att = ""; render(); return draft(); }
+    if (e.target.closest("[data-unatt]")) { att = pnote = ""; picks++; render(); return draft(); }
     if (e.target.closest("[data-retry]")) { if (boxed) return send(); return flush(); }
     if (e.target.closest("[data-unbox]")) { var n = queue.indexOf(boxed); if (n > -1 && !busy) { queue.splice(n, 1); keep(); } boxed = null; failed = false; note = snote = ""; render(); return draft(); }
     var d = e.target.closest("[data-drop]"); if (d) { var dx = queue[+d.dataset.drop]; if (sure !== dx) { sure = dx; return render(); } sure = null; queue.splice(queue.indexOf(dx), 1); keep(); render(); } });
