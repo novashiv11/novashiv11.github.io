@@ -22,7 +22,7 @@
     cv.setAttribute("aria-label", "World. Arrow keys or W A S D to walk, Enter to go in, 1 to 6 to travel, R for new ground.");
     tags.className = "wd-tags"; say.className = "wd-say"; say.setAttribute("role", "status");
     root.append(cv, tags, say);
-    var seed, mood, W = 0, H = 0, dpr = 1, spr = {}, born = 0, on = false, raf = 0, last = 0, clock = 0;
+    var seed, mood, W = 0, H = 0, dpr = 1, spr = {}, born = 0, on = false, raf = 0, last = 0, clock = 0, seen = 0;
     var me = { x: 8, y: 5, dir: -1, step: 0 }, dog = { x: 8.7, y: 4.4 }, cam = { x: 0, y: opt.camY == null ? 40 : opt.camY, z: 1 }, base = 1, path = [], goal = null, keys = {}, follow = false, near = null;
     var P = opt.places.map(function (p) { return { id: p.id, name: p.name, value: p.value || "", n: p.n || 0, of: p.of || 0, tone: p.tone || "quiet", x: p.at[0] * B + 4, y: p.at[1] * B + 4 }; });
     var byTile = {}, byBlock = {}; P.forEach(function (p) { byTile[p.x + "," + p.y] = p; byBlock[(p.x - 4) / B + "," + (p.y - 4) / B] = p; });
@@ -130,9 +130,10 @@
       var ax = me.x - dog.x, ay = me.y - dog.y, am = Math.hypot(ax, ay); if (am > .75) { var f = Math.min(1, (am - .75) / am); dog.x += ax * f; dog.y += ay * f; }
       if (follow) { var k = calm ? 1 : 1 - Math.pow(.002, dt); cam.x += ((me.x - me.y) * HW - cam.x) * k; cam.y += ((me.x + me.y) * HH - cam.y) * k; }
       var was = near; near = null; P.forEach(function (p) { if (Math.hypot(me.x - p.x, me.y - p.y) < 4.6) near = p; }); if (near && near !== was) say.textContent = near.name + (near.value ? ". " + near.value : "") + ". Press Enter to go in."; }
-    // draws 30 times a second while you look at it, and stops completely when a screen is open or the page is hidden
-    function frame(ts) { raf = 0; if (!on || D.hidden) return; var dt = Math.min(.05, (ts - last) / 1000 || .016); if (ts - last < 30) { raf = requestAnimationFrame(frame); return; } last = ts; clock += dt; step(dt); if (!on) return; draw(); if (!calm || path.length || moving() || clock - born < .2) raf = requestAnimationFrame(frame); }
-    function wake() { if (on && !raf) raf = requestAnimationFrame(frame); }
+    // draws 30 times a second while something moves (you walk, drag or the camera follows), 10 when you only look; after 10 quiet seconds it rests on the last picture until a touch, a key or a new number wakes it. It stops completely when a screen is open or the page is hidden
+    function busy() { return path.length || Object.keys(pts).length || keys.l || keys.r || keys.u || keys.d || clock - born < 1 || follow && Math.abs((me.x - me.y) * HW - cam.x) + Math.abs((me.x + me.y) * HH - cam.y) > 1; }
+    function frame(ts) { raf = 0; if (!on || D.hidden) return; var b = busy(), dt = Math.min(b ? .05 : .12, (ts - last) / 1000 || .016); if (ts - last < (b ? 30 : 95)) { raf = requestAnimationFrame(frame); return; } last = ts; clock += dt; step(dt); if (!on) return; draw(); if (b) seen = clock; if (clock - seen > 10) return; if (!calm || path.length || moving() || clock - born < .2) raf = requestAnimationFrame(frame); }
+    function wake() { seen = clock; if (on && !raf) raf = requestAnimationFrame(frame); }
     function size() { var r = root.getBoundingClientRect(); if (!r.width || !r.height) return; W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); var b = clamp(Math.min(W / 610, H / 950), .5, 1.05); cam.z *= b / base; base = b; spr = {}; P.forEach(function (p) { p.w = p.hh = 0; }); if (on) { draw(); wake(); } }
     function reseed(s) { seed = s || (Math.random() * 2147483647) | 0; mood = MOODS[mod(seed, MOODS.length)]; spr = {}; born = clock; root.style.background = mood.bg; if (on) { draw(); wake(); } return { seed: seed, mood: mood.name }; }
 
@@ -155,7 +156,7 @@
 
     function text(p) { p.el.style.setProperty("--c", TONE[p.tone] || TONE.quiet); p.el.firstChild.textContent = p.name; p.el.lastChild.textContent = p.value; p.el.lastChild.hidden = !p.value; p.w = p.hh = 0; }
     P.forEach(function (p) { var b = p.el = D.createElement("button"); b.type = "button"; b.className = "wd-tag"; b.dataset.place = p.id; b.append(D.createElement("b"), D.createElement("span")); b.onclick = function () { go(p.id); }; tags.append(b); text(p); });
-    var api = { set: function (id, v) { P.forEach(function (p) { if (p.id === id) { Object.assign(p, v); text(p); } }); if (on && calm) draw(); }, reseed: reseed, go: go,
+    var api = { set: function (id, v) { P.forEach(function (p) { if (p.id === id) { Object.assign(p, v); text(p); } }); if (on && calm) draw(); wake(); }, reseed: reseed, go: go,
       pause: function () { on = false; keys = {}; cancelAnimationFrame(raf); raf = 0; }, play: function () { if (on) return; on = true; last = performance.now(); size(); wake(); },
       state: function () { return { seed: seed, mood: mood.name, x: me.x, y: me.y, z: cam.z, on: on, near: near && near.id, walking: !!path.length }; } };
     reseed(opt.seed); api.play(); return api;
