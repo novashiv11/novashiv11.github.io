@@ -99,7 +99,6 @@ html body[data-tab=apps] .calm-list>#grid{order:0}
 /* past the last shop the street goes on */
 #grid .ap-park{position:absolute;left:100%;bottom:52px;width:900px;height:118px;pointer-events:none}
 #grid .card:last-child .top::before{right:-1200px}
-#grid .card:last-child::after{content:"";position:absolute;left:100%;top:0;bottom:0;width:1200px}
 .ap-far{fill:#161B28}.ap-trunk{stroke:#4A3426;stroke-width:6}.ap-leaf{fill:#1E3A32}.ap-bench{fill:none;stroke:#58648A;stroke-width:3;stroke-linecap:round}
 
 /* the counter under the shop, as wide as the street */
