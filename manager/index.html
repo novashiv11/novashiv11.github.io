@@ -46,17 +46,17 @@ body[data-tab=soul] #ownwarn,body[data-tab=ideas] #ownwarn{display:none} /* thos
   <div class="apphead" id="apphead" data-sec="apps"><p class="sub" id="sum">Loading…</p><button id="sdot" class="sdot busy" type="button" aria-label="Status details" aria-expanded="false" aria-controls="sinfo"><i></i></button></div>
   <p id="upage" data-sec="apps" role="status"></p>
   <div class="sinfo" id="sinfo" data-sec="apps" hidden><div id="status" aria-live="polite"></div><p id="rl" class="rl"></p><p>Live from GitHub, saved for 30 minutes. Whether each app is up is re-checked every 3 minutes while this page is open. Notes stay on this phone. Apps come from apps.json.</p></div>
-  <div id="tijori-card" class="tj" data-sec="apps"><div class="tj-h"><span class="tj-i">🗝️</span><span><b>Tijori</b> <small>🔒 owner only</small><br><small>plans · queue · ideas · pulse</small></span></div><button class="btn tj-lock" type="button" onclick="var o=document.getElementById('own');if(o)o.click()">🔒 Unlock</button><div class="row tj-open"><a class="btn" href="#control" data-tab="control">🎛 Control</a><a class="btn" href="#ideas" data-tab="ideas">📮 Dak</a><a class="btn" target="_blank" rel="noopener" href="https://github.com/novashiv11/tijori/blob/main/QUEUE.md">Queue ↗</a></div></div>
-  <div class="tools" data-sec="apps"><input id="find" type="search" placeholder="Find a project" aria-label="Find a project" autocomplete="off"><button id="refresh" type="button" aria-label="Refresh" title="Refresh">↻</button><div class="chips" id="chips"></div></div>
+  <div class="tools" data-sec="apps"><span class="ap-find"><svg class="ap-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="find" type="search" placeholder="Find a project" aria-label="Find a project" autocomplete="off"></span><button id="refresh" type="button" aria-label="Refresh" title="Refresh"><svg class="ap-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.3M20 4.5v4.8h-4.8"/></svg></button><div class="chips" id="chips" role="group" aria-label="Show"></div></div>
   <div class="grid" id="grid" data-sec="apps"><div class="skel"></div><div class="skel"></div></div>
+  <div id="tijori-card" class="tj" data-sec="apps"><div class="tj-h"><svg class="tj-i" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="5" fill="#232938" stroke="#4A5268" stroke-width="2"/><circle cx="32" cy="32" r="21" fill="#12151D" stroke="#58648A" stroke-width="3"/><circle cx="32" cy="32" r="14" fill="#1B1F2A" stroke="#D9A441" stroke-width="2"/><path d="M32 21v22M21 32h22M24.2 24.2l15.6 15.6M39.8 24.2L24.2 39.8" stroke="#D9A441" stroke-width="2.5" stroke-linecap="round"/><circle cx="32" cy="32" r="4.5" fill="#D9A441"/><path d="M8 18v8M8 38v8" stroke="#58648A" stroke-width="4" stroke-linecap="round"/></svg><span><b>Tijori</b> <small>owner only</small><br><small>The strongroom: plans, queue, ideas, pulse</small></span></div><button class="btn tj-lock" type="button" onclick="var o=document.getElementById('own');if(o)o.click()">Unlock</button><div class="row tj-open"><a class="btn" href="#control" data-tab="control">Control</a><a class="btn" href="#ideas" data-tab="ideas">Dak</a><a class="btn" target="_blank" rel="noopener" href="https://github.com/novashiv11/tijori/blob/main/QUEUE.md">Queue ↗</a></div></div>
   <details class="amore" id="appsMore" data-sec="apps">
-    <summary>➕ More <small>share · new on GitHub</small></summary>
+    <summary>More <small>share · new on GitHub</small></summary>
     <section id="newBand" hidden>
-      <h3>🆕 New on your GitHub</h3>
+      <h3>New on your GitHub</h3>
       <div class="newl" id="newList"></div>
     </section>
     <section>
-      <h3>📣 Share your apps</h3>
+      <h3>Share your apps</h3>
       <pre class="msg" id="msg"></pre>
       <div class="row"><button class="hot" id="copyMsg">Copy message</button><a class="btn" id="wa" href="#" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="../" target="_blank" rel="noopener">Homepage ↗</a></div>
     </section>
@@ -83,10 +83,20 @@ function ago(iso){
   if(s<86400)return Math.round(s/3600)+' h ago';
   const d=Math.round(s/86400);return d===1?'yesterday':d<30?d+' days ago':new Date(iso).toLocaleDateString();
 }
-function icon(a){
-  const c=hex(a.color),f=hex(a.ink),L=esc((a.name||'?').trim()[0]||'?').toUpperCase();
-  return `<svg class="ico" viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" rx="16" fill="${f}"/><circle cx="46" cy="14" r="22" fill="${c}" opacity=".14"/><text x="30" y="41" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="30" fill="${c}">${L}</text></svg>`;
+// one shop front, drawn: striped awning in the app's own colours, its initial on a round sign in the window. The building tells the state (st):
+// up = lights on, down = dark with a red lamp, private = shutter and padlock, soon = scaffolding, '' = dim (not checked yet)
+const lum=h=>[1,3,5].reduce((t,i,n)=>t+parseInt(h.slice(i,i+2),16)*[.3,.59,.11][n],0);
+function icon(a,st){
+  const c=hex(a.color),f=hex(a.ink),L=esc((a.name||'?').trim()[0]||'?').toUpperCase(),W=144/8;
+  const stripes=Array.from({length:8},(_,i)=>`<path d="M${6+i*W} 14h${W}v20a${W/2} 8 0 0 1-${W} 0z" fill="${i%2?f:c}"/>`).join('');
+  const sign=`<circle cx="53" cy="74" r="17" fill="${f}" stroke="${c}" stroke-width="2.5"/><text x="53" y="81" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="20" fill="${c}">${L}</text>`;
+  const body=st==='private'
+    ?`<rect class="ap-shut" x="14" y="46" width="128" height="68"/><path class="ap-slat" d="M14 54h128M14 62h128M14 70h128M14 78h128M14 86h128M14 94h128M14 102h128"/><circle cx="36" cy="72" r="14" fill="${f}" stroke="${c}" stroke-width="2.5"/><text x="36" y="78" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="17" fill="${c}">${L}</text><path class="ap-hasp" d="M80 68v-6a8 8 0 0 1 16 0v6"/><rect class="ap-lock" x="75" y="67" width="26" height="20" rx="4"/><path class="ap-key" d="M88 74v6"/>`
+    :`<rect class="ap-win" x="14" y="48" width="78" height="56" rx="2"/><path class="ap-mul" d="M14 48h78v56h-78zM14 60h20M72 60h20M27 48v56M79 48v56"/>${sign}`;
+  const build=st!=='soon'?'':`<rect class="ap-hoard" x="102" y="52" width="42" height="62"/><path class="ap-ply" d="M116 52v62M130 52v62"/><path class="ap-pole" d="M10 4v110M98 4v110M148 4v110M4 44h150M4 84h150M10 44l88 40M98 44l50 40"/><path class="ap-plank" d="M4 42h150M4 82h150"/>`;
+  return `<svg class="ico" viewBox="0 0 172 118" aria-hidden="true"><path class="ap-wall" d="M6 10h144v106H6z"/><path class="ap-brick" d="M10 110h136M96 50v62"/>${body}<path class="ap-shade" d="M6 34h144v14H6z"/><g class="ap-awn">${stripes}</g><path class="ap-roof" d="M2 6h152v9H2z"/>${build}${st==='down'?'<circle class="ap-redglow" cx="123" cy="50" r="11"/><circle class="ap-red" cx="123" cy="50" r="4.5"/>':''}<path class="ap-post" d="M162 118V44M158 118h8M162 44c0-7-7-8-7-8"/><circle class="ap-halo" cx="155" cy="40" r="15"/><circle class="ap-bulb" cx="155" cy="40" r="4"/></svg>`;
 }
+const PARK='<svg class="ap-park" viewBox="0 0 900 118" aria-hidden="true"><path class="ap-far" d="M0 118V62h60V44h70v30h50V52h90v66zM330 118V58h70V40h60v34h80v44zM600 118V50h90v22h60V46h80v72z"/><path class="ap-trunk" d="M40 118V84M190 118V80M330 118V86M520 118V82M700 118V84"/><g class="ap-leaf"><circle cx="40" cy="70" r="22"/><circle cx="190" cy="64" r="26"/><circle cx="330" cy="72" r="20"/><circle cx="520" cy="66" r="25"/><circle cx="700" cy="70" r="22"/></g><path class="ap-bench" d="M86 98h58M86 106h58M92 98v20M138 98v20M410 98h58M410 106h58M416 98v20M462 98v20"/></svg>'; // where the shops end, the street goes on: trees and a bench
 const sago=iso=>{if(!iso)return '';const s=(Date.now()-new Date(iso))/1000;return s<3600?Math.max(1,Math.round(s/60))+'m':s<86400?Math.round(s/3600)+'h':s<14*86400?Math.round(s/86400)+'d':s<70*86400?Math.round(s/604800)+'w':Math.round(s/2592000)+'mo'};
 // one quiet status dot; the words live behind it
 function say(t,k){$('status').textContent=t;const d=$('sdot');d.className='sdot '+(k||'ok');d.title=t}
@@ -109,25 +119,28 @@ function render(){
   const apps=cfg.apps.filter(a=>!a.hidden);
   const up=apps.filter(a=>pub(a)&&gh[a.id]&&gh[a.id].up===true).length,down=apps.filter(a=>pub(a)&&gh[a.id]&&gh[a.id].up===false).length,pv=apps.filter(a=>a.private&&!a.soon).length;
   const week=apps.filter(a=>gh[a.id]&&gh[a.id].date&&Date.now()-new Date(gh[a.id].date)<7*864e5).length;
-  $('sum').innerHTML=`<b>${apps.length}</b> projects · <b class="g">${up}</b> live${down?` · <b class="r">${down}</b> down`:''}${pv?` · <b>${pv}</b> 🔒`:''} · <b>${week}</b> this week`;
+  const wait=apps.filter(a=>pub(a)&&!(gh[a.id]&&typeof gh[a.id].up==='boolean')).length; // not answered yet: said, never counted as live or down
+  $('sum').innerHTML=`<b>${apps.length}</b> projects${up||!wait?` · <b class="g">${up}</b> live`:''}${wait?` · <b>${wait}</b> checking`:''}${down?` · <b class="r">${down}</b> down`:''}${pv?` · <b>${pv}</b><span class="ap-x"> 🔒</span> private`:''} · <b>${week}</b> this week`;
   if(flt==='down'&&!down)flt='all';
-  $('chips').innerHTML=Object.entries(FL).filter(([k])=>k!=='down'||down).map(([k,v])=>`<button data-f="${k}" class="${flt===k?'on':''}">${v}${k==='down'?' '+down:''}</button>`).join('');
+  $('chips').innerHTML=Object.entries(FL).filter(([k])=>k!=='down'||down).map(([k,v])=>`<button data-f="${k}" class="${flt===k?'on':''}" aria-pressed="${flt===k}">${v}${k==='down'?' '+down:''}</button>`).join('');
   const list=shown(apps);
-  $('grid').innerHTML=list.map(a=>{
+  $('grid').innerHTML=list.map((a,i)=>{
     const g=gh[a.id]||{},st=a.soon?'soon':a.private?'private':g.up===true?'up':g.up===false?'down':'',n=notes[a.id]||'',mo=openMenu.has(a.id)||openNotes.has(a.id);
-    return `<article class="card${mo?' open':''}">
-      <div class="top">${icon(a)}<div class="nm"><h2>${esc(a.name)}</h2><span class="pill ${st}"><i></i>${st==='soon'?'In build':st==='private'?'🔒 Private':st==='up'?'Live':st==='down'?'Down':'Checking…'}</span>${g.date?`<small class="ago">${esc(sago(g.date))}</small>`:''}</div>
+    const c=hex(a.color),k=hex(a.ink),tint=lum(c)>lum(k)?c:k,lockd='<span class="ap-x">🔒 </span>';
+    return `<article class="card${mo?' open':''}" data-st="${st||'wait'}" style="--ap:${tint}">
+      <div class="top"><div class="nm"><h2>${esc(a.name)}</h2></div>${icon(a,st)}
+        <div class="ap-st"><span class="pill ${st}"><i></i>${st==='soon'?'In build':st==='private'?lockd+'Private':st==='up'?'Live':st==='down'?'Down':'Checking…'}</span>${g.date?`<small class="ago">Updated ${esc(sago(g.date))} ago</small>`:''}</div>
         <div class="acts">
-        ${a.sample?`<button class="go" data-a="sample" data-id="${esc(a.id)}">Open</button>`:a.soon?'':a.private?`<span class="pv" data-pv>🔒 Private repo</span>`:`<a class="btn go" href="${esc(SAFEURL(a.url))}" target="_blank" rel="noopener">Open</a>`}
-        ${a.demo&&!a.private?(a.sample?`<button data-a="sample" data-k="demo" data-id="${esc(a.id)}" aria-label="Demo">✨<span> Demo</span></button>`:`<a class="btn" data-k="demo" href="${esc(SAFEURL(demoUrl(a)))}" target="_blank" rel="noopener" aria-label="Demo" title="Sample data and a tour">✨<span> Demo</span></a>`):''}
-        <button class="more" data-a="more" data-id="${esc(a.id)}" aria-label="More for ${esc(a.name)}" aria-expanded="${mo}">⋯${n?'<i class="nd"></i>':''}</button>
-        </div></div>
+        ${a.sample?`<button class="go" data-a="sample" data-id="${esc(a.id)}"><span>Open</span></button>`:a.soon?'':a.private?`<span class="pv" data-pv>${lockd}Private repo</span>`:`<a class="btn go" href="${esc(SAFEURL(a.url))}" target="_blank" rel="noopener" aria-label="Open ${esc(a.name)}"><span>Open</span></a>`}
+        ${a.demo&&!a.private?(a.sample?`<button data-a="sample" data-k="demo" data-id="${esc(a.id)}">Demo</button>`:`<a class="btn" data-k="demo" href="${esc(SAFEURL(demoUrl(a)))}" target="_blank" rel="noopener" title="Sample data and a tour">Demo</a>`):''}
+        <button class="more" data-a="more" data-id="${esc(a.id)}" aria-label="More for ${esc(a.name)}" aria-expanded="${mo}"><svg class="ap-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>${n?'<i class="nd"></i>':''}</button>
+        </div>${i===list.length-1?PARK:''}</div>
       <div class="menu"${mo?'':' hidden'}>
-        <p class="desc">${esc(a.desc)}</p>${a.private?'<p class="pvwhy">🔒 The repo is private, so its page is off. Nothing to open here, and it is not counted as down.</p>':''}
-        <div class="upd">${g.date?`<b>Updated ${esc(ago(g.date))}${g.count?` · ${g.count}${g.count>=100?'+':''} changes in 30 days`:''}</b><span>${g.html?`<a href="${esc(SAFEURL(g.html))}" target="_blank" rel="noopener">${esc(g.msg)}</a>`:esc(g.msg)}</span>`:`<span>${g.err?esc(g.err):a.private&&!isOwner()?'Private repo: its updates are not looked up here.':'Getting latest update…'}</span>`}</div>
+        <p class="desc">${esc(a.desc)}</p>${a.private?'<p class="pvwhy">The repo is private, so its page is off. Nothing to open here, and it is not counted as down.</p>':''}
+        <div class="upd">${g.date?`<b>Updated ${esc(ago(g.date))}${g.count?` · ${g.count}${g.count>=100?'+':''} changes in 30 days`:''}</b><span>${g.html?`<a href="${esc(SAFEURL(g.html))}" target="_blank" rel="noopener">${esc(g.msg)}</a>`:esc(g.msg)}</span>`:`<span>${g.err?esc(/^GitHub error/.test(g.err)?'The last change could not be loaded.':g.err):a.private&&!isOwner()?'Private repo: its updates are not looked up here.':'Getting latest update…'}</span>`}</div>
         <div class="row">
           ${a.soon||a.private?'':`<button data-a="link" data-id="${esc(a.id)}">Copy link</button>`}${a.demo&&!a.private?`<button data-a="demolink" data-id="${esc(a.id)}">Copy demo link</button>`:''}
-          ${a.private?`<span class="pv" data-pv data-pv-code>🔒 Private repo</span>`:`<a class="btn" href="${esc(SAFEURL(codeUrl(a)))}" target="_blank" rel="noopener">Code</a>`}
+          ${a.private?`<span class="pv" data-pv data-pv-code>${lockd}Private repo</span>`:`<a class="btn" href="${esc(SAFEURL(codeUrl(a)))}" target="_blank" rel="noopener">Code</a>`}
           ${canNote()?`<button data-a="notes" data-id="${esc(a.id)}" aria-expanded="${openNotes.has(a.id)}">${n?'Notes •':'Notes'}</button>`:''}
         </div>
         <div class="notes${openNotes.has(a.id)?' on':''}" data-n="${esc(a.id)}">
@@ -254,9 +267,12 @@ async function load(force){
   render();$('refresh').disabled=false;
 }
 
+const shutMenu=c=>{const id=c.querySelector('.more').dataset.id;c.querySelector('.menu').hidden=true;c.classList.remove('open');c.querySelector('.more').setAttribute('aria-expanded',false);c.querySelector('.notes').classList.remove('on');openMenu.delete(id);openNotes.delete(id)};
 $('grid').addEventListener('click',e=>{
-  const b=e.target.closest('button[data-a]');if(!b)return;const a=cfg.apps.find(x=>x.id===b.dataset.id);if(!a)return;
-  if(b.dataset.a==='more'){const c=b.closest('.card'),m=c.querySelector('.menu');m.hidden=!m.hidden;openMenu[m.hidden?'delete':'add'](a.id);if(m.hidden){openNotes.delete(a.id);const nn=c.querySelector('.notes');nn.classList.remove('on')}c.classList.toggle('open',!m.hidden);b.setAttribute('aria-expanded',!m.hidden);return}
+  let b=e.target.closest('button[data-a]');
+  if(!b&&!e.target.closest('a')){const t=e.target.closest('.top');if(t&&!t.querySelector('.go'))b=t.querySelector('.more')} // private or in build: no door to open, so the front shows what is known
+  if(!b)return;const a=cfg.apps.find(x=>x.id===b.dataset.id);if(!a)return;
+  if(b.dataset.a==='more'){const c=b.closest('.card'),m=c.querySelector('.menu');document.querySelectorAll('#grid .card.open').forEach(o=>{if(o!==c)shutMenu(o)});m.hidden=!m.hidden;openMenu[m.hidden?'delete':'add'](a.id);if(m.hidden){openNotes.delete(a.id);const nn=c.querySelector('.notes');nn.classList.remove('on')}c.classList.toggle('open',!m.hidden);b.setAttribute('aria-expanded',!m.hidden);return}
   if(b.dataset.a==='sample'){toast('Sample project in the demo: imagine it live here');return}
   if(b.dataset.a==='link')copy(a.url,'Link copied');
   if(b.dataset.a==='demolink')copy(demoUrl(a),'Demo link copied');
@@ -271,7 +287,7 @@ $('sdot').addEventListener('click',()=>{const s=$('sinfo');s.hidden=!s.hidden;$(
 $('find').addEventListener('input',e=>{q=e.target.value;render()});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b){flt=b.dataset.f;render()}});
 window.MGR={checked,reset(){q='';flt='all';$('find').value='';openNotes.clear();openMenu.clear();render()},filter(f){q='';$('find').value='';flt=f;render()},
-  openNotes(){const a=shown(cfg.apps.filter(x=>!x.hidden))[0];if(a){openNotes.add(a.id);render()}}};
+  openNotes(){const a=shown(cfg.apps.filter(x=>!x.hidden))[0];if(a){openMenu.clear();openNotes.clear();openNotes.add(a.id);render()}}};
 
 let deferred=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});
