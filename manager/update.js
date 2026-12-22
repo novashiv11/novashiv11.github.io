@@ -1,6 +1,6 @@
 // Never refresh by hand (I18) + always see what Claude is doing (I12).
 // 1) Auto-update: when a newer service worker takes over, reload at a safe moment (tab hidden, or 3s idle with no focused
-//    field, no open sheet and no unsent Dak text). At most one reload per version. After it, a 2s toast "✨ Updated to vNN".
+//    field, no open sheet and no unsent Dak text). At most one reload per version. After it, a 2s toast "Updated to vNN".
 // 2) Claude strip: owner reads tijori live.json via MGRDATA (key-only, ETag, every 20s while visible).
 //    That one fetch is shared as window.MGRLIVE = { data, at, on(fn) }: ask.js subscribes instead of asking again.
 //    Visitors and demo see a labelled sample and never fetch it.
@@ -59,7 +59,7 @@
   }
   var told = get("mgr-upd-toast");
   if (told) { try { SS.removeItem("mgr-upd-toast"); } catch (e) {}
-    var say = function () { if (W.LE) W.LE.toast("✨ Updated to v" + told, 2e3); };
+    var say = function () { if (W.LE) W.LE.toast("Updated to v" + told, 2e3); };
     if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", say); else say();
   }
 
@@ -104,7 +104,7 @@
   var brief = function (t) { t = String(t || "working"); var L = W.LE; if (!L || !L.jobs) return t; var js = L.jobs(t); return js.length > 1 ? js.length + " jobs now" : L.short(js[0] || t, 6, 40) || "working"; };
   // v: what the strip is showing right now (also what the sheet and the tests read). okAt = last answer from GitHub, bad = the last ask failed.
   var cur = null, sample = false, okAt = 0, bad = false, v = W.MGRSTRIP = { state: "none", hbAge: null };
-  var nothing = function () { return okAt ? "no heartbeat yet" : bad ? "Not loaded" : "Loading"; }; // only GitHub's own answer can say there is none
+  var nothing = function () { return okAt ? "not seen yet" : bad ? "Not loaded" : "Loading"; }; // only GitHub's own answer can say there is none
   function draw() {
     var j = cur, now = Date.now(), at = j ? Date.parse(j.at) : NaN, skew = !sample && !isNaN(at) && at - now > SKEW, hb = isNaN(at) || skew ? null : Math.max(0, now - at);
     // M8: a heartbeat stamped more than 2 minutes in the future cannot be aged: "clock mismatch", amber, never live or "0s old".
@@ -113,7 +113,7 @@
     bar.classList.toggle("idle", state === "idle" || state === "none"); bar.classList.toggle("late", state === "late" || skew); bar.classList.toggle("sample", sample); bar.setAttribute("data-hb", state);
     put(who, "Claude" + (sample ? " (sample)" : "") + ": ");
     var pct = j ? Math.max(0, Math.min(100, +j.pct || 0)) : 0, ag = j && Array.isArray(j.agents) ? j.agents : [], live = state === "fresh";
-    put(task, !j ? nothing() : skew ? "clock mismatch (heartbeat is dated " + hhmm(new Date(at)) + ", in the future)" : state === "idle" ? "idle since " + (hb === null ? "?" : hhmm(new Date(at))) : brief(j.task));
+    put(task, !j ? nothing() : skew ? "clock mismatch (last sign is dated " + hhmm(new Date(at)) + ", in the future)" : state === "idle" ? "idle since " + (hb === null ? "?" : hhmm(new Date(at))) : brief(j.task));
     put(stp, live && j.step ? " · " + j.step : "");
     put(nn, live ? [pct ? pct + "%" : "", j.eta ? "~" + String(j.eta).replace(/^~/, "") : ""].filter(Boolean).join(" · ") : ""); // an old heartbeat's percent and ETA are not shown: they are no longer true
     put(ags, live && ag.length ? " · " + ag.length + " agent" + (ag.length > 1 ? "s" : "") : "");
@@ -130,10 +130,10 @@
     var j = cur || {}, S = W.MGRSYNC || {}, live = v.state === "fresh", ag = Array.isArray(j.agents) ? j.agents : [], rows = [];
     rows.push(["Task", j.task ? (live ? "" : "Last: ") + j.task : nothing()]);
     if (j.step) rows.push(["Step", (live ? "" : "was: ") + j.step]);
-    rows.push(["Progress", live ? Math.max(0, Math.min(100, +j.pct || 0)) + "%" : cur ? "not known (heartbeat is old)" : "not known", live ? "" : "amber"]);
-    rows.push(["ETA", live ? (j.eta ? "~" + String(j.eta).replace(/^~/, "") : "not given") : cur ? "not known (heartbeat is old)" : "not known", live ? "" : "amber"]);
+    rows.push(["Progress", live ? Math.max(0, Math.min(100, +j.pct || 0)) + "%" : cur ? "not known (last sign is old)" : "not known", live ? "" : "amber"]);
+    rows.push(["ETA", live ? (j.eta ? "~" + String(j.eta).replace(/^~/, "") : "not given") : cur ? "not known (last sign is old)" : "not known", live ? "" : "amber"]);
     if (live && ag.length) rows.push(["Agents", ag.map(function (a) { return a.name + ": " + a.task + (a.pct != null ? " " + a.pct + "%" : ""); }).join("\n")]);
-    rows.push(["Heartbeat", sample ? "sample, not live data" : v.skew ? "clock mismatch: stamped " + hhmm(new Date(v.at)) + ", which is in the future, so its age cannot be told" : v.hbAge === null ? (okAt ? "none yet" : nothing()) : (live ? "" : v.state === "idle" ? "idle · last heard " : "late · last heard ") + ago(v.hbAge) + " (" + hhmm(new Date(v.at)) + ")" + (bad ? " · last check failed" : ""), live && !bad ? "" : "amber"]);
+    rows.push(["Last seen", sample ? "sample, not live data" : v.skew ? "clock mismatch: stamped " + hhmm(new Date(v.at)) + ", which is in the future, so its age cannot be told" : v.hbAge === null ? (okAt ? "none yet" : nothing()) : (live ? "" : v.state === "idle" ? "idle · last heard " : "late · last heard ") + ago(v.hbAge) + " (" + hhmm(new Date(v.at)) + ")" + (bad ? " · last check failed" : ""), live && !bad ? "" : "amber"]);
     if (j.session) rows.push(["Session", j.session]);
     rows.push(["Sync", sample ? "off (sample)" : (S.label || S.mode || "off") + (S.why ? " · " + S.why : ""), !sample && S.mode && S.mode !== "live" ? "amber" : ""]);
     var kids = []; rows.forEach(function (r) { var dd = mk("dd", "", r[1]); dd.setAttribute("data-k", r[0].toLowerCase()); if (r[2]) dd.setAttribute("data-lv", r[2]); kids.push(mk("dt", "", r[0]), dd); });

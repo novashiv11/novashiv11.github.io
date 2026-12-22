@@ -84,7 +84,7 @@
     src("apps", "Apps up/down", c ? c.at : 0, APPMAX, "");
     var j = live(), at = j && Date.parse(j.at), old = at ? now - at : NaN;
     var skew = !!at && at - now > 12e4 && !j.sample; // M8: dated in the future = unreadable, never "0s old"
-    out.push({ id: "heartbeat", n: "Claude heartbeat", ok: !!at && !skew && old <= STALE, own: 1, at: at || 0, t: skew ? "clock mismatch · stamped " + hm(at) + ", in the future" : at ? "written " + age(old) + " ago" + (old > STALE ? " · too old" : "") : "none yet" });
+    out.push({ id: "heartbeat", n: "Claude last seen", ok: !!at && !skew && old <= STALE, own: 1, at: at || 0, t: skew ? "clock mismatch · stamped " + hm(at) + ", in the future" : at ? "written " + age(old) + " ago" + (old > STALE ? " · too old" : "") : "none yet" });
     var up = Q && Q.status ? Q.status.updated : "", ag = Q && W.MGRAGE ? W.MGRAGE(up) : null;
     // Claude writes the limits by hand from the desktop app, so 10 to 30 minutes old is normal: checked (calm grey) up to 60 minutes, "stale" only after.
     out.push({ id: "limits", n: "Limits snapshot", ok: !!ag && !ag.stale && qs.ok, calm: !!ag && !!ag.old && !ag.stale && qs.ok, at: up ? Date.parse(up) || 0 : 0, t: ag ? ag.t : "not checked" });
@@ -94,13 +94,13 @@
   var ANS = {
     time: function () {
       var j = live(), out = [], at = j && Date.parse(j.at), old = at ? Date.now() - at : NaN;
-      if (!j || !at) out.push(big("No heartbeat yet"), dim("Claude has not written a heartbeat this page can read."));
-      else if (at - Date.now() > 12e4 && !j.sample) out.push(big("clock mismatch"), dim("The heartbeat is stamped " + hm(at) + ", which is in the future, so its age and ETA cannot be trusted."), list([row("Last task", j.task || "–")]));
-      else if (old > STALE) out.push(big("no fresh heartbeat (" + age(old) + " old)"), dim("Claude is idle or not reporting, so there is no ETA to trust."),
+      if (!j || !at) out.push(big("Not seen yet"), dim("Claude has not left a sign this page can read."));
+      else if (at - Date.now() > 12e4 && !j.sample) out.push(big("clock mismatch"), dim("Its last sign is stamped " + hm(at) + ", which is in the future, so its age and ETA cannot be trusted."), list([row("Last task", j.task || "–")]));
+      else if (old > STALE) out.push(big("not seen lately (" + age(old) + " old)"), dim("Claude is idle or not reporting, so there is no ETA to trust."),
         list([row("Last task", j.task || "–"), row("Last step", j.step || "–")]));
       else { var pct = Math.max(0, Math.min(100, +j.pct || 0)), eta = String(j.eta || "").replace(/^~/, "");
-        out.push(big(eta ? "~" + eta + " left" : pct >= 100 ? "Done" : "No ETA given"), list([row("Task", j.task || "–"), row("Step", j.step || "–"), row("Progress", pct + "%", pct >= 100 ? "ok" : ""), row("ETA", eta ? "~" + eta : "–"), row("Heartbeat", age(old) + " old", "ok")])); }
-      if (j && j.sample) out.push(dim("Sample heartbeat (demo)."));
+        out.push(big(eta ? "~" + eta + " left" : pct >= 100 ? "Done" : "No ETA given"), list([row("Task", j.task || "–"), row("Step", j.step || "–"), row("Progress", pct + "%", pct >= 100 ? "ok" : ""), row("ETA", eta ? "~" + eta : "–"), row("Last seen", age(old) + " old", "ok")])); }
+      if (j && j.sample) out.push(dim("Sample data (demo)."));
       // Both limits, the 5-hour one first (the one Shiv thinks in): "5-hour limit · 43% · resets in 2h 15m", "Week · 61% · resets in 2d".
       // A reset time that has passed says "reset due". A snapshot over 10 minutes old carries its age on each row ("as of 10:52 · 15m ago").
       var st = (Q && Q.status) || {}, sa = W.MGRAGE && (st.s5h || st.wkall || st.used) ? W.MGRAGE(st.updated) : null, lr = [];
@@ -118,13 +118,13 @@
       // Gate runs are counted by the mission gate pill's own main-only rule (MISSION.onMain): a branch or worktree run never counts (C63b).
       var main = (W.MISSION || {}).onMain || function () { return true; };
       var gates = ev.filter(function (e) { return e.d === t && (e.k === "pass" || e.k === "fail") && main(e); }), fail = gates.filter(function (e) { return e.k === "fail"; }).slice(-1)[0];
-      if (fail) { var red = gates[gates.length - 1].k === "fail"; rows.push(row("Gate failed today: " + fail.t, red ? "RED" : "green since", red ? "bad" : "warn")); }
-      if (/^(red|fail)/i.test(String(s.gate || ""))) rows.push(row("Gate status", "RED", "bad"));
+      if (fail) { var red = gates[gates.length - 1].k === "fail"; rows.push(row("Tests failed today: " + fail.t, red ? "RED" : "green since", red ? "bad" : "warn")); }
+      if (/^(red|fail)/i.test(String(s.gate || ""))) rows.push(row("Tests", "RED", "bad"));
       apps().filter(function (a) { return a.down; }).forEach(function (a) { rows.push(row("" + a.n, "DOWN", "bad")); });
       var j = live(), at = j && Date.parse(j.at);
-      if (!j || !at) rows.push(row("Claude heartbeat", "none yet", "warn"));
-      else if (at - Date.now() > 12e4 && !j.sample) rows.push(row("Claude heartbeat", "clock mismatch", "warn"));
-      else if (Date.now() - at > STALE) rows.push(row("Claude heartbeat stale", age(Date.now() - at) + " old", "warn"));
+      if (!j || !at) rows.push(row("Claude last seen", "none yet", "warn"));
+      else if (at - Date.now() > 12e4 && !j.sample) rows.push(row("Claude last seen", "clock mismatch", "warn"));
+      else if (Date.now() - at > STALE) rows.push(row("Claude not seen lately", age(Date.now() - at) + " old", "warn"));
       lims().forEach(function (x) { if (x.p >= 90) rows.push(row("" + x.n + " limit", x.p + "%", "bad")); });
       // Not checked is not the same as fine: those sources are counted and named. (The heartbeat has its own row above.)
       var S = sources(), un = S.filter(function (x) { return !x.ok && !x.own; }), names = un.map(function (x) { return x.n; }).join(", ");
@@ -140,7 +140,7 @@
       return out;
     },
     todo: function () {
-      if (!Q) return [big("Queue not loaded yet"), dim("It fills in by itself when the Control Room has loaded.")];
+      if (!Q) return [big("Queue not loaded yet"), dim("It fills in by itself when HQ has loaded.")];
       var t = day(), you = Q.you || [], top = you.slice(0, 3), out = [];
       out.push(big(you.length ? you.length + " waiting on you" : "Nothing waiting on you"));
       if (top.length) out.push(h("ol", "ask-todo", top.map(function (i) {

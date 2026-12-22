@@ -78,7 +78,7 @@
   var mk = function (tag, cls, txt, at) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (at) Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); }); return e; };
   var card = mk("div", "sf" + (OWN ? "" : " sample"), null, { "aria-label": OWN ? "Soulforge, your living soul" : "Soulforge, sample preview" });
   var hd = mk("div", "sf-hd"), title = mk("button", "sf-t", "SOULFORGE", { type: "button", "aria-label": "Soulforge: tap to stoke the forge" });
-  hd.append(title, mk("p", "sf-s", OWN ? "Not another intelligence. The architecture behind yours, forged from your own calls." : "A living model of how one person decides. Sample data only: the real soul is owner-only 🔒"));
+  hd.append(title, mk("p", "sf-s", OWN ? "Not another intelligence. The architecture behind yours, forged from your own calls." : "A living model of how one person decides. Sample data only: the real soul is owner-only"));
   if (!OWN) hd.append(mk("span", "sf-tag", "SAMPLE · redacted"));
   var stats = mk("div", "sf-st");
   var bN = mk("button", "sf-x sf-n", null, { type: "button" }), nB = mk("b", "", "0"); bN.append(mk("i", "sf-dot"), nB, mk("small", "", "decisions forged"));
@@ -94,7 +94,7 @@
   var leg = mk("div", "sf-leg");
   var ev = mk("div", "sf-ev", "Tap a star to see why Soulforge believes it.", { "aria-live": "polite" });
   var ins = mk("button", "sf-in", "Forging…", { type: "button", "aria-label": "Next insight" });
-  var game = mk("div", "sf-g"), gH = mk("div", "sf-gh"), gScore = mk("span", "sf-gs", ""); gH.append(mk("b", "", OWN ? "🎯 Predict Shiv" : "🎯 Predict (sample)"), gScore);
+  var game = mk("div", "sf-g"), gH = mk("div", "sf-gh"), gScore = mk("span", "sf-gs", ""); gH.append(mk("b", "", OWN ? "Predict Shiv" : "Predict (sample)"), gScore);
   var gQ = mk("p", "sf-gq"), gHint = mk("p", "sf-gt"), gO = mk("div", "sf-go"), gR = mk("p", "sf-gr", "", { "aria-live": "polite" }), gN = mk("button", "sf-gn", "Next →", { type: "button" });
   game.append(gH, gQ, gHint, gO, gR, gN);
   var tl = mk("div", "sf-tl"), tlTop = mk("div", "sf-tlh"), play = mk("button", "sf-play", "▶", { type: "button", "aria-label": "Play the timeline" }), tlL = mk("span", "sf-tll", "");
@@ -140,7 +140,7 @@
     if (S.lost) return; if (RM) { el.textContent = n; return; }
     var t0 = performance.now(); (function f(now) { var k = Math.min(1, (now - t0) / 1200); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
   }
-  function showIns() { ins.textContent = S.ins.length ? "💡 " + S.ins[S.ii % S.ins.length] : "💡 Forge more decisions to unlock insights."; ins.classList.remove("sf-fl"); void ins.offsetWidth; ins.classList.add("sf-fl"); }
+  function showIns() { ins.textContent = S.ins.length ? S.ins[S.ii % S.ins.length] : "Forge more decisions to unlock insights."; ins.classList.remove("sf-fl"); void ins.offsetWidth; ins.classList.add("sf-fl"); }
 
   // ---------- Predict Shiv ----------
   var SK = "sf-pred", score = { r: 0, n: 0 };
@@ -156,7 +156,7 @@
         if (gO.dataset.done) return; gO.dataset.done = "1"; var hit = i === r.ans; score.n++; if (hit) score.r++;
         if (OWN) try { localStorage.setItem(SK, JSON.stringify(score)); } catch (e) {}
         [].forEach.call(gO.children, function (x, j) { x.classList.add(j === r.ans ? "ok" : j === i ? "no" : "off"); });
-        gR.textContent = (hit ? "✅ You know yourself. " : "❌ Past you chose differently. ") + r.reveal + (r.at ? " (" + r.at + ")" : "");
+        gR.textContent = (hit ? "You know yourself. " : "Past you chose differently. ") + r.reveal + (r.at ? " (" + r.at + ")" : "");
         showScore(); gN.hidden = false; S.beat = 1; burst(W / 2, H / 2, hit ? "#7dffb3" : "#ff6b6b"); kick();
       };
       gO.append(b);

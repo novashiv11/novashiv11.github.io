@@ -9,7 +9,7 @@
     { id: "dak", name: "Dak", at: [-1, 0] }, { id: "you", name: "Home", at: [1, 1], tone: "amber" }, { id: "codex", name: "Codex", at: [-2, -2], tone: "blue" }];
   // This file runs before the screens it takes its numbers from, so the World is there early. Until they have run (ready) the signs say Loading, never a number.
   var api = null, sig = {}, ready = D.readyState !== "loading", later = ""; if (!ready) PLACES.forEach(function (p) { if (!/^(you|codex)$/.test(p.id)) p.value = "Loading"; }); // these two never carry a number
-  function put(id, v) { if (!ready) return; var p = PLACES.filter(function (x) { return x.id === id; })[0], k = JSON.stringify(v); if (sig[id] === k) return; sig[id] = k; Object.assign(p, v); if (api) api.set(id, v); }
+  function put(id, v) { if (!ready) return; var p = PLACES.filter(function (x) { return x.id === id; })[0], k = JSON.stringify(v); if (sig[id] === k) return; sig[id] = k; Object.assign(p, v); if (api) api.set(id, v); W.dispatchEvent(new CustomEvent("mgr-world", { detail: { id: id, v: v } })); }
   function enter(id) { clearTimeout(stay); stay = setTimeout(function () { if (D.body.dataset.tab !== "world" || root.classList.contains("cx-on")) seen(id); }, 1000); if (id === "codex") { var c = D.querySelector(".cx-open"); if (c) c.click(); else if (!ready) later = id; return; } W.TAB(id, true); }
   // the places he has been to today (he stayed a second; a place opened by mistake and left at once does not count): the way back to one of them is short (world.js). Only the day and the names of the signs are kept, on this device
   var DAY = "mgr-wd-day", stay = 0, day = function () { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
@@ -18,7 +18,7 @@
   function sync() { // one rule for running: on the World, nothing open above it
     var show = D.body.dataset.tab === "world" && !D.body.classList.contains("le-modal") && !root.classList.contains("cx-on");
     if (show) unzoom();
-    if (show && !api) { D.body.dataset.wd = ""; api = W.WORLD(box, { places: PLACES, onEnter: enter, known: function (id) { return been().indexOf(id) > -1; }, top: 74, bottom: 70, head: D.querySelector("header") }); var g = D.createElement("button"); g.type = "button"; g.className = "wd-new"; g.textContent = "New ground"; g.onclick = function () { api.reseed(); }; box.append(g); }
+    if (show && !api) { D.body.dataset.wd = ""; api = W.WORLD(box, { places: PLACES, onEnter: enter, known: function (id) { return been().indexOf(id) > -1; }, top: 74, bottom: 70, head: D.querySelector("header") }); var g = D.createElement("button"); g.type = "button"; g.className = "wd-new"; g.textContent = "Reshuffle"; g.onclick = function () { api.reseed(); }; box.append(g); }
     else if (api) api[show ? "play" : "pause"]();
   }
   // World: a page zoom made on a reading screen cannot be undone here (the World takes the pinch for itself), so it is let go on the way in.
@@ -26,7 +26,7 @@
   // ---- the numbers ----
   function hq() { var c = D.getElementById("cockpit"); if (!c) return; var n = c.querySelectorAll("[data-testid=ck-chip]").length, old = c.querySelector("[data-testid=ck-heard]"), gate = c.querySelector("[data-testid=ck-gate]");
     if (own() && c.querySelector("[data-ck-off=on]")) return put("hq", { value: "Not loaded", n: 0, tone: "quiet" }); var bad = gate && gate.classList.contains("ck-bad"), ok = gate && gate.classList.contains("ck-ok") && !gate.classList.contains("ck-stale");
-    put("hq", old ? { value: old.textContent.trim(), n: 0, tone: "amber" } : { value: bad ? "Tests red" : n ? n + " building" : "Quiet", n: n, tone: bad ? "red" : ok ? "green" : n ? "blue" : "quiet" }); }
+    put("hq", old ? { value: old.textContent.trim(), n: 0, tone: "amber" } : { value: bad ? "Tests fail" : n ? n + " building" : "Quiet", n: n, tone: bad ? "red" : ok ? "green" : n ? "blue" : "quiet" }); }
   function quests() { var s = W.MGRQSTATE || {}, y = own() || W.MGRQ ? W.MGRQ && W.MGRQ.you : ((W.MGRPROJ || {}).SAMPLE || {}).you; // the demo ticks its moves off too
     if (own() && !y) return put("quests", { value: s.why && s.why !== "not loaded yet" ? "Not loaded" : "Loading", n: 0, tone: "quiet" });
     var n = (y || []).length; put("quests", { value: n ? n + (n === 1 ? " needs you" : " need you") : "All clear", n: n, tone: n ? "pink" : "quiet" }); }

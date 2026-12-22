@@ -134,14 +134,14 @@
   var shortV = function (v) { return String(v || "").replace(/^mgr-/, ""); }; // "v63", the one way a version is written on screen
   // the lamp's words. A green run for another version is said in plain words, with both versions
   function gateWord(g, v, tone) { var gv = shortV(g.version); v = shortV(v);
-    if (tone === "ok") return "Gate green"; if (tone === "bad") return "Gate red"; if (g.green !== true) return "Gate unknown";
-    return gv && gv === v ? "Gate was green" : gv && v ? "Tests passed for " + gv + ", not " + v : (v || "This version") + " not tested yet"; }
+    if (tone === "ok") return "Tests pass"; if (tone === "bad") return "Tests fail"; if (g.green !== true) return "Tests unknown";
+    return gv && gv === v ? "Passed before" : gv && v ? "Tests passed for " + gv + ", not " + v : (v || "This version") + " not tested yet"; }
   function lastShip(s) { var l = ((s.pulse || {}).events || []).filter(function (e) { return e && e.k === "ship" && e.v; }); return l[l.length - 1] || (s.state || {}).last_ship || null; }
   // THE gate answer, read by this lamp, the More tile and the Status lights: the recorded run (state.json); without one, or when the log has a newer
   // fail, the log's own answer (mission.js). Older than 6 hours it "was" green. -> { tone, word, at, log }
   function gate(s) {
     var last = lastShip(s), v = last ? last.v : "", g = (s.state || {}).gate || {}, at = t(g.at || g.as_of), L = !s.sample && W.MISSION && W.MISSION.gateLog ? W.MISSION.gateLog() : null;
-    if (L && (L.lv === "ok" || L.lv === "bad") && (typeof g.green !== "boolean" || L.lv === "bad" && L.at > at)) { var lt = L.lv === "ok" && L.at && !fresh(L.at, FRESH.gate) ? "old" : L.lv; return { tone: lt, word: { ok: "Gate green", bad: "Gate red", old: "Gate was green" }[lt], at: L.at, log: L }; }
+    if (L && (L.lv === "ok" || L.lv === "bad") && (typeof g.green !== "boolean" || L.lv === "bad" && L.at > at)) { var lt = L.lv === "ok" && L.at && !fresh(L.at, FRESH.gate) ? "old" : L.lv; return { tone: lt, word: { ok: "Tests pass", bad: "Tests fail", old: "Passed before" }[lt], at: L.at, log: L }; }
     var ok = g.green === true && v && shortV(g.version) === shortV(v) && fresh(at, FRESH.gate), tone = g.green === false ? "bad" : ok ? "ok" : at ? "old" : "none";
     return { tone: tone, word: gateWord(g, v, tone), at: at }; }
   W.MGRTRUTH.gate = function () { return gate(src()); };
@@ -165,7 +165,7 @@
     var link = y.link && !s.sample && W.SAFEURL ? W.SAFEURL(y.link) : "", cost = y.cost || y.how_long || "";
     return h("div.ck-move", { "data-testid": "ck-move" }, [
       h("button.ck-mv", { type: "button", "data-ck-note": "1", "aria-label": "Your move: " + title + ". Open it" }, [
-        h("span.ck-k", null, "Your move · 1 of " + n), h("span.ck-mt2", { "data-testid": "ck-move-title" }, title), h("span.ck-mq", null, [cost ? String(cost) : y.id ? "Queue " + y.id : "From your queue", W.MGRQSTATE && W.MGRQSTATE.at && !s.sample ? " · " : "", W.MGRQSTATE && W.MGRQSTATE.at && !s.sample ? ageEl(W.MGRQSTATE.dataAt || W.MGRQSTATE.at, FRESH.queue, W.MGRQSTATE.dataAt ? "updated " : "checked ") : null])]),
+        h("span.ck-k", null, "Your move · 1 of " + n), h("span.ck-mt2", { "data-testid": "ck-move-title" }, title), h("span.ck-mq", null, [cost ? String(cost) : y.id ? "Job " + y.id : "From your list", W.MGRQSTATE && W.MGRQSTATE.at && !s.sample ? " · " : "", W.MGRQSTATE && W.MGRQSTATE.at && !s.sample ? ageEl(W.MGRQSTATE.dataAt || W.MGRQSTATE.at, FRESH.queue, W.MGRQSTATE.dataAt ? "updated " : "checked ") : null])]),
       h("div.ck-mrow", null, [link ? h("a.ck-act", { target: "_blank", rel: "noopener", href: link }, "Open") : h("button.ck-act", { type: "button", "data-ck-go": "you" }, "Do it"),
         n > 1 ? h("button.ck-mmore", { type: "button", "data-ck-go": "you" }, (n - 1) + " more") : null])]);
   }
@@ -190,7 +190,7 @@
     if (fl && fresh(fAt, FRESH.forecast)) lsub.push(h("span.ck-fc" + (f.runs_out ? ".ck-amber" : ""), { "data-testid": "ck-forecast", "data-ck-at": fAt, "data-ck-max": FRESH.forecast }, fl));
     var tight = [["5-hour", p5], ["Week", parseFloat(L.wkall)], ["Fable", parseFloat(L.wkfable)]].filter(function (x) { return !isNaN(x[1]); }).sort(function (a, b) { return b[1] - a[1]; })[0];
     if (tight) { lAt = A[{ "5-hour": "s5h", Week: "wkall", Fable: "wkfable" }[tight[0]]] || lAt; lTone = !fresh(lAt, FRESH.limits) ? "stale" : tight[1] >= 90 ? "bad" : tight[1] >= 70 ? "warn" : "run";
-      lsub = [h("span.ck-tight", { "data-testid": "ck-limits-tight" }, tight[0] + " tightest")].concat(lsub); }
+      lsub = [h("span.ck-tight", { "data-testid": "ck-limits-tight" }, "Most used: " + tight[0].toLowerCase().replace("fable", "Fable").replace("-", "\u2011"))].concat(lsub); }
     out.push(gauge("limits", "Limits", tank(tight && lAt ? tight[1] : 0, lTone), tight ? num(tight[1] + "%", lAt, FRESH.limits) : num(null), lsub, lAt, FRESH.limits, lTone, "Limits: open details"));
     // Queue: open jobs, ring = running share
     var Q = st.queue || {}, qAt = t(Q.as_of), qTone = fresh(qAt, FRESH.queue) ? "run" : "stale", qsub = ["waiting · ", num(Q.running, qAt, FRESH.queue), " running"];
@@ -306,7 +306,7 @@
   var icon = function (k) { return h("svg.ck-ic", { viewBox: "0 0 24 24", "aria-hidden": "true" }, IC[k].split(" M").map(function (d, i) { return h("path", { d: (i ? "M" : "") + d }); })); };
   function dock() {
     var al = D.querySelector('.calm-row[data-for="alerts"] .calm-v'), n = al ? (al.textContent.match(/\d+/) || [""])[0] : own() ? "" : sampleAlerts(W.MGRSAMPLE).length || "";
-    return h("nav.ck-dock", { "aria-label": "More on Control", "data-testid": "ck-dock" }, [["ask", "Ask"], ["alerts", "Alerts"], ["cost", "Cost"], ["more", "More"]].map(function (d) {
+    return h("nav.ck-dock", { "aria-label": "More in HQ", "data-testid": "ck-dock" }, [["ask", "Ask"], ["alerts", "Alerts"], ["cost", "Cost"], ["more", "More"]].map(function (d) {
       return h("button.ck-tile", { type: "button", "data-ck-dock": d[0], "data-testid": "ck-dock-" + d[0] }, [icon(d[0]), h("span", null, d[1]), d[0] === "alerts" && n ? h("b.ck-badge", { "aria-label": n + " alerts" }, n) : null]); }));
   }
   // ---------- More: a launcher of tiles (icon, label, ONE value or hint), then each item as its own full-screen sheet ----------
@@ -366,13 +366,13 @@
     var t = tinfo(k), nm = r ? (r.querySelector(".calm-n") || {}).textContent || "" : k; setBar(nm.replace(/\s+owner$/i, "").trim() || "More", true);
     var cl = D.querySelector(".calm-list"); if (cl) cl.scrollTop = 0;
   }
-  function hideItem() { W.LE.settle(); item = ""; D.body.classList.remove("ck-item"); if (itemCss) itemCss.textContent = ""; if (lnch) { lnch.hidden = false; drawLauncher(); } setBar("More on Control", false); }
+  function hideItem() { W.LE.settle(); item = ""; D.body.classList.remove("ck-item"); if (itemCss) itemCss.textContent = ""; if (lnch) { lnch.hidden = false; drawLauncher(); } setBar("More in HQ", false); }
   function more(on, row, direct) {
     W.LE.settle();
     if (on && !lnch) {
       bar = h("div.ck-morebar", { "data-testid": "ck-morebar" }, [h("button.ck-back", { type: "button", "aria-label": "Back to More", "data-testid": "ck-more-back", hidden: true }, h("svg.ck-ic", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: "M15 5l-7 7 7 7" }))),
-        h("b.ck-mt", null, "More on Control"), own() ? null : h("span.ck-stamp", null, "Sample"), h("button.ck-x", { type: "button", "aria-label": "Close", "data-testid": "ck-more-close" }, "Close")]);
-      lnch = h("div.ck-launch", { "data-testid": "ck-launch", role: "dialog", "aria-label": "More on Control" });
+        h("b.ck-mt", null, "More in HQ"), own() ? null : h("span.ck-stamp", null, "Sample"), h("button.ck-x", { type: "button", "aria-label": "Close", "data-testid": "ck-more-close" }, "Close")]);
+      lnch = h("div.ck-launch", { "data-testid": "ck-launch", role: "dialog", "aria-label": "More in HQ" });
       itemCss = h("style", { id: "ck-item-css" });
       bar.addEventListener("click", function (e) { if (e.target.closest(".ck-x")) close(); else if (e.target.closest(".ck-back")) back(); });
       lnch.addEventListener("click", function (e) { var t = e.target.closest(".ck-lt"); if (!t) return; push("item"); ip = true; showItem(t.getAttribute("data-for")); });
@@ -442,7 +442,7 @@
       !jobs.length ? h("p.ck-quiet", null, qMiss() ? "The jobs are not loaded yet." : "No jobs are waiting.") : null];
     return [h("div.ck-stack", { role: "img", "aria-label": op + " waiting, " + ru + " running, " + dn + " " + dw.trim().toLowerCase() }, [seg("run", ru), seg("open", op), seg("done", dn)]),
       h("div.ck-legend", null, [h("span.ck-lg.ck-seg-run", null, ["Running ", num(ru, qAt, FRESH.queue)]), h("span.ck-lg.ck-seg-open", null, ["Waiting ", num(op, qAt, FRESH.queue)]), h("span.ck-lg.ck-seg-done", null, [dw, num(dn, t(Q.doneAt) || qAt, FRESH.queue)])]),
-      fq && fq.verdict ? h("p.ck-fl" + (fq.verdict === "growing" ? ".ck-amber" : ""), { "data-testid": "ck-fc-queue" }, "Queue is " + fq.verdict + (fq.days_to_clear != null ? " · ~" + fq.days_to_clear + " days to clear at today's pace" : "")) : null,
+      fq && fq.verdict ? h("p.ck-fl" + (fq.verdict === "growing" ? ".ck-amber" : ""), { "data-testid": "ck-fc-queue" }, (fq.verdict === "growing" ? "Jobs are piling up" : "Jobs: " + fq.verdict) + (fq.days_to_clear != null ? " · ~" + fq.days_to_clear + " days to clear at today's pace" : "")) : null,
       ageEl(qAt, FRESH.queue, s.sample || (W.MGRQSTATE || {}).dataAt ? "updated " : "checked ")].concat(lists);
   }
   function stageSheet(s) {
@@ -451,7 +451,7 @@
     var at = t(sg.as_of);
     return [h("ol.ck-road", { "data-testid": "ck-road" }, sg.stages.map(function (x) { var p = +(x.percent != null ? x.percent : x.pct) || 0;
       return h("li.ck-stop" + (x.here ? ".ck-here" : "") + (p >= 100 ? ".ck-done" : ""), null, [h("span.ck-gv", null, [ring(p, x.here ? "run" : p >= 100 ? "ok" : ""), h("span.ck-rv", null, num(p + "%", at, FRESH.stage))]),
-        h("span.ck-gt", null, [h("span.ck-gl", null, (x.id ? x.id + " · " : "") + x.name + (x.here ? " · here" : "")), h("span.ck-gs", null, (x.gloss || "") + (x.checks_total != null ? " · " + (x.checks_proven || 0) + " of " + x.checks_total + " proven" : ""))])]); })),
+        h("span.ck-gt", null, [h("span.ck-gl", null, (x.id ? x.id + " · " : "") + x.name + (x.here ? " · here" : "")), h("span.ck-gs", null, (x.gloss || "") + (x.checks_total != null ? " · " + (x.checks_proven || 0) + " of " + x.checks_total + " passed" : ""))])]); })),
       ageEl(at, FRESH.stage, "stages "), h("button.ck-act", { type: "button", "data-ck-plan": "" }, "Plan phases")];
   }
   function guardSheet(s) {
