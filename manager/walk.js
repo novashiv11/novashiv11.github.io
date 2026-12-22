@@ -45,7 +45,7 @@
     var b = e.target.closest("[data-i]"); if (b) return go(+b.dataset.i);
     var w = e.target.closest("[data-w]"); if (w) go(w.dataset.w === "today" ? T : cur + (w.dataset.w === "next" ? 1 : -1));
   });
-  var toShips = function (ev) { return (ev || []).filter(function (e) { return e && e.k === "ship" && e.t && e.d; }).slice(-5).map(function (e) { return { k: "ship", d: dm(e.d), t: e.t, s: e.x }; }); };
+  var toShips = function (ev) { return (ev || []).filter(function (e) { return e && e.k === "ship" && e.t && e.d; }).slice(-5).map(function (e) { return { k: "ship", d: dm(e.d), t: window.MGRNEWS ? window.MGRNEWS(e) : e.t, s: e.x }; }); };
   var WK = window.WALK = { renders: 0 }; // test hook: how many times the path was rebuilt
   // C63d: the owner's queue event also carries the pulse events the Control Room just reloaded (timer + sync beacon), so the
   // latest ships land on the path in the same single rebuild, with no request from this file.

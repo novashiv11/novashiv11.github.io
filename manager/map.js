@@ -82,8 +82,11 @@
   var sheetId = 0;
   function openSheet(body, label) { var o = mk("div", "mp-sheet"); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", label); o.setAttribute("data-testid", "map-sheet");
     var close = function () { W.LE.sheet.close(sheetId); sheetId = 0; };
-    var bar = mk("div", "mp-sbar"); bar.append(mk("span", "mp-k", label), closeBtn(close)); o.append(bar, body);
-    o.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    var bar = mk("div", "mp-sbar"), inn = mk("div", "mp-sin"), y0 = null, x0 = 0; bar.append(mk("i", "mp-grab"), mk("span", "mp-k", label), closeBtn(close)); inn.append(bar, body); o.append(inn);
+    o.addEventListener("click", function (e) { if (e.target === o) close(); }); // the strip of road above or beside the sheet
+    inn.addEventListener("touchstart", function (e) { y0 = inn.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; x0 = e.touches[0].clientX; }, { passive: true });
+    inn.addEventListener("touchend", function (e) { var t = e.changedTouches[0], dy = t.clientY - y0; if (y0 !== null && dy > 80 && dy > Math.abs(t.clientX - x0)) close(); y0 = null; }, { passive: true });
+    inn.addEventListener("touchcancel", function () { y0 = null; }, { passive: true }); // Escape and Back: the shell's sheet layer
     sheetId = W.LE.sheet.open([o], function () { sheetId = 0; }); var f = o.querySelector("button"); if (f) f.focus(); }
   function projSheet(g, asOf) { var b = mk("div", "mp-detail"); b.append(mk("p", "mp-mean", g.meaning || ""));
     var ul = mk("div", "mp-projs");
@@ -92,23 +95,28 @@
       h.append(l, mk("b", "", p.name || p.id), mk("span", "mp-id", p.id || "")); c.append(h);
       if (p.goal) c.append(mk("p", "", p.goal));
       if (p.done_means) { var dm = mk("p", "mp-q"); dm.append(mk("b", "", "Done means: "), String(p.done_means)); c.append(dm); }
-      c.append(mk("p", "mp-q", num(p.running) + " running · " + num(p.open) + " open · " + num(p.done) + " done" + (p.owner ? " · " + p.owner : "")));
+      c.append(mk("p", "mp-q", num(live(p).run) + " running · " + num(live(p).open) + " open · " + num(p.done) + " done" + (p.owner ? " · " + p.owner : "")));
       ul.append(c); });
     if (!(g.projects || []).length) ul.append(mk("p", "mp-none", "No projects yet"));
     b.append(ul); openSheet(b, g.name || g.code); }
+  // one count per project on Quests and here: projects.js counts the queue; projects.json only until the queue is read
+  function live(p) { var c = OWN() && W.MGRPROJ && W.MGRPROJ.counts ? W.MGRPROJ.counts() : null; return c ? { run: (c[p.id] || {}).run || 0, open: (c[p.id] || {}).open || 0 } : { run: p.running, open: p.open }; }
+  function sumOpen(g) { return OWN() ? (g.projects || []).reduce(function (n, p) { return n + (+live(p).open || 0); }, 0) : g.open; }
   // ---- paint
+  function sorry(t) { var b = mk("div", "mp-sorry"), r = mk("button", "mp-retry", "Retry"); r.type = "button"; r.addEventListener("click", function () { r.disabled = true; load(true); }); b.setAttribute("role", "status"); b.append(mk("p", "", t), r); return b; }
   function render() {
     var s = src(), st = s.st && s.st.stages || null, kids = [];
     sec.toggleAttribute("data-sample", s.sample);
     var top = mk("div", "mp-top"), h = mk("h2", "mp-h", "The road"); top.append(h);
     if (s.sample) { var sm = mk("span", "mp-stamp", "Sample"); sm.setAttribute("data-testid", "map-sample"); top.append(sm); }
-    if (!st) { kids.push(top, mk("p", "mp-q", err.stages ? "Your stages are not available right now. They load again on the next sync." : "Loading your stages…")); }
+    if (!st) { kids.push(top, err.stages ? sorry("Could not load your stages.") : mk("p", "mp-q", "Loading your stages…")); }
+    else if (!st.length) kids.push(top, mk("p", "mp-q", "No stages written yet."));
     else {
-      var here = hereIdx(st), cur = st[here] || {}; top.append(mk("p", "mp-sub", "Stage " + (here + 1) + " of " + st.length)); if (s.st.as_of) top.append(mk("p", "mp-age", ago(s.st.as_of)));
+      var here = hereIdx(st), cur = st[here] || {}; if (st.length) top.append(mk("p", "mp-sub", "Stage " + (here + 1) + " of " + st.length)); if (s.st.as_of) top.append(mk("p", "mp-age", ago(s.st.as_of)));
       if (!sel || !st.some(function (x) { return x.id === sel; })) sel = wide ? cur.id : sel && "";
       var grid = mk("div", "mp-grid"), road = mk("div", "mp-road"); road.setAttribute("data-testid", "map-road");
       var path = sv("svg", { class: "mp-path", "aria-hidden": "true" }); road.append(path, top); road.style.setProperty("--n", Math.max(1, st.length - 1));
-      st.forEach(function (x, i) { var row = mk("div", "mp-stop" + (i % 2 ? " r" : "")), b = mk("button", "mp-node"); row.style.setProperty("--i", st.length - 1 - i); row.style.setProperty("--x", [0, .8, .1, .94, .22, 1][i % 6]); b.type = "button";
+      st.forEach(function (x, i) { var row = mk("div", "mp-stop" + ((st.length - i) % 2 ? " r" : "")), b = mk("button", "mp-node"); row.style.setProperty("--i", st.length > 1 ? st.length - 1 - i : .5); row.style.setProperty("--x", [0, .8, .1, .94, .22, 1][i % 6]); b.type = "button";
         b.setAttribute("data-testid", "map-stage"); b.setAttribute("data-id", x.id || ""); var sx = stat(x);
         b.setAttribute("data-state", i < here ? "done" : i === here ? "here" : "locked"); if (i === here) b.setAttribute("data-here", "1");
         b.setAttribute("aria-label", "Stage " + (i + 1) + " " + (x.name || "") + ", " + sx.p + " of " + sx.t + " checks proven" + (i === here ? ", you are here" : i > here ? ", locked" : ""));
@@ -124,18 +132,19 @@
     // districts
     var pj = s.pj, progs = pj && pj.programs || [];
     var dh = mk("div", "mp-dh2"); dh.append(mk("h2", "mp-h", "Districts")); kids.push(dh);
-    if (!s.sample && !pj) kids.push(mk("p", "mp-q", err.projects ? "Your programs are not available right now. They load again on the next sync." : "Loading your programs…"));
-    else { var nP = 0; progs.forEach(function (g) { nP += (g.projects || []).length; }); dh.append(mk("span", "mp-q", progs.length + " programs, " + nP + " projects"));
+    if (!s.sample && !pj) kids.push(err.projects ? sorry("Could not load your programs.") : mk("p", "mp-q", "Loading your programs…"));
+    else { var nP = 0; progs.forEach(function (g) { nP += (g.projects || []).length; }); dh.append(mk("span", "mp-q", progs.length + " programs, " + nP + " projects")); if (!s.sample && pj.as_of) dh.append(mk("span", "mp-age", ago(pj.as_of)));
       var dg = mk("div", "mp-dist"); progs.forEach(function (g) { var b = mk("button", "mp-tile"); b.type = "button"; b.setAttribute("data-testid", "map-district"); b.setAttribute("data-code", g.code || g.name);
         var l = mk("i", "mp-lamp"); l.setAttribute("data-l", lampOf(g, g.as_of || pj.as_of)); l.setAttribute("aria-hidden", "true");
-        var top2 = mk("span", "mp-th"); top2.append(l, mk("b", "", g.name || g.code)); b.append(block((g.projects || []).length), top2, mk("span", "mp-q", num(g.open) + " open"));
+        var top2 = mk("span", "mp-th"); top2.append(l, mk("b", "", g.name || g.code)); b.append(block((g.projects || []).length), top2, mk("span", "mp-q", num(sumOpen(g)) + " open"));
         dg.append(b); }); kids.push(dg); }
     sec.replaceChildren.apply(sec, kids);
     W.requestAnimationFrame(drawPath);
   }
   function drawPath() { var road = sec.querySelector(".mp-road"), svg = road && road.querySelector(".mp-path"); if (!svg) return;
     var R = road.getBoundingClientRect(); if (!R.width) return; var top = Math.round(Math.min(240, Math.max(0, R.top + W.scrollY))), was = parseFloat(road.style.getPropertyValue("--mp-y")); if (!(Math.abs(top - was) <= 2)) { road.style.setProperty("--mp-y", top + "px"); R = road.getBoundingClientRect(); }
-    var key = Math.round(R.width) + "x" + Math.round(R.height); if (svg.getAttribute("data-key") === key) return; svg.setAttribute("data-key", key); // same size = same picture, never drawn twice
+    var tb = road.querySelector(".mp-top"), tt = Math.ceil(tb.offsetTop + tb.offsetHeight) + 4; if (parseFloat(road.style.getPropertyValue("--tt")) !== tt) { road.style.setProperty("--tt", tt + "px"); R = road.getBoundingClientRect(); } // the landmarks start under the title, however tall it is
+    var key = Math.round(R.width) + "x" + Math.round(R.height) + "x" + tt; if (svg.getAttribute("data-key") === key) return; svg.setAttribute("data-key", key); // same size = same picture, never drawn twice
     /* ends above the World button whatever the header holds */ svg.setAttribute("viewBox", "0 0 " + R.width + " " + R.height); svg.setAttribute("width", R.width); svg.setAttribute("height", R.height);
     var pts = [].map.call(road.querySelectorAll(".mp-ring"), function (r) { var b = r.getBoundingClientRect(); return [b.left - R.left + b.width / 2, b.top - R.top + b.height * 78 / 108]; });
     while (svg.firstChild) svg.removeChild(svg.firstChild); if (pts.length < 2) return;
@@ -159,15 +168,16 @@
   });
   function measure() { var w = W.matchMedia("(min-width: 1024px) and (orientation: landscape)").matches; if (w !== wide) { wide = w; if (w && sheetId) { W.LE.sheet.close(sheetId); sheetId = 0; } render(); } else drawPath(); }
   // owner: the copy the cockpit (stages) and the Quests list (projects) asked for; fresh=false shares it, so no second fetch
-  function load() { if (!OWN() || !W.MGRDATA) return;
+  function load(fresh) { if (!OWN() || !W.MGRDATA) return;
     [["stages", "stages.json"], ["projects", "projects.json"]].forEach(function (f) {
-      W.MGRDATA(f[1]).then(function (j) { data[f[0]] = j; err[f[0]] = ""; render(); }, function (x) { err[f[0]] = typeof x === "number" && x ? String(x) : "no connection"; render(); }); }); }
+      if (fresh && !err[f[0]]) return; W.MGRDATA(f[1], fresh === true).then(function (j) { data[f[0]] = j; err[f[0]] = ""; render(); }, function (x) { err[f[0]] = typeof x === "number" && x ? String(x) : "no connection"; render(); }); }); }
   wide = W.matchMedia("(min-width: 1024px) and (orientation: landscape)").matches;
   render(); load();
-  if (W.MGRSYNC && MGRSYNC.on) MGRSYNC.on(function () { setTimeout(load, 0); }); // after cockpit.js and projects.js re-asked (fresh): reuse their request
+  if (W.MGRSYNC && MGRSYNC.on) MGRSYNC.on(function () { setTimeout(function () { load(); }, 0); }); // after cockpit.js and projects.js re-asked (fresh): reuse their request
   W.addEventListener("resize", measure);
   if (W.ResizeObserver) { var ro = new ResizeObserver(function () { drawPath(); }), seen = null, watch = function () { var e = sec.querySelector(".mp-road"); if (e !== seen) { if (seen) ro.unobserve(seen); seen = e; if (e) ro.observe(e); } }; new MutationObserver(watch).observe(sec, { childList: true, subtree: true }); watch(); ro.observe(D.body); } // the road follows its landmarks when the scene changes size
   D.addEventListener("mgr-tab", function (e) { if (e.detail === "road") { render(); } });
+  D.addEventListener("mgr-queue", function () { if (OWN()) W.setTimeout(render, 0); }); // the districts follow the queue
   W.addEventListener("demo-change", render);
   W.MGRMAP = { render: render, SAMPLE: SAMPLE };
 })();

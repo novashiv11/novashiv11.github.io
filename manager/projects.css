@@ -103,9 +103,13 @@ body[data-tab=quests]{overflow-x:clip}
 .qst-pcol{position:absolute;top:68px;right:24px;bottom:24px;width:380px;z-index:4;pointer-events:none}
 .qst-pane{pointer-events:auto;position:sticky;top:60px;max-height:calc(100vh - 100px - var(--le-bottom));overflow:auto;display:grid;gap:12px;align-content:start;padding:18px;border-radius:20px;background:#12151DF5;border:1px solid #39435A}
 /* ---- the sheet ---- */
-.qst-sheet{position:fixed;inset:0;z-index:var(--z-overlay,60);background:#0A0C12f2;display:flex;justify-content:center}
+.qst-sheet{position:fixed;inset:0;z-index:var(--z-overlay,60);background:#0A0C12d9;display:flex;justify-content:center;padding-top:calc(48px + env(safe-area-inset-top,0px));box-sizing:border-box}
+.qst-grab{position:absolute;left:50%;top:6px;width:40px;height:4px;margin-left:-20px;border-radius:9px;background:#5A6480}
+.qst-sorry{display:grid;justify-items:start;gap:12px;padding:14px 16px;margin:0 0 10px;border-radius:16px;border:1px solid var(--rekha);background:var(--gali)}.qst-sorry p{margin:0;font-size:16px;line-height:1.4}
+.qst .qst-retry{min-height:48px;padding:0 24px;border-radius:14px;border:1px solid var(--rekha);background:var(--chhat);color:var(--kagaz);font-weight:700}
+.qst-mapwrap .qst-sorry{position:relative;z-index:5;margin:0 var(--gutter);top:56px;margin-bottom:56px;max-width:420px}
 .qst-sheet[hidden]{display:none}
-.qst-sin{width:100%;max-width:640px;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px calc(32px + env(safe-area-inset-bottom,0px));background:var(--gali);display:grid;gap:14px;align-content:start;color:var(--kagaz)}
+.qst-sin{border-radius:22px 22px 0 0;box-sizing:border-box;width:100%;max-width:640px;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px calc(32px + env(safe-area-inset-bottom,0px));background:var(--gali);display:grid;gap:14px;align-content:start;color:var(--kagaz)}
 .qst-sbar{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;margin:0 -16px;padding:4px 12px;background:var(--gali)}
 .qst-x{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;border:1px solid var(--rekha);background:var(--chhat);color:var(--kagaz)}
 .qst-sh{margin:0;font-size:22px;line-height:1.3}

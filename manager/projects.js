@@ -30,10 +30,11 @@
   // ---- one model from projects.json + the queue ----
   function model() {
     var own = OWN(), d = own ? data : SAMPLE, q = own ? (W.MGRQ && W.MGRQ.you ? W.MGRQ : null) : null, byId = {}, lines = [], projs = {};
-    if (q) q.you.concat(q.claude).forEach(function (i) { byId[i.id] = i; });
+    var mine = {}; if (q) { (q.youAll || q.you).forEach(function (i) { mine[i.id] = 1; }); q.claude.forEach(function (i) { byId[i.id] = i; }); }
     ((d && d.programs) || []).forEach(function (g) { (g.projects || []).forEach(function (p) { projs[p.id] = { p: p, g: g };
       (p.items || []).forEach(function (i) { var full = byId[i.id], st = i.st === "running" ? "run" : i.st === "done" ? "done" : i.st === "park" ? "park" : "open";
-        if (full && full.st === "~") st = "run";
+        // the queue is newer than projects.json: his own moves live in "Your moves" only, a line that left the queue is no longer open
+        if (q && (mine[i.id] || !full && st !== "done")) return; if (full && st !== "park") st = full.st === "~" ? "run" : "open";
         lines.push({ id: String(i.id), st: st, say: i.say || (full && full.say) || "", t: full ? full.t : String(i.t || ""), note: full ? full.note : "", proof: i.proof || i.version || i.commit || "", pid: p.id, pname: p.name || p.id, at: p.as_of || (d && d.as_of) || "" }); }); }); });
     var seen = {}; lines.forEach(function (l) { seen[l.id] = 1; });
     if (q) q.claude.forEach(function (i) { if (!seen[i.id]) lines.push({ id: i.id, st: i.st === "~" ? "run" : "open", t: i.t, note: i.note, proof: "", pid: "", pname: "No project", at: "" }); });
@@ -83,12 +84,19 @@
   function hero(M) {
     var h = mk("section", "qst-hero", null, { "data-testid": "qst-main" }), r = M.run[0];
     var tag = mk("p", "qst-tag"); tag.append(ic(I.flag, 16), "MAIN QUEST"); h.append(tag);
-    if (!r) { h.append(mk("p", "qst-ht", M.own && !M.d ? (err ? "Could not load your quests (" + err + ")" : "Loading your quests") : "Nothing running right now")); return h; }
+    if (!r) { h.append(mk("p", "qst-ht", M.own && !M.d ? "Loading your quests" : "Nothing running right now")); return h; }
     var b = mk("button", "qst-open qst-hb", null, { type: "button", "data-sheet": r.id }); b.append(mk("span", "qst-ht", SAY(r, 60, true)));
     var m = mk("span", "qst-hm"); m.append(lamp("run"), mk("span", "qst-chip", r.pname), mk("span", "", "running" + (M.at ? " · " + ago(M.at) : "") + (M.run.length > 1 ? " · +" + (M.run.length - 1) + " running" : "")));
     b.append(m); h.append(b); return h; // no progress bar: the data has no real progress for a line
   }
+  // the quest list itself is missing: one plain notice with a Retry. What the queue already gave (his moves) stays below it
+  function failed(M) { return M.own && !M.d && !!err; }
+  function sorry(M) { var b = mk("div", "qst-sorry", null, { role: "status", "data-testid": "qst-sorry" }); if (!M.run[0]) b.id = "qst-a-main";
+    b.append(mk("p", "", err === "404" ? "Your quest list is not in your private notes yet." : "Could not load your quests. Check your connection, then try again."), mk("button", "qst-retry", "Retry", { type: "button", "data-retry": "" })); return b; }
   function copyText(M) { return "Shiv's mission order (" + M.open.length + "):\n" + M.open.map(function (l, n) { return (n + 1) + ". " + l.id; }).join("\n"); }
+  // open and running per project, the main quest included: the Map's districts show these same numbers
+  function counts(M) { var c = {}; M = M || model(); [["run", M.run], ["open", M.open]].forEach(function (x) { x[1].forEach(function (l) { var o = c[l.pid] || (c[l.pid] = { run: 0, open: 0 }); o[x[0]]++; }); }); return c; }
+  function many(M, pid) { var o = counts(M)[pid] || { run: 0, open: 0 }; return o.open || !o.run ? o.open + " open" : o.run + " running"; }
   function groupsOf(M) { var groups = [], gi = {};
     M.run.slice(1).concat(M.open).forEach(function (l) { if (!(l.pid in gi)) { gi[l.pid] = groups.length; groups.push({ pid: l.pid, name: l.pname, ls: [], run: 0 }); } var g = groups[gi[l.pid]]; g.ls.push(l); if (l.st === "run") g.run++; });
     return groups; }
@@ -99,19 +107,19 @@
     if (M.custom || reorder) box.append(mk("p", "qst-note", "Saved on this phone only. Nothing is sent until you paste it to Claude."));
     if (reorder) { M.open.forEach(function (l) { box.append(card(l, "rank", M)); }); if (!M.open.length) box.append(mk("p", "qst-empty", "No open missions to rank")); }
     else groupsOf(M).forEach(function (g) { var gb = mk("div", "qst-grp", null, { "data-proj": g.pid });
-      var hd = mk("button", "qst-gh", null, { type: "button", "data-region": g.pid }); hd.append(lamp(g.run ? "run" : "open"), mk("span", "qst-gn", g.name), mk("span", "qst-gc", g.ls.length + " open"));
+      var hd = mk("button", "qst-gh", null, { type: "button", "data-region": g.pid }); hd.append(lamp(g.run ? "run" : "open"), mk("span", "qst-gn", g.name), mk("span", "qst-gc", many(M, g.pid)));
       gb.append(hd); var cap = more[g.pid] ? g.ls.length : 3; g.ls.slice(0, cap).forEach(function (l) { gb.append(card(l, "group", M)); });
       if (g.ls.length > 3) gb.append(mk("button", "qst-more", more[g.pid] ? "Show fewer" : "Show all " + g.ls.length, { type: "button", "data-more": g.pid, "aria-expanded": String(!!more[g.pid]) }));
       box.append(gb); });
-    if (!reorder && !M.run.length && !M.open.length) box.append(mk("p", "qst-empty", "No missions open"));
+    if (!reorder && !M.run.length && !M.open.length) box.append(mk("p", "qst-empty", failed(M) ? "Not loaded yet" : "No missions open"));
     if (M.custom) box.append(mk("pre", "qst-txt", copyText(M), { "data-testid": "qst-copytext" }));
     return box;
   }
   function listView(M) {
-    var out = [hero(M)], you = M.you || [];
+    var out = failed(M) ? (M.run[0] ? [sorry(M), hero(M)] : [sorry(M)]) : [hero(M)], you = M.you || [];
     var L = [["you", "Your moves", you.length], ["missions", "Missions", Math.max(0, M.run.length - 1) + M.open.length], ["side", "Side quests", M.side.length]];
     var tabs = mk("div", "qst-tabs", null, { role: "tablist", "aria-label": "Quest lanes" });
-    L.forEach(function (x) { var b = mk("button", "qst-tab", null, { type: "button", role: "tab", id: "qst-t-" + x[0], "data-lane": x[0], "aria-selected": String(lane === x[0]), "aria-controls": "qst-p-" + x[0] }); b.append(mk("span", "", x[1]), mk("b", "qst-k", x[2])); tabs.append(b); });
+    L.forEach(function (x) { var b = mk("button", "qst-tab", null, { type: "button", role: "tab", id: "qst-t-" + x[0], "data-lane": x[0], "aria-selected": String(lane === x[0]), "aria-controls": "qst-p-" + x[0] }); b.append(mk("span", "", x[1])); if (x[2] || !failed(M)) b.append(mk("b", "qst-k", x[2])); tabs.append(b); });
     var t = mk("button", "qst-tog", null, { type: "button", "aria-pressed": String(reorder), "aria-label": reorder ? "Done ranking" : "Reorder missions", title: "Reorder missions", "data-testid": "qst-reorder" }); t.append(ic(reorder ? I.tick : I.sort, 22)); tabs.append(t);
     out.push(tabs);
     var lanes = mk("div", "qst-lanes", null, { "data-on": lane });
@@ -119,14 +127,14 @@
     if (M.own && !M.you) y.append(mk("p", "qst-empty", "Loading the queue")); else if (!you.length) y.append(mk("p", "qst-empty", "Nothing waits on you"));
     you.forEach(function (i) { y.append(card(youLine(i), "you", M)); });
     var s = mk("div", "qst-lane", null, { "data-lane": "side", role: "tabpanel", id: "qst-p-side", "aria-label": "Side quests" }); s.append(mk("h3", "qst-lh", "Side quests"), mk("p", "qst-note", "Ideas and parked lines. Not in the mission order."));
-    M.side.forEach(function (l) { s.append(card(l, "side", M)); }); if (!M.side.length) s.append(mk("p", "qst-empty", "No side quests"));
+    M.side.forEach(function (l) { s.append(card(l, "side", M)); }); if (!M.side.length) s.append(mk("p", "qst-empty", failed(M) ? "Not loaded yet" : "No side quests"));
     lanes.append(y, missions(M), s); out.push(lanes);
     var proven = M.done.filter(function (l) { return l.proof; }), shelf = mk("details", "qst-shelf", null, { "data-testid": "qst-shelf" });
     var sm = mk("summary"); sm.append(ic(I.cup), mk("span", "", "Trophy shelf"), mk("b", "qst-k", proven.length)); shelf.append(sm);
     shelf.append(mk("p", "qst-note", "Only lines with a proof (version or commit) count. The data has no done dates yet, so this is every done line."));
     proven.forEach(function (l) { shelf.append(card(l, "done", M)); });
     var np = M.done.filter(function (l) { return !l.proof; }); if (np.length) { shelf.append(mk("p", "qst-sub", np.length + " done without proof (not counted)")); np.forEach(function (l) { shelf.append(card(l, "done", M)); }); }
-    if (shelfOpen) shelf.open = true; out.push(shelf);
+    if (shelfOpen) shelf.open = true; if (!failed(M)) out.push(shelf); // a list that did not load has no zeroes to show
     return out;
   }
   // ---- the trail (default view): an isometric night road, top = now. Every bend is a place; side quests are small paths that leave the road ----
@@ -184,8 +192,8 @@
     slots.forEach(function (s) {
       var isSide = s.k === "side", x = isSide ? s.cx : s.x, dir = isSide ? -s.dir : s.dir, big = s.k === "main", at = function (e, gap, w) { e.style.top = s.y - 14 + "px"; e.style[dir > 0 ? "left" : "right"] = (dir > 0 ? x : W1 - x) + gap + "px"; e.style.maxWidth = w + "px"; e.setAttribute("data-dir", dir > 0 ? "r" : "l"); map.append(e); };
       var room = A + (isSide ? 24 : 68) - 34;
-      if (s.k === "region") { var rg = mk("button", "qst-region", null, { type: "button", "data-region": s.g.pid }), rt = mk("span", "qst-rt"), rn = mk("span", "qst-rc"); rn.append(lamp(s.g.run ? "run" : "open"), s.g.ls.length + " open"); rt.append(mk("span", "qst-rn", s.g.name), rn); rg.append(place("region"), rt); if (s.anchor) rg.id = "qst-a-" + s.anchor; return at(rg, -32, room + 60); }
-      if (s.k === "empty") return at(mk("p", "qst-mempty", M.own && !M.d ? (err ? "Could not load your quests (" + err + ")" : "Loading your quests") : "Nothing running right now", { id: "qst-a-main" }), 40, room);
+      if (s.k === "region") { var rg = mk("button", "qst-region", null, { type: "button", "data-region": s.g.pid }), rt = mk("span", "qst-rt"), rn = mk("span", "qst-rc"); rn.append(lamp(s.g.run ? "run" : "open"), many(M, s.g.pid)); rt.append(mk("span", "qst-rn", s.g.name), rn); rg.append(place("region"), rt); if (s.anchor) rg.id = "qst-a-" + s.anchor; return at(rg, -32, room + 60); }
+      if (s.k === "empty") return failed(M) ? null : at(mk("p", "qst-mempty", M.own && !M.d ? "Loading your quests" : "Nothing running right now", { id: "qst-a-main" }), 40, room);
       var st = big ? "run" : s.k === "you" ? "you" : s.k === "more" ? s.st : s.l.st, w = big ? 84 : 64, h = big ? 112 : 72, up = big ? 88 : 54;
       var nd = mk("button", "qst-node", null, { type: "button", "data-st": st, "data-k": s.k, style: "left:" + (x - w / 2) + "px;top:" + (s.y - up) + "px;width:" + w + "px;height:" + h + "px" }); nd.append(place(isSide ? "side" : s.k, st));
       if (s.k === "more") { nd.setAttribute("data-list", s.list); nd.setAttribute("aria-label", s.lbl + ": " + s.n); nd.append(mk("b", "", "+" + s.n)); }
@@ -199,7 +207,7 @@
     });
     var all = mk("button", "qst-vb qst-all", null, { type: "button", "data-view": "list", "data-testid": "qst-view-list" }); all.append(ic(I.list, 18), mk("span", "", "All quests as a list")); all.style.left = cx + "px"; map.append(all);
     var head = headBar(M, "map"); if (proven.length) { var pv = mk("button", "qst-proven", null, { type: "button", "data-list": "proven", "data-testid": "qst-proven" }); pv.append(ic(I.flag, 16), mk("span", "", proven.length + " proven")); head.append(pv); }
-    var wrapM = mk("div", "qst-mapwrap"); wrapM.append(map, head);
+    var wrapM = mk("div", "qst-mapwrap"); if (failed(M)) wrapM.append(sorry(M)); wrapM.append(map, head);
     if (wide) { var col = mk("div", "qst-pcol"), pane = mk("aside", "qst-pane", null, { "data-testid": "qst-pane", "aria-label": "Selected quest" }), id = sel || (M.run[0] && M.run[0].id) || (you[0] && you[0].id) || "";
       var l = find(id, M); if (l) pane.append.apply(pane, body(l, M, true)); else pane.append(mk("p", "qst-note", "Tap a quest on the trail")); col.append(pane); wrapM.append(col); wrapM.classList.add("wide"); }
     return [wrapM];
@@ -254,18 +262,24 @@
     M = M || model(); var kids = /^(you|side|proven|r:.*)$/.test(id) ? listBody(id, M) : (function () { var l = find(id, M); return l ? body(l, M) : null; })();
     if (!kids) return closeSheet(); sheet = id;
     var x = mk("button", "qst-x", null, { type: "button", "aria-label": "Close" }); x.append(ic(I.x, 24));
-    var bar = mk("div", "qst-sbar"); bar.append(x);
+    var bar = mk("div", "qst-sbar"); bar.append(mk("i", "qst-grab"), x);
     var inn = mk("div", "qst-sin"); inn.append(bar); inn.append.apply(inn, kids); box.replaceChildren(inn);
-    if (box.hidden) { box.hidden = false; root.classList.add("qst-on"); x.focus(); }
+    if (box.hidden) { box.hidden = false; root.classList.add("qst-on"); from = id; lid = W.LE.sheet.open([box], function () { lid = 0; closeSheet(); }); x.focus(); } // the shell's layer: Escape and Back close the sheet, never the screen
   }
-  function closeSheet() { sheet = null; if (box.hidden) return; box.hidden = true; root.classList.remove("qst-on"); }
-  D.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) closeSheet(); });
+  var lid = 0, from = "";
+  function closeSheet() { sheet = null; if (box.hidden) return; box.hidden = true; root.classList.remove("qst-on"); var i = lid; lid = 0; if (i) W.LE.sheet.close(i);
+    setTimeout(function () { var a = D.activeElement; if (!box.hidden || a && a !== D.body && a.isConnected) return; var k = from.replace(/^r:/, ""), n = [].filter.call(sec.querySelectorAll("[data-sheet],[data-list],[data-region]"), function (e) { return e.tabIndex >= 0 && [e.dataset.sheet, e.dataset.list, e.dataset.region].indexOf(k) > -1; })[0]; if (n) n.focus({ preventScroll: true }); }, 0); } // a repaint replaced the button that opened it
+  var ty = null, tx = 0; // swipe down from the top of the sheet
+  box.addEventListener("touchstart", function (e) { var n = box.querySelector(".qst-sin"); ty = n && n.contains(e.target) && n.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; tx = e.touches[0].clientX; }, { passive: true });
+  box.addEventListener("touchend", function (e) { var t = e.changedTouches[0], dy = t.clientY - ty; if (ty !== null && dy > 80 && dy > Math.abs(t.clientX - tx)) closeSheet(); ty = null; }, { passive: true });
+  box.addEventListener("touchcancel", function () { ty = null; }, { passive: true });
   // ---- taps (board and sheet share one handler) ----
   var ORDER = ["you", "missions", "side"];
   function setLane(k) { if (!k || k === lane) return; lane = k; render(); var t = D.getElementById("qst-t-" + k); if (t) t.focus(); }
   function copy(txt, msg) { var ok = function () { if (W.TOAST) TOAST(msg); }; try { navigator.clipboard.writeText(txt).then(ok, ok); } catch (x) { ok(); } }
   function tap(e) {
     if (e.currentTarget === box && (e.target === box || e.target.closest(".qst-x"))) return closeSheet();
+    if (e.target.closest("[data-retry]")) { err = ""; again = true; render(); return load(true); }
     var vb = e.target.closest(".qst-vb"); if (vb) { view = vb.getAttribute("data-view"); try { localStorage.setItem("qst-view", view); } catch (x) {} render(); scrollTo({ top: 0, behavior: "instant" }); var f0 = sec.querySelector(".qst-vb"); if (f0) f0.focus({ preventScroll: true }); return; }
     var t = e.target.closest(".qst-tab"); if (t) return setLane(t.getAttribute("data-lane"));
     if (e.target.closest(".qst-tog")) { reorder = !reorder; lane = "missions"; render(); var g = sec.querySelector(".qst-tog"); if (g) g.focus(); return; }
@@ -292,11 +306,12 @@
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || isWide()) return;
     var i = ORDER.indexOf(lane) + (dx < 0 ? 1 : -1); if (i >= 0 && i < ORDER.length) { lane = ORDER[i]; render(); } });
   var lastW = 0; addEventListener("resize", function () { var w = sec.clientWidth; if (view === "map" && w && Math.abs(w - lastW) > 8) { lastW = w; render(); } });
+  var again = false; // a Retry was tapped: if it fails too, the keyboard goes back to the button
   function load(fresh) { if (!OWN() || !W.MGRDATA) return;
-    MGRDATA("projects.json", fresh).then(function (j) { if (j && j.programs) { data = j; err = ""; render(); } }, function (x) { if (!data) { err = typeof x === "number" && x ? String(x) : "no connection"; render(); } }); }
+    MGRDATA("projects.json", fresh).then(function (j) { if (j && j.programs) { data = j; err = ""; again = false; render(); } }, function (x) { if (!data) { err = typeof x === "number" && x ? String(x) : "no connection"; render(); var r = again && sec.querySelector(".qst-retry"); again = false; if (r) r.focus({ preventScroll: true }); } }); }
   render(); load(false);
   D.addEventListener("mgr-queue", function () { render(); });
   if (W.MGRSYNC && MGRSYNC.on) MGRSYNC.on(function () { load(true); });
   D.addEventListener("mgr-tab", function (e) { if (e.detail === "quests" && view === "map" && Math.abs(sec.clientWidth - lastW) > 8) { lastW = sec.clientWidth; render(); } }); // the trail measures its width once the screen shows
-  W.MGRPROJ = { render: render, SAMPLE: SAMPLE };
+  W.MGRPROJ = { render: render, SAMPLE: SAMPLE, counts: function () { return OWN() && data && W.MGRQ && W.MGRQ.you ? counts() : null; } };
 })();

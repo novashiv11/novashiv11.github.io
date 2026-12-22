@@ -29,6 +29,10 @@
       history[step ? "pushState" : "replaceState"](null, "", location.pathname + location.search + "#" + hash); LE.fromWorld = step || from !== "world" && LE.fromWorld; }
     if (t === HOME) LE.fromWorld = false;
   }
+  // while the page loads the address carries no #screen (see boot), so a refresh in that moment would lose it: the screen you are on is kept for this browser tab.
+  // Only a refresh reads it (a plain open lands on the World). Not history.state: a refresh that crosses the load event comes back with that emptied
+  function keep(s) { try { sessionStorage.setItem("le-screen", s); } catch (e) {} }
+  function kept() { try { var n = performance.getEntriesByType("navigation")[0]; return n && n.type === "reload" && sessionStorage.getItem("le-screen") || ""; } catch (e) { return ""; } }
   function tab(t, asNav) { var nav = "";
     t = String(t || "").replace(/^#/, ""); if (LE.ALIAS[t]) t = LE.ALIAS[t];
     if (NAV[t] && (asNav === true || SCREENS.indexOf(t) < 0)) { nav = t; t = home(t); } // "you" and "quests" name a bottom tab and a screen: a tap on the bar means the tab, a link or hash means the screen
@@ -38,6 +42,7 @@
     if (t !== "locked" && (SCREENS.indexOf(t) < 0 || !may(t) && t !== "soul")) { t = HOME; nav = ""; } // unknown screen: home
     nav = t === "locked" ? nav || "quests" : LE.navOf(t);
     if (t !== "locked") lastIn[nav] = t;
+    keep(t === HOME ? "" : t === "locked" ? nav : t);
     var from = D.body.dataset.tab; curNav = nav;
     D.body.dataset.tab = t; D.body.dataset.nav = nav;
     D.querySelectorAll("[data-tab]").forEach(function (a) { a.setAttribute("aria-selected", a.dataset.tab === t); });
@@ -59,7 +64,7 @@
     var a = e.target.closest("a[data-tab]"); if (a) { e.preventDefault(); tab(a.dataset.tab); } });
   addEventListener("hashchange", function () { if (!mute && !after) tab(location.hash.slice(1)); });
   // a link such as /#control names a screen, not a spot on the page: while the page loads the address carries no #, so the browser never jumps to the part with that id
-  var boot = false, first = location.hash.slice(1); if (first && D.readyState !== "complete") { boot = true; history.replaceState(history.state, "", location.pathname + location.search); }
+  var boot = false, first = location.hash.slice(1) || kept(); if (first && D.readyState !== "complete") { boot = true; history.replaceState(history.state, "", location.pathname + location.search); }
   tab(first);
   // the address gets its #screen back once the page has loaded (see boot above)
   addEventListener("load", function () { setTimeout(function () { boot = false; var t = D.body.dataset.tab, h = t === "locked" ? curNav : t; if (h !== HOME && !location.hash) history.replaceState(history.state, "", location.pathname + location.search + "#" + h); }, 0); });

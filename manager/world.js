@@ -23,7 +23,7 @@
     tags.className = "wd-tags"; say.className = "wd-say"; say.setAttribute("role", "status");
     root.append(cv, tags, say);
     var seed, mood, W = 0, H = 0, dpr = 1, spr = {}, born = 0, on = false, raf = 0, last = 0, clock = 0, seen = 0;
-    var me = { x: 8, y: 5, dir: -1, step: 0 }, dog = { x: 8.7, y: 4.4 }, cam = { x: 0, y: opt.camY == null ? 40 : opt.camY, z: 1 }, base = 1, path = [], goal = null, keys = {}, follow = false, near = null;
+    var me = { x: 8, y: 5, dir: -1, step: 0 }, dog = { x: 8.7, y: 4.4 }, cam = { x: 0, y: 40, z: 1 }, base = 1, fitted = true, roof = opt.top || 12, path = [], goal = null, keys = {}, follow = false, near = null;
     var P = opt.places.map(function (p) { return { id: p.id, name: p.name, value: p.value || "", n: p.n || 0, of: p.of || 0, tone: p.tone || "quiet", x: p.at[0] * B + 4, y: p.at[1] * B + 4 }; });
     var byTile = {}, byBlock = {}; P.forEach(function (p) { byTile[p.x + "," + p.y] = p; byBlock[(p.x - 4) / B + "," + (p.y - 4) / B] = p; });
 
@@ -105,11 +105,19 @@
       tall.forEach(function (o) { mine(o[0]); var k = o[3], t = o[4]; if (o[5]) { if (k > .4) place(o[5], o[1], o[2]); return; }
         var i = t.h ? block(t) : tree(t.t), front = o[0] > ps && o[0] < ps + 9 && Math.abs(o[1] - (me.x - me.y) * HW) < 44 && t.h > 1; // a building in front of you turns to glass
         g.globalAlpha = front ? .28 : k; g.drawImage(i.c, 0, 0, i.c.width, i.c.height * k, o[1] - i.w / 2, o[2] + (t.h ? 16 : 6) - i.h * k, i.w, i.h * k); g.globalAlpha = 1; });
-      mine(Infinity); label();
+      mine(Infinity);
+      // calm ground for the header words: the city sinks into the sky colour behind them (no box), and is clear again just under the header
+      if (opt.head) { g.setTransform(dpr, 0, 0, dpr, 0, 0); var end = roof + 56, f = g.createLinearGradient(0, 0, 0, end); f.addColorStop(0, mood.bg); f.addColorStop((roof - 14) / end, mood.bg + "E6"); f.addColorStop((roof + 14) / end, mood.bg + "80"); f.addColorStop(1, mood.bg + "00"); g.fillStyle = f; g.fillRect(0, 0, W, end); }
+      label();
     }
+    // how high above its base a place reaches (letters and stage towers grow with their number), so its sign stands on top of it
+    function height(p) { return { hq: 160, quests: 156, you: 104, codex: 122, dak: Math.max(104, 88 + 13 * Math.min(p.n, 5)), map: Math.max(108, 40 + 11 * (p.of || 6)) }[p.id] || 100; }
+    // the opening view: every place with its sign, between the header and the bottom edge
+    var SIGN = 48, FOOT = 26;
+    function reach() { var t = Infinity, b = -Infinity; P.forEach(function (p) { var y = (p.x + p.y) * HH; t = Math.min(t, y - height(p)); b = Math.max(b, y + FOOT); }); return [t, b]; }
     // name tags are real buttons; a place off screen waits at the edge, in its direction
-    function label() { var top = opt.top || 12, bot = opt.bottom || 12;
-      P.forEach(function (p) { var w = p.w || (p.w = p.el.offsetWidth), h = p.hh || (p.hh = p.el.offsetHeight), up = { hq: 160, quests: 156, dak: 104, you: 104, map: 108, codex: 122 }[p.id] || 100;
+    function label() { var top = roof, bot = opt.bottom || 12;
+      P.forEach(function (p) { var w = p.w || (p.w = p.el.offsetWidth), h = p.hh || (p.hh = p.el.offsetHeight), up = height(p);
         var x = sx(p.x, p.y), y = sy(p.x, p.y) - up * cam.z - h / 2, X = clamp(x, w / 2 + 8, W - w / 2 - 8), Y = clamp(y, top + h / 2, H - bot - h / 2), off = Math.abs(X - x) > w / 2 + 6 || Math.abs(Y - y) > 60;
         p.X = X; p.Y = Y; p.off = off; });
       // tags never cover each other: push the later one down (or up at the bottom edge)
@@ -118,12 +126,12 @@
     }
 
     // ---- moving ----
-    function route(tx, ty, then) { var gy = Math.round(me.y / B) * B, gx = Math.round(tx / B) * B; path = [[me.x, gy], [gx, gy], [gx, ty], [tx, ty]].filter(function (q, i, a) { var o = i ? a[i - 1] : [me.x, me.y]; return Math.hypot(q[0] - o[0], q[1] - o[1]) > .05; }); path.then = then; goal = [tx, ty]; follow = true; wake(); if (!path.length) arrive(); }
+    function route(tx, ty, then) { var gy = Math.round(me.y / B) * B, gx = Math.round(tx / B) * B; path = [[me.x, gy], [gx, gy], [gx, ty], [tx, ty]].filter(function (q, i, a) { var o = i ? a[i - 1] : [me.x, me.y]; return Math.hypot(q[0] - o[0], q[1] - o[1]) > .05; }); path.then = then; goal = [tx, ty]; follow = true; fitted = false; wake(); if (!path.length) arrive(); }
     function arrive() { var f = path.then; path = []; goal = null; if (f) f(); }
     function go(id, enter) { var p = P.filter(function (q) { return q.id === id; })[0]; if (!p) return; route(p.x, p.y + 4, function () { near = p; if (enter !== false) opt.onEnter(p.id); }); }
     function step(dt) {
       var vx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), vy = (keys.d ? 1 : 0) - (keys.u ? 1 : 0), sp = 5.5 * dt, ox = me.x, oy = me.y;
-      if (vx || vy) { path = []; goal = null; follow = true; var mx = vx / 2 + vy, my = vy - vx / 2, l = Math.hypot(mx, my); mx = mx / l * sp; my = my / l * sp; if (!solid(me.x + mx, me.y)) me.x += mx; if (!solid(me.x, me.y + my)) me.y += my; }
+      if (vx || vy) { path = []; goal = null; follow = true; fitted = false; var mx = vx / 2 + vy, my = vy - vx / 2, l = Math.hypot(mx, my); mx = mx / l * sp; my = my / l * sp; if (!solid(me.x + mx, me.y)) me.x += mx; if (!solid(me.x, me.y + my)) me.y += my; }
       else if (path.length) { var left = path.reduce(function (s, q, i) { var o = i ? path[i - 1] : [me.x, me.y]; return s + Math.hypot(q[0] - o[0], q[1] - o[1]); }, 0), v = calm ? 1e6 : Math.max(sp, left * dt * 1.5); // far places: you run, never a long wait
         while (path.length && v > 0) { var q = path[0], dx = q[0] - me.x, dy = q[1] - me.y, m = Math.hypot(dx, dy); if (m <= v) { me.x = q[0]; me.y = q[1]; v -= m; path.shift(); } else { me.x += dx / m * v; me.y += dy / m * v; v = 0; } } if (!path.length) arrive(); }
       var mvx = (me.x - ox) - (me.y - oy); if (Math.abs(mvx) > .001) me.dir = mvx > 0 ? 1 : -1; if (me.x !== ox || me.y !== oy) me.step += dt;
@@ -134,15 +142,18 @@
     function busy() { return path.length || Object.keys(pts).length || keys.l || keys.r || keys.u || keys.d || clock - born < 1 || follow && Math.abs((me.x - me.y) * HW - cam.x) + Math.abs((me.x + me.y) * HH - cam.y) > 1; }
     function frame(ts) { raf = 0; if (!on || D.hidden) return; var b = busy(), dt = Math.min(b ? .05 : .12, (ts - last) / 1000 || .016); if (ts - last < (b ? 30 : 95)) { raf = requestAnimationFrame(frame); return; } last = ts; clock += dt; step(dt); if (!on) return; draw(); if (b) seen = clock; if (clock - seen > 10) return; if (!calm || path.length || moving() || clock - born < .2) raf = requestAnimationFrame(frame); }
     function wake() { seen = clock; if (on && !raf) raf = requestAnimationFrame(frame); }
-    function size() { var r = root.getBoundingClientRect(); if (!r.width || !r.height) return; W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); var b = clamp(Math.min(W / 610, H / 950), .5, 1.05); cam.z *= b / base; base = b; spr = {}; P.forEach(function (p) { p.w = p.hh = 0; }); if (on) { draw(); wake(); } }
+    function size() { var r = root.getBoundingClientRect(); if (!r.width || !r.height) return; W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); if (opt.head) roof = Math.max(opt.top || 12, opt.head.getBoundingClientRect().bottom - r.top + 6);
+      var v = reach(), room = H - roof - SIGN - 16, b = clamp(Math.min(W / 660, room / (v[1] - v[0])), .5, 1.05); cam.z *= b / base; base = b;
+      if (fitted) { cam.z = b; cam.x = 0; var spare = room - (v[1] - v[0]) * b; cam.y = spare < -1 ? -14 : v[0] - (roof + SIGN + 4 + spare / 2 - H * .54) / b; } // nobody has moved the view yet: keep it whole at every size (a phone on its side is too low for all: look at the middle)
+      spr = {}; P.forEach(function (p) { p.w = p.hh = 0; }); if (on) { draw(); wake(); } }
     function reseed(s) { seed = s || (Math.random() * 2147483647) | 0; mood = MOODS[mod(seed, MOODS.length)]; spr = {}; born = clock; root.style.background = mood.bg; if (on) { draw(); wake(); } return { seed: seed, mood: mood.name }; }
 
     // ---- hands: drag to look, tap to walk, pinch or wheel to zoom ----
     var pts = {}, moved = 0, pinch = 0;
     var gap = function () { var k = Object.keys(pts); return Math.hypot(pts[k[0]][0] - pts[k[1]][0], pts[k[0]][1] - pts[k[1]][1]); };
-    var zoom = function (f) { cam.z = clamp(cam.z * f, base * .6, base * 2.4); if (calm) draw(); wake(); };
+    var zoom = function (f) { fitted = false; cam.z = clamp(cam.z * f, base * .6, base * 2.4); if (calm) draw(); wake(); };
     cv.addEventListener("pointerdown", function (e) { cv.setPointerCapture(e.pointerId); pts[e.pointerId] = [e.clientX, e.clientY]; var n = Object.keys(pts).length; if (n === 1) moved = 0; if (n === 2) { pinch = gap(); moved = 99; } });
-    cv.addEventListener("pointermove", function (e) { var p = pts[e.pointerId]; if (!p) return; var dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; if (Object.keys(pts).length === 2) { var n = gap(); zoom(n / pinch); pinch = n; return; } moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { follow = false; cam.x -= dx / cam.z; cam.y -= dy / cam.z; if (calm) draw(); wake(); } });
+    cv.addEventListener("pointermove", function (e) { var p = pts[e.pointerId]; if (!p) return; var dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; if (Object.keys(pts).length === 2) { var n = gap(); zoom(n / pinch); pinch = n; return; } moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { follow = fitted = false; cam.x -= dx / cam.z; cam.y -= dy / cam.z; if (calm) draw(); wake(); } });
     var up = function (e) { var had = pts[e.pointerId]; delete pts[e.pointerId]; if (!had || e.type === "pointercancel" || moved > 8) return; var r = root.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
       var hit = P.filter(function (p) { var x = sx(p.x, p.y), y = sy(p.x, p.y); return Math.abs(px - x) < 62 * cam.z && py < y + 34 * cam.z && py > y - 140 * cam.z; }).sort(function (a, b) { return b.x + b.y - a.x - a.y; })[0]; if (hit) return go(hit.id);
       var w = back(px, py), rx = Math.round(w[0] / B) * B, ry = Math.round(w[1] / B) * B; Math.abs(w[0] - rx) < Math.abs(w[1] - ry) ? route(rx, w[1]) : route(w[0], ry); };
@@ -152,7 +163,7 @@
     var typing = function (e) { return e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable; };
     addEventListener("keydown", function (e) { if (!on || typing(e)) return; var k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (KEY[k]) { keys[KEY[k]] = 1; e.preventDefault(); wake(); } else if (k === "Enter" && near && e.target.tagName !== "BUTTON") opt.onEnter(near.id); else if (k === "r") reseed(); else if (k === "+" || k === "=") zoom(1.15); else if (k === "-") zoom(.87); else if (P[+k - 1]) go(P[+k - 1].id); });
     addEventListener("keyup", function (e) { var k = KEY[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (k) delete keys[k]; });
-    addEventListener("blur", function () { keys = {}; }); D.addEventListener("visibilitychange", wake); new ResizeObserver(size).observe(root);
+    addEventListener("blur", function () { keys = {}; }); D.addEventListener("visibilitychange", wake); var ro = new ResizeObserver(size); ro.observe(root); if (opt.head) ro.observe(opt.head);
 
     function text(p) { p.el.style.setProperty("--c", TONE[p.tone] || TONE.quiet); p.el.firstChild.textContent = p.name; p.el.lastChild.textContent = p.value; p.el.lastChild.hidden = !p.value; p.w = p.hh = 0; }
     P.forEach(function (p) { var b = p.el = D.createElement("button"); b.type = "button"; b.className = "wd-tag"; b.dataset.place = p.id; b.append(D.createElement("b"), D.createElement("span")); b.onclick = function () { go(p.id); }; tags.append(b); text(p); });

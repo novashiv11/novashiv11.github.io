@@ -17,22 +17,30 @@
   var when = function (ms) { var d = new Date(ms); return DAY[d.getDay()] + " " + two(d.getHours()) + ":" + two(d.getMinutes()); };
   var data = {}, q = null;
 
-  // ---------- sample (demo) ----------
+  // ---------- sample (visitor and demo) ----------
+  // every value comes from the one sample (demo-seed.js MGRSAMPLE); this only puts it in the shape of the owner's files
   function sample() {
-    var n = Date.now(), iso = function (m) { return new Date(n + m * M).toISOString(); };
-    return { sample: true,
-      state: { queue: { open: 12, running: 2, done_today: 5, as_of: iso(-3) }, gate: { green: true, version: "v14", at: iso(-21) }, last_ship: { v: "v14", at: iso(-18) },
-        limits: { s5h: 41, wkall: 58, wkfable: 72, as_of: iso(-6), reset_at: iso(150), week_reset_at: iso(3700) },
-        builders: [{ name: "Garden reminders", age_min: 12, as_of: iso(0) }, { name: "Recipe list", age_min: 4, as_of: iso(0) }] },
-      live: { at: iso(-0.2), task: "Building garden reminders", step: "tests running" },
-      patrol: { as_of: iso(-40), findings_by_severity: { critical: 0, high: 1, normal: 3 } },
-      stages: { as_of: iso(-60), stages: [{ id: "S1", name: "Base camp", gloss: "truth floor", percent: 100, checks_total: 4, checks_proven: 4 }, { id: "S2", name: "Watchtower", gloss: "walls up", percent: 34, checks_total: 6, checks_proven: 2, here: true }, { id: "S3", name: "Engine room", gloss: "roof on", percent: 0, checks_total: 5, checks_proven: 0 }] },
-      forecast: { as_of: iso(-5), limits: { five_hour: { name: "5-hour", percent_used: 41, verdict: "lasts", resets_at: iso(150), points: [{ at: iso(-120), percent: 20 }, { at: iso(-60), percent: 31 }, { at: iso(-5), percent: 41 }], basis: { age_min: 5 } },
-        week_all: { name: "Week (all)", percent_used: 58, verdict: "lasts", resets_at: iso(3700), safe_per_day: 14, basis: { age_min: 5 } }, week_fable: { name: "Fable week", percent_used: 72, verdict: "runs_out", runs_out_at: iso(2000), resets_at: iso(3700), safe_per_day: 9, basis: { age_min: 5 } } },
+    var S = W.MGRSAMPLE, iso = S.iso, L = S.limits, l = q && q.claude ? q.claude : S.jobs(), run = l.filter(function (i) { return i.st === "~"; }), sev = function (k) { return S.findings.filter(function (f) { return f.severity === k; }).length; };
+    var ships = S.events.filter(function (e) { return e.v; }), top = ships[ships.length - 1], you = q && q.you ? yous() : S.you();
+    return { sample: true, yous: you, you: you[0], running: run,
+      state: { queue: { open: l.length - run.length, running: run.length, done_today: S.today(), as_of: iso(-3) }, gate: { green: true, version: top.v, at: top.at }, last_ship: top,
+        limits: { s5h: L.s5h, wkall: L.wkall, wkfable: L.wkfable, as_of: iso(-6), reset_at: iso(L.reset), week_reset_at: iso(L.week) } },
+      live: { at: iso(-0.2), task: run.length ? run[0].t : "", step: "" },
+      patrol: { as_of: iso(-40), findings: S.findings, findings_by_severity: { critical: sev("critical"), high: sev("high"), normal: sev("normal") } },
+      stages: S.stages(),
+      forecast: { as_of: iso(-5), limits: { five_hour: { name: "5-hour", percent_used: L.s5h, verdict: "lasts", resets_at: iso(L.reset), points: [{ at: iso(-120), percent: 20 }, { at: iso(-60), percent: 31 }, { at: iso(-5), percent: L.s5h }], basis: { age_min: 5 } },
+        week_all: { name: "Week (all)", percent_used: L.wkall, verdict: "lasts", resets_at: iso(L.week), safe_per_day: 14, basis: { age_min: 5 } }, week_fable: { name: "Fable week", percent_used: L.wkfable, verdict: "runs_out", runs_out_at: iso(2000), resets_at: iso(L.week), safe_per_day: 9, basis: { age_min: 5 } } },
         queue: { verdict: "shrinking", days_to_clear: 3.5, as_of: iso(-5) } },
-      pulse: { events: [5, 4, 3, 2, 1].map(function (k, i) { return { k: "ship", v: "v" + (10 + i), at: iso(-18 - k * 95), t: "Sample ship " + (i + 1) }; }) },
-      you: { id: "S1", t: "Try the new garden reminder on your phone" } };
+      pulse: { events: S.events } };
   }
+  // The dock tiles and "Your move" for someone without the owner's own rows: a small sheet with that tile's own sample (never the empty More page).
+  function sampleAlerts(S) { return S.dates.filter(function (x) { return x.n <= 3; }).map(function (x) { return [x.t + " in " + x.n + " days", "Next: " + x.next]; }).concat(S.limits.wkfable >= 70 ? [["Fable week " + S.limits.wkfable + "% used", "Runs out before the reset"]] : []); }
+  function sampleRows(k, s) { var S = W.MGRSAMPLE, c = S.cost, top = s.state.last_ship, y = s.yous;
+    return k === "you" ? y.map(function (i) { return [i.t, "Your move, " + i.id]; }) : k === "alerts" ? sampleAlerts(S)
+      : k === "cost" ? [[c.hours + " hours", "Build time"], [c.days + " active days", c.ships + " ships"], ["Week " + S.limits.wkall + "% used", "Plan"]]
+      : [["What do I do now?", y.length ? y[0].t : "Nothing waits on you"], ["What is being built?", s.running.length ? s.running[0].t : "Nothing right now"], ["What went live?", shortV(top.v) + ": " + top.t]]; }
+  function sampleSheet(k) { var s = src(); if (!s.sample || k !== "cost" && [].some.call(D.querySelectorAll(".calm-row"), function (r) { return r.getAttribute("data-for") === (k === "you" ? "you-list" : k) && onControl(r); })) return false;
+    openSheet(k, { you: "Only you", ask: "Ask", alerts: "Alerts", cost: "Cost" }[k], s, [h("div.ck-cards", null, sampleRows(k, s).map(function (r) { return h("div.ck-card", null, [h("b", null, r[0]), h("p", null, r[1])]); }))]); return true; }
 
   // ---------- owner data ----------
   // Only the cockpit's own private files are fetched here (once at start, once per new notes sha via the beacon; MGRDATA shares
@@ -95,29 +103,42 @@
     var st = ""; for (i = 0; i < 46; i++) st += "M" + (i * 197 % 1200) + " " + (i * 53 % 62) + "h1.4v1.4h-1.4z";
     return art("ck-sky", "0 0 1200 120", [P("ck-stars", st), P("ck-far", d), P("ck-farw", w)], "xMinYMax slice"); }
   function yous() { return ((q && q.you) || []).filter(function (i) { return !(W.MGRSENT || {})[i.id]; }); } // a job he already tapped Done on is not his move any more
-  function src() { if (!own()) { var x = sample(); if (yous()[0]) x.you = yous()[0]; return x; } return { state: data.state, live: data.live, patrol: data.patrol, pulse: q && q.ev ? { events: q.ev } : null, stages: data.stages && data.stages.stages ? data.stages : null, plan: data.plan, forecast: data.forecast, you: yous()[0], running: q ? q.claude.filter(function (i) { return i.st === "~"; }) : [] }; }
+  // one number = one source. The queue line he reads in Control (QUEUE.md, already loaded) is the source of the queue counts and of the limits
+  // on its status line; state.json only fills what that line does not say (each value keeps its own time).
+  function truth(st) {
+    if (!q || !q.claude) return st; st = Object.assign({}, st); var L = st.limits || {}, S = q.status || {}, up = t(S.updated), sAt = L.as_of || L.read_at, at = {}, N = Object.assign({}, L), run = q.claude.filter(function (i) { return i.st === "~"; }).length;
+    [["s5h", S.s5h], ["wkall", S.wkall || S.used], ["wkfable", S.wkfable]].forEach(function (x) { var v = parseFloat(x[1]); if (up && !isNaN(v)) { N[x[0]] = v; at[x[0]] = up; } else at[x[0]] = t(sAt); });
+    N.ats = at; if (up && !sAt) N.as_of = S.updated; st.limits = N;
+    if (W.MGRQSTATE && W.MGRQSTATE.at) st.queue = Object.assign({}, st.queue, { open: q.claude.length - run, running: run, as_of: W.MGRQSTATE.at, doneAt: (st.queue || {}).as_of });
+    return st; }
+  function src() { if (!own()) return sample(); return { state: truth(data.state), live: data.live, patrol: data.patrol, pulse: q && q.ev ? { events: q.ev } : null, stages: data.stages && data.stages.stages ? data.stages : null, plan: data.plan, forecast: data.forecast, you: yous()[0], running: q ? q.claude.filter(function (i) { return i.st === "~"; }) : [] }; }
   var fresh = function (at, max) { return at && Date.now() - at < max; };
   // one number = one source: other surfaces (Cost sheet, More tiles) read the cockpit's limits through this, never their own copy
   W.MGRTRUTH = W.MGRTRUTH || {};
   W.MGRTRUTH.limits = function () { var L = (src().state || {}).limits || {}, n = function (x) { var v = parseFloat(x); return isNaN(v) ? null : v; }; return { s5h: n(L.s5h), wkall: n(L.wkall), wkfable: n(L.wkfable), at: t(L.as_of || L.read_at) }; };
 
+  var shortV = function (v) { return String(v || "").replace(/^mgr-/, ""); }; // "v63", the one way a version is written on screen
+  // the lamp's words. A green run for another version is said in plain words, with both versions
+  function gateWord(g, v, tone) { var gv = shortV(g.version); v = shortV(v);
+    if (tone === "ok") return "Gate green"; if (tone === "bad") return "Gate red"; if (g.green !== true) return "Gate unknown";
+    return gv && gv === v ? "Gate was green" : gv && v ? "Tests passed for " + gv + ", not " + v : (v || "This version") + " not tested yet"; }
   function hero(s) {
     var st = s.state || {}, ships = ((s.pulse || {}).events || []).filter(function (e) { return e && e.k === "ship" && e.v; }), last = ships[ships.length - 1] || st.last_ship || null;
     var shipAt = last ? t(last.at) : 0, v = last ? last.v : "", g = st.gate || {}, gAt = t(g.at || g.as_of);
-    var gOk = g.green === true && v && g.version === v && fresh(gAt, FRESH.gate), gTone = g.green === false ? "bad" : gOk ? "ok" : gAt ? "old" : "none";
+    var gOk = g.green === true && v && shortV(g.version) === shortV(v) && fresh(gAt, FRESH.gate), gTone = g.green === false ? "bad" : gOk ? "ok" : gAt ? "old" : "none";
     var lv = s.live || {}, lAt = t(lv.at), running = !!lv.task && fresh(lAt, FRESH.live);
-    var gWord = gTone === "ok" ? "Gate green" : gTone === "bad" ? "Gate red" : g.green === true ? "Gate green, not for " + (v || "live") : "Gate unknown";
+    var gWord = gateWord(g, v, gTone);
     return h("button.ck-hero" + (running ? ".ck-run" : ""), { type: "button", "data-testid": "ck-hero", "data-ck-open": "gate", "aria-label": "Live version and gate: open Pulse" }, [sky(),
       h("span.ck-orb.ck-" + gTone, { "aria-hidden": "true" }, [art("ck-mast", "0 0 100 110", [P("ck-mastl", "M50 30L34 110M50 30L66 110M46 52L58 70L41 80L64 98M54 52L42 70L59 80L37 98")]),
         art("ck-lampart", "0 0 100 110", [h("circle.ck-glow", { cx: 50, cy: 28, r: 27 }), h("ellipse.ck-orbline", { cx: 50, cy: 28, rx: 38, ry: 13 }), h("circle.ck-bulb", { cx: 50, cy: 28, r: 8 })])]),
-      h("span.ck-ht", null, [h("span.ck-hv", null, num(String(v || "").replace(/^mgr-/, ""), shipAt, FRESH.ship)), h("span.ck-lamp.ck-" + gTone, { "data-testid": "ck-gate", "data-ck-at": gAt || null, "data-ck-max": gAt ? FRESH.gate : null }, gWord),
+      h("span.ck-ht", null, [h("span.ck-hv", null, num(shortV(v), shipAt, FRESH.ship)), h("span.ck-lamp.ck-" + gTone, { "data-testid": "ck-gate", "data-ck-at": gAt || null, "data-ck-max": gAt ? FRESH.gate : null }, gWord),
         v ? ageEl(shipAt, FRESH.ship, "shipped ") : h("small.ck-age", null, "No ship found")]), h("span.ck-roof", { "aria-hidden": "true" })]);
   }
   // YOUR MOVE: max 3 lines: "Your move · 1 of N", a short title (text budget, max 2 lines), one quiet line (cost or queue id),
   // then a full-width button. The whole note is in the sheet a tap opens ("N more" opens the Only-you list).
   function move(s) {
     var y = s.you; if (!y) return null;
-    var all = s.sample ? [y] : yous(), n = Math.max(1, all.length), title = W.LE ? W.LE.move(y) : y.t;
+    var all = s.sample ? s.yous : yous(), n = Math.max(1, all.length), title = W.LE ? W.LE.move(y) : y.t;
     var link = y.link && !s.sample && W.SAFEURL ? W.SAFEURL(y.link) : "", cost = y.cost || y.how_long || "";
     return h("div.ck-move", { "data-testid": "ck-move" }, [
       h("button.ck-mv", { type: "button", "data-ck-note": "1", "aria-label": "Your move: " + title + ". Open the full note" }, [
@@ -135,7 +156,7 @@
     var id = W.LE.sheet.open([bg, card], null, D.activeElement); x.onclick = bg.onclick = function () { W.LE.sheet.close(id); }; x.focus({ preventScroll: true });
   }
   function gauges(s) {
-    var st = s.state || {}, L = st.limits || {}, lAt = t(L.as_of || L.read_at), out = [];
+    var st = s.state || {}, L = st.limits || {}, A = L.ats || {}, lAt = t(L.as_of || L.read_at), out = [];
     // Limits: 5-hour ring + week + Fable week; a forecast verdict only when forecast.json says so (never made up here)
     var p5 = parseFloat(L.s5h), lTone = !fresh(lAt, FRESH.limits) ? "stale" : p5 >= 90 ? "bad" : p5 >= 70 ? "warn" : "run";
     var f = s.forecast || {}, fAt = t(f.as_of || f.at || f.generated), fl = f.verdict || f.line || "", FL = f.limits || {};
@@ -145,12 +166,12 @@
     var lsub = []; // the other limits and the reset times are in the sheet
     if (fl && fresh(fAt, FRESH.forecast)) lsub.push(h("span.ck-fc" + (f.runs_out ? ".ck-amber" : ""), { "data-testid": "ck-forecast", "data-ck-at": fAt, "data-ck-max": FRESH.forecast }, fl));
     var tight = [["5-hour", p5], ["Week", parseFloat(L.wkall)], ["Fable", parseFloat(L.wkfable)]].filter(function (x) { return !isNaN(x[1]); }).sort(function (a, b) { return b[1] - a[1]; })[0];
-    if (tight) { lTone = !fresh(lAt, FRESH.limits) ? "stale" : tight[1] >= 90 ? "bad" : tight[1] >= 70 ? "warn" : "run";
+    if (tight) { lAt = A[{ "5-hour": "s5h", Week: "wkall", Fable: "wkfable" }[tight[0]]] || lAt; lTone = !fresh(lAt, FRESH.limits) ? "stale" : tight[1] >= 90 ? "bad" : tight[1] >= 70 ? "warn" : "run";
       lsub = [h("span.ck-tight", { "data-testid": "ck-limits-tight" }, tight[0] + " tightest")].concat(lsub); }
     out.push(gauge("limits", "Limits", tank(tight && lAt ? tight[1] : 0, lTone), tight ? num(tight[1] + "%", lAt, FRESH.limits) : num(null), lsub, lAt, FRESH.limits, lTone, "Limits: open details"));
     // Queue: open jobs, ring = running share
-    var Q = st.queue || {}, qAt = t(Q.as_of), qTone = fresh(qAt, FRESH.queue) ? "run" : "stale", qsub = [num(Q.running, qAt, FRESH.queue), " running"];
-    if (Q.done_today != null) qsub.push(" · ", num(Q.done_today, qAt, FRESH.queue), " done today");
+    var Q = st.queue || {}, qAt = t(Q.as_of), qTone = fresh(qAt, FRESH.queue) ? "run" : "stale", qsub = ["waiting · ", num(Q.running, qAt, FRESH.queue), " running"];
+    if (Q.done_today != null) qsub.push(" · ", num(Q.done_today, t(Q.doneAt) || qAt, FRESH.queue), " closed today");
     out.push(gauge("queue", "Queue", crates(qAt ? Q.open : 0, qTone === "run" ? +Q.running : 0), num(Q.open, qAt, FRESH.queue), qsub, qAt, FRESH.queue, qTone, "Queue: open details"));
     // Stage: stages.json, else plan.json phases labelled "old plan"
     var sg = s.stages, sAt = 0, cur = 0, n = 0, name = "", pct = 0, old = false;
@@ -165,7 +186,7 @@
     // Guard: patrol.json severities, red when anything is critical
     var P = s.patrol || {}, pAt = t(P.as_of), C = P.findings_by_severity || {}, cr = +C.critical || 0, hi = +C.high || 0, no = +C.normal || 0;
     var gTone = !pAt ? "none" : cr ? "bad" : !fresh(pAt, FRESH.guard) ? "stale" : hi ? "warn" : "ok";
-    out.push(gauge("guard", "Guard", shield(gTone), num(pAt ? cr : null, pAt, FRESH.guard),
+    out.push(gauge("guard", "Guard", shield(gTone), num(pAt ? cr + hi + no : null, pAt, FRESH.guard),
       pAt ? [num(cr, pAt, FRESH.guard), " critical · ", num(hi, pAt, FRESH.guard), " high · ", num(no, pAt, FRESH.guard), " normal"] : ["Not loaded yet"], pAt, FRESH.guard, gTone, "Guard: open details"));
     return h("div.ck-gauges", { "data-testid": "ck-gauges" }, out);
   }
@@ -184,22 +205,25 @@
     var st = s.state || {}, chips = [], lv = s.live || {}, lAt = t(lv.at), N = task; runners = []; var quiet = {}; // machine names; a builder's site and tests folders count once
     if (lAt && Date.now() - lAt > 10 * M) chips.push(h("span.ck-chip.ck-heard", { "data-testid": "ck-heard" }, [h("span.ck-row", null, [desk(-1), desk(-1), desk(-1)]), h("span.ck-cn", null, "last heard " + ago(lAt) + " ago")]));
     else {
-      (st.builders || []).forEach(function (b) { var at = t(b.as_of); if (!at || !fresh(at, FRESH.on)) return; var hn = human(b); if (!hn) { quiet[String(b.name).replace(/^.*-/, "")] = 1; return; } runners.push({ full: hn, at: at - (+b.age_min || 0) * M }); });
-      if (lv.task && fresh(lAt, FRESH.live) && W.LE) W.LE.jobs(lv.task).forEach(function (j) { if (!runners.some(function (r) { return r.full === j; })) runners.push({ full: j + (lv.step && W.LE.jobs(lv.task).length === 1 ? " · " + lv.step : ""), at: lAt }); });
-      (s.running || []).forEach(function (i) { (W.LE && /^\s*\d+\s+\w+:/.test(i.t) ? W.LE.jobs(i.t) : [i.t]).forEach(function (j) { if (!runners.some(function (r) { return r.full.indexOf(j) === 0; })) runners.push({ full: j, id: i.id, at: W.MGRQSTATE ? W.MGRQSTATE.at : 0 }); }); });
+      // a heartbeat that lists several jobs is the whole list: the same work is never counted again from a folder or a queue line
+      var listed = lv.task && fresh(lAt, 10 * M) && W.LE && W.LE.jobs(lv.task).length > 1;
+      if (!listed) (st.builders || []).forEach(function (b) { var at = t(b.as_of); if (!at || !fresh(at, FRESH.on)) return; var hn = human(b); if (!hn) { quiet[String(b.name).replace(/^.*-/, "")] = 1; return; } runners.push({ full: hn, at: at - (+b.age_min || 0) * M }); });
+      if (lv.task && fresh(lAt, 10 * M) && W.LE) W.LE.jobs(lv.task).forEach(function (j) { if (!runners.some(function (r) { return r.full === j; })) runners.push({ full: j + (lv.step && W.LE.jobs(lv.task).length === 1 ? " · " + lv.step : ""), at: lAt }); });
+      if (!listed) (s.running || []).forEach(function (i) { (W.LE && /^\s*\d+\s+\w+:/.test(i.t) ? W.LE.jobs(i.t) : [i.t]).forEach(function (j) { if (!runners.some(function (r) { return r.full.indexOf(j) === 0; })) runners.push({ full: j, id: i.id, at: W.MGRQSTATE ? W.MGRQSTATE.at : 0 }); }); });
       var extra = Object.keys(quiet).length - runners.length; // machine-named builders beyond the tasks we can name: a plain count, never a folder name
       if (extra > 0) { var some = runners.length > 0; runners = runners.slice(0, 5); runners.push({ label: (some ? "+" : "") + extra + " at work", full: extra + (extra === 1 ? " builder is" : " builders are") + " at work. No plain task name was written down for " + (extra === 1 ? "it" : "them") + " yet." }); }
-      runners.slice(0, 6).forEach(function (r, i) { chips.push(h("button.ck-chip", { type: "button", "data-testid": "ck-chip", "data-ck-run": i, "aria-label": (r.label || N(r.full)) + ": open the full title" }, [desk(i), h("span.ck-cn", null, r.label || N(r.full))])); });
+      runners.forEach(function (r, i) { chips.push(h("button.ck-chip", { type: "button", "data-testid": "ck-chip", "data-ck-run": i, "aria-label": (r.label || N(r.full)) + ": open the full title" }, [desk(i), h("span.ck-cn", null, r.label || N(r.full))])); });
     }
     var ships = ((s.pulse || {}).events || []).filter(function (e) { return e && e.k === "ship" && e.v && e.at; }).slice(-5).reverse();
     return h("div.ck-strips", null, [
       h("div.ck-on", { "data-testid": "ck-on" }, [h("span.ck-k", null, ["On now", lAt && Date.now() - lAt <= 10 * M ? " · " : "", lAt && Date.now() - lAt <= 10 * M ? ageEl(lAt, FRESH.live, "heard ") : null]), h("div.ck-chips", null, chips.length ? chips : h("span.ck-chip.ck-dark", null, [h("span.ck-row", null, [desk(-1), desk(-1), desk(-1)]), h("span.ck-cn", null, "Nothing running")]))]),
       h("div.ck-film", { "data-testid": "ck-film" }, [h("span.ck-k", null, "Last ships"), h("ol", null, ships.length ? ships.map(function (e) { var at = t(e.at);
-        return h("li.ck-frame", null, [art("ck-box", "0 0 60 60", crate(30, 58, 27, true)), h("b", { "data-ck-at": at, "data-ck-max": FRESH.ship, "data-v": e.v }, String(e.v).replace(/^mgr-/, "")), ageEl(at, FRESH.ship)]); }) : h("li.ck-quiet", null, "No ships logged"))])]);
+        return h("li.ck-frame", null, [art("ck-box", "0 0 60 60", crate(30, 58, 27, true)), h("b", { "data-ck-at": at, "data-ck-max": FRESH.ship, "data-v": shortV(e.v) }, shortV(e.v)), ageEl(at, FRESH.ship)]); }) : h("li.ck-quiet", null, "No ships logged"))])]);
   }
 
   var sig = "";
   function paint() {
+    if (!own() && !(W.MGRSAMPLE && W.MGRSAMPLE.ready())) return; // the sample's own screens load after this file: one paint, with every number in place
     var s = src(), kids = [s.sample ? h("span.ck-stamp", { "data-testid": "ck-sample" }, "Sample") : null, hero(s), move(s), gauges(s), strips(s), dock()].filter(Boolean);
     var box = h("div", null, kids), now = box.textContent + "|" + [].map.call(box.querySelectorAll("[class]"), function (e) { return e.getAttribute("class"); }).join(",");
     root.hidden = false; root.classList.toggle("ck-sample", !!s.sample);
@@ -230,7 +254,8 @@
     var x = e.target.closest("[data-ck-open],[data-ck-g],[data-ck-go],[data-ck-dock]"); if (!x) return;
     var k = x.getAttribute("data-ck-open") || x.getAttribute("data-ck-g") || x.getAttribute("data-ck-go") || x.getAttribute("data-ck-dock");
     if (k === "gate") { var sx = src(), ev = ((sx.pulse || {}).events || []).filter(function (e) { return e && e.k === "ship" && e.v && e.at; }).slice(-6).reverse(), gt = root.querySelector("[data-testid=ck-gate]");
-      noteSheet("Live version", ev.length ? ev.map(function (e) { return e.v + " shipped " + ago(t(e.at)) + " ago"; }).join("; ") : "No ships logged yet", gt ? gt.textContent : ""); return; } // the ring opens its own sheet in place (never another tab)
+      noteSheet("Live version", ev.length ? ev.map(function (e) { return shortV(e.v) + " shipped " + ago(t(e.at)) + " ago"; }).join("; ") : "No ships logged yet", gt ? gt.textContent : ""); return; } // the ring opens its own sheet in place (never another tab)
+    if ((k === "you" || k === "ask" || k === "alerts" || k === "cost") && sampleSheet(k)) return;
     if (k === "you") return more(true, "you-list", true);
     if (k === "ask") return more(true, "ask", true);
     if (k === "alerts") return more(true, "alerts", true);
@@ -248,7 +273,7 @@
   var IC = { ask: "M4 5h16v11H9l-5 4z", alerts: "M12 3l9 16H3z M12 10v4 M12 17v.5", cost: "M12 3v18 M16 7c0-2-2-3-4-3s-4 1-4 3 2 3 4 3 4 1 4 3-2 3-4 3-4-1-4-3", more: "M5 5h5v5H5z M14 5h5v5h-5z M5 14h5v5H5z M14 14h5v5h-5z" };
   var icon = function (k) { return h("svg.ck-ic", { viewBox: "0 0 24 24", "aria-hidden": "true" }, IC[k].split(" M").map(function (d, i) { return h("path", { d: (i ? "M" : "") + d }); })); };
   function dock() {
-    var al = D.querySelector('.calm-row[data-for="alerts"] .calm-v'), n = al ? (al.textContent.match(/\d+/) || [""])[0] : "";
+    var al = D.querySelector('.calm-row[data-for="alerts"] .calm-v'), n = al ? (al.textContent.match(/\d+/) || [""])[0] : own() ? "" : sampleAlerts(W.MGRSAMPLE).length || "";
     return h("nav.ck-dock", { "aria-label": "More on Control", "data-testid": "ck-dock" }, [["ask", "Ask"], ["alerts", "Alerts"], ["cost", "Cost"], ["more", "More"]].map(function (d) {
       return h("button.ck-tile", { type: "button", "data-ck-dock": d[0], "data-testid": "ck-dock-" + d[0] }, [icon(d[0]), h("span", null, d[1]), d[0] === "alerts" && n ? h("b.ck-badge", { "aria-label": n + " alerts" }, n) : null]); }));
   }
@@ -279,8 +304,8 @@
       var k = r.getAttribute("data-for"), info = tinfo(k), nm = (r.querySelector(".calm-n") || {}).textContent || k, lock = /\s+owner$/i.test(nm);
       nm = nm.replace(/\s+owner$/i, "").trim(); var v = ((r.querySelector(".calm-v") || {}).textContent || "").trim(), lv = (r.querySelector(".calm-l") || { getAttribute: function () { return ""; } }).getAttribute("data-lv") || "";
       if (k === "ships") { var f = root.querySelector(".ck-frame"); if (f) v = f.querySelector("b").getAttribute("data-v") || ""; } // one number on a tile: the version; its age is inside
-      if (k === "lights") { var g = root.querySelector("[data-testid=ck-gate]"); if (g) { v = g.textContent.trim(); lv = /green/i.test(v) ? "ok" : /red|fail/i.test(v) ? "bad" : lv || "q"; } }
-      if (v) v = v.charAt(0).toUpperCase() + v.slice(1); if (k === "alerts" && v && !/clear/i.test(v)) lv = "amb"; if (k === "you-list" && /^\d/.test(v)) lv = "own";
+      if (k === "lights") { var g = root.querySelector("[data-testid=ck-gate]"); if (g) { v = g.textContent.trim(); lv = g.classList.contains("ck-ok") ? "ok" : g.classList.contains("ck-bad") ? "bad" : g.classList.contains("ck-old") ? "amb" : lv || "q"; } }
+      if (v && !/^v\d/.test(v)) v = v.charAt(0).toUpperCase() + v.slice(1); if (k === "alerts" && v && !/clear/i.test(v)) lv = "amb"; if (k === "you-list" && /^\d/.test(v)) lv = "own";
       return { k: k, g: info[0], o: info[1], ic: info[2], nm: nm, v: v, lv: v ? lv : "", lock: lock || k.indexOf("x-cost") === 0 || k.indexOf("x-status") === 0 };
     }).sort(function (a, b) { return a.o - b.o; });
   }
@@ -291,7 +316,7 @@
       kids.push(h("h3.ck-lg-h", null, g), h("div.ck-lgrid" + (l.length % 2 ? ".ck-odd" : ""), { "data-n": l.length }, l.map(function (t) {
         return h("button.ck-lt", { type: "button", "data-for": t.k, "data-testid": "ck-lt", "aria-label": t.nm + (t.v ? ", " + t.v : "") + (t.lock ? ", owner only" : "") }, [
           h("svg.ck-ic", { viewBox: "0 0 24 24", "aria-hidden": "true" }, t.ic.split(" M").map(function (d, i) { return h("path", { d: (i ? "M" : "") + d }); })),
-          t.lock ? h("svg.ck-lock", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: "M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3" })) : null,
+          t.lock ? h("svg.ck-pad", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: "M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3" })) : null,
           h("span.ck-ln", null, t.nm),
           h("span.ck-lv" + (t.v ? "" : ".ck-hint"), null, [t.lv ? h("i.ck-lamp-" + t.lv, { "aria-hidden": "true" }) : null, t.v || HINT[t.k] || "Open"])]); }))); });
     // no tab bar any more: the two screens next to Control have their doors here
@@ -312,7 +337,7 @@
   function more(on, row, direct) {
     if (on && !lnch) {
       bar = h("div.ck-morebar", { "data-testid": "ck-morebar" }, [h("button.ck-back", { type: "button", "aria-label": "Back to More", "data-testid": "ck-more-back", hidden: true }, h("svg.ck-ic", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: "M15 5l-7 7 7 7" }))),
-        h("b.ck-mt", null, "More on Control"), h("button.ck-x", { type: "button", "aria-label": "Close", "data-testid": "ck-more-close" }, "Close")]);
+        h("b.ck-mt", null, "More on Control"), own() ? null : h("span.ck-stamp", null, "Sample"), h("button.ck-x", { type: "button", "aria-label": "Close", "data-testid": "ck-more-close" }, "Close")]);
       lnch = h("div.ck-launch", { "data-testid": "ck-launch", role: "dialog", "aria-label": "More on Control" });
       itemCss = h("style", { id: "ck-item-css" });
       bar.addEventListener("click", function (e) { if (e.target.closest(".ck-x")) close(); else if (e.target.closest(".ck-back")) back(); });
@@ -340,13 +365,13 @@
     depth = Math.max(0, depth - 1); var st = e.state && e.state.ckMore;
     if (st === "more") { ip = false; hideItem(); } else if (!st) { depth = 0; more(false); } });
   D.addEventListener("mgr-queue", function () { if (lnch && !lnch.hidden && D.body.classList.contains("ck-more")) drawLauncher(); });
-  D.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (sh) closeSheet(); else if (D.body.classList.contains("ck-more")) close(); } });
+  D.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (sh) closeSheet(); else if (D.body.classList.contains("ck-more")) close(); } }, true); // first in line: one Escape closes one thing
   W.addEventListener("hashchange", function () { if (D.body.classList.contains("ck-more")) { depth = 0; more(false); } if (sh) closeSheet(); });
   D.addEventListener("mgr-tab", function (e) { if (e.detail !== "control" && D.body.classList.contains("ck-more")) { depth = 0; moreY = 0; more(false); } }); // a link inside More that opens another screen closes More
 
   // ---------- gauge sheets: full screen, a real picture each ----------
-  var sh = null;
-  function closeSheet() { if (sh) { sh.remove(); sh = null; D.body.classList.remove("ck-lock"); } }
+  var sh = null, shId = 0; // the shell owns the layer: one sheet at a time, Back closes only the sheet, focus goes back to the gauge
+  function closeSheet() { if (!sh) return; var id = shId; sh = null; shId = 0; D.body.classList.remove("ck-lock"); W.LE.sheet.close(id); }
   function bigRing(p, label, tone, at, max) { return h("div.ck-br", null, [h("span.ck-gv.ck-gv-big", null, [ring(p, tone), h("span.ck-rv", null, num(isNaN(p) ? null : Math.round(p) + "%", at, max))]), h("span.ck-gl", null, label)]); }
   function spark(pts) {
     pts = (pts || []).filter(function (x) { return x && t(x.at) && !isNaN(+x.percent); }); if (pts.length < 2) return null;
@@ -358,6 +383,7 @@
     var L = (s.state || {}).limits || {}, lAt = t(L.as_of || L.read_at), F = s.forecast || {}, FL = F.limits || {}, fAt = t(F.as_of), out = [];
     var rows = [["five_hour", "5-hour", "s5h"], ["week_all", "Week", "wkall"], ["week_fable", "Fable week", "wkfable"]];
     out.push(h("div.ck-rings", null, rows.map(function (r) { var f = FL[r[0]], p = f ? +f.percent_used : parseFloat(L[r[2]]), at = f ? fAt : lAt, mx = FRESH.limits;
+      if (L[r[2]] != null) { p = parseFloat(L[r[2]]); at = (L.ats || {})[r[2]] || lAt; } // the same reading as the Limits gauge, never the forecast's older copy
       return bigRing(p, r[1], !fresh(at, mx) ? "stale" : p >= 90 ? "bad" : p >= 70 ? "warn" : "run", at, mx); })));
     rows.forEach(function (r) { var f = FL[r[0]]; if (!f || !f.verdict || f.verdict === "unknown") return;
       var line = f.verdict === "runs_out" ? "runs out ~" + when(t(f.runs_out_at)) + (f.resets_at ? " · resets " + when(t(f.resets_at)) : "") + (f.safe_per_day != null ? " · safe " + f.safe_per_day + "/day" : "")
@@ -367,10 +393,10 @@
     return out;
   }
   function queueSheet(s) {
-    var Q = (s.state || {}).queue || {}, qAt = t(Q.as_of), op = +Q.open || 0, ru = +Q.running || 0, dn = +Q.done || 0, all = Math.max(1, op + ru + dn), fq = (s.forecast || {}).queue;
+    var Q = (s.state || {}).queue || {}, qAt = t(Q.as_of), op = +Q.open || 0, ru = +Q.running || 0, dn = +(Q.done != null ? Q.done : Q.done_today) || 0, dw = Q.done != null ? "Done " : "Closed today ", all = Math.max(1, op + ru + dn), fq = (s.forecast || {}).queue;
     var seg = function (k, v, lab) { return h("span.ck-seg.ck-seg-" + k, { style: "flex:" + Math.max(v, 0) / all }, null); };
-    return [h("div.ck-stack", { role: "img", "aria-label": op + " open, " + ru + " running, " + dn + " done" }, [seg("run", ru), seg("open", op), seg("done", dn)]),
-      h("div.ck-legend", null, [h("span.ck-lg.ck-seg-run", null, ["Running ", num(ru, qAt, FRESH.queue)]), h("span.ck-lg.ck-seg-open", null, ["Open ", num(op, qAt, FRESH.queue)]), h("span.ck-lg.ck-seg-done", null, ["Done ", num(dn, qAt, FRESH.queue)])]),
+    return [h("div.ck-stack", { role: "img", "aria-label": op + " waiting, " + ru + " running, " + dn + " " + dw.trim().toLowerCase() }, [seg("run", ru), seg("open", op), seg("done", dn)]),
+      h("div.ck-legend", null, [h("span.ck-lg.ck-seg-run", null, ["Running ", num(ru, qAt, FRESH.queue)]), h("span.ck-lg.ck-seg-open", null, ["Waiting ", num(op, qAt, FRESH.queue)]), h("span.ck-lg.ck-seg-done", null, [dw, num(dn, t(Q.doneAt) || qAt, FRESH.queue)])]),
       fq && fq.verdict ? h("p.ck-fl" + (fq.verdict === "growing" ? ".ck-amber" : ""), { "data-testid": "ck-fc-queue" }, "Queue is " + fq.verdict + (fq.days_to_clear != null ? " · ~" + fq.days_to_clear + " days to clear at today's pace" : "")) : null,
       ageEl(qAt, FRESH.queue, "queue read ")];
   }
@@ -395,11 +421,14 @@
     var body = (k === "limits" ? limitsSheet : k === "queue" ? queueSheet : k === "stage" ? stageSheet : guardSheet)(s);
     var miss = !s.sample && (k === "stage" ? !(s.stages || s.plan) : k === "guard" ? !s.patrol : k === "limits" || k === "queue" ? !s.state : false);
     if (miss) body = [h("p.ck-fl", null, "Not loaded yet. It loads again on the next sync, or now:"), h("button.ck-act", { type: "button", "data-ck-retry": k }, "Retry")].concat(body || []);
-    sh = h("div.ck-sheet", { role: "dialog", "aria-modal": "true", "aria-label": TITLES[k], "data-testid": "ck-sheet-" + k }, [h("div.ck-sh", null, [h("b", null, TITLES[k]), s.sample ? h("span.ck-stamp", null, "Sample") : null, h("button.ck-x", { type: "button", "aria-label": "Close" }, "Close")]), h("div.ck-sb", null, body)]);
+    openSheet(k, TITLES[k], s, body);
+  }
+  function openSheet(k, title, s, body) { closeSheet();
+    sh = h("div.ck-sheet", { role: "dialog", "aria-modal": "true", "aria-label": title, "data-testid": "ck-sheet-" + k }, [h("div.ck-sh", null, [h("b", null, title), s.sample ? h("span.ck-stamp", null, "Sample") : null, h("button.ck-x", { type: "button", "aria-label": "Close" }, "Close")]), h("div.ck-sb", null, body)]);
     sh.addEventListener("click", function (e) { if (e.target.closest("[data-ck-retry]")) { closeSheet(); load(true); return; } if (e.target.closest(".ck-x")) closeSheet(); else if (e.target.closest("[data-ck-plan]")) { closeSheet(); if (W.TAB) W.TAB("plan"); else location.hash = "#plan"; } });
-    D.body.appendChild(sh); D.body.classList.add("ck-lock"); tickIn(sh); var x = sh.querySelector(".ck-x"); if (x) x.focus();
+    shId = W.LE.sheet.open([sh], closeSheet); D.body.classList.add("ck-lock"); tickIn(sh); var x = sh.querySelector(".ck-x"); if (x) x.focus();
   }
   function tickIn(el) { var keep = root; root = el; tick(); root = keep; }
   W.COCKPIT = { paint: paint, tick: tick, data: data, more: more, sheet: sheet, close: closeSheet };
-  load(); paint();
+  load(); paint(); if (!own() && W.MGRSAMPLE) W.MGRSAMPLE.when(paint);
 })();
