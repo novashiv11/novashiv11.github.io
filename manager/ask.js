@@ -118,38 +118,38 @@
       // Gate runs are counted by the mission gate pill's own main-only rule (MISSION.onMain): a branch or worktree run never counts (C63b).
       var main = (W.MISSION || {}).onMain || function () { return true; };
       var gates = ev.filter(function (e) { return e.d === t && (e.k === "pass" || e.k === "fail") && main(e); }), fail = gates.filter(function (e) { return e.k === "fail"; }).slice(-1)[0];
-      if (fail) { var red = gates[gates.length - 1].k === "fail"; rows.push(row("❌ Gate failed today: " + fail.t, red ? "RED" : "green since", red ? "bad" : "warn")); }
-      if (/^(red|fail)/i.test(String(s.gate || ""))) rows.push(row("❌ Gate status", "RED", "bad"));
-      apps().filter(function (a) { return a.down; }).forEach(function (a) { rows.push(row("🔴 " + a.n, "DOWN", "bad")); });
+      if (fail) { var red = gates[gates.length - 1].k === "fail"; rows.push(row("Gate failed today: " + fail.t, red ? "RED" : "green since", red ? "bad" : "warn")); }
+      if (/^(red|fail)/i.test(String(s.gate || ""))) rows.push(row("Gate status", "RED", "bad"));
+      apps().filter(function (a) { return a.down; }).forEach(function (a) { rows.push(row("" + a.n, "DOWN", "bad")); });
       var j = live(), at = j && Date.parse(j.at);
-      if (!j || !at) rows.push(row("💤 Claude heartbeat", "none yet", "warn"));
-      else if (at - Date.now() > 12e4 && !j.sample) rows.push(row("💤 Claude heartbeat", "clock mismatch", "warn"));
-      else if (Date.now() - at > STALE) rows.push(row("💤 Claude heartbeat stale", age(Date.now() - at) + " old", "warn"));
-      lims().forEach(function (x) { if (x.p >= 90) rows.push(row("🔋 " + x.n + " limit", x.p + "%", "bad")); });
+      if (!j || !at) rows.push(row("Claude heartbeat", "none yet", "warn"));
+      else if (at - Date.now() > 12e4 && !j.sample) rows.push(row("Claude heartbeat", "clock mismatch", "warn"));
+      else if (Date.now() - at > STALE) rows.push(row("Claude heartbeat stale", age(Date.now() - at) + " old", "warn"));
+      lims().forEach(function (x) { if (x.p >= 90) rows.push(row("" + x.n + " limit", x.p + "%", "bad")); });
       // Not checked is not the same as fine: those sources are counted and named. (The heartbeat has its own row above.)
       var S = sources(), un = S.filter(function (x) { return !x.ok && !x.own; }), names = un.map(function (x) { return x.n; }).join(", ");
       if (rows.length) return [big(rows.length + " atka hua" + (un.length ? " · " + un.length + " not checked" : "")), list(rows), un.length ? dim("Not checked or too old: " + names + ". There may be more.") : "", srcList(S)];
-      if (un.length) return [h("p", "ms-big ask-big ask-unsure", un.length + " not checked ⚠", { "data-ask-unsure": String(un.length) }), dim("Nothing looks stuck in what was checked, but this was not checked or is too old: " + names + "."), srcList(S)];
+      if (un.length) return [h("p", "ms-big ask-big ask-unsure", un.length + " not checked", { "data-ask-unsure": String(un.length) }), dim("Nothing looks stuck in what was checked, but this was not checked or is too old: " + names + "."), srcList(S)];
       return [big("Kuch atka nahi ✓"), dim(demo() ? "From the sample data." : "Every source below was checked recently."), srcList(S)];
     },
     shipped: function () {
       var t = day(), ships = evs().filter(function (e) { return e.d === t && e.k === "ship"; }).reverse(), out = [];
       out.push(big(ships.length ? ships.length + " live today" : "Nothing shipped today yet"));
-      if (ships.length) out.push(list(ships.map(function (e) { return row("🚀 " + (W.MGRNEWS ? W.MGRNEWS(e) : e.t), (W.MGRAGO && W.MGRAGO(e.at || e.ts)) || "today", "ok"); })));
+      if (ships.length) out.push(list(ships.map(function (e) { return row("" + (W.MGRNEWS ? W.MGRNEWS(e) : e.t), (W.MGRAGO && W.MGRAGO(e.at || e.ts)) || "today", "ok"); })));
       out.push(list([row("Running version", ver || "unknown"), row("Read from", ver ? verSrc : "–")]));
       return out;
     },
     todo: function () {
       if (!Q) return [big("Queue not loaded yet"), dim("It fills in by itself when the Control Room has loaded.")];
       var t = day(), you = Q.you || [], top = you.slice(0, 3), out = [];
-      out.push(big(you.length ? you.length + " waiting on you" : "Nothing waiting on you 🎉"));
+      out.push(big(you.length ? you.length + " waiting on you" : "Nothing waiting on you"));
       if (top.length) out.push(h("ol", "ask-todo", top.map(function (i) {
         return h("li", "", [h("span", "", [h("b", "", i.t), i.note ? h("small", "", i.note) : ""]),
           i.link && !demo() && /^https:\/\//.test(i.link) ? h("a", "btn go", "Open ↗", { href: i.link, target: "_blank", rel: "noopener", "aria-label": "Open " + i.id }) : ""], { "data-ask-item": i.id }); })));
       if (you.length > 3) out.push(dim("+" + (you.length - 3) + " more in Only you below."));
       var dl = (Q.dl || []).filter(function (x) { return x.d >= t; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; })[0];
       if (dl) { var n = Math.round((new Date(dl.d) - new Date(t)) / 864e5);
-        out.push(list([row("⏳ Next deadline: " + dl.t, n ? "in " + n + "d" : "today", n <= 1 ? "bad" : n <= 3 ? "warn" : ""), row("Next step", dl.next || "–")])); }
+        out.push(list([row("Next deadline: " + dl.t, n ? "in " + n + "d" : "today", n <= 1 ? "bad" : n <= 3 ? "warn" : ""), row("Next step", dl.next || "–")])); }
       else out.push(dim("No deadline ahead."));
       return out;
     }

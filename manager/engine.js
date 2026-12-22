@@ -4,11 +4,11 @@
   var head = document.querySelector("header"); if (!head) return;
   var box = document.createElement("div"); box.className = "engine"; box.setAttribute("aria-label", "Life engine pipeline");
   head.after(box);
-  var ST = [["idea", "💭", "Idea", "ideas", ""], ["plan", "🗺", "Plan", "plan", ""], ["build", "🔨", "Build", "plan", ""], ["test", "✅", "Test", "pulse", "pass"], ["ship", "🚀", "Ship", "pulse", "ship"], ["live", "🌱", "Live", "apps", ""]];
-  var st = document.createElement("style"); st.textContent = ".engine .node.on{outline:2px solid var(--hot);outline-offset:3px;border-radius:12px}.engine-off{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 0;font-size:.9375rem;color:#F3EFE6}.engine-off .btn{min-height:44px}"; document.head.appendChild(st);
+  var ST = [["idea", "idea", "Idea", "ideas", ""], ["plan", "map", "Plan", "plan", ""], ["build", "crane", "Build", "plan", ""], ["test", "check", "Test", "pulse", "pass"], ["ship", "ship", "Ship", "pulse", "ship"], ["live", "house", "Live", "apps", ""]];
+  var st = document.createElement("style"); st.textContent = ".engine .node.on{outline:2px solid #F3EFE6;outline-offset:3px;border-radius:12px}.engine-off{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 0;font-size:.9375rem;color:#F3EFE6}.engine-off .btn{min-height:44px}"; document.head.appendChild(st);
   function draw(n) {
     box.innerHTML = '<div class="pipe">' +
-      ST.map(function (s, i) { return (i ? '<i class="ln"><em></em></i>' : "") + '<button class="node" data-stage="' + s[0] + '" title="' + s[2] + '"><span class="ic">' + s[1] + "</span><b>" + (n[s[0]] == null ? done ? "–" : "·" : n[s[0]]) + "</b><small>" + s[2] + "</small></button>"; }).join("") + "</div>";
+      ST.map(function (s, i) { return (i ? '<i class="ln"><em></em></i>' : "") + '<button class="node" data-stage="' + s[0] + '" title="' + s[2] + '"><span class="ic"><i data-ic="' + s[1] + '"></i></span><b>' + (n[s[0]] == null ? done ? "–" : "·" : n[s[0]]) + "</b><small>" + s[2] + "</small></button>"; }).join("") + "</div>"; ISO.fill(box);
     // what did not load is a dash and is named, never a 0
     var no = [planErr && !plan ? "plan" : "", evErr ? "pulse" : ""].filter(Boolean); if (!no.length) return;
     var p = document.createElement("p"), r = document.createElement("button"); p.className = "engine-off"; p.setAttribute("role", "status"); p.append("Not loaded: " + no.join(" and ") + ". ", r); r.type = "button"; r.className = "btn"; r.setAttribute("data-retry", ""); r.textContent = "Retry";
