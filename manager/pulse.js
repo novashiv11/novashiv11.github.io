@@ -78,7 +78,9 @@
         s.lastElementChild.append(sign(r[0], r[1])); }); }
     function foot() { var left = rows.length - Math.min(shown, rows.length);
       if (io) io.disconnect();
+      var held = end.contains(document.activeElement);
       end.replaceChildren(left ? h("button", { "class": "pall", type: "button", "data-pall": true }, ["Older signals ", h("span", null, [left + " more"])]) : h("p", null, [rows.length ? "End of the log" + (flt === "all" ? "" : " for this station") : E.length ? "No signals on this station" : "No signals in the log yet"]));
+      if (held && end.querySelector("button")) end.querySelector("button").focus({ preventScroll: true }); // a redraw never takes the keyboard's place away
       // scrolling near the end hangs the next ones; after a few in a row it waits for a tap, so the doors under the log can be reached
       if (left && auto < AUTO && window.IntersectionObserver) { io = io || new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { auto++; more(); } }, { rootMargin: "0px 0px 240px 0px" }); io.observe(end.firstElementChild); } }
     function more() { var a = shown; shown += STEP; hang(a, shown); foot(); }

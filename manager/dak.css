@@ -68,6 +68,7 @@ body:is([data-tab=ideas],[data-tab=you]){overflow-x:clip}
 #ideas .dk-dock .isend{position:static;background:transparent;padding:0;align-items:flex-end}
 #ideas .isend textarea{min-height:calc(48px + 1.5*var(--fs));background:var(--s1);border:1px solid var(--ln);color:var(--tx);font-size:1rem}
 #ideas .isend .btn{min-height:48px}
+#ideas .dk-key{display:inline-flex;align-items:center;min-height:44px}
 #ideas .isend .iclip{width:48px;background:var(--s1);color:var(--tx);border-color:var(--ln);display:grid;place-items:center}
 #ideas .iclip svg,.dk-x svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #ideas .dk-send{background:var(--own);border-color:var(--own);color:#0A0C12;font-weight:800;padding:0 18px}
@@ -141,7 +142,7 @@ html.dk-on,html.dk-on body{overflow:hidden}
 @media (min-width:1000px){.yo{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px 48px;padding-inline:max(var(--gutter),calc(50% - 560px))}.yo-smp,.yo-err,.yo-ctl,.yo-floor{grid-column:1/-1}.yo-wall{display:contents}.yo-win{justify-self:center;width:200px}.yo-lamps{grid-template-columns:repeat(3,minmax(0,1fr))}.yo-shelf{align-self:end}.yo-ctl{justify-self:center;width:640px}.yo-floor{margin-inline:calc(-1*max(var(--gutter),50vw - 560px))}}
 /* the sheets of the room */
 .yo-in{gap:12px}.yo-in .yo-age{margin-top:8px}
-.yo-det{padding:16px;border-radius:6px;background:#F3EFE6;color:#12151D}.yo-det p{margin:0 0 6px;font-size:1rem;line-height:1.45}.yo-in .yo-det small{font-size:.8125rem;color:#55524A}
+.yo-det{overflow-wrap:anywhere;padding:16px;border-radius:6px;background:#F3EFE6;color:#12151D}.yo-det p{margin:0 0 6px;font-size:1rem;line-height:1.45}.yo-in .yo-det small{font-size:.8125rem;color:#55524A}
 .yo-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 16px;border-radius:12px;border:1px solid var(--ln);background:var(--s2);color:var(--tx);text-align:left;cursor:pointer}.yo-row b{font-size:1rem}.yo-row small{flex:none;font-size:.8125rem;color:var(--qt)}
 .yo-need{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:12px;background:var(--s2)}.yo-need p{margin:0;font-size:1rem;line-height:1.4}
 .yo-k{font:700 .8125rem/1.2 system-ui,sans-serif;color:#E7D3AC}.yo-conf{font-size:.8125rem;color:var(--qt)}
@@ -177,3 +178,4 @@ a.dk-dt{text-decoration:underline;text-decoration-color:#A8A49A;text-underline-o
   .dk-head{min-height:44px;flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;padding:18px var(--gutter) 0}#ideas .sf-door{top:18px}
   .dk-dec{padding-top:0}.dk-dh{margin:0 0 4px}.dk-dc{gap:6px;padding:8px 14px}.dk-dt{min-height:0}.dk-dc::after{top:6px;width:28px;height:28px}
 }
+@media (max-width:19.9em){.yo-book span{font-size:min(.875rem,18px);line-height:1.05}}

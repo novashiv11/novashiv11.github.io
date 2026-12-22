@@ -21,8 +21,8 @@
     if (doc.querySelector("#ideas .iatt")) return true;
     return [].some.call(doc.querySelectorAll("#ideas textarea, #ideas input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=button]):not([type=submit]):not([type=color])"), function (e) { return e.value.trim() !== ""; }); // only fields a person types words into: a slider always has a value
   }
-  function sheet() { // an OPEN sheet only: Codex and Mission keep their (hidden) dialog in the page all the time
-    return [].some.call(doc.querySelectorAll("dialog[open], [aria-modal=true], .ownbox:not([hidden])"), function (e) { return !e.hidden && e.getClientRects().length > 0; });
+  function sheet() { // an OPEN sheet only: Codex and Mission keep their (hidden) dialog in the page all the time. More on Control is a view of its own, not a dialog
+    return doc.body.classList.contains("ck-more") || [].some.call(doc.querySelectorAll("dialog[open], [aria-modal=true], .ownbox:not([hidden])"), function (e) { return !e.hidden && e.getClientRects().length > 0; });
   }
   function safe() { return !typing() && !sheet() && (doc.hidden || Date.now() - last >= IDLE); } // M6: an open sheet is never reloaded away, hidden tab or not
   function seen(v) { // a newer SW version is in control
@@ -71,15 +71,15 @@
   // A 1s timer re-judges it, so a heartbeat grows old on screen even when no new answer arrives.
   // Phone (H5): task (ellipsised) then percent + ETA pinned at the right; tap the strip for a sheet with everything.
   var LATE = 18e4, SKEW = 12e4;
-  var css = "html{scroll-padding-top:calc(var(--demo-pill-h,0px) + 29px)}.cl-live{position:sticky;top:var(--demo-pill-h,0px);z-index:9;display:flex;align-items:center;gap:8px;min-height:25px;box-sizing:border-box;padding:0 12px;font:600 .75rem/1.3 system-ui,sans-serif;background:var(--bg,#fff);color:var(--ink,#111);border-bottom:1px solid var(--line,#ddd);white-space:nowrap;overflow:hidden}" +
-    ".cl-live .cl-o{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:25px;cursor:pointer;-webkit-tap-highlight-color:transparent}.cl-live .cl-o:focus-visible{outline:2px solid var(--hot,#ff2e7e);outline-offset:-2px}" +
+  var css = "html{scroll-padding-top:calc(var(--demo-pill-h,0px) + 48px)}.cl-live{position:sticky;top:var(--demo-pill-h,0px);z-index:9;display:flex;align-items:center;gap:8px;min-height:45px;box-sizing:border-box;padding:0 12px;font:600 .75rem/1.3 system-ui,sans-serif;background:var(--bg,#fff);color:var(--ink,#111);border-bottom:1px solid var(--line,#ddd);white-space:nowrap;overflow:hidden}" +
+    ".cl-live .cl-o{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:44px;cursor:pointer;-webkit-tap-highlight-color:transparent}.cl-live .cl-o:focus-visible{outline:2px solid var(--hot,#ff2e7e);outline-offset:-2px}" +
     ".cl-live .cl-t{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}.cl-live .cl-n{flex:none;font-variant-numeric:tabular-nums}.cl-live .cl-n:empty{display:none}.cl-live .cl-b{flex:0 0 60px;height:4px;border-radius:2px;background:var(--line,#ddd);overflow:hidden}" +
     ".cl-live .cl-b i{display:block;height:100%;background:#2ea043;transition:width .4s}.cl-live .cl-a,.cl-live .cl-s{flex:none;font-weight:500;font-size:.6875rem}.cl-live .cl-a{color:var(--mut,#777);font-variant-numeric:tabular-nums;min-width:15ch;text-align:right}.cl-live .cl-a:empty{display:none}.cl-live .cl-s{color:var(--mut,#777)}.cl-live .cl-s:empty{display:none}.cl-live .cl-s[data-sync=backoff],.cl-live .cl-s[data-sync=limited],.cl-live .cl-s[data-sync=reload]{color:var(--ambt,#9a5b00)}" +
     ".cl-live.idle,.cl-live.late{color:var(--mut,#777)}.cl-live.idle .cl-b,.cl-live.late .cl-b{display:none}.cl-live.late .cl-a,.cl-live.idle .cl-a{color:var(--ambt,#9a5b00);font-weight:700}" +
     ".cl-live .cl-d{width:7px;height:7px;border-radius:50%;background:#2ea043;flex:0 0 7px;animation:clp 1.6s ease-in-out infinite}.cl-live.idle .cl-d,.cl-live.sample .cl-d{background:var(--mut,#999);animation:none}.cl-live.late .cl-d{background:var(--ambt,#9a5b00);animation:none}" +
-    "@media (max-width:760px){html{scroll-padding-top:calc(var(--demo-pill-h,0px) + 48px)}.cl-live .cl-o{min-height:44px}.cl-live .cl-st,.cl-live .cl-g{display:none}}@media (max-width:480px){.cl-live{gap:6px}.cl-live .cl-o{gap:6px}.cl-live .cl-b{display:none}.cl-live:not(.sample) .cl-p{display:none}}" +
-    ".cl-sh{box-sizing:border-box;width:min(420px,calc(100vw - 24px));max-height:80vh;overflow:auto;margin:auto;padding:14px 16px 16px;border:1px solid var(--line,#ddd);border-radius:14px;background:var(--bg,#fff);color:var(--ink,#111);font:500 .875rem/1.4 system-ui,sans-serif}.cl-sh::backdrop{background:#05070a99}.cl-sh h2{margin:0 0 8px;font-size:1rem}.cl-sh dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px}.cl-sh dt{color:var(--mut,#777)}.cl-sh dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}.cl-sh dd[data-lv=amber]{color:var(--ambt,#9a5b00);font-weight:700}.cl-sh .cl-x{display:block;min-height:44px;min-width:44px;margin:12px 0 0 auto;padding:0 16px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--soft,#f4f4f4);color:inherit;font:inherit;cursor:pointer}" +
-    "@media (min-width:761px){.journey{top:calc(var(--demo-pill-h,0px) + 25px)}}@keyframes clp{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.cl-live .cl-d{animation:none}}";
+    "@media (max-width:760px){.cl-live .cl-st,.cl-live .cl-g{display:none}}@media (max-width:480px){.cl-live{gap:6px}.cl-live .cl-o{gap:6px}.cl-live .cl-b{display:none}.cl-live:not(.sample) .cl-p{display:none}}" +
+    ".cl-sh{box-sizing:border-box;width:min(420px,calc(100vw - 24px));max-height:80vh;overflow:auto;margin:auto;padding:14px 16px 16px;border:1px solid var(--line,#ddd);border-radius:14px;background:var(--bg,#fff);color:var(--ink,#111);font:500 .875rem/1.4 system-ui,sans-serif}.cl-sh::backdrop{background:#05070a99}.cl-sh h2{margin:0 0 8px;font-size:1rem}.cl-sh dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px}.cl-sh dt{color:var(--mut,#777)}.cl-sh dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}.cl-sh dd[data-lv=amber]{color:var(--ambt,#9a5b00);font-weight:700}.cl-sh .cl-x{display:block;position:sticky;bottom:0;box-shadow:0 0 0 6px var(--bg,#fff);min-height:44px;min-width:44px;margin:12px 0 0 auto;padding:0 16px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--soft,#f4f4f4);color:inherit;font:inherit;cursor:pointer}" +
+    "@media (min-width:761px){.journey{top:calc(var(--demo-pill-h,0px) + 45px)}}@keyframes clp{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.cl-live .cl-d{animation:none}}";
   try { var sh = new CSSStyleSheet(); sh.replaceSync(css); doc.adoptedStyleSheets = doc.adoptedStyleSheets.concat(sh); }
   catch (e) { var st = doc.createElement("style"); st.textContent = css; doc.head.appendChild(st); }
   var mk = function (tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -149,6 +149,7 @@
     if (lid) return; fillSheet();
     lid = W.LE.sheet.open([dlg], shut, open); // the shell's layer: Back and Escape close this sheet, never the screen under it
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    dlg.querySelector(".cl-x").focus({ preventScroll: true }); dlg.scrollTop = 0; // Close stays in view at the bottom edge while he reads from the top
   }
   var lid = 0;
   function shut() { if (!lid) return; var i = lid; lid = 0; if (dlg.open) dlg.close(); W.LE.sheet.close(i); doc.body.appendChild(dlg); }

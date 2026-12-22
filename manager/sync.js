@@ -46,8 +46,11 @@
   }
   function flip(name) { D.dispatchEvent(new CustomEvent("mgr-fresh", { detail: name })); } // first good read, first failure, recovery: said once each
   W.MGRFRESH = { mark: function (name) { var f = !got[name] || missed[name]; got[name] = now(); delete missed[name]; paint(); if (f) flip(name); }, miss: function (name) { var f = !missed[name]; if (f) missed[name] = now(); paint(); if (f) flip(name); },
-    missed: function (name) { return !!missed[name]; }, data: function (name, at) { dat[name] = at || 0; }, at: function (name) { return got[name] || 0; }, info: info, tick: paint };
-  setInterval(function () { if (!D.hidden) paint(); }, 1e3); // the one timer
+    missed: function (name) { return !!missed[name]; }, data: function (name, at) { dat[name] = at || 0; }, at: function (name) { return got[name] || 0; }, info: info, tick: paint, on: function (fn) { ticks.push(fn); } };
+  // THE one timer: ages first, then everybody who asked (MGRFRESH.on), then "mgr-day" when the local date has changed. No request, so it works offline too.
+  var ticks = [], date = function () { return new Date().toDateString(); }, day0 = date();
+  function beat() { if (D.hidden) return; paint(); ticks.forEach(function (fn) { try { fn(); } catch (e) {} }); var d = date(); if (d !== day0) { day0 = d; D.dispatchEvent(new CustomEvent("mgr-day")); } }
+  setInterval(beat, 1e3); D.addEventListener("visibilitychange", beat);
 
   // ---- M1: is this failed GitHub answer a rate limit (primary or secondary), and until when? ----
   // Signs: 403/429 with X-RateLimit-Remaining: 0, a Retry-After header, or a body that mentions the rate limit. Resolves null when it is

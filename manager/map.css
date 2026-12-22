@@ -54,7 +54,7 @@ body:not([data-tab=road]) #road{display:none!important}
 .mp-tile{display:flex;flex:0 1 calc(33.33% - 4px);flex-direction:column;align-items:center;gap:1px;min-width:0;min-height:96px;padding:4px 2px;background:none;border:0;border-radius:16px;text-align:center}
 .mp-tile:active .mp-block{transform:scale(.96)}.mp-tile:focus-visible{outline:3px solid var(--mp-run);outline-offset:-2px}
 .mp-block{width:100%;max-width:120px;height:78px;transition:transform .12s ease}.mp-lot{fill:#171C28;stroke:#2C3140;stroke-width:1.5}.mp-block .mp-w{fill:#5CB8FF}
-.mp-th{display:flex;align-items:center;justify-content:center;gap:6px;font-size:.9375rem;line-height:1.2;min-width:0}
+.mp-th{display:flex;align-items:center;justify-content:center;gap:6px;font-size:.9375rem;line-height:1.2;min-width:0;max-width:100%}.mp-th b{white-space:normal;overflow-wrap:break-word}
 .mp-lamp{flex:none;width:10px;height:10px;border-radius:50%;background:var(--mp-q)}
 .mp-lamp[data-l=live]{background:var(--mp-ok);box-shadow:0 0 8px var(--mp-ok)}
 .mp-lamp[data-l=working]{background:var(--mp-run);box-shadow:0 0 8px var(--mp-run)}
@@ -86,6 +86,8 @@ body:not([data-tab=road]) #road{display:none!important}
 .mp-checks li.next .mp-box{border-color:var(--mp-own)}
 .mp-nx{display:block;color:var(--mp-own);font-size:.78125rem;font-weight:800;margin-bottom:2px}
 .mp-ct{min-width:0}
+/* a check whose words were cut: the tap shows all of it. As tall as its row, without making the row taller */
+.mp-sheet .mp-cut,#road .mp-cut{display:block;width:100%;margin:-12px 0;padding:12px 0;border:0;border-radius:10px;background:none;font:inherit;text-align:left;white-space:normal;flex:1}.mp-cut:focus-visible{outline:3px solid var(--mp-run);outline-offset:-2px}
 .mp-asks{display:grid;gap:8px}
 .mp-ask{display:flex;align-items:center;gap:10px;min-height:48px;padding:12px;background:var(--mp-s2);border:1px solid var(--mp-line);border-radius:14px;font-size:.9375rem}
 .mp-ask .mp-ic{color:var(--mp-own)}
@@ -108,8 +110,11 @@ body:not([data-tab=road]) #road{display:none!important}
   .mp-tile{flex-basis:calc(14.2% - 4px)}
 }
 /* bigger browser text (em in a media query is the reader's own text size: none of this fires at the default) */
-@media (max-width:19.9em){.mp-node{max-width:100%}.mp-tile{flex-basis:calc(50% - 4px)}.mp-road{--rb:calc(8px + 2.5*var(--fs))}}
+@media (max-width:19.9em){.mp-node{max-width:100%}.mp-lab{position:relative;z-index:1}.mp-node[data-state=here] .mp-rw{transform:scale(.8);transform-origin:50% 85%}.mp-tile{flex-basis:calc(50% - 4px)}.mp-road{--rb:calc(8px + 2.5*var(--fs))}}
 @media (min-width:1024px) and (max-width:57em){.mp-road{--rb:calc(2.5*var(--fs))}.mp-node[data-state=here] .mp-lab{margin-top:calc(var(--nh)*.24)}}
+@media (min-width:1024px) and (max-width:44em){.mp-road{--nh:calc(clamp(100px,13.5vh,150px) + 5.5*var(--fs))}}
+/* a long single word ("Instagram") keeps its letters together */
+@media (max-width:19.9em),(min-width:1024px) and (max-width:57em){.mp-th{font-size:min(.9375rem,26px)}}@media (min-width:1024px) and (max-width:57em){.mp-tile{flex-basis:calc(16.6% - 4px)}}
 /* where he is has one line more: it grows down, not up into the stop above */
 @media (max-width:19.9em),(min-width:1024px) and (max-width:57em){.mp-node[data-state=here]{height:auto;min-height:100%;align-self:flex-start;align-items:flex-start}}
 @media (min-width:600px) and (max-width:36em),(min-width:1024px) and (max-width:57em){.mp-node .mp-gl{display:none}}

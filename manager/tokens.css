@@ -35,4 +35,5 @@
   --le-bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px));    /* the bottom bar */
   /* layers, bottom to top. Content is 0-9 */
   --z-strip:20;--z-nav:30;--z-scrim:40;--z-sheet:41;--z-overlay:60;--z-toast:70;--z-tour:2147483500}
+@media (min-width:761px){:root{--strip-h:max(45px,.975rem + 2px)}} /* the strip is a 44px tap target; a phone sets its own */
 @media (prefers-reduced-motion:reduce){:root{--m-tap:0ms;--m-quick:0ms;--m-enter:120ms;--m-exit:120ms;--m-reward:0ms}}

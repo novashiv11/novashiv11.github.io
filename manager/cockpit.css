@@ -199,8 +199,8 @@ body.ck-item nav.ask{flex-wrap:wrap;overflow:visible}body.ck-item .ask-c{flex:0 
 .chip .chip-i{width:14px;height:14px;margin-right:4px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .le-note{margin:0;padding-left:18px;display:grid;gap:6px;color:#F3EFE6;font-size:.875rem;line-height:1.45;overflow-wrap:break-word}
 /* Cost sheet (control.js costCard): hero stats row, equal known cards (odd count: last spans 2), quiet rows for unset items and methods */
-.cf .cf-hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0;padding:14px 12px;border-radius:16px;background:#12151D;border:1px solid #2C3140}
-.cf .cf-s{display:flex;flex-direction:column;gap:2px;min-width:0}.cf .cf-s b{font:800 1.375rem/1.1 var(--f-ui,system-ui);color:#F3EFE6;font-variant-numeric:tabular-nums}.cf .cf-s small{font-size:.75rem;color:#A8A49A}
+.cf .cf-hero{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;padding:14px 12px;border-radius:16px;background:#12151D;border:1px solid #2C3140}
+.cf .cf-s{flex:1 0 auto;max-width:100%;display:flex;flex-direction:column;gap:2px}.cf .cf-s b{white-space:nowrap}@media (min-width:600px){.cf .cf-hero{column-gap:calc(8px + var(--fs))}.cf .cf-s{flex-basis:calc(33.33% - 6px - var(--fs))}}.cf .cf-s b{font:800 1.375rem/1.1 var(--f-ui,system-ui);color:#F3EFE6;font-variant-numeric:tabular-nums}.cf .cf-s small{font-size:.75rem;color:#A8A49A}
 .cf .cf-g{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-auto-rows:1fr}.cf .cf-g.cf-odd>.cf-t:last-child{grid-column:1/-1}
 .cf .cf-t{min-height:96px;padding:12px;border-radius:16px;background:#12151D;border:1px solid #2C3140;gap:4px}
 .cf .cf-ic{width:22px;height:22px;fill:none;stroke:#F3EFE6;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -224,3 +224,7 @@ html.le-sample :is(.ck-sheet,.ck-morebar) .ck-stamp{display:inline-block!importa
 /* the queue did not load: the room is dark, never pink (pink = something of his is known to wait) */
 #cockpit .ck-move-off{background:#1B1F2A;color:#F3EFE6}#cockpit .ck-move-off :is(.ck-mv,.ck-mt2){color:#F3EFE6;cursor:default}#cockpit .ck-move.ck-move-off :is(.ck-k,.ck-mq){color:#A8A49A!important}#cockpit .ck-move-off .ck-mt2{color:#FF6B5E;min-height:0}
 #cockpit .ck-move-off .ck-act{background:#2C3140}#cockpit .ck-move-off .ck-act::after{background:#F3EFE6}#cockpit .ck-move-off .ck-act:focus-visible{outline-color:#5CB8FF}
+/* bigger browser text: one money card a row, and a door wide enough for its word */
+@media (max-width:14em){.cf .cf-g{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:19.9em){.ck-move{grid-template-columns:minmax(0,1fr) calc(92px + var(--fs))}}
+@media (min-width:1000px) and (max-width:57em){.ck-move{grid-template-columns:minmax(0,1fr) calc(96px + 3*var(--fs))}}
