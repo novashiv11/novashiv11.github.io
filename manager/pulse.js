@@ -1,4 +1,4 @@
-// Pulse: everything that happened, as a fun filterable feed. Reads pulse.json; stores nothing.
+// Pulse: everything that happened: the Radio Tower and its log. Reads pulse.json; stores nothing.
 // Event ages, shared by every list of events (Pulse, Control Room activity, mission sheets, ask answers): "12m ago" / "3h ago" from an
 // event's `at` (ISO time with offset). "" when `at` is missing, unreadable or over a day old: the caller then shows "today" / the date.
 // Every [data-at] element is repainted on a timer, so a listed time keeps ticking; [data-at-fb] is its fallback text.
