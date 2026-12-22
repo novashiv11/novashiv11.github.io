@@ -17,7 +17,8 @@
   // header chips open a small sheet in place (never another tab): Streak = the days, Plan = progress per phase
   var lastP = null;
   // pics: a drawing per line (Plan: a finished phase is a house with its lights on)
-  function sheet(title, lines, pics) { if (!window.LE) return; var mk = function (t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  var mk = function (t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  function sheet(title, lines, pics) { if (!window.LE) return; 
     var bg = mk("div", "le-sheet-bg"), card = mk("div", "le-sheet"), ul = mk("ul", "le-note nd-l"), x = mk("button", "btn le-sheet-x", "Close"); x.type = "button";
     card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", title);
     lines.forEach(function (l, i) { var li = ul.appendChild(mk("li", "", l)); if (pics) li.prepend(ISO(pics[i])); }); card.append(mk("h2", "", title), ul, x);
@@ -42,7 +43,9 @@
         '<p><button class="btn" data-done>Done</button></p></details>' : ""; ISO.fill(box);
     }
     function fromQueue(q) { // same list, same order as Control Room "Only you"
-      var f = q.you[0]; box.innerHTML = f ? '<a class="dn" href="#control" data-tab="control" title="Open HQ"><b><i data-ic="flag"></i> Do next</b><span>' + esc(f.t) + "</span>" + (q.you.length > 1 ? "<small>+" + (q.you.length - 1) + "</small>" : "") + "<b>›</b></a>" : ""; ISO.fill(box);
+      var f = q.you[0]; box.replaceChildren(); if (f) { // his own words: put in as text, never as page code
+        var a = document.createElement("a"), b = mk("b", "", ""), fl = document.createElement("i"); a.className = "dn"; a.href = "#control"; a.dataset.tab = "control"; a.title = "Open HQ"; fl.dataset.ic = "flag"; b.append(fl, " Do next");
+        a.append(b, mk("span", "", f.t)); if (q.you.length > 1) a.append(mk("small", "", "+" + (q.you.length - 1))); a.append(mk("b", "", "›")); box.append(a); } ISO.fill(box);
     }
     function show(q) { if (q && !q.demo) fromQueue(q); else if (q === null) fromPlan(); }
     N.show = show; // the newest plan's fallback line; the listeners below are wired once
