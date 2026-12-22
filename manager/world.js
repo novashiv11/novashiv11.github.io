@@ -16,11 +16,12 @@
   var rgb = function (c, k) { return "rgb(" + c.map(function (v) { return Math.round(clamp(v * k, 0, 255)); }) + ")"; };
 
   window.WORLD = function (root, opt) {
-    var D = document, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var D = document, still = !!opt.still, calm = still || matchMedia("(prefers-reduced-motion: reduce)").matches;
     var cv = D.createElement("canvas"), g = cv.getContext("2d"), tags = D.createElement("div"), say = D.createElement("p");
     cv.className = "wd-cv"; cv.tabIndex = 0; cv.setAttribute("role", "application");
     cv.setAttribute("aria-label", "World. Arrow keys or W A S D to walk, Enter to go in, 1 to 6 to travel, R for new ground.");
     tags.className = "wd-tags"; say.className = "wd-say"; say.setAttribute("role", "status");
+    if (still) { cv.tabIndex = -1; cv.removeAttribute("role"); cv.removeAttribute("aria-label"); cv.setAttribute("aria-hidden", "true"); }
     root.append(cv, tags, say);
     var seed, mood, W = 0, H = 0, dpr = 1, spr = {}, born = 0, on = false, raf = 0, last = 0, clock = 0, seen = 0;
     var me = { x: 8, y: 5, dir: -1, step: 0 }, dog = { x: 8.7, y: 4.4 }, cam = { x: 0, y: 40, z: 1 }, base = 1, fitted = true, roof = opt.top || 12, path = [], goal = null, keys = {}, follow = false, near = null;
@@ -74,6 +75,13 @@
         for (i = 0; i < Math.min(p.n, 5); i++) { var ly = y - 92 - i * 13 - beat * 4; g.fillStyle = "#F3EFE6"; g.fillRect(x - 9, ly, 18, 11); g.strokeStyle = "#B25B4B"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 9, ly); g.lineTo(x, ly + 6); g.lineTo(x + 9, ly); g.stroke(); } }
       else if (p.id === "you") { box(g, x, y, .95, 34, [92, 78, 62], "#FFD48A", 1); poly(g, [[x - 66, y - 32], [x, y - 80], [x + 66, y - 32], [x, y + 1]], "#5B4A74"); poly(g, [[x - 66, y - 32], [x, y - 80], [x, y + 1]], "#735E90"); box(g, x + 26, y - 46, .16, 26, [92, 78, 62]);
         if (!calm) for (i = 0; i < 3; i++) { a = (clock * .35 + i / 3) % 1; g.globalAlpha = .3 * (1 - a); g.fillStyle = "#F3EFE6"; g.beginPath(); g.arc(x + 26 + Math.sin(a * 5) * 6, y - 74 - a * 40, 3 + a * 7, 0, PI2); g.fill(); } g.globalAlpha = 1; }
+      else if (p.id === "apps") [[0, -26, .4, 62, 0], [-50, 0, .42, 44, 1], [50, 0, .42, 84, 2], [0, 27, .44, 34, 0]].forEach(function (b, k) { box(g, x + b[0], y + b[1], b[2], b[3], mood.wall[b[4]], mood.lit, k); });
+      else if (p.id === "walk") { for (i = 0; i < 7; i++) { g.fillStyle = "#8E8778"; g.globalAlpha = .45 + i * .08; g.beginPath(); g.ellipse(x + Math.sin(i * 1.1) * 24, y + 40 - i * 13, 10 - i * .6, 5 - i * .3, 0, 0, PI2); g.fill(); } g.globalAlpha = 1;
+        g.fillStyle = "#6B4B38"; g.fillRect(x - 3, y - 108, 6, 76); poly(g, [[x - 4, y - 104], [x + 40, y - 104], [x + 52, y - 94], [x + 40, y - 84], [x - 4, y - 84]], "#9A6E4C"); poly(g, [[x + 4, y - 78], [x - 34, y - 78], [x - 46, y - 69], [x - 34, y - 60], [x + 4, y - 60]], "#7E583E"); }
+      else if (p.id === "pulse") { box(g, x, y, .7, 14, [48, 58, 84]); g.strokeStyle = "#8C97B8"; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x - 24, y - 14); g.lineTo(x, y - 142); g.lineTo(x + 24, y - 14); for (i = 0; i < 5; i++) { a = 22 - i * 4.2; g.moveTo(x - a, y - 24 - i * 23); g.lineTo(x + a - 4, y - 46 - i * 23); g.moveTo(x + a, y - 24 - i * 23); g.lineTo(x - a + 4, y - 46 - i * 23); } g.stroke();
+        g.strokeStyle = TONE.blue; g.lineWidth = 2; for (i = 0; i < 2; i++) { g.globalAlpha = .75 - i * .35; g.beginPath(); g.arc(x, y - 142, 14 + i * 11, -.9, .9); g.moveTo(x + Math.cos(2.24) * (14 + i * 11), y - 142 + Math.sin(2.24) * (14 + i * 11)); g.arc(x, y - 142, 14 + i * 11, 2.24, 4.04); g.stroke(); } g.globalAlpha = 1; g.fillStyle = TONE.blue; g.beginPath(); g.arc(x, y - 142, 4.5, 0, PI2); g.fill(); }
+      else if (p.id === "plan") { box(g, x - 8, y, 1, 58, [62, 72, 100], mood.lit, 3); box(g, x - 8, y - 58, .86, 26, [44, 52, 74]); g.strokeStyle = "#C9A15A"; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 50, y + 6); g.lineTo(x + 50, y - 136); g.moveTo(x + 66, y - 126); g.lineTo(x - 48, y - 126); g.moveTo(x + 50, y - 142); g.lineTo(x - 30, y - 126); g.stroke(); g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 26, y - 126); g.lineTo(x - 26, y - 102); g.stroke(); g.fillStyle = "#C9A15A"; g.fillRect(x - 33, y - 102, 14, 9); }
+      else if (p.id === "soul") { box(g, x, y, 1.05, 18, [58, 48, 92]); box(g, x, y - 18, .6, 20, [78, 64, 124]); glow(x, y - 84, 78, "#8A7DFF", .55); g.fillStyle = "#8A7DFF"; g.beginPath(); g.arc(x, y - 84, 26, 0, PI2); g.fill(); g.fillStyle = "#CFC8FF"; g.beginPath(); g.arc(x - 7, y - 92, 9, 0, PI2); g.fill(); g.strokeStyle = "#B7ADFF"; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y - 84, 46, 14, -.25, 0, PI2); g.stroke(); }
       else { box(g, x, y, 1.2, 16, [70, 76, 100]); for (i = 0; i < 5; i++) box(g, x - 44 + i * 22, y - 12 - Math.abs(i - 2) * -2, .15, 50, [170, 164, 146]); box(g, x, y - 62, 1.1, 10, [96, 102, 130]); glow(x, y - 86, 34, TONE.blue, .35 + .2 * beat); poly(g, [[x - 20, y - 92], [x, y - 84], [x + 20, y - 92], [x + 20, y - 106], [x, y - 98], [x - 20, y - 106]], "#CFE6FF"); }
     }
     function person(x, y) { var b = path.length || moving() ? Math.sin(me.step * 11) * 3 : 0; g.fillStyle = "rgba(0,0,0,.4)"; g.beginPath(); g.ellipse(x, y, 11, 5, 0, 0, PI2); g.fill();
@@ -111,7 +119,7 @@
       label();
     }
     // how high above its base a place reaches (letters and stage towers grow with their number), so its sign stands on top of it
-    function height(p) { return { hq: 160, quests: 156, you: 104, codex: 122, dak: Math.max(104, 88 + 13 * Math.min(p.n, 5)), map: Math.max(108, 40 + 11 * (p.of || 6)) }[p.id] || 100; }
+    function height(p) { return { hq: 160, quests: 156, you: 104, codex: 122, apps: 110, walk: 112, pulse: 172, plan: 146, soul: 118, dak: Math.max(104, 88 + 13 * Math.min(p.n, 5)), map: Math.max(108, 40 + 11 * (p.of || 6)) }[p.id] || 100; }
     // the opening view: every place with its sign, between the header and the bottom edge
     var SIGN = 48, FOOT = 26;
     function reach() { var t = Infinity, b = -Infinity; P.forEach(function (p) { var y = (p.x + p.y) * HH; t = Math.min(t, y - height(p)); b = Math.max(b, y + FOOT); }); return [t, b]; }
@@ -139,7 +147,7 @@
     // A tap on a sign or a building. 1) A second tap within 350 ms belongs to the first (a double tap opens one thing). 2) From 350 ms on, a tap on the SAME sign
     // (or on the spot he tapped: the sign has slid away from under his finger) means "now": he is there at once.
     // 3) From 700 ms on a tap on another sign changes the way: a wrong place is never a trap. Measured by when he tapped, not by when a slow phone got to it.
-    function press(id, e) { var t = e ? e.timeStamp : now(), at = e && (e.detail || e.type === "pointerup") ? [e.clientX, e.clientY] : null;
+    function press(id, e) { if (still) return id && opt.onEnter(id); var t = e ? e.timeStamp : now(), at = e && (e.detail || e.type === "pointerup") ? [e.clientX, e.clientY] : null;
       if (path.length && path.to) { var d = t - path.at, o = path.spot, same = id === path.to || d < TURN && at && o && Math.hypot(at[0] - o[0], at[1] - o[1]) < 32; if (d >= AGAIN && same) return jump(); if (d < TURN) return; }
       if (!id) return; tapAt = t; spot = at; go(id); tapAt = 0; spot = null; }
     function jump() { me.x = goal[0]; me.y = goal[1]; cam.x = (me.x - me.y) * HW; cam.y = (me.x + me.y) * HH; path.length = 0; arrive(); }
@@ -158,7 +166,7 @@
     // draws 30 times a second while something moves (you walk, drag or the camera follows), 10 when you only look; after 10 quiet seconds it rests on the last picture until a touch, a key or a new number wakes it. While the other parts of the app are still arriving it only draws now and then, so they are there sooner. It stops completely when a screen is open or the page is hidden
     function busy() { return path.length || Object.keys(pts).length || keys.l || keys.r || keys.u || keys.d || clock - born < 1 || follow && Math.abs((me.x - me.y) * HW - cam.x) + Math.abs((me.x + me.y) * HH - cam.y) > 1; }
     function frame(ts) { raf = 0; if (!on || D.hidden) return; var b = busy(), dt = Math.min(path.length ? .25 : b ? .05 : .12, /* a walk takes the time it takes, also on a phone that draws few pictures a second */ (ts - last) / 1000 || .016); if (ts - last < (b ? 30 : D.readyState === "loading" ? 400 : 95)) { raf = requestAnimationFrame(frame); return; } last = ts; clock += dt; step(dt); if (!on) return; draw(); if (b) seen = clock; if (clock - seen > 10) return; if (!calm || path.length || moving() || clock - born < .2) raf = requestAnimationFrame(frame); }
-    function wake() { seen = clock; if (on && !raf) raf = requestAnimationFrame(frame); }
+    function wake() { if (still) return; seen = clock; if (on && !raf) raf = requestAnimationFrame(frame); }
     function size() { var r = root.getBoundingClientRect(); if (!r.width || !r.height) return; W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); if (opt.head) roof = Math.max(opt.top || 12, opt.head.getBoundingClientRect().bottom - r.top + 6);
       var v = reach(), room = H - roof - SIGN - 16, b = clamp(Math.min(W / 660, room / (v[1] - v[0])), .5, 1.05); cam.z *= b / base; base = b;
       if (fitted) { cam.z = b; cam.x = 0; var spare = room - (v[1] - v[0]) * b; cam.y = spare < -1 ? -14 : v[0] - (roof + SIGN + 4 + spare / 2 - H * .54) / b; } // nobody has moved the view yet: keep it whole at every size (a phone on its side is too low for all: look at the middle)
@@ -174,19 +182,20 @@
     var up = function (e) { var had = pts[e.pointerId]; delete pts[e.pointerId]; if (!had || this !== cv || e.type === "pointercancel" || moved > 8) return; var r = root.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
       var hit = P.filter(function (p) { var x = sx(p.x, p.y), y = sy(p.x, p.y); return Math.abs(px - x) < 62 * cam.z && py < y + 34 * cam.z && py > y - 140 * cam.z; }).sort(function (a, b) { return b.x + b.y - a.x - a.y; })[0]; if (hit || bound(e)) return press(hit ? hit.id : "", e);
       var w = back(px, py), rx = Math.round(w[0] / B) * B, ry = Math.round(w[1] / B) * B; Math.abs(w[0] - rx) < Math.abs(w[1] - ry) ? route(rx, w[1]) : route(w[0], ry); };
-    [cv, tags].forEach(function (n) { n.addEventListener("pointerdown", down); n.addEventListener("pointermove", drag); n.addEventListener("pointerup", up); n.addEventListener("pointercancel", up); }); // a drag or a pinch may start on a sign too; a tap on it is its own click
-    cv.addEventListener("wheel", function (e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : .91); }, { passive: false });
+    if (!still) [cv, tags].forEach(function (n) { n.addEventListener("pointerdown", down); n.addEventListener("pointermove", drag); n.addEventListener("pointerup", up); n.addEventListener("pointercancel", up); }); // a drag or a pinch may start on a sign too; a tap on it is its own click
+    if (!still) cv.addEventListener("wheel", function (e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : .91); }, { passive: false });
     var KEY = { ArrowUp: "u", w: "u", ArrowDown: "d", s: "d", ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r" };
     var typing = function (e) { return e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable; };
-    addEventListener("keydown", function (e) { if (!on || typing(e)) return; var k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (KEY[k]) { keys[KEY[k]] = 1; e.preventDefault(); wake(); } else if (k === "Enter" && near && e.target.tagName !== "BUTTON") opt.onEnter(near.id); else if (k === "r") reseed(); else if (k === "+" || k === "=") zoom(1.15); else if (k === "-") zoom(.87); else if (P[+k - 1]) go(P[+k - 1].id); });
-    addEventListener("keyup", function (e) { var k = KEY[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (k) delete keys[k]; });
-    addEventListener("blur", function () { keys = {}; }); D.addEventListener("visibilitychange", wake); var ro = new ResizeObserver(size); ro.observe(root); if (opt.head) ro.observe(opt.head);
+    if (!still) addEventListener("keydown", function (e) { if (!on || typing(e)) return; var k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (KEY[k]) { keys[KEY[k]] = 1; e.preventDefault(); wake(); } else if (k === "Enter" && near && e.target.tagName !== "BUTTON") opt.onEnter(near.id); else if (k === "r") reseed(); else if (k === "+" || k === "=") zoom(1.15); else if (k === "-") zoom(.87); else if (P[+k - 1]) go(P[+k - 1].id); });
+    if (!still) addEventListener("keyup", function (e) { var k = KEY[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (k) delete keys[k]; });
+    if (!still) { addEventListener("blur", function () { keys = {}; }); D.addEventListener("visibilitychange", wake); } var ro = new ResizeObserver(size); ro.observe(root); if (opt.head) ro.observe(opt.head);
 
     function text(p) { p.el.style.setProperty("--c", TONE[p.tone] || TONE.quiet); p.el.firstChild.textContent = p.name; p.el.lastChild.textContent = p.value; p.el.lastChild.hidden = !p.value; p.w = p.hh = 0; }
     P.forEach(function (p) { var b = p.el = D.createElement("button"); b.type = "button"; b.className = "wd-tag"; b.dataset.place = p.id; b.append(D.createElement("b"), D.createElement("span")); b.onclick = function (e) { if (e.detail && moved > 8) return; press(p.id, e); }; tags.append(b); text(p); });
     var api = { set: function (id, v) { P.forEach(function (p) { if (p.id === id) { var early = p.value === "Loading"; Object.assign(p, v); text(p); if (early && near === p) tell(); } }); if (on && calm) draw(); wake(); }, reseed: reseed, go: go,
       pause: function () { on = false; keys = {}; cancelAnimationFrame(raf); raf = 0; }, play: function () { if (on) return; on = true; last = performance.now(); size(); wake(); },
       state: function () { return { seed: seed, mood: mood.name, x: me.x, y: me.y, z: cam.z, on: on, near: near && near.id, walking: !!path.length }; } };
+    if (still && opt.here) { near = P.filter(function (p) { return p.id === opt.here; })[0] || null; if (near) { me.x = near.x + 1.35; me.y = near.y + 1.35; dog.x = me.x + .5; dog.y = me.y - .4; } } // the map in a sheet: one picture, he stands where he is, a tap on a sign goes there
     reseed(opt.seed); api.play(); return api;
   };
 })();
