@@ -13,7 +13,7 @@
   var two = function (n) { return ("0" + n).slice(-2); };
   var today = window.MGRTODAY = function () { var d = new Date(); return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); };
   var hhmm = function (t) { var d = new Date(t); return two(d.getHours()) + ":" + two(d.getMinutes()); };
-  var sent = {}, note = "";
+  var sent = window.MGRSENT = {}, note = ""; /* jobs he tapped Done on: the Your move card steps to the next one */
   // Live owner data: conditional GETs with the last ETag, so an unchanged file comes back as 304 (free, not rate limited).
   var tags = {}, vals = {};
   // H6: a QUEUE.md with nothing recognisable in it (empty, cut off, merge conflict) is a FAILED read, never an empty queue.
@@ -284,9 +284,9 @@
     if (e.target.closest("[data-retry],[data-refresh]")) return load(true);
     var li = e.target.closest(".cr-l li"); if (li && !e.target.closest("a,button")) return li.classList.toggle("open");
     var b = e.target.closest("[data-done]"); if (!b) return; var id = b.dataset.done; b.disabled = true;
-    if (DEMO) { sent[id] = 1; return draw(last[0], last[1]); }
+    if (DEMO) { sent[id] = 1; tell(last[0], last[1]); return draw(last[0], last[1]); }
     fetch(API + "/issues", { method: "POST", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ title: "done " + id, body: "Shiv tapped Done on " + id + " in the Control Room. Claude: verify, then tick it in QUEUE.md.", labels: ["idea"] }) })
-      .then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } sent[id] = 1; note = ""; if (window.TOAST) TOAST("Sent ✓ Claude will tick it"); })
+      .then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } sent[id] = 1; note = ""; if (last) tell(last[0], last[1]); if (window.TOAST) TOAST("Sent ✓ Claude will tick it"); })
       .catch(function (s) { note = s && s.rl ? esc(s.msg) + ". Not sent: tap Done again after that." : s === 403 || s === 404 ? 'Your key can\'t post yet: give it Issues → Read and write. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Couldn't send, try again."; if (window.TOAST) TOAST("Not sent: see the note above the list"); })
       .then(function () { if (last) draw(last[0], last[1]); });
   });

@@ -94,7 +94,8 @@
     while (x < 1200) { var a = 22 + (i * 7) % 16, z = H1[i % 20]; d += "M" + x + " 120V" + (120 - z) + "h" + a + "V120z"; for (var r = 0; r < z - 14; r += 11) for (var c = 5; c < a - 5; c += 8) if ((i * 5 + r + c * 3) % 7 < 2) w += "M" + (x + c) + " " + (126 - z + r) + "h3v4h-3z"; x += a + 3 + (i * 5) % 9; i++; }
     var st = ""; for (i = 0; i < 46; i++) st += "M" + (i * 197 % 1200) + " " + (i * 53 % 62) + "h1.4v1.4h-1.4z";
     return art("ck-sky", "0 0 1200 120", [P("ck-stars", st), P("ck-far", d), P("ck-farw", w)], "xMinYMax slice"); }
-  function src() { if (!own()) { var x = sample(); if (q && q.you && q.you[0]) x.you = q.you[0]; return x; } return { state: data.state, live: data.live, patrol: data.patrol, pulse: q && q.ev ? { events: q.ev } : null, stages: data.stages && data.stages.stages ? data.stages : null, plan: data.plan, forecast: data.forecast, you: q && q.you && q.you[0], running: q ? q.claude.filter(function (i) { return i.st === "~"; }) : [] }; }
+  function yous() { return ((q && q.you) || []).filter(function (i) { return !(W.MGRSENT || {})[i.id]; }); } // a job he already tapped Done on is not his move any more
+  function src() { if (!own()) { var x = sample(); if (yous()[0]) x.you = yous()[0]; return x; } return { state: data.state, live: data.live, patrol: data.patrol, pulse: q && q.ev ? { events: q.ev } : null, stages: data.stages && data.stages.stages ? data.stages : null, plan: data.plan, forecast: data.forecast, you: yous()[0], running: q ? q.claude.filter(function (i) { return i.st === "~"; }) : [] }; }
   var fresh = function (at, max) { return at && Date.now() - at < max; };
   // one number = one source: other surfaces (Cost sheet, More tiles) read the cockpit's limits through this, never their own copy
   W.MGRTRUTH = W.MGRTRUTH || {};
@@ -116,7 +117,7 @@
   // then a full-width button. The whole note is in the sheet a tap opens ("N more" opens the Only-you list).
   function move(s) {
     var y = s.you; if (!y) return null;
-    var all = s.sample ? [y] : (q && q.you) || [y], n = Math.max(1, all.length), title = W.LE ? W.LE.move(y) : y.t;
+    var all = s.sample ? [y] : yous(), n = Math.max(1, all.length), title = W.LE ? W.LE.move(y) : y.t;
     var link = y.link && !s.sample && W.SAFEURL ? W.SAFEURL(y.link) : "", cost = y.cost || y.how_long || "";
     return h("div.ck-move", { "data-testid": "ck-move" }, [
       h("button.ck-mv", { type: "button", "data-ck-note": "1", "aria-label": "Your move: " + title + ". Open the full note" }, [
