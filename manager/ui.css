@@ -359,7 +359,7 @@ div.mode{margin:0 0 var(--s2);padding:4px 6px 4px 12px;min-height:36px}.mode but
 @media (max-width:760px){
   /* M7 (le1): the minimap lives in the header's HUD slot, in the flow, never floating over content; 44px tap target */
   .ms-hud .ms-mini{display:flex;align-items:center;gap:8px;width:auto;min-height:44px;padding:5px 10px;box-shadow:none}
-  .ms-hud .ms-mg{grid-template-columns:repeat(3,8px);grid-template-rows:repeat(2,8px);grid-auto-rows:8px;gap:2px}
+  .ms-hud .ms-mg{grid-template-columns:repeat(3,8px);grid-template-rows:repeat(9,2px);gap:2px 3px}
   /* H3: no HUD on Dak; the tab bar already says where you are */
   body[data-tab=ideas] .ms-hud{display:none}
   /* 44px targets */

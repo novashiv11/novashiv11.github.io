@@ -49,6 +49,7 @@
     if (d > 2) away(true); rest = setTimeout(function () { away(false); }, 250); }, { passive: true });
   back.addEventListener("focus", function () { away(false); }); D.addEventListener("mgr-tab", function () { away(false); });
   D.addEventListener("mgr-tab", sync); new MutationObserver(sync).observe(D.body, { attributes: true, attributeFilter: ["class"] }); new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["class"] });
-  W.LEWORLD = { state: function () { return api ? api.state() : { on: false }; }, go: function (id) { if (api) api.go(id); } };
+  W.LEWORLD = { places: function () { return PLACES.map(function (p) { return Object.assign({}, p); }); }, // the map sheet shows the same places with the same numbers
+     state: function () { return api ? api.state() : { on: false }; }, go: function (id) { if (api) api.go(id); } };
   sync();
 })();

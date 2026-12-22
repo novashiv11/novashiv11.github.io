@@ -25,34 +25,36 @@
   var btn = function (cls, kids, attrs) { attrs = attrs || {}; attrs.type = "button"; return h("button", cls, kids, attrs); };
   var M = W.MISSION = { last: "" }; // test hook: how the last travel animated (vt | fallback | instant)
 
-  // ---------- places (the world) ----------
+  // ---------- places: every screen is a building of the World. Same names, same spots and same shapes as there (world.js); the five screens inside a place get their own spot around them ----------
   var PL = [
-    { id: "apps", ic: "📱", n: "App City", s: "Apps", c: 1, r: 1 },
-    { id: "control", ic: "🎛", n: "Control Room", s: "Control", c: 2, r: 1, priv: 1 },
-    { id: "walk", ic: "🐾", n: "The Trail", s: "Path", c: 3, r: 1 },
-    { id: "pulse", ic: "📡", n: "Radio Tower", s: "Pulse", c: 1, r: 2 },
-    { id: "ideas", ic: "📮", n: "Post Office", s: "Dak", c: 2, r: 2, own: 1 },
-    { id: "plan", ic: "🗺", n: "Archive", s: "Plan", c: 3, r: 2 },
-    { id: "soul", ic: "🔥", n: "Forge", s: "Soul", c: 2, r: 3, forge: 1 }]; // C63g: opens the Soul tab; shown exactly when that tab is (owner, never visitors or the demo)
+    { id: "codex", w: "codex", n: "Codex", at: [-2, -2] }, { id: "plan", w: "plan", n: "Plan", at: [-2, -1] }, { id: "pulse", w: "pulse", n: "Pulse", at: [-1, -2] },
+    { id: "control", w: "hq", n: "HQ", at: [-1, -1] }, { id: "ideas", w: "dak", n: "Dak", at: [-1, 0] }, { id: "road", w: "map", n: "Map", at: [0, -1] },
+    { id: "quests", w: "quests", n: "Quests", at: [0, 0] }, { id: "walk", w: "walk", n: "Path", at: [0, 1] }, { id: "apps", w: "apps", n: "Apps", at: [1, 0] },
+    { id: "you", w: "you", n: "Home", at: [1, 1] }, { id: "soul", w: "soul", n: "Soulforge", at: [1, 2] }]; // Soulforge is there exactly when its screen is (owner, never visitors or the demo)
   var forge = function () { var a = D.querySelector('.journey a[data-tab="soul"]'); return own() && !demo() && !!a && !a.hidden; };
-  var places = function () { return PL.filter(function (p) { return p.forge ? forge() : p.own ? own() : p.priv ? priv() : true; }); };
-  var here = function () { return D.body.dataset.tab || "apps"; };
-  var placeOf = function (id) { return PL.filter(function (p) { return p.id === id; })[0] || (W.LE && NEWP[id]) || PL[0]; };
-  var NEWP = { quests: { id: "quests", ic: "🚩", n: "Quests", s: "Quests" }, you: { id: "you", ic: "🙂", n: "You", s: "You" }, locked: { id: "locked", ic: "🔒", n: "Owner only", s: "Locked" } }; // shell screens that are not places on the map
+  var places = function () { return PL.filter(function (p) { return p.id !== "soul" || forge(); }); };
+  var here = function () { return D.body.dataset.tab || "world"; };
+  var NEWP = { world: { id: "world", n: "World" }, locked: { id: "locked", n: "Owner only" } }; // screens that are not a building
+  var placeOf = function (id) { return PL.filter(function (p) { return p.id === id; })[0] || NEWP[id] || NEWP.world; };
 
   // ---------- achievements (this device only) ----------
-  var ACH = [["boots", "🥾", "Boots on", "Opened mission control"], ["map", "🗺", "Cartographer", "Opened the world map"],
-    ["explorer", "🧭", "Explorer", "Visited every place"], ["quest", "⚔️", "First quest", "Finished a quest"],
-    ["lv3", "⭐", "Level 3", "Reached level 3"], ["zero", "🧘", "Inbox zero", "Nothing waiting on you"], ["inspector", "🔍", "Inspector", "Opened 10 detail sheets"]];
+  var ACH = [["boots", "Boots on", "Opened mission control"], ["map", "Cartographer", "Opened the world map"],
+    ["explorer", "Explorer", "Visited every place"], ["quest", "First quest", "Finished a quest"],
+    ["lv3", "Level 3", "Reached level 3"], ["zero", "Inbox zero", "Nothing waiting on you"], ["inspector", "Inspector", "Opened 10 detail sheets"]];
+  // small drawings, built as nodes: a medal (won or not) and a little house
+  function draw(cls, box, parts) { var N = "http://www.w3.org/2000/svg", g = D.createElementNS(N, "svg"); g.setAttribute("viewBox", box); g.setAttribute("class", cls); g.setAttribute("aria-hidden", "true"); parts.forEach(function (q) { var e = D.createElementNS(N, "path"); e.setAttribute("d", q[0]); e.setAttribute("class", q[1]); g.append(e); }); return g; }
+  var dayOf = function (d) { var m = String(d).split("-"); return +m[2] + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m[1] - 1]; };
+  var medal = function (on) { return draw("ms-md" + (on ? " on" : ""), "0 0 32 38", [["M9 2h14l-3 12h-8z", "r"], ["M16 12l10 6v11l-10 6-10-6V18z", "m"], [on ? "M11 24l4 4 7-8" : "M12 23.5h8", "t"]]); };
+  var house = function () { return draw("ms-hs", "0 0 48 44", [["M4 20l20 10v13L4 33z", "l"], ["M44 20L24 30v13l20-10z", "d"], ["M24 3L1 20l23 11z", "a"], ["M24 3l23 17-23 11z", "b"], ["M10 28l5 2.5v5L10 33z", "w"], ["M31 32.500l5-2.500v5l-5 2.500z", "w"]]); };
   var got = get("mgr-ach", {});
   function unlock(id) {
     if (got[id]) return; var a = ACH.filter(function (x) { return x[0] === id; })[0]; if (!a) return;
-    got[id] = today(); put("mgr-ach", got); toast("🏆 Unlocked: " + a[2]); hud();
+    got[id] = today(); put("mgr-ach", got); toast("Unlocked: " + a[1]); hud();
   }
   var seen = get("mgr-visited", []);
   function visit(id) {
     if (seen.indexOf(id) < 0) { seen.push(id); put("mgr-visited", seen); }
-    if (places().every(function (p) { return seen.indexOf(p.id) > -1; })) unlock("explorer");
+    if (places().every(function (p) { return p.id === "codex" || seen.indexOf(p.id) > -1; })) unlock("explorer");
   }
 
   // ---------- XP: only for a Done that really went through (control.js shows "Sent ✓") ----------
@@ -213,7 +215,7 @@
   var stLv = function (st) { return st === "up" ? "ok" : st === "down" ? "bad" : "idle"; };
   var row = function (k, v, lv) { return h("li", "ms-r" + (lv ? " lv-" + lv : ""), [h("span", "", k), h("b", "ms-n", v)]); };
   var list = function (rows) { return h("ul", "ms-rl", rows.length ? rows : [h("li", "ms-r", h("span", "ms-dim", "none"))]); };
-  var goBtn = function (place) { var p = placeOf(place); return btn("btn ms-go", [p.ic + " Go to " + p.s], { "data-travel": place }); };
+  var goBtn = function (place) { var p = placeOf(place); return btn("btn ms-go", ["Go to " + p.n], { "data-travel": place }); };
   M.detail = function (k, a) { return detail(k, a); }; // cockpit.js opens the same sheets
   function detail(kind, arg) {
     if (kind === "site") { var si = siteInfo(); return open("Site", [cause(si.why, si.lv), list(apps().map(function (a) { var live = a.st === "up" || a.st === "down"; return row(a.n, stName(a.st) + (si.old && live ? " · " + si.age : ""), si.old && live ? "idle" : stLv(a.st)); })),
@@ -233,27 +235,33 @@
     if (kind === "app") { var a = apps()[arg]; if (!a) return; var dd = district(a.n); return open(dd[1] + " " + dd[0] + " district", [h("p", "ms-dim", a.n), list([row("status", stName(a.st), stLv(a.st))]), a.st === "private" ? h("p", "ms-dim", "🔒 The repo is private, so its page is off. Nothing to open, and it is not counted as down.") : a.st === "down" ? cause("Down: the page did not answer the last check.", "bad") : "",
       h("div", "row", [a.st === "private" ? h("span", "ms-pv", "🔒 Private repo", { "data-pv": "" }) : a.url ? h("a", "btn go", "Enter ↗", { href: a.url, target: "_blank", rel: "noopener" }) : "", goBtn("apps")])], "app"); }
     if (kind === "ach") return open("Achievements", [h("p", "ms-dim", Object.keys(got).length + "/" + ACH.length + " unlocked · this device"), h("ul", "ms-ach", ACH.map(function (a) { var on = !!got[a[0]];
-      return h("li", on ? "on" : "", [h("span", "ms-ai", on ? a[1] : "🔒"), h("span", "", [h("b", "", a[2]), h("small", "", a[3])]), h("small", "ms-n", on ? got[a[0]] : "")], { "data-ach": a[0] }); }))], "ach");
+      return h("li", on ? "on" : "", [medal(on), h("span", "", [h("b", "", a[1]), h("small", "", a[2])]), h("small", "ms-n", on ? dayOf(got[a[0]]) : "")], { "data-ach": a[0] }); }))], "ach");
     if (kind === "tile") return open(arg.n, [h("p", "ms-big ms-n", arg.v), arg.body || ""], "tile");
   }
+  // The map: the World itself in one still picture (world.js draws it), the same buildings on the same spots, and the signs carry the numbers the World shows.
   function mapSheet() {
     unlock("map");
-    var at = here(), A = apps(), Qn = Q ? quests().filter(function (x) { return !xs.done[x.id]; }).length : null;
-    var world = h("div", "ms-world", places().map(function (p) {
-      var stat = p.id === "apps" ? A.filter(function (x) { return x.st === "up"; }).length + " live" : p.id === "control" && Qn != null ? Qn + " quests" : seen.indexOf(p.id) > -1 ? "visited" : "unexplored";
-      var b = btn("ms-place" + (p.id === at ? " here" : ""), [h("span", "ms-pi", p.ic), h("b", "", p.n), h("small", "", p.s + " · " + stat), p.id === at ? h("i", "ms-pin", "📍") : ""], { "data-travel": p.id, "aria-label": "Travel to " + p.n + (p.id === at ? " (you are here)" : "") });
-      b.style.gridColumn = p.c; b.style.gridRow = p.r; return b;
-    }));
-    // One Life Engine: every app is a district of the same city, named for the part of life it runs.
-    var marks = h("div", "ms-dist", A.slice(0, 24).map(function (a) { var d = district(a.n);
-      var b = btn("ms-d st-" + (a.st || "x"), [h("span", "ms-di", d[1]), h("b", "", d[0]), h("small", "", a.n)], { "data-app": a.i, "aria-label": d[0] + " district: " + a.n }); b.style.setProperty("--dc", d[2]); return b; }));
-    open("World map", [btn("btn ms-trophy", "🏆 " + Object.keys(got).length + "/" + ACH.length + " achievements", { "data-ach-open": "" }), world, A.length ? h("p", "ms-dim", "Life Engine districts") : "", A.length ? marks : ""], "map");
+    var at = here(), A = apps(), W0 = {}, live = A.filter(function (x) { return x.st === "up"; }).length, box = h("div", "ms-city wd", null, { "data-testid": "ms-city" });
+    ((W.LEWORLD && W.LEWORLD.places) ? W.LEWORLD.places() : []).forEach(function (p) { W0[p.id] = p; });
+    var P = places(), now = placeOf(at), n = Object.keys(got).length;
+    var marks = h("div", "ms-dist", A.slice(0, 24).map(function (a) { var d = district(a.n), st = stWord(a.st);
+      var b = btn("ms-d st-" + (a.st || "x"), [house(), h("span", "", [h("b", "", a.n), h("small", "", d[0] + (st ? " · " + st : ""))])], { "data-app": a.i, "aria-label": a.n + ", " + d[0] + (st ? ", " + st : "") }); b.style.setProperty("--dc", d[1]); return b; }));
+    open("World map", [box, btn("ms-badge", [medal(n > 0), h("span", "", [h("b", "", priv() ? "Level " + level() : "Badges"), h("small", "", n + " of " + ACH.length + " badges")])], { "data-ach-open": "" }), A.length ? h("h4", "ms-dh", "Life Engine districts") : "", A.length ? marks : ""], "map");
+    if (!W.WORLD) return;
+    var w = P.filter(function (p) { return p.id === at; })[0], S = W.LEWORLD && W.LEWORLD.state ? W.LEWORLD.state() : {};
+    W.WORLD(box, { still: true, seed: S.seed || 0, here: w ? w.w : "", top: 8, bottom: 8, onEnter: function () {}, // a tap on a sign is [data-travel]: one way to go for the whole app
+      places: P.map(function (p) { var q = W0[p.w] || {}; return { id: p.w, name: p.n, at: p.at, value: p.id === "apps" ? (live ? live + " live" : "") : q.value || "", n: q.n || 0, of: q.of || 0, tone: q.tone || (p.id === "soul" ? "blue" : "quiet") }; }) });
+    P.forEach(function (p) { var b = box.querySelector('[data-place="' + p.w + '"]'), me = p === w; if (!b) return; b.classList.add("ms-place"); b.setAttribute("data-travel", p.id); if (me) { b.classList.add("here"); b.setAttribute("aria-current", "true"); }
+      b.setAttribute("aria-label", "Go to " + p.n + (b.lastChild.textContent ? ", " + b.lastChild.textContent : "") + (me ? " (you are here)" : "")); });
+    sheet.setAttribute("aria-label", "World map" + (w ? ", you are at " + now.n : ""));
   }
-  var DIST = [[/lifeos|munshi/i, "Money", "💶", "#2fd16b"], [/nova/i, "Pack", "🐾", "#f5a524"], [/parivaar/i, "Family", "🏠", "#ff7aa8"], [/linework|oss/i, "Work", "🛠", "#5aa9ff"],
-    [/road|bike/i, "Learn", "🎓", "#b48cff"], [/kissa/i, "Stories", "📖", "#ffd84d"], [/soul/i, "Mind", "🔮", "#8a7dff"]];
-  function district(name) { var d = DIST.filter(function (x) { return x[0].test(name); })[0]; return d ? [d[1], d[2], d[3]] : ["Outskirts", "🧭", "#6b7380"]; }
+  var DIST = [[/lifeos|munshi/i, "Money", "#4F8F72"], [/nova/i, "Pack", "#A9743F"], [/parivaar/i, "Family", "#A8627A"], [/linework|oss/i, "Work", "#4E7CAB"],
+    [/road|bike/i, "Learn", "#7A68AE"], [/kissa/i, "Stories", "#A08C4A"], [/soul/i, "Mind", "#6C62B8"]];
+  function district(name) { var d = DIST.filter(function (x) { return x[0].test(name); })[0]; return d ? [d[1], d[2]] : ["Outskirts", "#66708A"]; }
+  function stWord(st) { return { up: "live", down: "down", soon: "being built", private: "private" }[st] || ""; }
   function travel(id) {
     if (!W.TAB) return close();
+    if (id === "codex") { close(); var cx = D.querySelector(".cx-open"); if (cx) setTimeout(function () { cx.click(); }, 60); return; }
     var go = function () { W.TAB(id); close(); W.scrollTo({ top: 0, behavior: "instant" }); }; // move first: closing the map first steps back in history and undid the move
     if (reduced()) { M.last = "instant"; return go(); }
     if (D.startViewTransition) { M.last = "vt"; D.startViewTransition(go); return; }
@@ -263,8 +271,8 @@
   // ---------- HUD: minimap + level + trophies (fixed corner) ----------
   var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }); (W.LE && W.LE.slot("hud") || D.body).appendChild(hudEl); // the shell decides where the HUD sits (header slot; M7: in the page, never floating over a control)
   function hud() {
-    var at = here(), P = places(), cells = PL.filter(function (p) { return !p.forge || P.indexOf(p) > -1; }).map(function (p) { var vis = P.indexOf(p) > -1; return h("i", (p.id === at ? "on" : "") + (vis ? "" : " off"), null, { style: "grid-column:" + p.c + ";grid-row:" + p.r }); });
-    var kids = [btn("ms-mini", [h("span", "ms-mg", cells), h("small", "", placeOf(at).s), priv() ? h("b", "ms-lvb ms-n", "LV" + level()) : ""], { "data-map": "", "aria-label": "Minimap: you are at " + placeOf(at).n + (priv() ? ", level " + level() : "") + ". Open world map" })];
+    var at = here(), P = places(), cells = P.map(function (p) { var c = p.at[0] - p.at[1] + 2, r = p.at[0] + p.at[1] + 5; return h("i", p.id === at ? "on" : "", null, { style: "grid-column:" + c + ";grid-row:" + r + "/span 2" }); }); // the same pattern as the map
+    var kids = [btn("ms-mini", [h("span", "ms-mg", cells), h("small", "", placeOf(at).n), priv() ? h("b", "ms-lvb ms-n", "LV" + level()) : ""], { "data-map": "", "aria-label": "Minimap: you are at " + placeOf(at).n + (priv() ? ", level " + level() : "") + ". Open world map" })];
     var had = hudEl.contains(D.activeElement); hudEl.replaceChildren.apply(hudEl, kids);
     if (had) kids[0].focus({ preventScroll: true }); // M9: a redraw never drops keyboard focus to <body>
   }

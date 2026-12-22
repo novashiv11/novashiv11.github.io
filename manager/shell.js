@@ -49,7 +49,7 @@
       var h = host(), t = $("toast"); nodes.forEach(function (n) { h.insertBefore(n, t && t.parentNode === h ? t : null); });
       cur = { id: ++seq, nodes: nodes, evict: onEvict, y: W.scrollY, opener: mark(opener || D.activeElement), hist: false };
       settle(false, true); if (!skip) entry(); nodes.forEach(function (n) { if (n.classList.contains("le-sheet")) swipe(n, cur.id); });
-      D.body.classList.add("le-modal"); if (tOn) { seat(); setTimeout(seat, 60); } return cur.id; },
+      D.body.classList.add("le-modal"); if (tOn) { seat(); setTimeout(seat, 60); setTimeout(seat, 340); /* once more when the sheet has risen to its place */ } return cur.id; },
     close: function (id, quiet) { if (!cur || (id && cur.id !== id)) return; var c = cur; cur = null; settle();
       c.nodes.forEach(function (n) { n.remove(); }); D.body.classList.remove("le-modal"); if (tOn) seat();
       if (Math.abs(W.scrollY - c.y) > 1) W.scrollTo({ top: c.y, behavior: "instant" });
