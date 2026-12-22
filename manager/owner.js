@@ -79,7 +79,7 @@
       raw.hidden = true; s.append(raw); s.hidden = !o.at; // the exact reason is for a report, not for the screen
       s.setAttribute("data-warn", k); s.setAttribute("data-last-good", o.at ? hhmm(o.at) : ""); tx.append(s); });
     var b = mk("button", "btn", "Retry"); b.type = "button"; b.setAttribute("data-ownretry", "");
-    warnEl.replaceChildren(mk("span", "ob-i", "⚠️"), tx, b);
+    warnEl.replaceChildren(window.LE_MARK ? window.LE_MARK("fail") : "", tx, b);
   }
   // Ask the failed files again. Every screen that had nothing to show fills itself when its file arrives ("mgr-data"): no page reload.
   var retrying = false;
@@ -146,7 +146,7 @@
     var tx = mk("span", "ob-t"); tx.append(mk("b", "", "Signed out for safety"), mk("small", "", "That key no longer works. Unsent letters stay on this device."));
     var nb = mk("button", "btn", "Add new key"); nb.setAttribute("data-newkey", "");
     var xb = mk("button", "ob-x", "✕"); xb.setAttribute("data-obx", ""); xb.setAttribute("aria-label", "Dismiss");
-    bar.append(mk("span", "ob-i", "🔒"), tx, nb, xb);
+    bar.append(tx, nb, xb);
     box.before(bar);
     bar.onclick = function (e) { if (e.target.closest("[data-newkey]")) { bar.remove(); show(); } else if (e.target.closest("[data-obx]")) bar.remove(); };
   }

@@ -23,11 +23,11 @@
   // ---- the parts: [match, key, name, number(el), lamp(el), follows] in no particular order (order on screen = DOM order) ----
   var n = function (k, unit) { return k ? k + " " + (k === 1 ? ({ replies: "reply", dates: "date", apps: "app", alerts: "alert" })[unit] || unit : unit) : ""; };
   var PARTS = [
-    [".engine", "pipeline", "Pipeline"],
+    [".engine", "pipeline", "Idea to live"],
     [".mode", "mode", "Who is viewing"],
     ["#ownwarn", "warn", "Not loaded", function (e) { return Object.keys({ plan: 1, pulse: 1 }).filter(function (k) { return e.querySelector('[data-warn="' + k + '.json"]'); }).join(" and "); }, function (e) { return e.textContent.trim() ? "bad" : ""; }],
     ["#ask", "ask", "Ask"],
-    ["#how-built", "built", "How ShivOps is built"],
+    ["#how-built", "built", "How it’s built"],
     ["#mission>.ms-bar", "lights", "Status lights", null, function (e) { return e.querySelector(".bad,.down,[data-lv=bad]") ? "bad" : ""; }],
     ["#mission>.ms-fresh", "lights-age", "", null, null, "lights"],
     ["#mission>.ms-al", "alerts", "Alerts", function (e) { var k = count(e, ".ms-a:not(.ms-clear)"); return k ? n(k, "alerts") : "all clear"; }, function (e) { return !count(e, ".ms-a:not(.ms-clear)") ? "" : e.querySelector("[data-lv=red],[data-lv=bad]") ? "bad" : "wait"; }],
@@ -199,7 +199,7 @@
   function sentence() {
     var c = claudeOn(), w = waiting(), bad = [];
     var ow = D.getElementById("ownwarn"); if (ow && ow.textContent.trim() && !ow.hidden) bad.push("some data could not load");
-    var sv = W.MGRSTRIP && W.MGRSTRIP.state; if (OWN() && (sv === "late" || sv === "idle")) bad.push("Claude's heartbeat is old");
+    var sv = W.MGRSTRIP && W.MGRSTRIP.state; if (OWN() && (sv === "late" || sv === "idle")) bad.push("Claude not seen lately");
     var a = c ? "Claude is on " + c : "Claude has nothing running", b = w.length ? (w.length === 1 ? "one thing waits on you (" : w.length + " things wait on you, first (") + words(plain(w[0].t), 6) + ")" : "nothing waits on you";
     return (a + ", " + b + ", and " + (bad.length ? bad.join(" and ") : "nothing is broken")).replace(/[.!?]+/g, "") + ".";
   }

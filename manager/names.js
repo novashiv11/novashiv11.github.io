@@ -9,10 +9,10 @@
   function render() {
     $("list").innerHTML = data.names.filter(function (x) { return flt === "all" || stars.indexOf(x.n) > -1; }).map(function (x) {
       var on = open === x.n, st = stars.indexOf(x.n) > -1;
-      return '<article class="nm' + (on ? " on" : "") + '" data-n="' + esc(x.n) + '"><button aria-expanded="' + on + '"><h2>' + (st ? "★ " : "") + esc(x.n) + "<span>" + esc(x.dev) + '</span></h2><span class="tg">' + esc(x.tag) + '</span></button><div class="more">' +
+      return '<article class="nm' + (on ? " on" : "") + '" data-n="' + esc(x.n) + '"><button aria-expanded="' + on + '"><h2>' + (st ? "" : "") + esc(x.n) + "<span>" + esc(x.dev) + '</span></h2><span class="tg">' + esc(x.tag) + '</span></button><div class="more">' +
         "<p><b>Means:</b> " + esc(x.m) + "</p><p><b>Why it fits:</b> " + esc(x.fit) + "</p><p><b>Say it:</b> " + esc(x.say) + "</p>" +
-        '<div class="act"><button data-say>🔊 Hear it</button><button class="star" data-star aria-pressed="' + st + '">' + (st ? "★ Starred" : "☆ Star") + "</button></div></div></article>";
-    }).join("") || '<p class="mut">No stars yet. Tap a name, then ☆ Star.</p>';
+        '<div class="act"><button data-say>Hear it</button><button class="star" data-star aria-pressed="' + st + '">' + (st ? "Starred" : "Star") + "</button></div></div></article>";
+    }).join("") || '<p class="mut">No stars yet. Tap a name, then Star.</p>';
   }
   function preview(x) { $("pv").textContent = x ? x.n : "App Manager"; $("pt").textContent = x ? x.dev + " · " + x.tag : "Tap a name to try it here"; }
   function speak(x) {

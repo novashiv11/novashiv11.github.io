@@ -42,7 +42,7 @@
         '<p><button class="btn" data-done>Done</button></p></details>' : ""; ISO.fill(box);
     }
     function fromQueue(q) { // same list, same order as Control Room "Only you"
-      var f = q.you[0]; box.innerHTML = f ? '<a class="dn" href="#control" data-tab="control" title="Open the Control Room"><b><i data-ic="flag"></i> Do next</b><span>' + esc(f.t) + "</span>" + (q.you.length > 1 ? "<small>+" + (q.you.length - 1) + "</small>" : "") + "<b>›</b></a>" : ""; ISO.fill(box);
+      var f = q.you[0]; box.innerHTML = f ? '<a class="dn" href="#control" data-tab="control" title="Open HQ"><b><i data-ic="flag"></i> Do next</b><span>' + esc(f.t) + "</span>" + (q.you.length > 1 ? "<small>+" + (q.you.length - 1) + "</small>" : "") + "<b>›</b></a>" : ""; ISO.fill(box);
     }
     function show(q) { if (q && !q.demo) fromQueue(q); else if (q === null) fromPlan(); }
     N.show = show; // the newest plan's fallback line; the listeners below are wired once

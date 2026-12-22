@@ -69,7 +69,7 @@ window.DEMO && DEMO.on && (window.MGR_DEMO = (function () {
     { id: "kissa", name: "Kissa", emoji: "📖", color: "#f6efe0", ink: "#7a1f2b", url: "https://novashiv11.github.io/kissa/", repo: "novashiv11.github.io", path: "kissa", since: "7 Dec", took: "1,000+ automated checks per release: unit 204, e2e 272, visual 132, accessibility, soak and more." },
     { id: "roadtheory", name: "RoadTheory IE", emoji: "🏍️", color: "#f59e0b", ink: "#0b0f17", url: "https://novashiv11.github.io/biketheory-ie/", repo: "novashiv11.github.io", path: "biketheory-ie", since: "7 Dec", took: "Theory test trainer, rebuilt with a framework; its demo is copied in on every build." },
     { id: "oss-one", name: "OSS ONE", emoji: "1️⃣", color: "#00a862", ink: "#0b0b10", url: "https://novashiv11.github.io/oss-one/", repo: "novashiv11.github.io", path: "oss-one", since: "16 Dec", took: "Work-hub sample: 6 modules, 3 roles, audit log, 53 checks. Fictional data, stores nothing." }
-  ].map(function (r) { return { id: r.id, name: r.name, emoji: r.emoji, desc: "✅ Real app · building since " + r.since + ". What it took: " + r.took, url: r.url, repo: r.repo, path: r.path || "", color: r.color, ink: r.ink, demo: true, real: true }; });
+  ].map(function (r) { return { id: r.id, name: r.name, emoji: r.emoji, desc: "Real app · building since " + r.since + ". What it took: " + r.took, url: r.url, repo: r.repo, path: r.path || "", color: r.color, ink: r.ink, demo: true, real: true }; });
   var day = 864e5;
   function status(a, i) {
     var d = Math.floor(rnd() * (i < 10 ? 6 : 40));

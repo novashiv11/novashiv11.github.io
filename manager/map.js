@@ -64,14 +64,14 @@
     var t = mk("div", "mp-dt"); t.append(mk("span", "mp-k", "Stage " + (idx + 1) + (idx === here ? " · you are here" : idx > here ? " · locked" : " · behind you")), mk("h3", "mp-dn", x.name || x.id), mk("p", "mp-gl", x.gloss || ""));
     hd.append(t); box.append(hd);
     if (x.meaning) box.append(mk("p", "mp-mean", x.meaning));
-    box.append(mk("h4", "mp-k", "Exit checks · " + s.p + " of " + s.t + " proven"));
+    box.append(mk("h4", "mp-k", "Checks to pass · " + s.p + " of " + s.t + " passed"));
     var ul = mk("ul", "mp-checks"), nextDone = false;
     (x.checks || []).forEach(function (c) { var li = mk("li", c.proven ? "ok" : ""); li.setAttribute("data-testid", "map-check"); li.setAttribute("data-proven", c.proven ? "1" : "0");
       var b = mk("span", "mp-box"); if (c.proven) b.append(icon("tick")); li.append(b);
       var all = String(c.text || "").replace(/\s+/g, " ").trim(), few = c.say || (W.LE && W.LE.short ? W.LE.short(c.text, 16, 90) : all) || "", cut = !c.say && few.split(" ").length < all.split(" ").length;
       var tx = mk(cut ? "button" : "span", "mp-ct" + (cut ? " mp-cut" : "")), words = mk("span", "", cut ? few.replace(/[\s,:;.]+$/, "") + "…" : few); tx.append(words); li.append(tx);
       if (cut) { tx.type = "button"; tx.setAttribute("aria-expanded", "false"); tx.addEventListener("click", function () { var on = tx.getAttribute("aria-expanded") !== "true"; tx.setAttribute("aria-expanded", String(on)); words.textContent = on ? all : few.replace(/[\s,:;.]+$/, "") + "…"; }); }
-      if (!c.proven && !nextDone && idx <= here) { nextDone = true; li.className = "next"; li.setAttribute("data-testid", "map-check"); li.setAttribute("data-next", "1"); tx.prepend(mk("b", "mp-nx", "Next proof")); }
+      if (!c.proven && !nextDone && idx <= here) { nextDone = true; li.className = "next"; li.setAttribute("data-testid", "map-check"); li.setAttribute("data-next", "1"); tx.prepend(mk("b", "mp-nx", "Next check")); }
       ul.append(li); });
     if (!(x.checks || []).length) ul.append(mk("li", "mp-none", "No exit checks written yet"));
     box.append(ul);
@@ -96,7 +96,7 @@
       var h = mk("div", "mp-pch"), l = mk("i", "mp-lamp"); l.setAttribute("data-l", lampOf(p, p.as_of || asOf)); l.setAttribute("aria-hidden", "true");
       h.append(l, mk("b", "", p.name || p.id), mk("span", "mp-id", p.id || "")); c.append(h);
       if (p.goal) c.append(mk("p", "", p.goal));
-      if (p.done_means) { var dm = mk("p", "mp-q"); dm.append(mk("b", "", "Done means: "), String(p.done_means)); c.append(dm); }
+      if (p.done_means) { var dm = mk("p", "mp-q"); dm.append(mk("b", "", "Finished when: "), String(p.done_means)); c.append(dm); }
       c.append(mk("p", "mp-q", num(live(p).run) + " running · " + num(live(p).open) + " open · " + num(p.done) + " done" + (p.owner ? " · " + p.owner : "")));
       ul.append(c); });
     if (!(g.projects || []).length) ul.append(mk("p", "mp-none", "No projects yet"));
@@ -109,7 +109,7 @@
   function render() {
     var s = src(), st = s.st && s.st.stages || null, kids = [];
     sec.toggleAttribute("data-sample", s.sample);
-    var top = mk("div", "mp-top"), h = mk("h2", "mp-h", "The road"); top.append(h);
+    var top = mk("div", "mp-top"), h = mk("h2", "mp-h", "Map"); top.append(h);
     if (s.sample) { var sm = mk("span", "mp-stamp", "Sample"); sm.setAttribute("data-testid", "map-sample"); top.append(sm); }
     if (!st) { kids.push(top, err.stages ? sorry("Could not load your stages.") : mk("p", "mp-q", "Loading your stages…")); }
     else if (!st.length) kids.push(top, mk("p", "mp-q", "No stages written yet."));
@@ -121,10 +121,10 @@
       st.forEach(function (x, i) { var row = mk("div", "mp-stop" + ((st.length - i) % 2 ? " r" : "")), b = mk("button", "mp-node"); row.style.setProperty("--i", st.length > 1 ? st.length - 1 - i : .5); row.style.setProperty("--x", [0, .8, .1, .94, .22, 1][i % 6]); b.type = "button";
         b.setAttribute("data-testid", "map-stage"); b.setAttribute("data-id", x.id || ""); var sx = stat(x);
         b.setAttribute("data-state", i < here ? "done" : i === here ? "here" : "locked"); if (i === here) b.setAttribute("data-here", "1");
-        b.setAttribute("aria-label", "Stage " + (i + 1) + " " + (x.name || "") + ", " + sx.p + " of " + sx.t + " checks proven" + (i === here ? ", you are here" : i > here ? ", locked" : ""));
+        b.setAttribute("aria-label", "Stage " + (i + 1) + " " + (x.name || "") + ", " + sx.p + " of " + sx.t + " checks passed" + (i === here ? ", you are here" : i > here ? ", locked" : ""));
         if (wide && sel === x.id) b.setAttribute("aria-current", "true");
         var rw = mk("span", "mp-rw"); rw.append(mark(x, i)); if (i > here) { var lk = mk("span", "mp-lock"); lk.append(icon("lock")); rw.append(lk); }
-        var lab = mk("span", "mp-lab"); lab.append(mk("span", "mp-nm", x.name || x.id), mk("span", "mp-gl", x.gloss || ""), mk("span", "mp-ct2", sx.t ? sx.p + " of " + sx.t + " proven" : "no checks yet"));
+        var lab = mk("span", "mp-lab"); lab.append(mk("span", "mp-nm", x.name || x.id), mk("span", "mp-gl", x.gloss || ""), mk("span", "mp-ct2", sx.t ? sx.p + " of " + sx.t + " passed" : "no checks yet"));
         if (i === here) { var yh = mk("span", "mp-here"); yh.setAttribute("data-testid", "map-here"); yh.append(icon("pin"), "You are here"); lab.append(yh); }
         b.append(rw, lab); row.append(b); road.append(row); });
       grid.append(road);

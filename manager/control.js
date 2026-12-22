@@ -106,7 +106,7 @@
       var p = Math.max(0, Math.min(100, +m[1])); rows.push({ k: k, label: label, p: p, at: m[2] || "", r: m[2] ? resetsIn(m[2]) : k === "ctx" ? "this chat" : "" });
     };
     add("s5h", "5-hour session", s.s5h); add("wkall", "Weekly · all models", s.wkall);
-    Object.keys(s).forEach(function (k) { var m = k.match(/^wk([a-z0-9-]{1,20})$/i); if (m && m[1].toLowerCase() !== "all") add(k, "Weekly · " + m[1].charAt(0).toUpperCase() + m[1].slice(1), s[k]); });
+    Object.keys(s).forEach(function (k) { var m = k.match(/^wk([a-z0-9-]{1,20})$/i); if (m && m[1].toLowerCase() !== "all") add(k, "Week · " + m[1].charAt(0).toUpperCase() + m[1].slice(1), s[k]); });
     add("ctx", "Context window", s.ctx);
     var ex = String(s.extra || "").toLowerCase(); if (!rows.length && !/^(on|off)$/.test(ex)) return "";
     return '<ul class="cr-lim" aria-label="All limits">' + rows.map(function (r) { var lv = r.p >= 90 ? "bad" : r.p >= 70 ? "warn" : "ok";
@@ -126,7 +126,7 @@
     var run = doing.slice().sort(newest), wait = q.claude.filter(function (i) { return i.st !== "~"; }).sort(newest);
     var li = function (i) { return '<li title="' + esc(i.id) + '"><span>' + esc(i.t) + "</span></li>"; };
     var reset = q.status.reset, due = dueCard(q.dl), feed = ev.slice(-8).reverse();
-    root.innerHTML = '<h2>Control Room' + (DEMO ? ' <small>(demo: sample data)</small>' : '') +  (DEMO ? "" : ' <span class="cr-live"><small class="cr-up" aria-live="off" data-age-of="queue">' + ago() + '</small><button class="info" type="button" data-refresh aria-label="Refresh now">↻</button></span>') + ' <button class="info" type="button" data-how aria-label="How it works" aria-expanded="' + how + '">ⓘ</button></h2>' +
+    root.innerHTML = '<h2>HQ' + (DEMO ? ' <small>(demo: sample data)</small>' : '') +  (DEMO ? "" : ' <span class="cr-live"><small class="cr-up" aria-live="off" data-age-of="queue">' + ago() + '</small><button class="info" type="button" data-refresh aria-label="Refresh now">↻</button></span>') + ' <button class="info" type="button" data-how aria-label="How it works" aria-expanded="' + how + '">ⓘ</button></h2>' +
       '<div class="cr-how"' + (how ? "" : " hidden") + '><p>Every thought takes the same road.</p><ol><li>Plan: dump a thought</li><li>Build: Claude builds</li><li>Test: all green or no ship</li><li>Ship: signed as you</li><li>Monitor: pulse + deadlines</li><li>Maintain: backups, cleanup</li></ol></div>' +
       '<div class="cr-top' + (due ? "" : " solo") + '">' + due +
       '<div class="cr-k"><div><b>' + (noEv ? "?" : did.length) + '</b><small>done today' + (noEv ? " · not loaded" : "") + '</small></div><div><b>' + q.claude.length + '</b><small>Claude jobs' + (doing.length ? " · " + doing.length + " doing" : "") + '</small></div><div class="' + (left ? "cr-hot" : "") + '"><b>' + left + '</b><small>waiting on you</small></div>' +
@@ -287,7 +287,7 @@
         if (rl) { rlTill = s.rl; clearTimeout(rlTimer); rlTimer = setTimeout(function () { rlTill = 0; if (!document.hidden) load(); }, Math.max(1e3, s.rl - Date.now() + 500)); } // M1: wait it out, then ask again by itself
         if (last) { var u = root.querySelector(".cr-up"), pre = why + " · last good " + hhmm(lastAt) + " · "; if (u) { u.setAttribute("data-age-pre", pre); u.textContent = pre + ago(); } return; }
         tell(null);
-        root.innerHTML = '<h2>Control Room</h2><p class="inote"' + (un ? " data-queue-bad" : "") + '>' + (un ? "QUEUE.md could not be read: " + esc(un) + ". Nothing is shown, because an unreadable queue is not an empty one." : rl ? '<span data-rl>' + esc(s.msg) + ". Your key is fine: GitHub is asking this device to slow down.</span>" : s === 401 ? "Key expired: make a new one in Owner." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(reason(s)) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
+        root.innerHTML = '<h2>HQ</h2><p class="inote"' + (un ? " data-queue-bad" : "") + '>' + (un ? "QUEUE.md could not be read: " + esc(un) + ". Nothing is shown, because an unreadable queue is not an empty one." : rl ? '<span data-rl>' + esc(s.msg) + ". Your key is fine: GitHub is asking this device to slow down.</span>" : s === 401 ? "Key expired: make a new one in Owner." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(reason(s)) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
   }
   document.addEventListener("mgr-data", function (e) { var n = e.detail.name; if (DEMO || e.detail.err) return; if (n === "cost.json") MGRDATA(n).then(function (d) { COST = d; costErr = ""; if (last) draw(last[0], last[1]); }, function () {}); else if (n === "pulse.json" && (!QS.ok || last && last[0].evErr) && QS.why !== "not loaded yet") load(); }); // GitHub answers again
   document.addEventListener("mgr-truth", function () { if (last && COST) draw(last[0], last[1]); }); // the cockpit's limits arrived: the Cost sheet shows the same number
