@@ -345,7 +345,7 @@
       D.head.appendChild(itemCss); D.body.append(bar, lnch);
     }
     if (on) {
-      if (!D.body.classList.contains("ck-more")) { moreY = W.scrollY; push("more"); }
+      if (!D.body.classList.contains("ck-more")) { moreY = W.scrollY; from = W.LE.sheet.mark(D.activeElement); push("more"); setTimeout(function () { if (!bar.hidden && !lnch.contains(D.activeElement)) bar.querySelector(".ck-x").focus({ preventScroll: true }); }, 0); }
       D.body.classList.add("ck-more"); bar.hidden = false;
       if (row) { var r = [].filter.call(D.querySelectorAll(".calm-row"), function (x) { var f = x.getAttribute("data-for") || ""; return row instanceof RegExp ? row.test(f) : f === row; })[0];
         if (r) { ip = !direct; if (!direct) push("item"); showItem(r.getAttribute("data-for")); return; } }
@@ -354,18 +354,19 @@
     D.body.classList.remove("ck-more"); hideItem(); if (bar) bar.hidden = true; if (lnch) lnch.hidden = true;
     var r2 = D.querySelector('.calm-row[aria-expanded="true"]'); if (W.CALM && r2 && D.body.dataset.tab === "control") W.CALM.close();
     W.scrollTo({ top: moreY || 0, behavior: "instant" });
+    var f = from; from = null; if (f && D.body.dataset.tab === "control") W.LE.sheet.giveBack(f);
   }
-  var moreY = 0;
+  var moreY = 0, from = null;
   function push(k) { try { history.pushState({ ckMore: k }, ""); depth++; } catch (e) {} }
   var ip = false; // the open item has its own history entry (opened from the launcher), or came straight from the dock
   function back() { if (item && !ip) return hideItem(); if (depth > 0) history.back(); else if (item) hideItem(); else more(false); }
   function close() { if (depth > 0) { var n = depth; depth = 0; closing = true; W.LE.back(n); } more(false); }
   var closing = false;
-  W.addEventListener("popstate", function (e) { if (!D.body.classList.contains("ck-more")) { depth = 0; return; } if (closing) { closing = false; return; }
+  W.addEventListener("popstate", function (e) { if (e.leDone) return; if (!D.body.classList.contains("ck-more")) { depth = 0; closing = false; return; } if (closing) { closing = false; return; }
     depth = Math.max(0, depth - 1); var st = e.state && e.state.ckMore;
     if (st === "more") { ip = false; hideItem(); } else if (!st) { depth = 0; more(false); } });
   D.addEventListener("mgr-queue", function () { if (lnch && !lnch.hidden && D.body.classList.contains("ck-more")) drawLauncher(); });
-  D.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (sh) closeSheet(); else if (D.body.classList.contains("ck-more")) close(); } }, true); // first in line: one Escape closes one thing
+  D.addEventListener("keydown", function (e) { if (e.key !== "Escape" || !sh && W.LE.sheet.isOpen()) return; if (sh) { e.preventDefault(); closeSheet(); } else if (D.body.classList.contains("ck-more")) { e.preventDefault(); close(); } }, true); // first in line: one Escape closes one thing
   W.addEventListener("hashchange", function () { if (D.body.classList.contains("ck-more")) { depth = 0; more(false); } if (sh) closeSheet(); });
   D.addEventListener("mgr-tab", function (e) { if (e.detail !== "control" && D.body.classList.contains("ck-more")) { depth = 0; moreY = 0; more(false); } }); // a link inside More that opens another screen closes More
 

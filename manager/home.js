@@ -12,9 +12,12 @@
   function enter(id) { if (id === "codex") { var c = D.querySelector(".cx-open"); if (c) c.click(); return; } W.TAB(id, true); }
   function sync() { // one rule for running: on the World, nothing open above it
     var show = D.body.dataset.tab === "world" && !D.body.classList.contains("le-modal") && !root.classList.contains("cx-on");
+    if (show) unzoom();
     if (show && !api) { api = W.WORLD(box, { places: PLACES, onEnter: enter, top: 74, bottom: 70, head: D.querySelector("header") }); var g = D.createElement("button"); g.type = "button"; g.className = "wd-new"; g.textContent = "New ground"; g.onclick = function () { api.reseed(); }; box.append(g); }
     else if (api) api[show ? "play" : "pause"]();
   }
+  // World: a page zoom made on a reading screen cannot be undone here (the World takes the pinch for itself), so it is let go on the way in.
+  function unzoom() { var v = W.visualViewport, m = D.querySelector("meta[name=viewport]"); if (!v || v.scale < 1.02 || !m || m._t) return; var c = m.content; m.content = c + ", maximum-scale=1"; m._t = setTimeout(function () { m.content = c; m._t = 0; }, 400); }
   // ---- the numbers ----
   function hq() { var c = D.getElementById("cockpit"); if (!c) return; var n = c.querySelectorAll("[data-testid=ck-chip]").length, old = c.querySelector("[data-testid=ck-heard]"), gate = c.querySelector("[data-testid=ck-gate]");
     var bad = gate && gate.classList.contains("ck-bad"), ok = gate && gate.classList.contains("ck-ok") && !gate.classList.contains("ck-stale");

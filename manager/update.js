@@ -141,15 +141,17 @@
   function openSheet() {
     if (!dlg) {
       dlg = mk("dialog", "cl-sh"); dlg.setAttribute("aria-label", "What Claude is doing"); dl = mk("dl");
-      var x = mk("button", "cl-x", "Close"); x.type = "button"; x.addEventListener("click", function () { dlg.close(); });
+      var x = mk("button", "cl-x", "Close"); x.type = "button"; x.addEventListener("click", shut);
       dlg.append(mk("h2", "", "Claude right now"), dl, x);
-      dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); }); // tap outside
-      dlg.addEventListener("close", function () { open.focus(); });
-      doc.body.appendChild(dlg);
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) shut(); }); // tap outside
+      dlg.addEventListener("close", function () { if (!dlg.open) shut(); }); // open again already = a late word from the last time; the phone's own Back can close it first
     }
-    if (dlg.open) return; fillSheet();
+    if (lid) return; fillSheet();
+    lid = W.LE.sheet.open([dlg], shut, open); // the shell's layer: Back and Escape close this sheet, never the screen under it
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
   }
+  var lid = 0;
+  function shut() { if (!lid) return; var i = lid; lid = 0; if (dlg.open) dlg.close(); W.LE.sheet.close(i); doc.body.appendChild(dlg); }
   open.addEventListener("click", openSheet);
   var owner = doc.documentElement.classList.contains("owner") && !(W.DEMO && W.DEMO.on);
   if (!owner || !W.MGRDATA) { sample = true; cur = { at: new Date().toISOString(), session: "PC", task: "Fix the drip line", step: "testing it", pct: 62, eta: "4m", agents: [] }; draw(); return; }

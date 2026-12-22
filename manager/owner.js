@@ -56,8 +56,10 @@
   function retry(tap) {
     var names = Object.keys(st).filter(function (k) { return PRIV.test(k) && st[k].err; }); if (!names.length || retrying) return; retrying = true;
     Promise.all(names.map(function (k) { var none = !st[k].at; return window.MGRDATA(k, true).then(function () { return none && !st[k].err; }, function () { return false; }); }))
-      .then(function (r) { retrying = false; if (r.some(Boolean)) location.reload(); else if (tap && window.TOAST) TOAST(names.some(function (k) { return st[k].err; }) ? "Still could not load" : "Loaded ✓"); });
+      .then(function (r) { retrying = false; if (r.some(Boolean)) calm(tap); else if (tap && window.TOAST) TOAST(names.some(function (k) { return st[k].err; }) ? "Still could not load" : "Loaded ✓"); });
   }
+  // the reload by itself waits while he is writing or has a sheet open; his own tap reloads at once
+  function calm(tap) { var a = document.activeElement; if (!tap && (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || document.querySelector("dialog[open],[aria-modal=true]"))) return void setTimeout(calm, 2000); location.reload(); }
   window.addEventListener("online", function () { retry(false); });
   function load(name) {
     var pub = function () { return fetch(name, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
@@ -98,8 +100,16 @@
   var row = document.querySelector("header .row"); if (!row || D.on) return;
   var btn = document.createElement("button"); btn.id = "own"; row.prepend(btn);
   var box = document.createElement("div"); box.className = "ownbox"; box.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Owner"); document.body.append(box); // its own sheet over any screen: inside the page it was folded away with the list and the button did nothing
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) { box.hidden = true; btn.focus(); } });
-  document.addEventListener("pointerdown", function (e) { if (!box.hidden && !box.contains(e.target) && !btn.contains(e.target)) box.hidden = true; });
+  // The shell's layer: Escape and Back close only this panel, focus goes back to the Owner button. The key box is never inside a form, so nothing can submit it.
+  var lid = 0;
+  function show() { if (lid) return; box.hidden = false; draw(); lid = window.LE.sheet.open([box], hide, btn); (box.querySelector("#ownk") || box.querySelector("[data-own-x]")).focus({ preventScroll: true }); }
+  function hide() { if (!lid) return; var i = lid; lid = 0; box.hidden = true; box.replaceChildren(); window.LE.sheet.close(i); } // emptied: a key typed but not used does not stay behind
+  function reload() { hide(); setTimeout(function () { location.reload(); }, 120); } // the panel's own history step goes first, so Back is not spent on it after the reload
+  document.addEventListener("keydown", function (e) { if (box.hidden) return;
+    if (e.key === "Enter" && e.target.id === "ownk") { e.preventDefault(); return save(); }
+    if (e.key !== "Tab") return; var f = box.querySelectorAll("button,a[href],input"), a = f[0], z = f[f.length - 1], n = document.activeElement;
+    if (!box.contains(n) || n === (e.shiftKey ? a : z)) { e.preventDefault(); (e.shiftKey ? z : a).focus(); } });
+  document.addEventListener("pointerdown", function (e) { if (!box.hidden && !box.contains(e.target) && !btn.contains(e.target)) hide(); });
   if (wasOut) { // calm in-page notice instead of a browser popup
     var bar = document.createElement("div"); bar.className = "outbar"; bar.setAttribute("role", "status");
     var mk = function (tag, cls, txt) { var el = document.createElement(tag); if (cls) el.className = cls; if (txt) el.textContent = txt; return el; };
@@ -108,7 +118,7 @@
     var xb = mk("button", "ob-x", "✕"); xb.setAttribute("data-obx", ""); xb.setAttribute("aria-label", "Dismiss");
     bar.append(mk("span", "ob-i", "🔒"), tx, nb, xb);
     box.before(bar);
-    bar.onclick = function (e) { if (e.target.closest("[data-newkey]")) { bar.remove(); box.hidden = false; draw(); var k = box.querySelector("#ownk"); if (k) k.focus(); } else if (e.target.closest("[data-obx]")) bar.remove(); };
+    bar.onclick = function (e) { if (e.target.closest("[data-newkey]")) { bar.remove(); show(); } else if (e.target.closest("[data-obx]")) bar.remove(); };
   }
   function mark() { if (!btn) return;
     // one look in every mode: a lock + "Owner" (open lock when unlocked; an amber dot when the key needs a check). Inline SVG, no emoji.
@@ -117,7 +127,7 @@
     pa.setAttribute("d", key ? "M5 11h14v10H5z M8 11V7a4 4 0 0 1 7.5-2" : "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4"); sv.appendChild(pa); btn.prepend(sv);
     btn.title = key ? (bad ? "Owner key needs a check: " + bad + ". Tap for details." : "Owner mode: your real plan from the private repo. Tap to lock.") : "Owner sign-in (only Shiv). Visitors see the same app with sample data.";
     btn.setAttribute("aria-label", btn.title);
-    if (!box.hidden) draw();
+    if (!box.hidden) { var had = box.contains(document.activeElement); draw(); if (had) box.querySelector("[data-own-x]").focus({ preventScroll: true }); }
   }
   function draw() {
     box.innerHTML = key
@@ -126,16 +136,18 @@
         '<ol><li><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">Make a key ↗</a>: Fine-grained · Only select repositories: <b>tijori</b> · Contents: <b>Read-only</b> · Issues: <b>Read and write</b> (Ideas chat) · 90 days.</li><li>Paste it here. It stays on this device only.</li></ol>' +
         '<p class="row"><input id="ownk" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="Read-only key"><button class="btn" data-save>Unlock</button></p>';
   }
-  btn.onclick = function () { box.hidden = !box.hidden; if (!box.hidden) draw(); };
+  btn.onclick = function () { if (lid) hide(); else show(); };
+  function save() { var i = box.querySelector("#ownk"), v = (i.value || "").trim(); if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test(v)) { i.setCustomValidity("Use a fine-grained key (starts with github_pat_), tijori only. Classic keys are too powerful."); i.reportValidity(); return; } try { localStorage.setItem(KEY, v); } catch (x) {} reload(); }
+  box.addEventListener("input", function (e) { if (e.target.id === "ownk") e.target.setCustomValidity(""); });
   box.onclick = function (e) {
-    if (e.target.closest("[data-own-x]")) { box.hidden = true; btn.focus(); return; }
+    if (e.target.closest("[data-own-x]")) return hide();
     // Wipe: everything ShivOps keeps on this device. Two taps, because unsent letters and app notes exist nowhere else.
     var wp = e.target.closest("[data-wipe]"); if (wp) { var L = localStorage, say = box.querySelector("[data-wipe-say]");
       if (wp.getAttribute("data-wipe") !== "sure") { var un = 0; try { un = (JSON.parse(L.getItem("mgr-ideas")) || []).filter(function (x) { return !x.sent; }).length; } catch (x) {}
         wp.setAttribute("data-wipe", "sure"); wp.textContent = "Yes, delete for good"; say.textContent = "This deletes the key, app notes, streak, XP and " + (un ? un + " unsent letter" + (un > 1 ? "s" : "") : "any draft") + " from this device. It cannot be undone."; return; }
-      try { Object.keys(L).forEach(function (k) { if (/^(mgr|qst|sf|calm)-/.test(k)) L.removeItem(k); }); } catch (x) {} try { sessionStorage.clear(); } catch (x) {} return location.reload(); }
-    if (e.target.closest("[data-lock]")) { try { localStorage.removeItem(KEY); } catch (x) {} location.reload(); }
-    if (e.target.closest("[data-save]")) { var v = (box.querySelector("#ownk").value || "").trim(); if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test(v)) { box.querySelector("#ownk").setCustomValidity("Use a fine-grained key (starts with github_pat_), tijori only. Classic keys are too powerful."); box.querySelector("#ownk").reportValidity(); return; } try { localStorage.setItem(KEY, v); } catch (x) {} location.reload(); }
+      try { Object.keys(L).forEach(function (k) { if (/^(mgr|qst|sf|calm)-/.test(k)) L.removeItem(k); }); } catch (x) {} try { sessionStorage.clear(); } catch (x) {} return reload(); }
+    if (e.target.closest("[data-lock]")) { try { localStorage.removeItem(KEY); } catch (x) {} reload(); }
+    if (e.target.closest("[data-save]")) save();
   };
   mark();
 })();

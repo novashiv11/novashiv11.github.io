@@ -21,9 +21,28 @@
 #control[data-old] .cr-k,#control[data-old] .cr-bot{opacity:.6;filter:grayscale(1)}
 body[data-tab=soul] #ownwarn,body[data-tab=ideas] #ownwarn{display:none} /* those tabs show no plan or pulse data; the owner button still warns */
 .ask-sheet .ask-unsure{color:#f5a524}.ask-src .ms-r{flex-wrap:wrap}.ask-src .ms-r span{flex:none}.ask-src .ms-r b{flex:1 1 8em;text-align:right;white-space:normal;overflow-wrap:anywhere}
+/* First load: until tabs.js says which screen is open, one quiet line and nothing else. Kept in this file so it works when nothing else has arrived. */
+#le-wait{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;background:#0A0C12;color:#A8A49A;font:500 16px/1.5 system-ui,sans-serif}
+#le-wait p{margin:0;max-width:32ch}#le-wait button{min-height:48px;padding:0 24px;border:1px solid #A8A49A;border-radius:12px;background:#1B1F2A;color:#F3EFE6;font:700 16px/1 system-ui,sans-serif;cursor:pointer}#le-wait button[hidden]{display:none}
+#le-wait button:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
+body[data-tab]:not([data-cut])>#le-wait,body:not([data-tab])>:not(#le-wait),body[data-cut]>:not(#le-wait){display:none!important}
 </style>
 </head>
 <body>
+<div id="le-wait"><p id="le-wait-t" role="status">Loading</p><button id="le-wait-b" type="button" hidden>Try again</button></div>
+<script>
+{ // a part of the app that never arrives is said in plain words, with a way on. It asks only this site.
+  const w=document.getElementById('le-wait-t'),b=document.getElementById('le-wait-b'),say=t=>{w.textContent=t;b.hidden=false};let cut=0;
+  const show=()=>{document.body.dataset.cut='';say('The app did not load all the way. The connection may have dropped.')};
+  const miss=e=>{if(e.target&&(e.target.tagName==='SCRIPT'||e.target.rel==='stylesheet')){cut=1;if(document.readyState!=='loading')show()}};
+  addEventListener('error',miss,true);
+  document.addEventListener('DOMContentLoaded',()=>{if(cut||!document.body.dataset.tab)show()});
+  addEventListener('load',()=>removeEventListener('error',miss,true));
+  setTimeout(()=>{if(!document.body.dataset.tab&&b.hidden)say('This is taking longer than it should. It keeps trying.')},20000);
+  const again=()=>{b.disabled=true;w.textContent='Loading';fetch(location.pathname,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;location.reload()}).catch(()=>{b.disabled=false;say('Still no connection. Try again in a moment.');b.focus()})};
+  b.addEventListener('click',again);addEventListener('online',()=>{if('cut' in document.body.dataset)again()});
+}
+</script>
 <div class="le-strip" id="le-strip"></div>
 <div class="wrap">
   <header>
@@ -115,7 +134,11 @@ function shown(apps){ // search + filter; "Changed this week" lists newest first
   if(flt==='week')l=l.slice().sort((x,y)=>new Date(gh[y.id].date)-new Date(gh[x.id].date));
   return l;
 }
+// never rebuild the list under someone's fingers: while a note has the cursor the new facts wait, and go in once they leave it
+const inNote=()=>{const a=document.activeElement;return !!a&&a.matches('#grid textarea')};let waits=false;
+$('grid').addEventListener('focusout',()=>setTimeout(()=>{if(waits&&!inNote())render()},400)); // after the tap that left the note has done its work
 function render(){
+  if(inNote()){waits=true;return}waits=false;
   const apps=cfg.apps.filter(a=>!a.hidden);
   const up=apps.filter(a=>pub(a)&&gh[a.id]&&gh[a.id].up===true).length,down=apps.filter(a=>pub(a)&&gh[a.id]&&gh[a.id].up===false).length,pv=apps.filter(a=>a.private&&!a.soon).length,bld=apps.filter(a=>a.soon).length; // the parts add up to the total; no date from GitHub = no "this week", never 0
   const week=apps.filter(a=>gh[a.id]&&gh[a.id].date&&Date.now()-new Date(gh[a.id].date)<7*864e5).length;
@@ -281,6 +304,7 @@ $('grid').addEventListener('click',e=>{
 });
 $('grid').addEventListener('input',e=>{const t=e.target.closest('textarea[data-id]');if(!t||!canNote())return;notes[t.dataset.id]=t.value;store.set('mgr-notes',notes);const b=t.closest('.card').querySelector('button[data-a="notes"]');if(b)b.textContent=t.value.trim()?'Notes •':'Notes'});
 $('newList').addEventListener('click',e=>{const b=e.target.closest('button[data-a="add"]');if(b)copy(addPrompt(fresh[+b.dataset.i]),'Prompt copied: paste it into Claude Code')});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||document.body.dataset.tab!=='apps')return;const c=document.querySelector('#grid .card.open');if(!c)return;e.preventDefault();shutMenu(c);c.querySelector('.more').focus()});
 $('copyMsg').addEventListener('click',()=>copy(message(),'Message copied'));
 $('refresh').addEventListener('click',()=>load(true));
 $('sdot').addEventListener('click',()=>{const s=$('sinfo');s.hidden=!s.hidden;$('sdot').setAttribute('aria-expanded',!s.hidden)});

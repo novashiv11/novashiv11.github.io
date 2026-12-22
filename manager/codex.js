@@ -36,8 +36,8 @@
     new MutationObserver(function () { var e = document.getElementById("toast"); if (!box.hidden) { if (e && e.classList.contains("on")) { held.unshift([e.textContent]); e.classList.remove("on"); } } else setTimeout(flush, 400); }).observe(box, { attributes: true, attributeFilter: ["hidden"] });
     window.CODEX_HELD = function () { return held.length; }; }
   open.onclick = show; x.onclick = function () { hide(); };
-  addEventListener("popstate", function () { if (!box.hidden) hide(true); });
-  box.addEventListener("keydown", function (e) { if (e.key === "Escape" && !e.defaultPrevented) hide(); });
+  addEventListener("popstate", function (e) { if (!box.hidden && !e.leDone && !(history.state && history.state.codex)) hide(true); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !e.defaultPrevented && !box.hidden && !(LE && LE.sheet.isOpen())) { e.preventDefault(); hide(); } }); // on the page, not the box: a tap on the tree can leave the focus on nothing
   window.CODEX = { open: show, close: hide, icon: ic };
   if (/[?&]codex\b/.test(location.search)) show();
 })();
