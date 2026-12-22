@@ -87,8 +87,8 @@
     if (ck && head.nextElementSibling !== ck) head.after(ck);
     if (qs && (ck || head).nextElementSibling !== qs) (ck || head).after(qs);
     [].slice.call(wrap.children).forEach(function (c) { if (c !== head && c !== foot && c !== card && c !== list && c !== ck && c !== qs && !c.classList.contains("journey") && !c.classList.contains("calm-row")) list.insertBefore(c, shut); });
-    if (foot && list.lastElementChild !== foot) list.append(foot); // the footer closes the list, so the page is header, card, list
-    var j = wrap.querySelector(":scope>.journey"); if (j && list.nextElementSibling === j) j = null; if (j) list.after(j); // the doors to nearby screens close every page, Control too (its list is folded away)
+    
+    var j = wrap.querySelector(":scope>.journey"); if (j && list.nextElementSibling === j) j = null; if (j) list.after(j); var last = wrap.querySelector(":scope>.journey") || list; if (foot && last.lastElementChild !== foot) last.append(foot); // the footer is the last thing on a page, never between a screen and its doors; the doors to nearby screens close every page, Control too (its list is folded away)
     var tail = TAIL.map(function (s) { return list.querySelector(":scope>" + s); }).filter(Boolean), cur = [].slice.call(list.children).filter(function (c) { return c !== shut && c !== foot && c !== j && !c.classList.contains("calm-row"); }).slice(-tail.length);
     if (tail.some(function (e, i) { return cur[i] !== e; })) tail.forEach(function (e) { var r = e.previousElementSibling; if (r && r.classList.contains("calm-row")) list.insertBefore(r, shut); list.insertBefore(e, shut); });
   }

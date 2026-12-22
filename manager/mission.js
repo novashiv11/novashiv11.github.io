@@ -26,11 +26,7 @@
   var M = W.MISSION = { last: "" }; // test hook: how the last travel animated (vt | fallback | instant)
 
   // ---------- places: every screen is a building of the World. Same names, same spots and same shapes as there (world.js); the five screens inside a place get their own spot around them ----------
-  var PL = [
-    { id: "codex", w: "codex", n: "Codex", at: [-2, -2] }, { id: "plan", w: "plan", n: "Plan", at: [-2, -1] }, { id: "pulse", w: "pulse", n: "Pulse", at: [-1, -2] },
-    { id: "control", w: "hq", n: "HQ", at: [-1, -1] }, { id: "ideas", w: "dak", n: "Dak", at: [-1, 0] }, { id: "road", w: "map", n: "Map", at: [0, -1] },
-    { id: "quests", w: "quests", n: "Quests", at: [0, 0] }, { id: "walk", w: "walk", n: "Path", at: [0, 1] }, { id: "apps", w: "apps", n: "Apps", at: [1, 0] },
-    { id: "you", w: "you", n: "Home", at: [1, 1] }, { id: "soul", w: "soul", n: "Soulforge", at: [1, 2] }]; // Soulforge is there exactly when its screen is (owner, never visitors or the demo)
+  var PL = W.LE.PLACES; // Soulforge is there exactly when its screen is (owner, never visitors or the demo)
   var forge = function () { var a = D.querySelector('.journey a[data-tab="soul"]'); return own() && !demo() && !!a && !a.hidden; };
   var places = function () { return PL.filter(function (p) { return p.id !== "soul" || forge(); }); };
   var here = function () { return D.body.dataset.tab || "world"; };
@@ -246,11 +242,11 @@
     var P = places(), now = placeOf(at), n = Object.keys(got).length;
     var marks = h("div", "ms-dist", A.slice(0, 24).map(function (a) { var d = district(a.n), st = stWord(a.st);
       var b = btn("ms-d st-" + (a.st || "x"), [house(), h("span", "", [h("b", "", a.n), h("small", "", d[0] + (st ? " · " + st : ""))])], { "data-app": a.i, "aria-label": a.n + ", " + d[0] + (st ? ", " + st : "") }); b.style.setProperty("--dc", d[1]); return b; }));
-    open("World map", [box, btn("ms-badge", [medal(n > 0), h("span", "", [h("b", "", priv() ? "Level " + level() : "Badges"), h("small", "", n + " of " + ACH.length + " badges")])], { "data-ach-open": "" }), A.length ? h("h4", "ms-dh", "Life Engine districts") : "", A.length ? marks : ""], "map");
+    open("Map", [box, btn("ms-badge", [medal(n > 0), h("span", "", [h("b", "", priv() ? "Level " + level() : "Badges"), h("small", "", n + " of " + ACH.length + " badges")])], { "data-ach-open": "" }), A.length ? h("h4", "ms-dh", "Life Engine districts") : "", A.length ? marks : ""], "map");
     if (!W.WORLD) return;
     var w = P.filter(function (p) { return p.id === at; })[0], S = W.LEWORLD && W.LEWORLD.state ? W.LEWORLD.state() : {};
     var map = W.WORLD(box, { still: true, seed: S.seed || 0, here: w ? w.w : "", top: 8, bottom: 8, onEnter: function () {}, // a tap on a sign is [data-travel]: one way to go for the whole app
-      places: P.map(function (p) { var q = W0[p.w] || {}; return { id: p.w, name: p.n, at: p.at, value: p.id === "apps" ? (live ? live + " live" : "") : q.value || "", n: q.n || 0, of: q.of || 0, tone: q.tone || (p.id === "soul" ? "blue" : "quiet") }; }) });
+      places: P.map(function (p) { var q = W0[p.w] || {}; return { id: p.w, name: p.n, at: p.at, value: q.value || "", n: q.n || 0, of: q.of || 0, tone: q.tone || (p.id === "soul" ? "blue" : "quiet") }; }) });
     P.forEach(function (p) { var b = box.querySelector('[data-place="' + p.w + '"]'), me = p === w; if (!b) return; b.classList.add("ms-place"); b.setAttribute("data-travel", p.id); if (me) { b.classList.add("here"); b.setAttribute("aria-current", "true"); } });
     var names = function () { [].forEach.call(box.querySelectorAll(".ms-place"), function (b) { b.setAttribute("aria-label", "Go to " + b.firstChild.textContent + (b.lastChild.textContent ? ", " + b.lastChild.textContent : "") + (b.classList.contains("here") ? " (you are here)" : "")); }); }; names();
     // a number that changes in the World changes on the open map too; the ear goes with the sheet
@@ -274,7 +270,9 @@
   var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }); (W.LE && W.LE.slot("hud") || D.body).appendChild(hudEl); // the shell decides where the HUD sits (header slot; M7: in the page, never floating over a control)
   function hud() {
     var at = here(), P = places(), cells = P.map(function (p) { var c = p.at[0] - p.at[1] + 2, r = p.at[0] + p.at[1] + 5; return h("i", p.id === at ? "on" : "", null, { style: "grid-column:" + c + ";grid-row:" + r + "/span 2" }); }); // the same pattern as the map
-    var kids = [btn("ms-mini", [h("span", "ms-mg", cells), h("small", "", placeOf(at).n), priv() ? h("b", "ms-lvb ms-n", "LV" + level()) : ""], { "data-map": "", "aria-label": "Minimap: you are at " + placeOf(at).n + (priv() ? ", level " + level() : "") + ". Open world map" })];
+    // the title of every screen: always this spot, this size, and the way to every other place
+    var p = placeOf(at), up = p.up ? placeOf(p.up).n : "ShivOps";
+    var kids = [btn("ms-mini", [h("span", "ms-mg", cells), h("span", "ms-at", [h("small", "", up), h("b", "", p.n)]), h("i", "ms-chev", null, { "aria-hidden": "true" })], { "data-map": "", "aria-label": "You are at " + p.n + (p.up ? ", in " + up : "") + ". Open the map" })];
     var had = hudEl.contains(D.activeElement); hudEl.replaceChildren.apply(hudEl, kids);
     if (had) kids[0].focus({ preventScroll: true }); // M9: a redraw never drops keyboard focus to <body>
   }

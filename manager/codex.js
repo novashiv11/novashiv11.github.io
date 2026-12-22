@@ -7,9 +7,10 @@
   var mk = function (tag, cls, txt, at) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (at) Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); }); return e; };
   var ic = function (d, w) { var s = document.createElementNS(NS, "svg"); s.setAttribute("width", w || 22); s.setAttribute("height", w || 22); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "2.4"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("aria-hidden", "true");
     d.split("|").forEach(function (x) { var p = document.createElementNS(NS, x[0] === "c" ? "circle" : "path"); if (x[0] === "c") { var a = x.slice(1).split(","); p.setAttribute("cx", a[0]); p.setAttribute("cy", a[1]); p.setAttribute("r", a[2]); } else p.setAttribute("d", x); s.appendChild(p); }); return s; };
-  var nav = document.querySelector(".journey [role=tablist]"); if (!nav) return;
+  var nav = document.querySelector(".journey div"); if (!nav) return;
   if (!document.querySelector('link[href^="codex.css"]')) document.head.appendChild(mk("link", "", null, { rel: "stylesheet", href: "codex.css" + ((/\?v=\d+/.exec((document.currentScript || {}).src) || [""])[0]) /* the same version as this file */ }));
-  var open = mk("button", "cx-open", "Constitution", { type: "button", "aria-haspopup": "dialog", "aria-controls": "codex" });
+  var open = mk("button", "cx-open", "Codex", { type: "button", "aria-haspopup": "dialog", "aria-controls": "codex" });
+  var pic = document.createElementNS("http://www.w3.org/2000/svg", "svg"), pp = document.createElementNS("http://www.w3.org/2000/svg", "path"); pic.setAttribute("viewBox", "0 0 24 24"); pic.setAttribute("aria-hidden", "true"); pp.setAttribute("d", "M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"); pic.append(pp); open.prepend(pic);
   var demoA = nav.querySelector('a[href="?demo"]'); nav.insertBefore(open, demoA || null);
   var box = mk("div", "cx", null, { id: "codex", role: "dialog", "aria-modal": "true", "aria-label": "Codex: the law tree" }); box.hidden = true;
   var top = mk("div", "cx-top"), h = mk("h2", "cx-h", "Law tree");

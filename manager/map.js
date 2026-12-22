@@ -109,7 +109,7 @@
   function render() {
     var s = src(), st = s.st && s.st.stages || null, kids = [];
     sec.toggleAttribute("data-sample", s.sample);
-    var top = mk("div", "mp-top"), h = mk("h2", "mp-h", "Map"); top.append(h);
+    var top = mk("div", "mp-top"), h = mk("h2", "mp-h", "Road"); top.append(h);
     if (s.sample) { var sm = mk("span", "mp-stamp", "Sample"); sm.setAttribute("data-testid", "map-sample"); top.append(sm); }
     if (!st) { kids.push(top, err.stages ? sorry("Could not load your stages.") : mk("p", "mp-q", "Loading your stages…")); }
     else if (!st.length) kids.push(top, mk("p", "mp-q", "No stages written yet."));

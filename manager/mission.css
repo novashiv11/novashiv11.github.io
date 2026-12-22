@@ -98,7 +98,7 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 .ms-hud{display:grid;gap:4px;justify-items:end}
 .ms-mini{all:unset;box-sizing:border-box;display:grid;gap:2px;justify-items:center;width:58px;min-height:52px;padding:5px;border-radius:12px;background:#0A0C12e6;border:1px solid #2C3140;box-shadow:0 4px 18px #0006;color:#F3EFE6}
 .ms-mg{display:grid;grid-template-columns:repeat(3,9px);grid-template-rows:repeat(9,2px);gap:2px 3px}
-.ms-mg i{border-radius:2px;background:#3A4256}.ms-mg i.on{background:#F3EFE6;box-shadow:0 0 6px #F3EFE6;animation:ms-blink 1.6s ease-in-out infinite}
+.ms-mg i{border-radius:2px;background:#3A4256}.ms-mg i.on{background:#F3EFE6;box-shadow:0 0 6px #F3EFE6}
 .ms-mini{position:relative}.ms-lvb{position:absolute;top:-8px;right:-8px;font-size:.6875rem;color:#111;background:#F5B041;border-radius:99px;padding:2px 5px}
 .ms-more{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:44px;margin-top:4px;text-align:center;border-radius:6px;border:1px dashed #2a333e;color:#F3EFE6;font-size:.875rem}
 .ms-mini small{font:700 .5625rem/1 ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase}

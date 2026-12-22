@@ -11,13 +11,13 @@ body{padding-top:var(--le-top);padding-bottom:calc(var(--le-bottom) + var(--s2))
 
 /* 2. header: the same on every tab. The HUD slot lives in it (no floating corner widget).
    Two rows, so nothing collides at 320px: title + Owner key on top, the chips + minimap under them. Every control in the flow, none on top of another */
-header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"t m o" "c c c";align-items:center;gap:var(--s2) var(--s3);padding:var(--s3) 0 var(--s2);min-height:var(--tap-lg)}
-header h1{grid-area:t;min-width:0;overflow:hidden;text-overflow:ellipsis}
+header{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;grid-template-areas:"m s o" "c c c";align-items:center;gap:var(--s2) var(--s3);padding:var(--s3) 0 var(--s2);min-height:var(--tap-lg)}
+header h1{grid-area:m;min-width:0;overflow:hidden;text-overflow:ellipsis}
 header>.row{display:contents}
 header #own{grid-area:o;justify-self:end}
 header .hchips{grid-area:c;display:flex;flex-wrap:wrap;gap:var(--s2);min-width:0}
 header .hchips:empty{display:none}
-header .le-hud{grid-area:m;justify-self:end}
+header .le-hud{grid-area:m;justify-self:start;min-width:0;max-width:100%}
 header #install{grid-column:1/-1;justify-self:start}
 header .ms-hud .ms-lvb{position:static;margin-left:2px;padding:3px 6px;font-size:.75rem;color:var(--kagaz);background:var(--chhat);border:1px solid var(--rekha)} /* in the button, not hanging off it */
 .le-hud{display:inline-flex}
@@ -27,15 +27,16 @@ header .ms-hud .ms-lvb{position:static;margin-left:2px;padding:3px 6px;font-size
 
 /* 3. section tabs: the screens inside the current bottom tab (max 4, in flow, 44px) */
 .journey{margin:var(--s1) 0 var(--s3)}
-.journey [role=tablist]{display:flex;gap:var(--s2);overflow-x:auto;scrollbar-width:none;padding:2px}
+.journey>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(6rem,100%),1fr));gap:var(--s2)}
 .journey a{flex:none;display:inline-flex;gap:6px;align-items:center;justify-content:center;min-height:var(--tap);min-width:var(--tap);padding:0 var(--s4);border-radius:var(--r-pill);background:var(--bg);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;font-size:var(--t-sm)}
 .journey a i{font-style:normal}
-.journey a[aria-selected=true]{background:var(--chhat);color:var(--kagaz);border-color:var(--kagaz)}
-.journey a[data-g]{display:none}
-body[data-nav=hq] .journey a[data-g=hq],body[data-nav=map] .journey a[data-g=map],body[data-nav=dak] .journey a[data-g=dak],body[data-nav=you] .journey a[data-g=you]{display:inline-flex}
-body:not([data-nav=you]) .journey :is(.cx-open,a[href="?demo"]){display:none!important}
+.journey a[data-g]{display:none}.journey a.nr{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-width:0;padding:12px;border-radius:12px;background:#12151D}.journey a.nr i{color:#5CB8FF}
+.journey a.nr small{color:#A8A49A;font-size:.8125rem;font-weight:500}.journey a.nr small:empty{display:none}
+body:not([data-tab=you]) .journey :is(.cx-open,a[href="?demo"]){display:none!important}
+/* on Home the Codex and the demo are doors like the others: same card, after them */
+.journey :is(.cx-open,a[href="?demo"]){order:9;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#12151D;color:var(--ink);font:600 var(--t-sm)/1.5 var(--f-ui);cursor:pointer}.journey a[href="?demo"] i{color:#5CB8FF}
 html.owner .journey a[href="?demo"]{display:none}
-.journey.le-one,html:not(.calm-all) body[data-tab=control] .journey{display:none}
+.journey.le-one{display:none}
 /* owner-only screens stay owner-only */
 html:not(.owner):not(.cr-demo) #control,html:not(.owner) .journey a[data-tab=soul],.journey a[data-tab=soul][hidden],html:not(.owner) #soul{display:none!important}
 html.owner .journey a[data-tab=control]::after,html.owner .journey a[data-tab=ideas]::after{content:none!important}
@@ -52,13 +53,11 @@ body[data-tab=quests] [data-sec]:not(#mission),body[data-tab=quests] #mission>:n
 /* 5. the World: home, full screen under the live strip; its header floats on it. Every other screen has one way back, in thumb reach */
 #world{display:none;position:fixed;left:0;right:0;bottom:0;top:calc(var(--le-top) + var(--le-strip))}
 body[data-tab=world] #world{display:block}
-body[data-tab=world] .wrap>:not(header),body[data-tab=world] :is(.hchips,.le-hud){display:none!important}
+body[data-tab=world] .wrap>:not(header),body[data-tab=world] .hchips{display:none!important}
 body[data-tab=world] header{position:relative;z-index:1;pointer-events:none}
 body[data-tab=world] header :is(button,a){pointer-events:auto}
-/* a visitor on a phone reads here what this is: one quiet line under the name. The signs start under the header (world.js measures it), so it covers none. An owner knows */
-@media (max-width:599px){html:not(.owner) body[data-tab=world] header h1{flex-wrap:wrap;row-gap:0}html:not(.owner) body[data-tab=world] header .tag{display:block;order:9;flex:1 0 100%;margin:0 0 2px;font-size:.8125rem;line-height:1.3;white-space:normal;color:#A8A49A}}
 .wd-new{position:absolute;right:var(--gutter);bottom:calc(12px + env(safe-area-inset-bottom,0px));min-height:var(--tap);padding:0 var(--s4);border:0;border-radius:12px;background:rgba(10,12,18,.84);color:#F3EFE6;font:600 .875rem/1 var(--f-ui);box-shadow:0 0 0 1px #2C3140;cursor:pointer}
-.to-world{position:fixed;left:max(var(--gutter),env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:var(--z-nav);display:inline-flex;align-items:center;gap:var(--s2);min-height:48px;padding:0 18px 0 14px;border:0;border-radius:14px;background:#1B1F2A;color:#F3EFE6;font:700 .9375rem/1 var(--f-ui);box-shadow:inset 0 0 0 1.5px #A8A49A,0 6px 24px rgba(0,0,0,.55);cursor:pointer}
+.to-world{position:fixed;left:max(var(--gutter),env(safe-area-inset-left),calc(50% - 560px + var(--gutter)));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:var(--z-nav);display:inline-flex;align-items:center;gap:var(--s2);min-height:48px;padding:0 18px 0 14px;border:0;border-radius:14px;background:#1B1F2A;color:#F3EFE6;font:700 .9375rem/1 var(--f-ui);box-shadow:inset 0 0 0 1.5px #A8A49A,0 6px 24px rgba(0,0,0,.55);cursor:pointer}
 .to-world svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .to-world:active{transform:scale(.97)}
 /* It never lies on words. It stands on a shelf in the page's own colour: that is where the page ends. Both slide away together while he scrolls down (home.js)
@@ -66,7 +65,8 @@ body[data-tab=world] header :is(button,a){pointer-events:auto}
 .tw-shelf{position:fixed;left:0;right:0;bottom:0;height:var(--le-bottom);z-index:calc(var(--z-nav) - 1);background:var(--bg);box-shadow:0 -1px 0 #1B1F2A}
 .to-world,.tw-shelf{transition:transform var(--m-quick) var(--ease)}
 .to-world.away,.to-world.away+.tw-shelf{transform:translateY(calc(var(--le-bottom) + 24px))}
-body:is([data-tab=world],[data-tab=ideas]) .tw-shelf{display:none}
+body[data-tab=world] .tw-shelf{display:none}
+body[data-tab=ideas] .tw-shelf{z-index:4;background:#241F1A;box-shadow:none} /* the front of the desk; the doors below it never show through */
 .to-world:focus-visible,.wd-new:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
 body[data-tab=world] .to-world{display:none}
 /* doors to the nearby screens, at the end of a screen */
@@ -89,7 +89,7 @@ body[data-tab=world] .to-world{display:none}
 /* 7. one app, two data sets (mode.js): owner = no chip; visitor = quiet "Sample"; demo = pink-outline "Sample" + "Tour" */
 header h1{display:flex;align-items:center;gap:var(--s2);flex-wrap:nowrap;overflow:visible}
 html.le-sample .ck-stamp,html.le-sample .mp-stamp,html.le-sample .pj-demo{display:none!important}/* one Sample chip, in the header */
-.le-chips{display:inline-flex;gap:6px;flex:none}.le-chips:empty{display:none}
+.le-chips{grid-area:s;justify-self:end;display:inline-flex;gap:6px;flex:none}.le-chips:empty{display:none}
 header .le-chip{min-height:var(--tap);min-width:var(--tap);display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 10px;border-radius:99px;background:#12151D;border:1px solid #2C3140;color:#A8A49A;font:600 .75rem/1 var(--f-ui);letter-spacing:.02em;cursor:pointer;position:relative}
 header .le-chip.le-stamp-demo{border-color:#FF4FA3;color:#F3EFE6}
 .le-mk{width:18px!important;height:18px!important;flex:none;color:#A8A49A;vertical-align:-3px}.le-mk.k-ship{color:#5CB8FF}.le-mk.k-pass{color:#3FE08C}.le-mk.k-fail{color:#FF6B5E}.le-mk.k-block{color:#FF4FA3}
@@ -115,8 +115,19 @@ html .demo-tip .r,html .demo-tip.dt-mini .r{background:#5CB8FF;color:#0A0C12;ani
 a,button,summary,label,input,select,textarea,[role=button],[role=tab]{touch-action:manipulation}
 
 /* header (owner screenshot 19 Dec): ShivOps + minimap + Owner on ONE line; Streak / Plan chips on one small row under it, never two lines */
-header .le-hud .ms-mini{min-height:44px;width:auto;grid-auto-flow:column;align-items:center;gap:6px;padding:4px 8px;box-shadow:none}
-@media (max-width:480px){header .le-hud .ms-mini small{display:none}}
+/* the same name again inside the screen: said once is enough */
+body:has(header .ms-mini) :is(.dk-head>h2,.mp-top>.mp-h,.pu-air>h2:first-of-type,.qst-head>.qst-h){display:none}
+/* C186: the title of every screen, in one spot, is also the door to every other place: small map, where it belongs, its name */
+header:has(.ms-mini) h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* a visitor reads here what this is: one quiet line under the title, on the World only. The signs start under the header (world.js measures it), so it covers none. The owner knows */
+html:not(.owner) body[data-tab=world] header:has(.ms-mini) h1{grid-area:c;position:static;width:auto;height:auto;overflow:visible;clip-path:none;font-size:0;line-height:0}
+html:not(.owner) body[data-tab=world] header h1 .tag{display:block!important;margin:0 0 4px;font-size:.8125rem;line-height:1.3;white-space:normal;color:#A8A49A}
+header .le-hud .ms-hud{display:block;max-width:100%}
+header .le-hud .ms-mini{display:flex;align-items:center;gap:12px;width:auto;max-width:100%;min-height:48px;padding:4px 14px 4px 10px;border:0;border-radius:14px;background:#12151D;box-shadow:inset 0 0 0 1px #2C3140}
+header .ms-mini .ms-mg{flex:none}.ms-at{display:grid;gap:1px;min-width:0;text-align:left}
+header .ms-mini small{font:500 .75rem/1.2 var(--f-ui);letter-spacing:0;text-transform:none;color:#A8A49A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-at b{font:800 1.25rem/1.1 var(--f-ui);color:#F3EFE6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-chev{flex:none;width:8px;height:8px;margin:-4px 0 0 2px;border:solid #A8A49A;border-width:0 2px 2px 0;transform:rotate(45deg)}
 header .hchips{flex-wrap:nowrap;overflow:hidden}header .hchips .chip{white-space:nowrap;min-height:32px;padding:0 10px;font-size:.75rem}
 /* live strip: one line, one age (the heartbeat's); the sync state shows only as the dot's colour, its words are in the strip's sheet */
 .le-strip .cl-live .cl-s{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -130,17 +141,16 @@ body:not(.ck-item) .calm-list .calm-row:is([data-for=pipeline],[data-for=mode],[
 header{padding:var(--s1) 0;min-height:52px}
 body:not([data-tab=you]) header .hchips{display:none}body:not([data-tab=you]) header{row-gap:0}
 @media (max-width:599px){header h1{font-size:1.375rem}
-/* the way back is a round button on a phone, so it hides no words; its name stays for screen readers */
-.to-world{width:52px;height:52px;padding:0;justify-content:center;border-radius:50%}.to-world span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+}
 /* tablet and up: every control in the strip and the header is a 44px target too. The header gives back its padding for it; the Plan chip keeps its small look inside a 44px target */
 @media (min-width:761px){header{padding:2px 0;min-height:0}header .row button{min-height:var(--tap)}
 header .hchips{margin:-6px 0;overflow:visible}header .hchips button.chip{min-height:var(--tap);border:6px solid transparent;border-inline-width:0;background-clip:padding-box;box-shadow:inset 0 0 0 1px var(--line)}}
 /* very narrow phones: the chips get tighter and the level badge steps aside, so nothing in the header sits on its neighbour */
-@media (max-width:359px){header .le-chip{padding-left:5px;padding-right:5px}header .le-hud .ms-mini>*:not(:first-child){display:none}header .le-hud .ms-mini{padding:4px 6px}}
+@media (max-width:359px){header .le-chip{padding-left:5px;padding-right:5px}header .ms-mini .ms-mg{display:none}}
 @media (max-width:480px){body .sf-x{white-space:normal}body .sf-x small{letter-spacing:0;text-align:center}}
 /* bigger browser text (em in a media query is the reader's own text size: none of this fires at the default) */
-@media (max-width:14em){header{grid-template-areas:"t t o" "c m m"}} /* at 200 percent the name needs the room of the map button too */
-@media (max-width:19.9em){header h1{flex-wrap:wrap;row-gap:var(--s1)}html.owner header{grid-template-areas:"t t o" "c m m"}
+@media (max-width:14em){header{grid-template-areas:"m m m" "s s o" "c c c"}} /* at 200 percent the name needs the room of the map button too */
+@media (max-width:19.9em){header h1{flex-wrap:wrap;row-gap:var(--s1)}html.owner header{grid-template-areas:"m m m" "s s o" "c c c"}
   /* the Soul screen (its own styles come from soulforge.js) */
   body .sf-t{font-size:min(1.875rem,45px)!important;letter-spacing:.04em;padding-left:.04em}body .sf-x{white-space:normal}body .sf-x small{letter-spacing:0}}
 @media (max-width:14em){body .sf-st{gap:4px}body .sf-x{padding-inline:1px}}
