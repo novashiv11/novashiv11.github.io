@@ -70,7 +70,7 @@ body[data-tab=world][data-wd]:not([data-cut])>#le-wait,body[data-tab][data-up]:n
   <section id="le-soon" data-sec="ideas" aria-label="Dak sample"><div class="le-card"><h2>Dak: sample coming</h2><p>Dak is where notes to Claude go and replies come back. A made-up sample is on the way; the real Dak stays private.</p></div></section>
   <section id="soul" data-sec="soul" aria-label="Soulforge"></section>
   <section id="you" data-sec="you" aria-label="You"><div class="le-card"><h2>You</h2><p id="le-mode"></p></div></section>
-  <section id="le-locked" data-sec="locked" aria-label="Owner only"><div class="le-card"><h2>🔒 <span id="le-locked-what">Quests</span>: owner only</h2><p>This part is Shiv's own. The demo shows how it works with made-up data.</p><a class="btn hot" id="le-locked-demo" href="?demo">See the demo</a></div></section>
+  <section id="le-locked" data-sec="locked" aria-label="Owner only"><div class="le-card"><h2><span id="le-locked-what">Quests</span>: owner only</h2><p>This part is Shiv's own. The demo shows how it works with made-up data.</p><a class="btn hot" id="le-locked-demo" href="?demo">See the demo</a></div></section>
   <section class="pulse" id="pulse" data-pulse data-sec="pulse"></section>
   <div class="apphead" id="apphead" data-sec="apps"><p class="sub" id="sum">Loading…</p><button id="sdot" class="sdot busy" type="button" aria-label="Status details" aria-expanded="false" aria-controls="sinfo"><i></i></button></div>
   <p id="upage" data-sec="apps" role="status"></p>
@@ -153,13 +153,13 @@ function render(){
   const up=apps.filter(a=>pub(a)&&gh[a.id]&&gh[a.id].up===true).length,down=apps.filter(a=>pub(a)&&gh[a.id]&&gh[a.id].up===false).length,pv=apps.filter(a=>a.private&&!a.soon).length,bld=apps.filter(a=>a.soon).length; // the parts add up to the total; no date from GitHub = no "this week", never 0
   const week=apps.filter(a=>gh[a.id]&&gh[a.id].date&&Date.now()-new Date(gh[a.id].date)<7*864e5).length;
   const wait=apps.filter(a=>pub(a)&&!(gh[a.id]&&typeof gh[a.id].up==='boolean')).length; // not answered yet: said, never counted as live or down
-  $('sum').innerHTML=`<b>${apps.length}</b> apps${up||!wait?` · <b class="g">${up}</b> live`:''}${wait?` · <b>${wait}</b> checking`:''}${down?` · <b class="r">${down}</b> down`:''}${pv?` · <b>${pv}</b><span class="ap-x"> 🔒</span> private`:''}${bld?` · <b>${bld}</b> in build`:''}${apps.some(a=>gh[a.id]&&gh[a.id].date)?` · <b>${week}</b> changed this week`:''}`;
+  $('sum').innerHTML=`<b>${apps.length}</b> apps${up||!wait?` · <b class="g">${up}</b> live`:''}${wait?` · <b>${wait}</b> checking`:''}${down?` · <b class="r">${down}</b> down`:''}${pv?` · <b>${pv}</b> private`:''}${bld?` · <b>${bld}</b> in build`:''}${apps.some(a=>gh[a.id]&&gh[a.id].date)?` · <b>${week}</b> changed this week`:''}`;
   if(flt==='down'&&!down)flt='all';
   $('chips').innerHTML=Object.entries(FL).filter(([k])=>k!=='down'||down).map(([k,v])=>`<button data-f="${k}" class="${flt===k?'on':''}" aria-pressed="${flt===k}">${v}${k==='down'?' '+down:''}</button>`).join('');
   const list=shown(apps);
   $('grid').innerHTML=list.map((a,i)=>{
     const g=gh[a.id]||{},st=a.soon?'soon':a.private?'private':g.up===true?'up':g.up===false?'down':'',n=notes[a.id]||'',mo=openMenu.has(a.id)||openNotes.has(a.id);
-    const c=hex(a.color),k=hex(a.ink),tint=lum(c)>lum(k)?c:k,lockd='<span class="ap-x">🔒 </span>';
+    const c=hex(a.color),k=hex(a.ink),tint=lum(c)>lum(k)?c:k,lockd='';
     return `<article class="card${mo?' open':''}" data-st="${st||'wait'}" style="--ap:${tint}">
       <div class="top"><div class="nm"><h2>${esc(a.name)}</h2></div>${icon(a,st)}
         <div class="ap-st"><span class="pill ${st}"><i></i>${st==='soon'?'In build':st==='private'?lockd+'Private':st==='up'?'Live':st==='down'?'Down':'Checking…'}</span>${g.date?`<small class="ago">Updated ${esc(sago(g.date))} ago</small>`:''}</div>
