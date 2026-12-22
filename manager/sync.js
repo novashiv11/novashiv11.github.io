@@ -6,6 +6,7 @@
 //    and online. A 304 is free (not rate limited). Only when the sha changes, every registered loader runs once.
 //    Owner only: the request lives in owner.js (MGRREF) with the key; visitors and the demo have no MGRREF, so never poll.
 //    Errors, 403, 429: back off 2s -> 5s -> 15s -> 60s. X-RateLimit-Remaining under 50: stop until the limit resets.
+//    403 or 404 after those steps: once in 10 minutes. A "slow down" to any other reader (MGRGATE, owner.js) holds the beacon too.
 //    A 403/429 with a Retry-After header: wait at least that long (capped at 1 hour), and the chip says how long.
 //    Kill switch: localStorage "mgr-nosync". Never more than one request in flight.
 // 3) Data that is not in git (Dak = GitHub issues) checks itself (C63a): its loader calls mark() on every good check (200 or 304)
@@ -80,6 +81,7 @@
     [].forEach.call(D.querySelectorAll("[data-sync]"), function (el) { if (el.textContent !== t) el.textContent = t; el.setAttribute("data-sync", attr); el.title = why; });
   }
   // after a change: did every file really reload? If not, say so and try again (5s, 15s, 60s, then every 60s).
+  var FILE = { queue: "QUEUE.md" }, shut = function (n) { return !!W.MGRGATE && !!W.MGRGATE.shut("contents/" + (FILE[n] || n + ".json")); }; // refused, missing or "slow down": nothing is asked now
   var RSTEPS = [5e3, 15e3, 6e4], rl = 0, rtimer = 0;
   function verify() {
     clearTimeout(rtimer); rtimer = 0;
@@ -87,7 +89,7 @@
     if (ch) { paint(); show(); D.dispatchEvent(new CustomEvent("mgr-sync", { detail: S })); }
     if (!f.length) { rl = 0; return; }
     rtimer = setTimeout(function () {
-      if (can()) { rl = Math.min(rl + 1, RSTEPS.length - 1); subs.forEach(function (fn) { try { fn(); } catch (e) {} }); }
+      if (can() && !f.every(shut)) { rl = Math.min(rl + 1, RSTEPS.length - 1); subs.forEach(function (fn) { try { fn(); } catch (e) {} }); }
       rtimer = setTimeout(verify, 4e3); // give the reloads time to answer before judging them
     }, RSTEPS[rl]);
   }
@@ -98,15 +100,19 @@
   function plan(ms) { clearTimeout(timer); S.delay = ms; timer = setTimeout(tick, ms); }
   // Retry-After: seconds or an HTTP date. 0 when absent or unreadable.
   function after(v) { if (v === null || v === "") return 0; var n = /^\s*\d+\s*$/.test(v) ? +v * 1e3 : Date.parse(v) - now(); return n > 0 ? Math.min(n, HOUR) : 0; }
-  function fail(why, wait) { lvl = Math.min(lvl + 1, STEPS.length - 1); var ms = Math.max(STEPS[lvl], wait || 0); S.retryAfter = wait || 0;
+  // no = the key was refused (403) or the notes are not there (404): after the usual steps, one check in 10 minutes. A tap on Retry checks at once.
+  var slow = false, SLOW = 6e5;
+  function fail(why, wait, no) { slow = !!no && !wait && lvl === STEPS.length - 1; lvl = Math.min(lvl + 1, STEPS.length - 1); var ms = Math.max(slow ? SLOW : STEPS[lvl], wait || 0); S.retryAfter = wait || 0;
+    if (slow) { waitTill = now() + ms; waitWhy = why; }
     if (wait) { waitTill = now() + ms; waitWhy = why += ": GitHub asked to wait " + Math.round(wait / 1e3) + "s (Retry-After)"; }
     if (!can()) return set("paused", why); plan(ms); set("backoff", why); }
   function tick() {
     clearTimeout(timer); timer = 0;
     if (!REF || killed || busy) return;
     if (!can()) return set("paused", D.hidden ? "Tab hidden" : "Offline");
-    if (waitTill) { if (now() < waitTill) { plan(waitTill - now()); return set("backoff", waitWhy); } waitTill = 0; } // coming back to the tab never cuts a Retry-After short
+    if (waitTill) { if (now() < waitTill) { plan(waitTill - now()); return set("backoff", waitWhy); } waitTill = 0; slow = false; } // coming back to the tab never cuts a Retry-After short
     if (resumeAt) { if (now() < resumeAt) { timer = setTimeout(tick, resumeAt - now()); return set("limited", S.why); } resumeAt = 0; }
+    var hold = W.MGRGATE ? W.MGRGATE.till() : 0; if (hold) { plan(hold - now()); return set("backoff", "GitHub asked this device to slow down"); } // said to any reader: all wait
     busy = true; ra = 0;
     REF(etag).then(function (r) {
       var rem = r.headers.get("X-RateLimit-Remaining"), rst = +r.headers.get("X-RateLimit-Reset");
@@ -119,7 +125,7 @@
       return r.json().then(function (j) { var sha = j && j.object && j.object.sha; if (!sha) throw "no sha"; if (et) etag = et; return String(sha); });
     }).then(function (sha) {
       busy = false; lvl = 0; S.retryAfter = 0; var prev = S.lastCheck; S.lastCheck = now();
-      if (sha && sha !== S.sha) { var first = !S.sha; S.sha = sha; if (!first) { S.lastChange = now(); S.vouched = prev; rl = 0; subs.forEach(function (fn) { try { fn(); } catch (e) {} }); clearTimeout(rtimer); rtimer = setTimeout(verify, 4e3); } }
+      if (sha && sha !== S.sha) { var first = !S.sha; S.sha = sha; if (!first) { if (W.MGRGATE) W.MGRGATE.changed(); S.lastChange = now(); S.vouched = prev; rl = 0; subs.forEach(function (fn) { try { fn(); } catch (e) {} }); clearTimeout(rtimer); rtimer = setTimeout(verify, 4e3); } }
       paint();
       if (S.remaining !== null && S.remaining < LOW) { // leave the rest of the hour's budget for real work
         resumeAt = S.resetAt > now() + 6e4 ? Math.min(S.resetAt, now() + 36e5) : now() + 36e5; S.delay = resumeAt - now(); timer = setTimeout(tick, S.delay);
@@ -127,8 +133,9 @@
       }
       if (!can()) return set("paused", D.hidden ? "Tab hidden" : "Offline");
       plan(STEPS[0]); set("live", "Checking for changes every 2s");
-    }, function (s) { busy = false; fail(s === 403 || s === 429 ? "GitHub said slow down (" + s + ")" : "Check failed (" + (typeof s === "number" ? s : "network") + ")", s === 403 || s === 429 ? ra : 0); });
+    }, function (s) { busy = false; fail(s === 403 || s === 429 ? "GitHub said slow down (" + s + ")" : "Check failed (" + (typeof s === "number" ? s : "network") + ")", s === 403 || s === 429 ? ra : 0, s === 403 || s === 404); });
   }
+  D.addEventListener("mgr-gate", function (e) { if (slow || e.detail === "open") { slow = false; waitTill = 0; } if (S.mode === "backoff") tick(); }); // he tapped Retry, or GitHub answers again
   S.on = function (fn) { subs.push(fn); };
   S.paint = show;
   if (REF && !killed) {
