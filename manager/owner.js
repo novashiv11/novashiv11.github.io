@@ -9,6 +9,25 @@
   // A revoked or wrong key must never keep the owner look: GitHub said no, so forget it and say so.
   function signOut() { try { localStorage.removeItem(KEY); sessionStorage.setItem("mgr-out", "1"); } catch (e) {} location.reload(); }
   window.MGRSIGNOUT = signOut;
+  // One gate for every read that carries the key (owner.js, control.js, ideas.js; the beacon in sync.js looks at till()).
+  // - GitHub says "slow down" to ANY of them: all wait until the time it gave (hold). Screens keep the last good copy with its age.
+  // - 403 or 404 on one thing: only that thing is slowed, to one ask in 10 minutes. The others go on.
+  // - A tap on Retry opens the gate at once (one ask each); a new commit opens it for the files; a new key is a new page.
+  var hold = null, no = {}, pass = 0, SLOW = 6e5, GATE = window.MGRGATE = {
+    till: function () { var t = Date.now(); return hold && hold.rl > t && hold.rl - t <= 36e5 ? hold.rl : 0; },
+    shut: function (name) { if (Date.now() < pass) return null; if (GATE.till()) return hold; var x = no[name], t = x ? x.till - Date.now() : 0; return t > 0 && t <= SLOW ? x.s : null; },
+    // ask() makes the request; tap = he asked for it himself. A shut gate rejects with what GitHub said last, so the caller says the same words.
+    go: function (name, ask, tap) { var x = tap ? null : GATE.shut(name), t0 = Date.now(); if (x) return Promise.reject(x);
+      return ask().then(function (r) { if (r.ok || r.status === 304) { delete no[name]; if (hold && t0 > hold.at) { hold = null; say("open"); } return r; }
+        return (window.MGRRL ? MGRRL(r) : Promise.resolve(null)).then(function (l) {
+          if (l) { if (!hold || t0 > hold.at || l.rl > hold.rl) hold = { rl: l.rl, status: l.status, msg: l.msg, at: Date.now() }; }
+          else if (name && (r.status === 403 || r.status === 404)) no[name] = { s: r.status, till: Date.now() + SLOW };
+          return r; }); }); },
+    tap: function () { no = {}; pass = Date.now() + 300; say("tap"); },
+    changed: function () { Object.keys(no).forEach(function (k) { if (k.indexOf("contents/") === 0) delete no[k]; }); }
+  };
+  function say(what) { document.dispatchEvent(new CustomEvent("mgr-gate", { detail: what })); }
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("button"); if (b && (b.hasAttribute("data-refresh") || /\b(retry|try again)\b/i.test(b.textContent))) GATE.tap(); }, true); // every Retry in the app, before its own handler runs
   var wasOut = false; try { if (sessionStorage.getItem("mgr-out")) { sessionStorage.removeItem("mgr-out"); wasOut = true; } } catch (e) {}
   document.documentElement.classList.toggle("owner", !!key);
   if (key) window.addEventListener("storage", function (e) { if ((e.key === KEY || e.key === null) && !localStorage.getItem(KEY)) location.reload(); }); // locked in another tab: this tab forgets everything too
@@ -23,7 +42,7 @@
   };
   // Sync beacon (sync.js): one conditional GET of the branch ref. The key never leaves this closure; no key (visitor, demo) = no function.
   window.MGRREF = key ? function (etag) { var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" }; if (etag) hd["If-None-Match"] = etag;
-    return fetch("https://api.github.com/repos/" + REPO + "/git/ref/heads/main", { cache: "no-store", headers: hd }); } : null;
+    return GATE.go("", function () { return fetch("https://api.github.com/repos/" + REPO + "/git/ref/heads/main", { cache: "no-store", headers: hd }); }, true); } : null; // it keeps its own pace (sync.js)
   var fresh = function (name) { if (window.MGRFRESH) MGRFRESH.mark(name.replace(/\.json$/, "")); }; // real fetch time, for the "updated 12s ago" counters
   // Truth rule (B1): with a key, a private file that fails NEVER falls back to the public showcase. A failed refresh keeps the last
   // good private copy (its age is kept in st and shown); with no good copy the caller gets the error and the screen says so.
@@ -80,10 +99,10 @@
     if (/^(state|patrol|stages|forecast)\.json$/.test(name) && !key) return Promise.reject(0); // cockpit files: private, owner only, no public fallback
     if (!key || !/^(plan|pulse|cost|live|projects|codex|state|patrol|stages|forecast)\.json$/.test(name)) return pub();
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" }; if (tags[name] && vals[name] !== undefined) hd["If-None-Match"] = tags[name];
-    return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: hd })
-      .then(function (r) { if (r.status === 304) { fresh(name); healed(name); note(name, "", true); return vals[name]; } if (!r.ok) { if (window.MGRRL) return MGRRL(r).then(function (x) { if (x) limit[name] = x.rl; throw x ? x.msg : r.status; }); throw r.status; } var et = r.headers.get("ETag");
+    return GATE.go("contents/" + name, function () { return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: hd }); })
+      .then(function (r) { if (r.status === 304) { fresh(name); healed(name); note(name, "", true); return vals[name]; } if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } var et = r.headers.get("ETag");
         return r.json().then(function (j) { if (PRIV.test(name) && (!j || typeof j !== "object")) throw "unreadable file"; if (et) tags[name] = et; vals[name] = j; fresh(name); healed(name); note(name, "", true); return j; }, function () { throw "unreadable file"; }); })
-      .catch(function (s) {
+      .catch(function (s) { if (s && s.rl) { limit[name] = s.rl; s = s.msg; }
         if (s === 401) signOut(); heal(name, s); if (!PRIV.test(name)) { if (HEAL.test(name)) note(name, typeof s === "string" ? s : why(s)); throw s; }
         var r = typeof s === "string" ? s : why(s);
         bad = s === 401 ? "Key expired or wrong. Make a new one." : s === 404 ? "Key can't see " + REPO + " (or the file isn't there yet)." : "Couldn't load " + name + " (" + r + ").";
@@ -93,17 +112,19 @@
         throw s;
       });
   }
+  // a book that met a "slow down" may be asked again when he opens it later; any other failure stays as it was
+  function again(name, s) { if (GATE.till()) delete memo[name]; throw s && s.rl ? s.status : s; }
   // Soulforge's private text files (soul/ in tijori): allow-listed, read-only GET, owner key only, never a public fallback.
   window.MGRSOUL = function (name) {
     if (!key || !/^soul\/(SOUL\.md|decisions\.jsonl|timeline\.md)$/.test(name)) return Promise.reject(0);
-    return memo[name] || (memo[name] = fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" } })
-      .then(function (r) { if (r.status === 401) signOut(); if (!r.ok) throw r.status; return r.text(); }));
+    return memo[name] || (memo[name] = GATE.go("contents/" + name, function () { return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" } }); })
+      .then(function (r) { if (r.status === 401) signOut(); if (!r.ok) throw r.status; return r.text(); }).catch(function (s) { return again(name, s); }));
   };
   // Codex: Shiv's rulebooks in tijori. Exactly these 4 files, read-only GET, owner key only, never a public fallback.
   window.MGRLAWS = function (name) {
     if (!key || !/^(CONSTITUTION|NEVER-AGAIN|SOULFORGE-LAWS|SECURITY)\.md$/.test(name)) return Promise.reject(0);
-    return memo[name] || (memo[name] = fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" } })
-      .then(function (r) { if (r.status === 401) signOut(); if (!r.ok) throw r.status; return r.text(); }));
+    return memo[name] || (memo[name] = GATE.go("contents/" + name, function () { return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" } }); })
+      .then(function (r) { if (r.status === 401) signOut(); if (!r.ok) throw r.status; return r.text(); }).catch(function (s) { return again(name, s); }));
   };
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var row = document.querySelector("header .row"); if (!row || D.on) return;
@@ -120,9 +141,9 @@
     if (!box.contains(n) || n === (e.shiftKey ? a : z)) { e.preventDefault(); (e.shiftKey ? z : a).focus(); } });
   document.addEventListener("pointerdown", function (e) { if (!box.hidden && !box.contains(e.target) && !btn.contains(e.target)) hide(); });
   if (wasOut) { // calm in-page notice instead of a browser popup
-    var bar = document.createElement("div"); bar.className = "outbar"; bar.setAttribute("role", "status");
+    var bar = document.createElement("div"); bar.className = "outbar signed-out"; bar.setAttribute("role", "status");
     var mk = function (tag, cls, txt) { var el = document.createElement(tag); if (cls) el.className = cls; if (txt) el.textContent = txt; return el; };
-    var tx = mk("span", "ob-t"); tx.append(mk("b", "", "Signed out for safety"), mk("small", "", "GitHub no longer accepts that key (deleted or expired). Your private data stays locked."));
+    var tx = mk("span", "ob-t"); tx.append(mk("b", "", "Signed out for safety"), mk("small", "", "That key no longer works. Unsent letters stay on this device."));
     var nb = mk("button", "btn", "Add new key"); nb.setAttribute("data-newkey", "");
     var xb = mk("button", "ob-x", "✕"); xb.setAttribute("data-obx", ""); xb.setAttribute("aria-label", "Dismiss");
     bar.append(mk("span", "ob-i", "🔒"), tx, nb, xb);

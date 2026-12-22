@@ -12,7 +12,8 @@
 //   check asks again instead of getting a 304 that "changes nothing". Replies already on screen stay; the note says it is retrying.
 // - Sending: the typed text stays in the box until GitHub confirms. A failed send says "not sent · retry" with a Retry button;
 //   it retries by itself when the device is back online, on the next page load, and while the app is open after 30 s, 1, 2, then every
-//   5 minutes. A refused key or a rate limit is never retried by itself.
+//   5 minutes. A refused key or a rate limit is never retried by itself. A letter GitHub refuses (too long) is marked (x.no) and waits for
+//   his change; the letters behind it go on.
 // - Never lost: the half-written letter is a draft on this device until it is sent; other words after a failed send are a new letter.
 // - Never twice: one request in flight at a time, Enter on the same text is a retry of the same note, and a retry first looks
 //   whether the earlier try did arrive (same body already in the list) before it posts again.
@@ -61,15 +62,18 @@
   var DK = "mgr-dak-draft", read = !key, snote = "", sure = null, emptied = false;
   function draft() { if (!key) return; var ta = root.querySelector("#idea"), t = ta ? ta.value : ""; if (boxed && t.trim() === boxed.t) t = "";
     try { if (t || att) localStorage.setItem(DK, JSON.stringify({ t: t, img: att })); else localStorage.removeItem(DK); } catch (e) {} }
+  // no-store: a private reply never lands in the browser's disk cache, and an old copy can never hide a new one
   function gh(path, opt) {
-    opt = opt || {}; opt.headers = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" };
+    opt = opt || {}; opt.cache = "no-store"; opt.headers = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" };
     if (opt.body) opt.headers["Content-Type"] = "application/json";
-    return fetch(API + path, opt).then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } return r.json(); });
+    var post = !!opt.body; return MGRGATE.go(post ? "" : path.split("?")[0], function () { return fetch(API + path, opt); }, post).then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } return r.json(); });
   }
   // M1: a rate limit is never the key's fault; "can read but not post" is only said for a failed POST (post = true).
-  function why(s, post) { if (s === 401 && window.MGRSIGNOUT) window.MGRSIGNOUT(); if (s && s.rl) return '<span data-rl>⏳ ' + esc(s.msg) + ". Your key is fine." + (post ? " Saved here; tap Retry after that." : "") + "</span>";
-    if (!post && (s === 403 || s === 404)) return "Your key can't read Dak (" + s + "). Edit it: Issues → <b>Read and write</b>. <a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/settings/personal-access-tokens\" class=\"dk-key\">Edit key ↗</a>";
+  function why(s, post) { if (s === 401 && window.MGRSIGNOUT) window.MGRSIGNOUT(); if (s && s.rl) return '<span data-rl>⏳ ' + esc(s.msg) + ". Your key is fine." + (post ? " Saved here; tap Retry after that." : "") + "</span>" + (post ? "" : AGAIN);
+    if (post && no4(s)) return "GitHub did not take this letter, often because it is too long. It will not go by itself. Change it and tap Send.";
+    if (!post && (s === 403 || s === 404)) return "Your key can't read Dak. Edit it: Issues → <b>Read and write</b>. <a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/settings/personal-access-tokens\" class=\"dk-key\">Edit key ↗</a>" + AGAIN;
     return s === 401 ? "Key expired or wrong: make a new one (🔑 at the top)." : s === 403 || s === 404 ? 'Your key can read but not post. Edit it: Issues → <b>Read and write</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens" class="dk-key">Edit key ↗</a>' : post ? "Offline or GitHub busy. Your letter is safe here and goes by itself when it can." : "Could not reach your letters. They load by themselves when the connection is back."; }
+  var AGAIN = ' <button type="button" class="btn" data-dk-again>Retry</button>', no4 = function (s) { return s >= 400 && s < 500 && s !== 401 && s !== 403 && s !== 404; }; // the letter itself was refused, not the key
   function bubble(me, text, meta, extra) {
     var sp = split(text);
     return '<div class="ib ' + (me ? "me" : "cl") + '"><div>' + esc(sp.text).replace(/\n/g, "<br>") + pics(sp.shots) + "</div>" + (meta ? "<small>" + meta + "</small>" : "") + (extra || "") + "</div>";
@@ -108,14 +112,15 @@
     stampSig = sig.join(",");
     var un = queue.map(function (x, n) { if (x === boxed) return "";
       return '<article class="dk-card dk-c-unsent">' + '<span class="dk-pm dk-unsent" data-stamp="unsent">' + PM + "<b>Not sent</b></span>" +
-        bubble(true, x.t + (x.img && IMG.test(x.img) ? "\n![screenshot](" + x.img + ")" : ""), "", '<span class="dk-row"><button class="btn" data-retry>Retry</button><button class="btn" data-drop="' + n + '">' + (sure === x ? "Yes, delete it" : "Delete") + '</button></span>') + "</article>"; }).join("");
-    var st = !boxed ? "" : busy ? '<p class="istat" role="status">sending…</p>' : failed ? '<p class="istat bad" role="status"><b>not sent · retry</b> <button class="btn" type="button" data-retry>Retry</button> <button class="btn" type="button" data-unbox aria-label="Stop trying to send this note, keep the text">Cancel</button></p>' : "";
+        bubble(true, x.t + (x.img && IMG.test(x.img) ? "\n![screenshot](" + x.img + ")" : ""), "", '<span class="dk-row">' + (x.no ? '<button class="btn" data-dk-edit="' + n + '">Change it</button>' : '<button class="btn" data-retry>Retry</button>') + '<button class="btn" data-drop="' + n + '">' + (sure === x ? "Yes, delete it" : "Delete") + '</button></span>') + "</article>"; }).join("");
+    var kept = [snote, queue.some(function (x) { return x.no; }) ? why(422, true) : ""].filter(Boolean).join(" ");
+    var st = !boxed ? "" : busy && !boxed.no ? '<p class="istat" role="status">sending…</p>' : failed || boxed.no ? '<p class="istat bad" role="status"><b>' + (boxed.no ? "not sent" : "not sent · retry") + '</b> ' + (boxed.no ? "" : '<button class="btn" type="button" data-retry>Retry</button> ') + '<button class="btn" type="button" data-unbox aria-label="Stop trying to send this note, keep the text">Cancel</button></p>' : "";
     var spare = ""; for (var k = wall.length, two = Math.max(4, k + k % 2); k < 4 || k % 4; k++) spare += '<div class="dk-hole dk-void' + (k < two ? "" : " dk-wide") + '" aria-hidden="true"></div>';
     put(box, '<div class="ichat dk-stream" aria-live="polite">' + (un || tray.length ? '<div class="dk-tray">' + un + tray.join("") + "</div>" : "") +
       '<div class="dk-wall">' + (hist.length ? "" : '<p class="psub dk-empty">' + (read ? "No notes yet. Say anything below." : note ? "Your letters are not loaded yet." : "Loading your letters…") + "</p>") + wall.join("") + spare + (more || pages > lists.length && lists.length ? '<button type="button" class="btn" data-older style="grid-column:1/-1;justify-self:center;min-height:44px;padding:0 20px;background:#1B1F2A;color:#F3EFE6;border:1px solid #2C3140"' + (pages > lists.length ? " disabled>Loading older letters\u2026" : ">Older letters") + "</button>" : "") + "</div></div>" +
-      '<div class="dk-dock">' + (note ? '<p class="inote">' + note + "</p>" : "") + (pnote ? '<p class="inote" role="status" data-dk-pic>' + pnote + "</p>" : "") + (snote && queue.length ? '<p class="inote" data-dk-kept>' + snote + "</p>" : "") + st +
+      '<div class="dk-dock">' + (note ? '<p class="inote">' + note + "</p>" : "") + (pnote ? '<p class="inote" role="status" data-dk-pic>' + pnote + "</p>" : "") + (kept && queue.length ? '<p class="inote" data-dk-kept>' + kept + "</p>" : "") + st +
       (att ? '<div class="iatt"><img alt="screenshot preview" src="' + att + '"><span>Screenshot attached · sent as a bug</span><button class="btn" type="button" data-unatt aria-label="Remove screenshot">Remove</button></div>' : "") +
-      '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg></button><textarea id="idea" rows="1" placeholder="Tell Claude" aria-label="Note for Claude. Saved instantly to your private repo; Claude answers next session."' + (busy && boxed ? " readonly" : "") + '></textarea><button class="btn dk-send" ' + (busy ? "disabled" : "") + ">Send</button></form></div>");
+      '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg></button><textarea id="idea" rows="1" placeholder="Tell Claude" aria-label="Note for Claude. Saved instantly to your private repo; Claude answers next session."' + (busy && boxed && !boxed.no ? " readonly" : "") + '></textarea><button class="btn dk-send" ' + (busy ? "disabled" : "") + ">Send</button></form></div>");
     var ta = box.querySelector("#idea"); if (ta && draft0) ta.value = draft0; if (ta && foc) ta.focus(); grow(ta);
     if (sheetN) openSheet(sheetN); if (window.MGRFRESH) MGRFRESH.tick(); fit();
   }
@@ -197,7 +202,7 @@
   var PER = 20, pages = 1, lists = [], tags = [], more = false, again = false;
   function list(pg) { // null = 304: nothing changed since the last answer
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" }; if (tags[pg]) hd["If-None-Match"] = tags[pg];
-    return fetch(API + "/issues?labels=idea&state=all&per_page=" + PER + (pg ? "&page=" + (pg + 1) : ""), { cache: "no-store", headers: hd }).then(function (r) {
+    return MGRGATE.go("issues", function () { return fetch(API + "/issues?labels=idea&state=all&per_page=" + PER + (pg ? "&page=" + (pg + 1) : ""), { cache: "no-store", headers: hd }); }).then(function (r) {
       if (r.status === 304) return null; if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } var et = r.headers.get("ETag") || "";
       return r.json().then(function (j) { return { et: et, list: j }; });
     });
@@ -230,15 +235,18 @@
   // the once-a-minute rule: only the owner, only on a visible, online page, while Dak is the open tab, or on any screen as long as the letters never
   // loaded (the World shows "Dak: Not loaded" and must heal by itself). A refused key or a missing repo is not asked again from another screen.
   var refused = false;
-  function check() { if (key && (document.body.dataset.tab === "ideas" || !read && !refused) && !document.hidden && navigator.onLine !== false && Date.now() - lastTry >= MIN) load(); }
+  function check() { if (key && (document.body.dataset.tab === "ideas" || !read && !refused) && !document.hidden && navigator.onLine !== false && Date.now() - lastTry >= MIN) {
+    if (!MGRGATE.shut("issues")) return load(); if (window.MGRFRESH && MGRFRESH.miss && !MGRFRESH.missed("dak")) MGRFRESH.miss("dak"); } } // GitHub said wait, or no: the letters stay, their "checked" time grows old in the open
   // true when this exact note is already in the repo (an earlier try did arrive although its answer was lost)
   function arrived(x) { var b = body(x); return list0().then(function (l) { var hit = l.filter(function (i) { return !i.pull_request && String(i.body || "").replace(/\r\n/g, "\n") === b; })[0]; return hit || null; }); }
-  function list0() { return fetch(API + "/issues?labels=idea&state=all&per_page=20", { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" } }).then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } return r.json(); }); }
+  function list0() { return MGRGATE.go("issues", function () { return fetch(API + "/issues?labels=idea&state=all&per_page=20", { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" } }); }, true).then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } return r.json(); }); }
   function shotOf(x) { return x.img && IMG.test(x.img) ? x.img : ""; }
   function body(x) { var shot = shotOf(x); return x.t + (shot ? "\n\n![screenshot](" + shot + ")" : "") + "\n\n(from ShivOps, " + day(x.d) + ")"; }
-  function flush() {
+  // tapped = the letter he just sent himself; without it the first letter that GitHub has not refused, and never before a "slow down" ends
+  function flush(tapped) {
     if (!key || busy || !queue.length) return;
-    var x = queue[0]; busy = true; failed = false; if (boxed && boxed !== x) boxed = null;
+    var x = tapped || queue.filter(function (q) { return !q.no; })[0]; if (!x) return; if (!tapped && MGRGATE.till()) return again_();
+    delete x.no; busy = true; failed = false; if (boxed && boxed !== x && !boxed.no) boxed = null;
     var again = !!x.tried, shot = shotOf(x); x.tried = 1; keep(); if (boxed) render();
     (again ? arrived(x) : Promise.resolve(null)).then(function (hit) {
       return hit || gh("/issues", { method: "POST", body: JSON.stringify({ title: (x.t.split("\n")[0] || "Screenshot bug report").slice(0, 70), body: body(x), labels: shot ? ["idea", "bug"] : ["idea"] }) });
@@ -246,22 +254,24 @@
         var n = queue.indexOf(x); if (n > -1) queue.splice(n, 1); keep(); if (!hist.some(function (h) { return h.number === i.number; })) hist.unshift(i); note = snote = ""; tries = 0; busy = false;
         if (boxed === x) { boxed = null; var ta = root.querySelector("#idea"); if (ta && ta.value.trim() === x.t) ta.value = ""; draft(); } // GitHub confirmed: only now the box is cleared
         render(); flush(); })
-      .catch(function (s) { busy = false; failed = true; snote = why(s, true); render(); again_(s); });
+      .catch(function (s) { busy = false; failed = true; snote = why(s, true); if (no4(s)) { x.no = 1; x.tried = 0; snote = ""; keep(); } render(); if (x.no) flush(); else again_(s); });
   }
   // a letter that did not go is tried again by itself: 30 s, 1, 2, then every 5 minutes, only online. A refused key or a rate limit waits for his tap.
   var tries = 0, tm = 0;
-  function again_(s) { clearTimeout(tm); if (s && s.rl || s >= 400 && s < 500) return; tm = setTimeout(function () { if (!queue.length || busy) return; if (navigator.onLine === false) return again_(s); flush(); }, Math.min(3e5, 3e4 * Math.pow(2, tries++))); }
+  function again_(s) { clearTimeout(tm); if (s && s.rl || s >= 400 && s < 500) return; tm = setTimeout(function () { if (!queue.length || busy) return; if (navigator.onLine === false) return again_(s); flush(); }, Math.max(MGRGATE.till() - Date.now() + 500, Math.min(3e5, 3e4 * Math.pow(2, tries++)))); }
   // the box after a letter that did not go: a changed wording is still that letter; other words are a new one, and the first stays in the tray
-  function same(a, b) { if (emptied) return false; var n = Math.min(a.length, b.length), i = 0, j = 0; while (i < n && a[i] === b[i]) i++; while (j < n - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++; return (i + j) * 2 >= a.length; }
+  function same(a, b) { return near(a, b) * 2 >= a.length; }
+  function near(a, b) { if (emptied) return -1; var n = Math.min(a.length, b.length), i = 0, j = 0; while (i < n && a[i] === b[i]) i++; while (j < n - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++; return i + j; }
   function send() { pnote = "";
     var ta = root.querySelector("#idea"), v = ta.value.trim();
     if (SAMPLE) { note = "Sample: notes here are not sent anywhere. The real Dak is Shiv\u2019s own."; return render(); }
     if (busy) return; // one send at a time: a second Enter never makes a second note
-    if (boxed && queue.indexOf(boxed) > -1 && (!v && !att || same(boxed.t, v))) { if (v && v !== boxed.t) { boxed.t = v; boxed.tried = 0; } if (att) { boxed.img = att; att = ""; } keep(); draft(); return flush(); } // same note, tried again
+    if (boxed && queue.indexOf(boxed) > -1 && (!v && !att || same(boxed.t, v) || boxed.no && v && near(boxed.t, v) * 5 >= v.length * 4)) { // a refused letter cut short is still that letter
+      if (v && v !== boxed.t) { boxed.t = v; boxed.tried = 0; } if (att) { boxed.img = att; att = ""; } keep(); draft(); return flush(boxed); } // same note, tried again
     boxed = null;
     if (!v && !att) return;
     var x = { t: v, d: new Date().toISOString() }; if (att) x.img = att; att = "";
-    queue.unshift(x); boxed = x; emptied = false; keep(); draft(); render(); flush();
+    queue.unshift(x); boxed = x; emptied = false; keep(); draft(); render(); flush(x);
   }
   root.addEventListener("input", function (e) { if (e.target.id !== "idea") return; if (!e.target.value.trim()) emptied = true; grow(e.target); draft(); });
   root.addEventListener("submit", function (e) { e.preventDefault(); send(); });
@@ -279,7 +289,11 @@
     var cd = e.target.closest("[data-dk]"); if (cd && !e.target.closest("a,button,img")) { opener = cd; return openSheet(+cd.dataset.dk); }
     if (e.target.closest("[data-clip]")) return root.querySelector("#ifile").click();
     if (e.target.closest("[data-unatt]")) { att = pnote = ""; picks++; render(); return draft(); }
-    if (e.target.closest("[data-retry]")) { if (boxed) return send(); return flush(); }
+    if (e.target.closest("[data-retry]")) { if (boxed && !boxed.no) return send(); return flush(queue.filter(function (q) { return !q.no; })[0]); }
+    if (e.target.closest("[data-dk-again]")) return load();
+    // Change it: the refused words go back into the write box. Words already standing there are never written over.
+    var ed = e.target.closest("[data-dk-edit]"); if (ed) { var ex = queue[+ed.dataset.dkEdit], tb = root.querySelector("#idea"); if (!ex) return; if (tb.value.trim() && !(boxed && tb.value.trim() === boxed.t) || att) { pnote = "Send or clear the words in the box first."; return render(); }
+      boxed = ex; pnote = ""; emptied = false; tb.value = ex.t; render(); draft(); return root.querySelector("#idea").focus(); }
     if (e.target.closest("[data-unbox]")) { var n = queue.indexOf(boxed); if (n > -1 && !busy) { queue.splice(n, 1); keep(); } boxed = null; failed = false; note = snote = ""; render(); return draft(); }
     var d = e.target.closest("[data-drop]"); if (d) { var dx = queue[+d.dataset.drop]; if (sure !== dx) { sure = dx; return render(); } sure = null; queue.splice(queue.indexOf(dx), 1); keep(); render(); } });
   window.addEventListener("online", function () { flush(); check(); }); // back online: one try, not a loop

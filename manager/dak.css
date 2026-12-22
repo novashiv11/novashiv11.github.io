@@ -160,7 +160,7 @@ html.dk-on,html.dk-on body{overflow:hidden}
 .dk-dt{margin:0;padding-right:44px;font:700 1.125rem/1.35 system-ui,sans-serif;color:var(--ink);text-decoration:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;min-height:48px}
 a.dk-dt{text-decoration:underline;text-decoration-color:#A8A49A;text-underline-offset:4px}
 /* every plain button in Dak is light words on slate: the shared .btn took the letter paper's dark ink, black on black (22 Dec) */
-#ideas .ibox :is([data-retry],[data-unbox],[data-unatt],[data-drop]){background:#1B1F2A;color:#F3EFE6;border:1px solid #2C3140;min-height:44px}#ideas .ibox [data-drop]{color:#FF8A7E}#ideas .ibox [data-dk-kept]{color:#F5B041}
+#ideas .ibox :is([data-retry],[data-dk-again],[data-dk-edit],[data-unbox],[data-unatt],[data-drop]){background:#1B1F2A;color:#F3EFE6;border:1px solid #2C3140;min-height:44px}#ideas .ibox [data-drop]{color:#FF8A7E}#ideas .ibox [data-dk-kept]{color:#F5B041}
 #ideas .ibox .iatt [data-unatt]{white-space:nowrap;flex:none}
 /* bigger browser text (em in a media query is the reader's own text size: none of this fires at the default) */
 @media (max-width:19.9em){#ideas .isend textarea:placeholder-shown{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}

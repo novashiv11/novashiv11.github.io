@@ -25,7 +25,7 @@
   }
   function get(file, json) {
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" }; if (tags[file] && vals[file] !== undefined) hd["If-None-Match"] = tags[file];
-    return fetch(API + "/contents/" + file, { cache: "no-store", headers: hd }).then(function (r) {
+    return MGRGATE.go("contents/" + file, function () { return fetch(API + "/contents/" + file, { cache: "no-store", headers: hd }); }).then(function (r) {
       var seen = function () { if (window.MGRFRESH) MGRFRESH.mark(file.replace(/\.\w+$/, "").toLowerCase()); }; // "queue", "pulse": real fetch time
       if (r.status === 304) { seen(); return vals[file]; } if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } var et = r.headers.get("ETag");
       return (json ? r.json().catch(function () { throw "unreadable file"; }) : r.text()).then(function (v) {
@@ -266,7 +266,8 @@
   function load(force) {
     loadTips();
     if (DEMO) { if (!window.MGRSAMPLE.ready()) return window.MGRSAMPLE.when(load); demoRead(); tell(last[0], last[1]); return draw(last[0], last[1]); }
-    if (rlTill && Date.now() < rlTill && !force) return; // M1: GitHub asked us to wait: no request until then (a tap on "Try again" may ask once)
+    if (force) MGRGATE.tap(); else if (rlTill && Date.now() < rlTill && MGRGATE.till()) return; // M1: GitHub asked us to wait: no request until then (a tap on "Try again" may ask once)
+    if (!force && !QS.ok && QS.why !== "not loaded yet" && MGRGATE.shut("contents/QUEUE.md")) return; // it already says so on screen: nothing to ask, nothing to redraw
     if (inflight) { again = true; return; } inflight = true; loadExtras(); // a change seen mid-load is loaded right after, never dropped
     var pulse = first && window.MGRDATA ? MGRDATA("pulse.json") : get("pulse.json", true); first = false;
     var pErr = "";
@@ -297,7 +298,7 @@
     var li = e.target.closest(".cr-l li"); if (li && !e.target.closest("a,button")) return li.classList.toggle("open");
     var b = e.target.closest("[data-done]"); if (!b) return; var id = b.dataset.done; b.disabled = true;
     if (DEMO) { sent[id] = 1; tell(last[0], last[1]); return draw(last[0], last[1]); }
-    fetch(API + "/issues", { method: "POST", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ title: "done " + id, body: "Shiv tapped Done on " + id + " in the Control Room. Claude: verify, then tick it in QUEUE.md.", labels: ["idea"] }) })
+    MGRGATE.go("", function () { return fetch(API + "/issues", { method: "POST", cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ title: "done " + id, body: "Shiv tapped Done on " + id + " in the Control Room. Claude: verify, then tick it in QUEUE.md.", labels: ["idea"] }) }); }, true)
       .then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } sent[id] = 1; note = ""; if (last) tell(last[0], last[1]); if (window.TOAST) TOAST("Sent ✓ Claude will tick it"); })
       .catch(function (s) { note = s && s.rl ? esc(s.msg) + ". Not sent: tap Done again after that." : s === 403 || s === 404 ? 'Your key can\'t post yet: give it Issues → Read and write. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Couldn't send, try again."; if (window.TOAST) TOAST("Not sent: see the note above the list"); })
       .then(function () { if (last) draw(last[0], last[1]); });
@@ -323,7 +324,7 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) clock(); });
   // Pull to refresh (phone): drag down from the top of the page.
   var y0 = null; root.addEventListener("touchstart", function (e) { y0 = window.scrollY <= 0 ? e.touches[0].clientY : null; }, { passive: true });
-  root.addEventListener("touchend", function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 80) load(); y0 = null; }, { passive: true });
+  root.addEventListener("touchend", function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 80) load(true); y0 = null; }, { passive: true });
   document.addEventListener("mgr-queue-ask", function () { load(true); }); // a Retry on another screen
   load();
 })();

@@ -247,11 +247,13 @@ footer{color:var(--mut);font-size:var(--t-xs);padding:var(--s2) 0 var(--s5)}
 div.mode{margin:0 0 var(--s2);padding:4px 6px 4px 12px;min-height:36px}.mode button{min-height:32px}
 
 /* signed-out notice (owner key rejected) */
-.outbar{display:flex;align-items:center;gap:var(--s2,10px);margin:0 0 var(--s3,14px);padding:12px 14px;border-radius:var(--r,14px);border:1px solid var(--toota);background:var(--toota-t);animation:obIn .35s ease}
+.outbar{position:relative;z-index:2;display:flex;align-items:center;gap:var(--s2,10px);margin:0 0 var(--s3,14px);padding:12px 14px;border-radius:var(--r,14px);border:1px solid var(--toota);background:var(--toota-t);animation:obIn .35s ease}
 .outbar .btn{background:var(--chhat);color:var(--kagaz);border-color:var(--rani)}.outbar .ob-i{font-size:1.375rem}.outbar .ob-t{flex:1;display:flex;flex-direction:column;gap:2px;font-size:var(--t-sm,.875rem)}
 .outbar .ob-t small{opacity:.75}.outbar .ob-x{background:none;border:0;color:inherit;opacity:.6;font-size:1rem;cursor:pointer;padding:6px}
 @keyframes obIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.outbar{animation:none}}
+@media (max-width:480px){.outbar.signed-out{flex-wrap:wrap}.outbar.signed-out .ob-t{flex:1 1 55%}.outbar.signed-out .btn{order:4;flex:1 1 100%;min-height:44px}}
+.outbar.signed-out .ob-x{min-width:44px;min-height:44px}
 
 /* ⚙️ How ShivOps is built: architecture diagram, metrics, stack layers, concept tiles */
 .how[open]{padding-bottom:var(--s3)}
@@ -338,7 +340,7 @@ div.mode{margin:0 0 var(--s2);padding:4px 6px 4px 12px;min-height:36px}.mode but
 .cf-m summary{cursor:pointer;font-size:.6875rem;color:var(--mut);list-style:none;margin-top:2px}.cf-m summary::-webkit-details-marker{display:none}
 .cf-m p{margin:4px 0 0;font-size:.71875rem;line-height:1.45;color:var(--mut)}
 .cr-live{display:inline-flex;align-items:center;gap:2px;margin-left:6px;vertical-align:middle}
-.cr-up{font:500 .6875rem/1 system-ui,sans-serif;color:var(--mut);letter-spacing:0}
+.cr-up{font:500 .6875rem/1 system-ui,sans-serif;color:var(--mut);letter-spacing:0}.cr-live .cr-up[data-age-pre]{white-space:normal;line-height:1.35}
 /* 📮 Dak: screenshot attach + images in the thread */
 .isend .iclip{flex:none;min-width:var(--tap);padding:0;background:var(--bg);color:var(--ink);border-color:var(--line)}
 .iatt{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:6px;border:1px dashed var(--line);border-radius:var(--r-sm);font-size:var(--t-xs);color:var(--mut)}
