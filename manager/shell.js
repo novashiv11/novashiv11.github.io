@@ -14,23 +14,38 @@
   var host = function () { return $("le-layers") || D.body; }, cur = null, seq = 0;
   // Sheets: one at a time; the page under it keeps its scroll (restored on close, never left locked); focus goes back to the opener;
   // each open sheet owns one history entry, so Android back (or browser back) closes the top sheet instead of leaving the app.
+  // One entry per sheet, never two: a sheet that opens in the place of another takes over its entry, and one that opens while a step back is
+  // still on its way waits for that step. So after the sheet closes, Back is never spent on an empty entry.
+  function entry() { if (!cur || cur.hist) return; var st = history.state; try { history[st && st.leSheet ? "replaceState" : "pushState"]({ leSheet: cur.id }, ""); cur.hist = true; } catch (e) {} }
+  // the opener is often redrawn while its sheet is open: find it again by what it is, not by the old node
+  function mark(el) { if (!el || !el.getAttribute || el === D.body) return null; var a = ["data-testid", "data-tab", "aria-label"].filter(function (k) { return el.hasAttribute(k); })[0], s = el.id ? "#" + CSS.escape(el.id) : a ? el.tagName + "[" + a + '="' + CSS.escape(el.getAttribute(a)) + '"]' : "";
+    return { el: el, s: s, i: s ? Math.max(0, [].indexOf.call(D.querySelectorAll(s), el)) : 0 }; }
+  function giveBack(m) { if (!m) return; var e = m.el.isConnected ? m.el : null, l; if (!e && m.s) { l = D.querySelectorAll(m.s); e = l[m.i] || l[0]; } if (e && e.focus) try { e.focus({ preventScroll: true }); } catch (x) {} }
+  // swipe down on a bottom sheet (.le-sheet), from the top of its text
+  function swipe(n, id) { var y0 = null, x0 = 0; n.addEventListener("touchstart", function (e) { y0 = n.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; x0 = e.touches[0].clientX; }, { passive: true });
+    n.addEventListener("touchend", function (e) { var t = e.changedTouches[0], dy = t.clientY - y0; if (y0 !== null && dy > 80 && dy > Math.abs(t.clientX - x0)) top(id); y0 = null; }, { passive: true });
+    n.addEventListener("touchcancel", function () { y0 = null; }, { passive: true }); }
+  function top(id) { if (!cur || id && cur.id !== id) return; var c = cur; if (c.evict) c.evict(); sheet.close(c.id); } // close the open sheet the way its owner wants it
   var sheet = {
+    mark: mark, giveBack: giveBack,
     open: function (nodes, onEvict, opener) { if (cur) { var c = cur; if (c.evict) c.evict(); sheet.close(c.id, true); }
       var h = host(), t = $("toast"); nodes.forEach(function (n) { h.insertBefore(n, t && t.parentNode === h ? t : null); });
-      cur = { id: ++seq, nodes: nodes, evict: onEvict, y: W.scrollY, opener: opener || D.activeElement, hist: false };
-      try { history.pushState({ leSheet: cur.id }, ""); cur.hist = true; } catch (e) {}
+      cur = { id: ++seq, nodes: nodes, evict: onEvict, y: W.scrollY, opener: mark(opener || D.activeElement), hist: false };
+      if (!skip) entry(); nodes.forEach(function (n) { if (n.classList.contains("le-sheet")) swipe(n, cur.id); });
       D.body.classList.add("le-modal"); return cur.id; },
     close: function (id, quiet) { if (!cur || (id && cur.id !== id)) return; var c = cur; cur = null;
       c.nodes.forEach(function (n) { n.remove(); }); D.body.classList.remove("le-modal");
       if (Math.abs(W.scrollY - c.y) > 1) W.scrollTo({ top: c.y, behavior: "instant" });
       // give back the sheet's history entry, unless the tap that closed it also moves to another screen (then going back would undo that move)
       if (c.hist && history.state && history.state.leSheet === c.id) { var href = location.href; setTimeout(function () { if (location.href === href && history.state && history.state.leSheet === c.id) { skip = true; LE.back ? LE.back(1) : history.back(); } }, 0); }
-      if (!quiet && c.opener && c.opener.isConnected && c.opener.focus) try { c.opener.focus({ preventScroll: true }); } catch (e) {} },
+      if (!quiet) giveBack(c.opener); },
     isOpen: function () { return !!cur; }
   };
   var skip = false;
-  W.addEventListener("popstate", function (e) { if (skip) { skip = false; return; } if (cur) { var c = cur; c.hist = false; if (c.evict) c.evict(); sheet.close(c.id); } });
-  D.addEventListener("keydown", function (e) { if (e.key === "Escape" && cur) { var c = cur; if (c.evict) c.evict(); sheet.close(c.id); } });
+  // Back and Escape close ONE thing, the top one. leDone / defaultPrevented tell the layers under it (More, the Codex, an Apps menu) that this one was not for them.
+  W.addEventListener("popstate", function (e) { if (skip) { skip = false; e.leDone = true; setTimeout(entry, 0); return; }
+    if (cur) { if (history.state && history.state.leSheet === cur.id) return; cur.hist = false; e.leDone = true; top(); } });
+  D.addEventListener("keydown", function (e) { if (e.key === "Escape" && cur && !e.defaultPrevented) { e.preventDefault(); top(); } });
   // Toasts: ONE queue, one at a time, under the header (never over the gauges, dock, road or bar), auto-dismiss, no emoji.
   var tq = [], tOn = false, EMO = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
   function toast(text, ms) { text = String(text == null ? "" : text).replace(EMO, "").replace(/\s+/g, " ").trim(); if (!text) return;

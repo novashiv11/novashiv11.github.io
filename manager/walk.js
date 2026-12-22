@@ -36,7 +36,7 @@
     i = Math.max(0, Math.min(N.length - 1, i)); var who = root.querySelector(".who"), trail = root.querySelector(".trail"); if (!who) return;
     who.classList.toggle("back", i < cur); who.style.left = (PAD + i * GAP) + "px";
     if (!quiet) { who.classList.add("go"); setTimeout(function () { who.classList.remove("go"); }, 900); }
-    cur = i; trail.scrollTo({ left: Math.max(0, PAD + i * GAP - trail.clientWidth / 2), behavior: quiet ? "auto" : "smooth" });
+    cur = i; trail.scrollTo({ left: Math.max(0, PAD + i * GAP - trail.clientWidth / 2), behavior: quiet ? "instant" : "smooth" });
     root.querySelectorAll(".st").forEach(function (b, j) { b.classList.toggle("cur", j === i); });
     root.querySelector(".wcard").innerHTML = card(N[i]);
   }
@@ -54,7 +54,12 @@
   document.addEventListener("mgr-queue", function (e) { queue(e.detail); });
   // the tab may be hidden while this draws: centre again when it is opened (tabs.js says when)
   var recentre = function () { if (cur > -1 && root.querySelector(".trail").clientWidth) go(cur, true); };
-  document.addEventListener("mgr-tab", function (e) { if (e.detail === "walk") recentre(); }); addEventListener("resize", recentre);
+  addEventListener("resize", recentre);
+  // however it comes into view (a direct link, a door, a fold that opens), the moment it has a width it is centred
+  var had = 0; new ResizeObserver(function () { var w = root.clientWidth; if (w && !had) recentre(); had = w; }).observe(root);
+  // the calm list takes this part into itself while the page starts, and a moved part loses its sideways scroll
+  new MutationObserver(function (l) { if (l.some(function (m) { return [].indexOf.call(m.addedNodes, root) > -1; })) recentre(); }).observe(root.parentNode, { childList: true, subtree: true });
+  document.addEventListener("mgr-tab", function (e) { if (e.detail === "walk") recentre(); });
   Object.defineProperty(root, "_walk", { value: { go: function (i) { go(i); }, get today() { return T; } } });
   var base = document.currentScript ? document.currentScript.src : location.href;
   Promise.all([fetch(new URL("walk.json", base), { cache: "no-cache" }).then(function (r) { return r.json(); }),

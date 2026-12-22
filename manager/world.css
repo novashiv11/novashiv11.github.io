@@ -10,4 +10,6 @@
 .wd-tag.wd-near span{color:#0A0C12}
 .wd-tag.wd-off{opacity:.78}
 .wd-tag:focus-visible{outline:2px solid #5CB8FF;outline-offset:2px}
+/* a pinch on the header or a name tag must not zoom the page: the ground under them never gives that zoom back. Sheets and the Codex over the World are for reading: they keep it */
+html:not(.cx-on) body[data-tab=world]:not(.le-modal){touch-action:pan-x pan-y}
 .wd-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
