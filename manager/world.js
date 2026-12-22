@@ -132,24 +132,32 @@
     }
 
     // ---- moving ----
-    function route(tx, ty, then, enter) { var gy = Math.round(me.y / B) * B, gx = Math.round(tx / B) * B; path = [[me.x, gy], [gx, gy], [gx, ty], [tx, ty]].filter(function (q, i, a) { var o = i ? a[i - 1] : [me.x, me.y]; return Math.hypot(q[0] - o[0], q[1] - o[1]) > .05; }); path.then = then; path.to = enter ? enter : ""; path.at = Date.now(); goal = [tx, ty]; follow = true; fitted = false; wake(); if (!path.length) arrive(); }
+    var AGAIN = 350, TURN = 700, QUICK = 550, tapAt = 0, spot = null, now = function () { return new Event("t").timeStamp; }; // the clock the taps are stamped with
+    function route(tx, ty, then, enter, quick) { var gy = Math.round(me.y / B) * B, gx = Math.round(tx / B) * B; path = [[me.x, gy], [gx, gy], [gx, ty], [tx, ty]].filter(function (q, i, a) { var o = i ? a[i - 1] : [me.x, me.y]; return Math.hypot(q[0] - o[0], q[1] - o[1]) > .05; }); path.then = then; path.to = enter ? enter : ""; path.at = tapAt || now(); path.spot = spot; goal = [tx, ty]; follow = true; fitted = false; if (quick) path.due = now() + QUICK; wake(); if (!path.length) arrive(); }
     function arrive() { var f = path.then; path = []; goal = null; if (f) f(); }
-    function go(id, enter) { var p = P.filter(function (q) { return q.id === id; })[0]; if (!p) return; route(p.x, p.y + 4, function () { near = p; if (enter === false) return; opt.onEnter(p.id); if (window.LE && LE.settle) LE.settle(true); }, enter === false ? "" : id); }
-    // the first tap wins against a fast second one: the signs slide under the finger as the walk starts, so it would hit another place. After that
-    // moment a tap is meant, and it changes the way (a wrong place is never a trap). Drag, pinch and keys always work
-    function bound() { return path.length && path.to && Date.now() - path.at < 700; }
+    function go(id, enter) { var p = P.filter(function (q) { return q.id === id; })[0]; if (!p) return; route(p.x, p.y + 4, function () { near = p; if (enter === false) return; opt.onEnter(p.id); if (window.LE && LE.settle) LE.settle(true); }, enter === false ? "" : id, enter !== false && opt.known && opt.known(id)); }
+    // A tap on a sign or a building. 1) A second tap within 350 ms belongs to the first (a double tap opens one thing). 2) From 350 ms on, a tap on the SAME sign
+    // (or on the spot he tapped: the sign has slid away from under his finger) means "now": he is there at once.
+    // 3) From 700 ms on a tap on another sign changes the way: a wrong place is never a trap. Measured by when he tapped, not by when a slow phone got to it.
+    function press(id, e) { var t = e ? e.timeStamp : now(), at = e && (e.detail || e.type === "pointerup") ? [e.clientX, e.clientY] : null;
+      if (path.length && path.to) { var d = t - path.at, o = path.spot, same = id === path.to || d < TURN && at && o && Math.hypot(at[0] - o[0], at[1] - o[1]) < 32; if (d >= AGAIN && same) return jump(); if (d < TURN) return; }
+      if (!id) return; tapAt = t; spot = at; go(id); tapAt = 0; spot = null; }
+    function jump() { me.x = goal[0]; me.y = goal[1]; cam.x = (me.x - me.y) * HW; cam.y = (me.x + me.y) * HH; path.length = 0; arrive(); }
+    // the first tap wins against a fast second one: the signs slide under the finger as the walk starts, so it would hit another place. Drag, pinch and keys always work
+    function bound(e) { return path.length && path.to && e.timeStamp - path.at < TURN; }
     function step(dt) {
       var vx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), vy = (keys.d ? 1 : 0) - (keys.u ? 1 : 0), sp = 5.5 * dt, ox = me.x, oy = me.y;
       if (vx || vy) { path = []; goal = null; follow = true; fitted = false; var mx = vx / 2 + vy, my = vy - vx / 2, l = Math.hypot(mx, my); mx = mx / l * sp; my = my / l * sp; if (!solid(me.x + mx, me.y)) me.x += mx; if (!solid(me.x, me.y + my)) me.y += my; }
-      else if (path.length) { var left = path.reduce(function (s, q, i) { var o = i ? path[i - 1] : [me.x, me.y]; return s + Math.hypot(q[0] - o[0], q[1] - o[1]); }, 0), v = calm ? 1e6 : Math.max(sp, left * dt * 1.5); // far places: you run, never a long wait
+      else if (path.length) { var left = path.reduce(function (s, q, i) { var o = i ? path[i - 1] : [me.x, me.y]; return s + Math.hypot(q[0] - o[0], q[1] - o[1]); }, 0), v = calm ? 1e6 : path.due ? (now() >= path.due ? 1e6 : left * Math.min(1, dt * 1000 / (path.due - now()))) : Math.max(sp, left * dt * 1.5); // far places: you run, never a long wait. A place he has been to today: there in about half a second
         while (path.length && v > 0) { var q = path[0], dx = q[0] - me.x, dy = q[1] - me.y, m = Math.hypot(dx, dy); if (m <= v) { me.x = q[0]; me.y = q[1]; v -= m; path.shift(); } else { me.x += dx / m * v; me.y += dy / m * v; v = 0; } } if (!path.length) arrive(); }
       var mvx = (me.x - ox) - (me.y - oy); if (Math.abs(mvx) > .001) me.dir = mvx > 0 ? 1 : -1; if (me.x !== ox || me.y !== oy) me.step += dt;
       var ax = me.x - dog.x, ay = me.y - dog.y, am = Math.hypot(ax, ay); if (am > .75) { var f = Math.min(1, (am - .75) / am); dog.x += ax * f; dog.y += ay * f; }
       if (follow) { var k = calm ? 1 : 1 - Math.pow(.002, dt); cam.x += ((me.x - me.y) * HW - cam.x) * k; cam.y += ((me.x + me.y) * HH - cam.y) * k; }
-      var was = near; near = null; P.forEach(function (p) { if (Math.hypot(me.x - p.x, me.y - p.y) < 4.6) near = p; }); if (near && near !== was) say.textContent = near.name + (near.value ? ". " + near.value : "") + ". Press Enter to go in."; }
-    // draws 30 times a second while something moves (you walk, drag or the camera follows), 10 when you only look; after 10 quiet seconds it rests on the last picture until a touch, a key or a new number wakes it. It stops completely when a screen is open or the page is hidden
+      var was = near; near = null; P.forEach(function (p) { if (Math.hypot(me.x - p.x, me.y - p.y) < 4.6) near = p; }); if (near && near !== was) tell(); }
+    function tell() { var v = near.value === "Loading" ? "" : near.value; say.textContent = near.name + (v ? ". " + v : "") + ". Press Enter to go in."; }
+    // draws 30 times a second while something moves (you walk, drag or the camera follows), 10 when you only look; after 10 quiet seconds it rests on the last picture until a touch, a key or a new number wakes it. While the other parts of the app are still arriving it only draws now and then, so they are there sooner. It stops completely when a screen is open or the page is hidden
     function busy() { return path.length || Object.keys(pts).length || keys.l || keys.r || keys.u || keys.d || clock - born < 1 || follow && Math.abs((me.x - me.y) * HW - cam.x) + Math.abs((me.x + me.y) * HH - cam.y) > 1; }
-    function frame(ts) { raf = 0; if (!on || D.hidden) return; var b = busy(), dt = Math.min(b ? .05 : .12, (ts - last) / 1000 || .016); if (ts - last < (b ? 30 : 95)) { raf = requestAnimationFrame(frame); return; } last = ts; clock += dt; step(dt); if (!on) return; draw(); if (b) seen = clock; if (clock - seen > 10) return; if (!calm || path.length || moving() || clock - born < .2) raf = requestAnimationFrame(frame); }
+    function frame(ts) { raf = 0; if (!on || D.hidden) return; var b = busy(), dt = Math.min(path.length ? .25 : b ? .05 : .12, /* a walk takes the time it takes, also on a phone that draws few pictures a second */ (ts - last) / 1000 || .016); if (ts - last < (b ? 30 : D.readyState === "loading" ? 400 : 95)) { raf = requestAnimationFrame(frame); return; } last = ts; clock += dt; step(dt); if (!on) return; draw(); if (b) seen = clock; if (clock - seen > 10) return; if (!calm || path.length || moving() || clock - born < .2) raf = requestAnimationFrame(frame); }
     function wake() { seen = clock; if (on && !raf) raf = requestAnimationFrame(frame); }
     function size() { var r = root.getBoundingClientRect(); if (!r.width || !r.height) return; W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); if (opt.head) roof = Math.max(opt.top || 12, opt.head.getBoundingClientRect().bottom - r.top + 6);
       var v = reach(), room = H - roof - SIGN - 16, b = clamp(Math.min(W / 660, room / (v[1] - v[0])), .5, 1.05); cam.z *= b / base; base = b;
@@ -161,12 +169,12 @@
     var pts = {}, moved = 0, pinch = 0;
     var gap = function () { var k = Object.keys(pts); return Math.hypot(pts[k[0]][0] - pts[k[1]][0], pts[k[0]][1] - pts[k[1]][1]); };
     var zoom = function (f) { fitted = false; cam.z = clamp(cam.z * f, base * .6, base * 2.4); if (calm) draw(); wake(); };
-    cv.addEventListener("pointerdown", function (e) { cv.setPointerCapture(e.pointerId); pts[e.pointerId] = [e.clientX, e.clientY]; var n = Object.keys(pts).length; if (n === 1) moved = 0; if (n === 2) { pinch = gap(); moved = 99; } });
-    cv.addEventListener("pointermove", function (e) { var p = pts[e.pointerId]; if (!p) return; var dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; if (Object.keys(pts).length === 2) { var n = gap(); zoom(n / pinch); pinch = n; return; } moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { follow = fitted = false; cam.x -= dx / cam.z; cam.y -= dy / cam.z; if (calm) draw(); wake(); } });
-    var up = function (e) { var had = pts[e.pointerId]; delete pts[e.pointerId]; if (!had || e.type === "pointercancel" || moved > 8 || bound()) return; var r = root.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
-      var hit = P.filter(function (p) { var x = sx(p.x, p.y), y = sy(p.x, p.y); return Math.abs(px - x) < 62 * cam.z && py < y + 34 * cam.z && py > y - 140 * cam.z; }).sort(function (a, b) { return b.x + b.y - a.x - a.y; })[0]; if (hit) return go(hit.id);
+    var down = function (e) { if (this === cv) cv.setPointerCapture(e.pointerId); pts[e.pointerId] = [e.clientX, e.clientY]; var n = Object.keys(pts).length; if (n === 1) moved = 0; if (n === 2) { pinch = gap(); moved = 99; } };
+    var drag = function (e) { var p = pts[e.pointerId]; if (!p) return; if (e.pointerType === "mouse" && !e.buttons) { delete pts[e.pointerId]; return; } var dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; if (Object.keys(pts).length === 2) { var n = gap(); zoom(n / pinch); pinch = n; return; } moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { if (this !== cv && e.pointerType === "mouse" && !e.target.hasPointerCapture(e.pointerId)) e.target.setPointerCapture(e.pointerId); follow = fitted = false; cam.x -= dx / cam.z; cam.y -= dy / cam.z; if (calm) draw(); wake(); } };
+    var up = function (e) { var had = pts[e.pointerId]; delete pts[e.pointerId]; if (!had || this !== cv || e.type === "pointercancel" || moved > 8) return; var r = root.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+      var hit = P.filter(function (p) { var x = sx(p.x, p.y), y = sy(p.x, p.y); return Math.abs(px - x) < 62 * cam.z && py < y + 34 * cam.z && py > y - 140 * cam.z; }).sort(function (a, b) { return b.x + b.y - a.x - a.y; })[0]; if (hit || bound(e)) return press(hit ? hit.id : "", e);
       var w = back(px, py), rx = Math.round(w[0] / B) * B, ry = Math.round(w[1] / B) * B; Math.abs(w[0] - rx) < Math.abs(w[1] - ry) ? route(rx, w[1]) : route(w[0], ry); };
-    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+    [cv, tags].forEach(function (n) { n.addEventListener("pointerdown", down); n.addEventListener("pointermove", drag); n.addEventListener("pointerup", up); n.addEventListener("pointercancel", up); }); // a drag or a pinch may start on a sign too; a tap on it is its own click
     cv.addEventListener("wheel", function (e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : .91); }, { passive: false });
     var KEY = { ArrowUp: "u", w: "u", ArrowDown: "d", s: "d", ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r" };
     var typing = function (e) { return e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable; };
@@ -175,8 +183,8 @@
     addEventListener("blur", function () { keys = {}; }); D.addEventListener("visibilitychange", wake); var ro = new ResizeObserver(size); ro.observe(root); if (opt.head) ro.observe(opt.head);
 
     function text(p) { p.el.style.setProperty("--c", TONE[p.tone] || TONE.quiet); p.el.firstChild.textContent = p.name; p.el.lastChild.textContent = p.value; p.el.lastChild.hidden = !p.value; p.w = p.hh = 0; }
-    P.forEach(function (p) { var b = p.el = D.createElement("button"); b.type = "button"; b.className = "wd-tag"; b.dataset.place = p.id; b.append(D.createElement("b"), D.createElement("span")); b.onclick = function () { if (!bound()) go(p.id); }; tags.append(b); text(p); });
-    var api = { set: function (id, v) { P.forEach(function (p) { if (p.id === id) { Object.assign(p, v); text(p); } }); if (on && calm) draw(); wake(); }, reseed: reseed, go: go,
+    P.forEach(function (p) { var b = p.el = D.createElement("button"); b.type = "button"; b.className = "wd-tag"; b.dataset.place = p.id; b.append(D.createElement("b"), D.createElement("span")); b.onclick = function (e) { if (e.detail && moved > 8) return; press(p.id, e); }; tags.append(b); text(p); });
+    var api = { set: function (id, v) { P.forEach(function (p) { if (p.id === id) { var early = p.value === "Loading"; Object.assign(p, v); text(p); if (early && near === p) tell(); } }); if (on && calm) draw(); wake(); }, reseed: reseed, go: go,
       pause: function () { on = false; keys = {}; cancelAnimationFrame(raf); raf = 0; }, play: function () { if (on) return; on = true; last = performance.now(); size(); wake(); },
       state: function () { return { seed: seed, mood: mood.name, x: me.x, y: me.y, z: cam.z, on: on, near: near && near.id, walking: !!path.length }; } };
     reseed(opt.seed); api.play(); return api;

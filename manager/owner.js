@@ -112,8 +112,8 @@
         throw s;
       });
   }
-  // a book that met a "slow down" may be asked again when he opens it later; any other failure stays as it was
-  function again(name, s) { if (GATE.till()) delete memo[name]; throw s && s.rl ? s.status : s; }
+  // a book that met a "slow down", or no connection, may be asked again when he opens it later; any other answer stays as it was
+  function again(name, s) { if (GATE.till() || typeof s !== "number") delete memo[name]; throw s && s.rl ? s.status : s; }
   // Soulforge's private text files (soul/ in tijori): allow-listed, read-only GET, owner key only, never a public fallback.
   window.MGRSOUL = function (name) {
     if (!key || !/^soul\/(SOUL\.md|decisions\.jsonl|timeline\.md)$/.test(name)) return Promise.reject(0);

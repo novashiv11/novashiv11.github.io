@@ -14,7 +14,7 @@
     { code: "KTC", name: "Kitchen", meaning: "Cooking at home more often", projects: [
       { id: "KTC-01", name: "Sunday batch", goal: "Cook for the week on Sunday", done_means: "four Sundays in a row", owner: "Shiv", state: "idle",
         items: [{ id: "K2", st: "open", t: "Get five lunch boxes" }, { id: "K3", st: "done", t: "Write a shopping list template" }] }] }
-  ], you: [{ id: "S1", st: " ", t: "Pick the paint colour for the shelf", note: "Sample" }, { id: "S2", st: " ", t: "Say yes or no to the weekend trip", note: "" }] };
+  ], you: [{ id: "S1", st: " ", t: "Pick the paint colour for the shelf", note: "Garden: two tins to choose from, and the shelf waits for one" }, { id: "S2", st: " ", t: "Say yes or no to the weekend trip", note: "The seats are held until Thursday" }] };
   var sec = D.createElement("section"); sec.id = "qst"; sec.className = "qst"; sec.setAttribute("data-sec", "quests"); sec.setAttribute("aria-label", "Quest board");
   var foot = wrap.querySelector("footer"); wrap.insertBefore(sec, foot && foot.parentNode === wrap ? foot : null);
   var data = null, err = "", lane = "missions", reorder = false, sheet = null, more = {}, sentL = {}, shelfOpen = false;
@@ -59,7 +59,7 @@
   var isWide = function () { return matchMedia("(min-width: 1024px)").matches; };
   var view = (function () { try { return localStorage.getItem("qst-view") === "list" ? "list" : "map"; } catch (e) { return "map"; } })();
   var sel = ""; // wide map: the quest shown in the right panel
-  function youLine(i) { return { id: i.id, st: "you", t: i.t, note: i.note, say: i.say, pname: "", proof: "", you: true }; }
+  function youLine(i) { return { id: i.id, st: "you", t: i.t, note: i.note, link: i.link, say: i.say, pname: "", proof: "", you: true }; }
   // ---- cards (List view) ----
   function card(l, kind, M) {
     var k = kind === "you" ? "you" : l.st, proven = l.st === "done" && !!l.proof;
@@ -233,13 +233,13 @@
     var top = mk("div", "qst-top"); top.append(lamp(proven ? "ok" : st), mk("span", "qst-st", WORD[st] || st), mk("span", "qst-id", l.id)); if (l.pname) top.append(mk("span", "qst-chip", l.pname));
     if (!M.own) top.append(mk("span", "qst-stamp", "Sample"));
     out.push(mk("h3", "qst-sh", SAY(l, 80)), top);
+    if (l.you) out.push(mk("p", "dz-r", W.MGRDECIDE.reason(l, SAY(l, 80)) || "No reason was written down."), W.MGRDECIDE.acts(l, { close: inPane ? null : closeSheet, done: doneBtn(l.id) })); // the same decision as in Dak and HQ
     var w = mk("ul", "qst-what"); bullets(l.t).forEach(function (b) { w.append(mk("li", "", b)); }); out.push(section("What", [w]));
     var notes = []; String(l.note || "").split(" · ").forEach(function (n) { notes = notes.concat(bullets(n)); });
     if (notes.length) { var tl = mk("ol", "qst-tl"); notes.forEach(function (n) { tl.append(mk("li", "", n)); }); out.push(section("History", [tl])); }
     var pr = M.projs[l.pid]; if (pr && pr.p.goal) out.push(section("Goal", [mk("p", "qst-p", pr.p.goal)])); if (pr && pr.p.done_means) out.push(section("Done means", [mk("p", "qst-p", pr.p.done_means)]));
     var pf = mk("p", proven ? "qst-pf ok" : "qst-pf"); pf.append(ic(proven ? I.tick : I.ring, 20), mk("span", "", proven ? l.proof : "no proof yet")); out.push(section("Proof", [pf]));
     var acts = mk("div", "qst-acts");
-    if (l.you) acts.append(doneBtn(l.id));
     var oi = M.open.indexOf(M.open.filter(function (x) { return x.id === l.id; })[0]);
     if (oi > -1) { var u = mk("button", "qst-ab", "Move up", { type: "button", "data-mv": "-1", "data-id": l.id }), d2 = mk("button", "qst-ab", "Move down", { type: "button", "data-mv": "1", "data-id": l.id }); u.prepend(ic(I.up)); d2.prepend(ic(I.down)); u.disabled = oi === 0; d2.disabled = oi === M.open.length - 1; acts.append(u, d2); }
     var cp = mk("button", "qst-ab", "Copy id", { type: "button", "data-copyid": l.id }); cp.prepend(ic(I.copy)); acts.append(cp);
@@ -291,8 +291,7 @@
     var mo = e.target.closest("[data-more]"); if (mo) { var k = mo.getAttribute("data-more"); more[k] = !more[k]; render(); return; }
     var dn = e.target.closest("[data-qdone]"); if (dn) { var qid = dn.getAttribute("data-qdone"); dn.disabled = true;
       if (!OWN()) { sentL[qid] = 1; return render(); }
-      var cb = D.querySelector('#control [data-done="' + CSS.escape(qid) + '"]'); if (cb && !cb.disabled) cb.click(); // the Control Room's own Done (it posts the issue)
-      setTimeout(function () { var nb = D.querySelector('#control [data-done="' + CSS.escape(qid) + '"]'); if (nb && /Sent/.test(nb.textContent)) sentL[qid] = 1; render(); }, 1500); return; }
+      W.MGRDECIDE.done(qid).then(function (no) { if (!no) sentL[qid] = 1; render(); }); return; } // the one Done of the app (control.js)
     var rg = e.target.closest("[data-region]"); if (rg) return openSheet("r:" + rg.getAttribute("data-region"));
     var ls = e.target.closest("[data-list]"); if (ls) return openSheet(ls.getAttribute("data-list"));
     var o2 = e.target.closest("[data-sheet]"); if (o2) { var sid = o2.getAttribute("data-sheet");

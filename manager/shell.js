@@ -49,9 +49,9 @@
       var h = host(), t = $("toast"); nodes.forEach(function (n) { h.insertBefore(n, t && t.parentNode === h ? t : null); });
       cur = { id: ++seq, nodes: nodes, evict: onEvict, y: W.scrollY, opener: mark(opener || D.activeElement), hist: false };
       settle(false, true); if (!skip) entry(); nodes.forEach(function (n) { if (n.classList.contains("le-sheet")) swipe(n, cur.id); });
-      D.body.classList.add("le-modal"); return cur.id; },
+      D.body.classList.add("le-modal"); if (tOn) { seat(); setTimeout(seat, 60); } return cur.id; },
     close: function (id, quiet) { if (!cur || (id && cur.id !== id)) return; var c = cur; cur = null; settle();
-      c.nodes.forEach(function (n) { n.remove(); }); D.body.classList.remove("le-modal");
+      c.nodes.forEach(function (n) { n.remove(); }); D.body.classList.remove("le-modal"); if (tOn) seat();
       if (Math.abs(W.scrollY - c.y) > 1) W.scrollTo({ top: c.y, behavior: "instant" });
       // give back the sheet's history entry, unless the tap that closed it also moves to another screen (then going back would undo that move)
       if (c.hist && history.state && history.state.leSheet === c.id) { var href = location.href; setTimeout(function () { if (location.href === href && history.state && history.state.leSheet === c.id) { skip = true; LE.back ? LE.back(1) : history.back(); } }, 0); }
@@ -63,13 +63,22 @@
   W.addEventListener("popstate", function (e) { if (skip) { skip = false; e.leDone = true; setTimeout(entry, 0); return; }
     if (cur) { if (history.state && history.state.leSheet === cur.id) return; cur.hist = false; e.leDone = true; hush = null; top(); } });
   D.addEventListener("keydown", function (e) { if (e.key === "Escape" && cur && !e.defaultPrevented) { e.preventDefault(); top(); } });
+  // Tab stays inside the open sheet: it goes round, and never reaches a button the sheet covers. A sheet that keeps its own round (Ask, Mission, Owner) has already said so.
+  var shown = function (e) { return e.getClientRects().length && getComputedStyle(e).visibility !== "hidden"; };
+  function sheetNow() { if (cur && cur.nodes.length) return cur.nodes[cur.nodes.length - 1]; return [].filter.call(D.querySelectorAll("[role=dialog][aria-modal=true]"), shown).pop() || null; }
+  D.addEventListener("keydown", function (e) { if (e.key !== "Tab" || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return; var s = sheetNow(); if (!s) return;
+    var f = [].filter.call(s.querySelectorAll("a[href],button,input,select,textarea,summary,[tabindex]"), function (n) { return !n.disabled && n.tabIndex >= 0 && shown(n); }); if (!f.length) { e.preventDefault(); return; }
+    var i = f.indexOf(D.activeElement), to = !s.contains(D.activeElement) ? e.shiftKey ? f.length - 1 : 0 : e.shiftKey && i === 0 ? f.length - 1 : !e.shiftKey && i === f.length - 1 ? 0 : -1;
+    if (to >= 0) { e.preventDefault(); f[to].focus(); } });
   // Toasts: ONE queue, one at a time, under the live strip (never over the strip, dock or bar), auto-dismiss, no emoji.
   var tq = [], tOn = false, EMO = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
   function toast(text, ms) { text = String(text == null ? "" : text).replace(EMO, "").replace(/\s+/g, " ").trim(); if (!text) return;
     if (tq.length && tq[tq.length - 1].t === text || tOn && tOn === text) return; tq.push({ t: text, ms: ms || 2400 }); if (!tOn) next(); }
+  // A toast never lies on the name or the Close button of an open sheet: over a sheet that reaches up there it sits at the foot of the screen.
+  function seat() { var e = $("toast"), s = e && sheetNow(); if (e) e.classList.toggle("low", !!s && s.getBoundingClientRect().top < (parseFloat(e.style.getPropertyValue("--toast-y")) || 0) + e.offsetHeight); }
   function next() { var e = $("toast"), it = tq.shift(); if (!e || !it) { tOn = false; return; } tOn = it.t; e.textContent = it.t;
     var s = $("le-strip"), y = s && s.offsetHeight ? s.getBoundingClientRect().bottom : 0; if (y > 0) e.style.setProperty("--toast-y", y + "px"); // under the strip, which is taller with bigger text
-    e.classList.add("on");
+    seat(); e.classList.add("on");
     clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove("on"); setTimeout(next, 220); }, it.ms); }
   // TEXT BUDGET (every home-screen slot): a short human line from machine text. Uses `say` when the data has one; else the first clause
   // (to the first "(" ";" or sentence end, keeping one "Topic: " head), no parentheses, quotes, file names, URLs or IPs; at most `w` words

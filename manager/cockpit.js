@@ -22,7 +22,7 @@
   function sample() {
     var S = W.MGRSAMPLE, iso = S.iso, L = S.limits, l = q && q.claude ? q.claude : S.jobs(), run = l.filter(function (i) { return i.st === "~"; }), sev = function (k) { return S.findings.filter(function (f) { return f.severity === k; }).length; };
     var ships = S.events.filter(function (e) { return e.v; }), top = ships[ships.length - 1], you = q && q.you ? yous() : S.you();
-    return { sample: true, yous: you, you: you[0], running: run,
+    return { sample: true, yous: you, you: you[0], running: run, jobs: l,
       state: { queue: { open: l.length - run.length, running: run.length, done_today: S.today(), as_of: iso(-3) }, gate: { green: true, version: top.v, at: top.at }, last_ship: top,
         limits: { s5h: L.s5h, wkall: L.wkall, wkfable: L.wkfable, as_of: iso(-6), reset_at: iso(L.reset), week_reset_at: iso(L.week) } },
       live: { at: iso(-0.2), task: run.length ? run[0].t : "", step: "" },
@@ -39,8 +39,12 @@
     return k === "you" ? y.map(function (i) { return [i.t, "Your move, " + i.id]; }) : k === "alerts" ? sampleAlerts(S)
       : k === "cost" ? [[c.hours + " hours", "Build time"], [c.days + " active days", c.ships + " ships"], ["Week " + S.limits.wkall + "% used", "Plan"]]
       : [["What do I do now?", y.length ? y[0].t : "Nothing waits on you"], ["What is being built?", s.running.length ? s.running[0].t : "Nothing right now"], ["What went live?", shortV(top.v) + ": " + top.t]]; }
+  // ONE decision (ideas.js MGRDECIDE: the same title, reason, Answer and Done as in Dak and Quests). list = it was opened from the list, so one tap goes back to it
+  function decide(x, list) { if (typeof x === "string") x = (((q || {}).youAll || (q || {}).you) || src().yous || []).filter(function (i) { return i.id === x; })[0]; if (!x || !W.MGRDECIDE) return;
+    openSheet("move", "Only you", src(), W.MGRDECIDE.body(x, { title: W.LE.move(x), close: closeSheet, back: list ? function () { sampleSheet("you"); } : null })); }
+  function moveRow(i) { return h("button.ck-card.ck-row1.ck-own", { type: "button", "data-ck-dec": i.id }, [h("b", null, W.LE.move(i)), h("span.ck-go", { "aria-hidden": "true" })]); }
   function sampleSheet(k) { var s = src(); if (!s.sample || k !== "cost" && [].some.call(D.querySelectorAll(".calm-row"), function (r) { return r.getAttribute("data-for") === (k === "you" ? "you-list" : k) && onControl(r); })) return false;
-    openSheet(k, { you: "Only you", ask: "Ask", alerts: "Alerts", cost: "Cost" }[k], s, [h("div.ck-cards", null, sampleRows(k, s).map(function (r) { return h("div.ck-card", null, [h("b", null, r[0]), h("p", null, r[1])]); }))]); return true; }
+    openSheet(k, { you: "Only you", ask: "Ask", alerts: "Alerts", cost: "Cost" }[k], s, [h("div.ck-cards", null, k === "you" ? s.yous.map(moveRow) : sampleRows(k, s).map(function (r) { return h("div.ck-card", null, [h("b", null, r[0]), h("p", null, r[1])]); }))]); return true; }
 
   // ---------- owner data ----------
   // Only the cockpit's own private files are fetched here (once at start, once per new notes sha via the beacon; MGRDATA shares
@@ -111,7 +115,7 @@
     N.ats = at; if (up && !sAt) N.as_of = S.updated; st.limits = N;
     if (W.MGRQSTATE && W.MGRQSTATE.at) st.queue = Object.assign({}, st.queue, { open: q.claude.length - run, running: run, as_of: W.MGRQSTATE.dataAt || W.MGRQSTATE.at, doneAt: (st.queue || {}).as_of });
     return st; }
-  function src() { if (!own()) return sample(); return { state: truth(data.state), live: data.live, patrol: data.patrol, pulse: q && q.ev ? { events: q.ev } : null, stages: data.stages && data.stages.stages ? data.stages : null, plan: data.plan, forecast: data.forecast, you: yous()[0], running: q ? q.claude.filter(function (i) { return i.st === "~"; }) : [] }; }
+  function src() { if (!own()) return sample(); return { state: truth(data.state), live: data.live, patrol: data.patrol, pulse: q && q.ev ? { events: q.ev } : null, stages: data.stages && data.stages.stages ? data.stages : null, plan: data.plan, forecast: data.forecast, you: yous()[0], running: q ? q.claude.filter(function (i) { return i.st === "~"; }) : [], jobs: q && q.claude || [] }; }
   // Whatever is judged by its age is judged again the moment that answer turns, load or no load: every "still fresh" and "still ahead" leaves the time it ends in `flip`.
   var flip = Infinity;
   var until = function (ms) { if (ms > Date.now()) flip = Math.min(flip, ms); return ms > Date.now(); };
@@ -152,7 +156,7 @@
         v ? gAt && (gTone === "old" || gTone === "bad") && !s.sample ? h("span.ck-ages", null, [ageEl(shipAt, FRESH.ship, "shipped "), ageEl(gAt, FRESH.gate, "tested ")]) : ageEl(shipAt, FRESH.ship, "shipped ") : h("small.ck-age", null, off ? off === "Loading" ? "Loading the last ship" : "Last ship not loaded" : "No ship found")]), h("span.ck-roof", { "aria-hidden": "true" })]);
   }
   // YOUR MOVE: max 3 lines: "Your move · 1 of N", a short title (text budget, max 2 lines), one quiet line (cost or queue id),
-  // then a full-width button. The whole note is in the sheet a tap opens ("N more" opens the Only-you list).
+  // then a full-width button. Do it (or a tap on the words) opens that one decision, with Answer and Done; "N more" opens the Only-you list.
   function move(s) {
     var y = s.you, off = y ? "" : qMiss(); if (off === "Not loaded") return h("div.ck-move.ck-move-off", { "data-testid": "ck-move-off", role: "status" }, [
       h("div.ck-mv", null, [h("span.ck-k", null, "Your move"), h("span.ck-mt2", null, "Not loaded"), h("span.ck-mq", null, "Something may wait for you. It tries again by itself.")]), h("div.ck-mrow", null, retryBtn("ck-act", "ck-move-retry"))]);
@@ -160,7 +164,7 @@
     var all = s.sample ? s.yous : yous(), n = Math.max(1, all.length), title = W.LE ? W.LE.move(y) : y.t;
     var link = y.link && !s.sample && W.SAFEURL ? W.SAFEURL(y.link) : "", cost = y.cost || y.how_long || "";
     return h("div.ck-move", { "data-testid": "ck-move" }, [
-      h("button.ck-mv", { type: "button", "data-ck-note": "1", "aria-label": "Your move: " + title + ". Open the full note" }, [
+      h("button.ck-mv", { type: "button", "data-ck-note": "1", "aria-label": "Your move: " + title + ". Open it" }, [
         h("span.ck-k", null, "Your move · 1 of " + n), h("span.ck-mt2", { "data-testid": "ck-move-title" }, title), h("span.ck-mq", null, [cost ? String(cost) : y.id ? "Queue " + y.id : "From your queue", W.MGRQSTATE && W.MGRQSTATE.at && !s.sample ? " · " : "", W.MGRQSTATE && W.MGRQSTATE.at && !s.sample ? ageEl(W.MGRQSTATE.dataAt || W.MGRQSTATE.at, FRESH.queue, W.MGRQSTATE.dataAt ? "updated " : "checked ") : null])]),
       h("div.ck-mrow", null, [link ? h("a.ck-act", { target: "_blank", rel: "noopener", href: link }, "Open") : h("button.ck-act", { type: "button", "data-ck-go": "you" }, "Do it"),
         n > 1 ? h("button.ck-mmore", { type: "button", "data-ck-go": "you" }, (n - 1) + " more") : null])]);
@@ -273,13 +277,13 @@
   }
   root.addEventListener("click", function (e) {
     var rn = e.target.closest("[data-ck-run]"); if (rn) { var r = runners[+rn.getAttribute("data-ck-run")]; if (r) noteSheet(r.label || task(r.full), r.full, r.at ? "Started " + ago(r.at) + " ago" : ""); return; }
-    if (e.target.closest("[data-ck-note]")) { var y = src().you; if (y) noteSheet("Your move", y.t + (y.note ? ". " + y.note : ""), y.id ? "Queue " + y.id : ""); return; }
+    if (e.target.closest("[data-ck-note],.ck-act[data-ck-go=you]")) return decide(src().you);
     var x = e.target.closest("[data-ck-open],[data-ck-g],[data-ck-go],[data-ck-dock]"); if (!x) return;
     var k = x.getAttribute("data-ck-open") || x.getAttribute("data-ck-g") || x.getAttribute("data-ck-go") || x.getAttribute("data-ck-dock");
     if (k === "gate") { var sx = src(), ev = ((sx.pulse || {}).events || []).filter(function (e) { return e && e.k === "ship" && e.v && e.at; }).slice(-6).reverse(), gt = root.querySelector("[data-testid=ck-gate]");
       noteSheet("Live version", ev.length ? ev.map(function (e) { return shortV(e.v) + " shipped " + ago(t(e.at)) + " ago"; }).join("; ") : "No ships logged yet", gt ? gt.textContent : ""); return; } // the ring opens its own sheet in place (never another tab)
     if ((k === "you" || k === "ask" || k === "alerts" || k === "cost") && sampleSheet(k)) return;
-    if (k === "you") return more(true, "you-list", true);
+    if (k === "queue") allJobs = false; if (k === "you") return more(true, "you-list", true);
     if (k === "ask") return more(true, "ask", true);
     if (k === "alerts") return more(true, "alerts", true);
     if (k === "cost") return more(true, /cost/, true);
@@ -424,13 +428,22 @@
     out.push(fAt ? ageEl(fAt, FRESH.forecast, "forecast ") : h("p.ck-quiet", null, "No forecast file yet: only the latest readings are shown."));
     return out;
   }
+  // the queue as jobs: what runs, then the next five, each a tap to its own details; the rest behind one tap
+  var allJobs = false, jobName = function (i) { return (W.MGRSAY ? W.MGRSAY(i.t, 60) : "") || W.LE.short(i, 9, 60); };
+  function jobSheet(id) { var i = (src().jobs || []).filter(function (x) { return x.id === id; })[0]; if (i && W.MGRDECIDE) openSheet("job", "Job", src(), W.MGRDECIDE.body(i, { job: true, title: jobName(i), back: function () { sheet("queue"); } })); }
   function queueSheet(s) {
     var Q = (s.state || {}).queue || {}, qAt = t(Q.as_of), op = +Q.open || 0, ru = +Q.running || 0, dn = +(Q.done != null ? Q.done : Q.done_today) || 0, dw = Q.done != null ? "Done " : "Closed " + dayWord(s, t(Q.doneAt) || qAt) + " ", all = Math.max(1, op + ru + dn), fq = (s.forecast || {}).queue;
     var seg = function (k, v, lab) { return h("span.ck-seg.ck-seg-" + k, { style: "flex:" + Math.max(v, 0) / all }, null); };
+    var jobs = s.jobs || [], run = jobs.filter(function (i) { return i.st === "~"; }), wait = jobs.filter(function (i) { return i.st !== "~"; }), rest = wait.length - 5;
+    var row = function (i) { return h("button.ck-card.ck-row1" + (i.st === "~" ? ".ck-runs" : ""), { type: "button", "data-ck-job": i.id }, [h("b", null, jobName(i)), h("span.ck-go", { "aria-hidden": "true" })]); };
+    var lists = [run.length ? h("h3.ck-lh", null, "Running now") : null, run.length ? h("div.ck-cards", { "data-testid": "ck-jobs-run" }, run.map(row)) : null,
+      wait.length ? h("h3.ck-lh", null, "Next") : null, wait.length ? h("div.ck-cards", { "data-testid": "ck-jobs-next" }, wait.slice(0, allJobs ? wait.length : 5).map(row)) : null,
+      rest > 0 ? h("button.ck-act.ck-soft", { type: "button", "data-ck-jobs": "", "aria-expanded": String(allJobs) }, allJobs ? "Show fewer" : "Show " + rest + " more") : null,
+      !jobs.length ? h("p.ck-quiet", null, qMiss() ? "The jobs are not loaded yet." : "No jobs are waiting.") : null];
     return [h("div.ck-stack", { role: "img", "aria-label": op + " waiting, " + ru + " running, " + dn + " " + dw.trim().toLowerCase() }, [seg("run", ru), seg("open", op), seg("done", dn)]),
       h("div.ck-legend", null, [h("span.ck-lg.ck-seg-run", null, ["Running ", num(ru, qAt, FRESH.queue)]), h("span.ck-lg.ck-seg-open", null, ["Waiting ", num(op, qAt, FRESH.queue)]), h("span.ck-lg.ck-seg-done", null, [dw, num(dn, t(Q.doneAt) || qAt, FRESH.queue)])]),
       fq && fq.verdict ? h("p.ck-fl" + (fq.verdict === "growing" ? ".ck-amber" : ""), { "data-testid": "ck-fc-queue" }, "Queue is " + fq.verdict + (fq.days_to_clear != null ? " · ~" + fq.days_to_clear + " days to clear at today's pace" : "")) : null,
-      ageEl(qAt, FRESH.queue, s.sample || (W.MGRQSTATE || {}).dataAt ? "updated " : "checked ")];
+      ageEl(qAt, FRESH.queue, s.sample || (W.MGRQSTATE || {}).dataAt ? "updated " : "checked ")].concat(lists);
   }
   function stageSheet(s) {
     var sg = s.stages;
@@ -457,10 +470,12 @@
   }
   function openSheet(k, title, s, body) { closeSheet();
     sh = h("div.ck-sheet", { role: "dialog", "aria-modal": "true", "aria-label": title, "data-testid": "ck-sheet-" + k }, [h("div.ck-sh", null, [h("b", null, title), s.sample ? h("span.ck-stamp", null, "Sample") : null, h("button.ck-x", { type: "button", "aria-label": "Close" }, "Close")]), h("div.ck-sb", null, body)]);
-    sh.addEventListener("click", function (e) { if (e.target.closest("[data-ck-retry]")) { closeSheet(); load(true); return; } if (e.target.closest(".ck-x")) closeSheet(); else if (e.target.closest("[data-ck-plan]")) { closeSheet(); if (W.TAB) W.TAB("plan"); else location.hash = "#plan"; } });
+    sh.addEventListener("click", function (e) { var j = e.target.closest("[data-ck-job]"), y = e.target.closest("[data-ck-dec]"); if (j) return jobSheet(j.getAttribute("data-ck-job")); if (y) return decide(y.getAttribute("data-ck-dec"), true);
+      if (e.target.closest("[data-ck-jobs]")) { allJobs = !allJobs; var sb = sh.querySelector(".ck-sb"), n = sb.scrollTop; sb.replaceChildren.apply(sb, bodyOf("queue", src()).filter(Boolean)); sb.scrollTop = n; tickIn(sh); var f = sb.querySelector("[data-ck-jobs]"); if (f) f.focus({ preventScroll: true }); return; }
+      if (e.target.closest("[data-ck-retry]")) { closeSheet(); load(true); return; } if (e.target.closest(".ck-x")) closeSheet(); else if (e.target.closest("[data-ck-plan]")) { closeSheet(); if (W.TAB) W.TAB("plan"); else location.hash = "#plan"; } });
     shId = W.LE.sheet.open([sh], closeSheet); D.body.classList.add("ck-lock"); tickIn(sh); var x = sh.querySelector(".ck-x"); if (x) x.focus();
   }
   function tickIn(el) { var keep = root; root = el; tick(); root = keep; }
-  W.COCKPIT = { paint: paint, tick: tick, data: data, more: more, sheet: sheet, close: closeSheet };
+  W.COCKPIT = { paint: paint, tick: tick, data: data, more: more, sheet: sheet, close: closeSheet, decide: decide };
   load(); paint(); if (!own() && W.MGRSAMPLE) W.MGRSAMPLE.when(paint);
 })();

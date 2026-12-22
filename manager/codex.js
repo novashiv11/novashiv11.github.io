@@ -8,7 +8,7 @@
   var ic = function (d, w) { var s = document.createElementNS(NS, "svg"); s.setAttribute("width", w || 22); s.setAttribute("height", w || 22); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "2.4"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("aria-hidden", "true");
     d.split("|").forEach(function (x) { var p = document.createElementNS(NS, x[0] === "c" ? "circle" : "path"); if (x[0] === "c") { var a = x.slice(1).split(","); p.setAttribute("cx", a[0]); p.setAttribute("cy", a[1]); p.setAttribute("r", a[2]); } else p.setAttribute("d", x); s.appendChild(p); }); return s; };
   var nav = document.querySelector(".journey [role=tablist]"); if (!nav) return;
-  if (!document.querySelector('link[href^="codex.css"]')) document.head.appendChild(mk("link", "", null, { rel: "stylesheet", href: "codex.css?v=71" }));
+  if (!document.querySelector('link[href^="codex.css"]')) document.head.appendChild(mk("link", "", null, { rel: "stylesheet", href: "codex.css" + ((/\?v=\d+/.exec((document.currentScript || {}).src) || [""])[0]) /* the same version as this file */ }));
   var open = mk("button", "cx-open", "Constitution", { type: "button", "aria-haspopup": "dialog", "aria-controls": "codex" });
   var demoA = nav.querySelector('a[href="?demo"]'); nav.insertBefore(open, demoA || null);
   var box = mk("div", "cx", null, { id: "codex", role: "dialog", "aria-modal": "true", "aria-label": "Codex: the law tree" }); box.hidden = true;
