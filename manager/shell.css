@@ -116,3 +116,11 @@ header .hchips{flex-wrap:nowrap;overflow:hidden}header .hchips .chip{white-space
    no floating "Close all" pill anywhere (sheets have their own close/back); no NEXT STEP card on any tab (Control's YOUR MOVE is the one next step) */
 body:not(.ck-item) .calm-list .calm-row:is([data-for=pipeline],[data-for=mode],[data-for=warn],[data-for=built]),body:not(.ck-item) .calm-list>:is(.engine,.mode,#ownwarn,#how-built){display:none!important}
 .calm-shut,.calm-next{display:none!important}
+/* C177: the header is one slim row. Streak and Plan chips live on Home (the You screen) only; a phone screen gets its first 60px back */
+header{padding:var(--s1) 0;min-height:52px}
+body:not([data-tab=you]) header .hchips{display:none}body:not([data-tab=you]) header{row-gap:0}
+@media (max-width:599px){header h1{font-size:22px}
+/* the way back is a round button on a phone, so it hides no words; its name stays for screen readers */
+.to-world{width:52px;height:52px;padding:0;justify-content:center;border-radius:50%}.to-world span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+/* very narrow phones: the chips get tighter and the level badge steps aside, so nothing in the header sits on its neighbour */
+@media (max-width:359px){header .le-chip{padding-left:5px;padding-right:5px}header .le-hud .ms-mini>*:not(:first-child){display:none}header .le-hud .ms-mini{padding:4px 6px}}

@@ -1,35 +1,135 @@
-/* Master plan component: used by plan.html and the ShivOps home. */
-.plan{--amb:#f5a524}
-.back{font-size:14px;color:var(--mut);text-decoration:none}
-.plan h1{margin:0 0 12px;font-size:20px;display:flex;align-items:center;gap:8px}
-.plan .info{all:unset;cursor:pointer;width:36px;height:36px;display:inline-grid;place-items:center;border-radius:50%;color:var(--mut);font-size:18px}
-.plan .info[aria-expanded=true]{color:var(--hot)}
-.plan .goal{color:var(--mut);margin:0 0 12px;font-size:14px;max-width:70ch}
-.plan .meta{color:var(--mut);margin:8px 0 12px;font-size:14px}.plan .meta b{color:var(--ink);font-size:16px}
-.plan .bar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden}.plan .bar i{display:block;height:100%;background:var(--kagaz);transition:width .6s}
-.plan .chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 0 8px}
-.plan .chips button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;min-height:36px;padding:0 12px;font:600 13px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
-.plan .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.plan .chips button small{font-weight:500;opacity:.7;margin-left:2px}
-.plan .phs{display:grid;gap:12px;margin-top:12px;align-items:start}
-.plan .ph{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}
-.plan .ph>button{all:unset;display:block;width:100%;padding:12px 14px;cursor:pointer;box-sizing:border-box}
-.plan .ph>button:focus-visible{outline:3px solid var(--hot);outline-offset:-3px}
-.plan .ph h2{margin:0;font-size:16px;display:flex;justify-content:space-between;gap:8px}.plan .ph h2 small{color:var(--mut);font-weight:500;font-size:13px}
-.plan .ph p{margin:2px 0 8px;color:var(--mut);font-size:13px}
-.plan .ph ul{list-style:none;margin:0;padding:0 14px 8px;display:none}.plan .ph.open ul{display:block}
-.plan .ph li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.4}
-.plan .ph li>span:nth-child(2){flex:1}
-.plan .dot{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;margin-top:1px}
-.plan .done .dot{background:var(--chhat);color:var(--kagaz)}.plan .doing .dot{background:var(--amb);color:#000}.plan .next .dot{border:2px solid var(--hot)}.plan .later .dot{border:2px solid var(--line)}
-.plan .done .tx{color:var(--mut)}
-.plan .you{font-size:12px;font-style:normal;font-weight:700;background:var(--hot);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
-.plan .ty{flex:none;font:600 11px/1 system-ui,sans-serif;border-radius:99px;padding:4px 7px;white-space:nowrap;margin-top:1px;--tc:var(--mut);color:var(--ink);background:color-mix(in srgb,var(--tc) 16%,transparent);border:1px solid color-mix(in srgb,var(--tc) 40%,transparent)}
-.plan .ty-feature{--tc:#ff2e7e}.plan .ty-fix{--tc:#ff4d4d}.plan .ty-upgrade{--tc:#3b82f6}.plan .ty-security{--tc:#f5a524}.plan .ty-research{--tc:#8a7dff}.plan .ty-chore{--tc:#7a828c}.plan .ty-idea{--tc:var(--dhool)}
-.plan .own{color:var(--mut);font-size:12px;margin-top:14px}
-.plan .wb{all:unset;cursor:pointer;margin-left:4px;font-size:14px;color:var(--mut);padding:0 4px}
-.plan .why{display:none;margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--soft);border-left:3px solid var(--hot);font-size:13px;color:var(--ink)}.plan .showwhy .why{display:block}
-.plan .qy .go{flex:none;font:600 13px/1 system-ui,sans-serif;color:var(--hot);padding:4px 0;text-decoration:none}
-.plan .qy .all{display:inline-flex;margin:0 14px 12px;font:600 13px/1 system-ui,sans-serif;color:var(--hot);text-decoration:none;min-height:36px;align-items:center}
-.plan .built{margin-top:12px}
-@media (min-width:900px){.plan .phs{grid-template-columns:1fr 1fr;gap:16px}.plan .phs.one{grid-template-columns:1fr}}
+/* Master plan: a building site at night, one floor per phase. Used by the app and by the small public page plan.html, so it carries its own colours.
+   --k scales the whole tower: a floor is 200 x 50 units, and its row on screen is always >= 44px. */
+html:has(main>.plan){color-scheme:dark}
+main:has(>.plan){max-width:1120px}
+.back{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--mut,#A8A49A);text-decoration:none}
+.plan{--pl-s1:#12151D;--pl-s2:#1B1F2A;--pl-line:#2C3140;--pl-tx:#F3EFE6;--pl-q:#A8A49A;--pl-ok:#3FE08C;--pl-run:#5CB8FF;--pl-own:#FF4FA3;--k:.92;--h:calc(50px*var(--k));color:var(--pl-tx);overflow-wrap:anywhere}
+.plan *{box-sizing:border-box}
+.plan [hidden]{display:none!important}
+.plan :is(h1,h2,h3,p,ul){margin:0;padding:0;list-style:none;letter-spacing:normal}
+.plan button{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;min-height:44px;white-space:normal;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.plan button:disabled{cursor:default;opacity:1}
+.plan :is(button,a):focus-visible{outline:3px solid var(--pl-tx);outline-offset:-3px}
+.pl-ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.plan .goal{margin:8px 0 10px;color:var(--pl-q);font-size:15px;line-height:1.45;max-width:70ch}
+.plan .own{margin-top:14px;color:var(--pl-q);font-size:12px}
+/* the site sign */
+.pl-sign{display:flex;align-items:center;gap:10px;padding:6px 0 6px 10px;background:var(--pl-s1);border:2px solid #3A4154;border-radius:6px}
+.pl-pct{font-size:32px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.pl-pct i{font-style:normal;font-size:16px;color:var(--pl-q)}
+.pl-sg{flex:1;min-width:0;font-size:12px;line-height:1.35;color:var(--pl-q)}
+.plan .pl-sg h1{font-size:15px;font-weight:800;line-height:1.25;color:var(--pl-tx)}
+.pl-steps{display:block;color:var(--pl-tx);font-size:13.5px}
+.plan .fresh{display:inline;font-size:12px;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
+.plan .fresh:not(:empty)::before{content:"· "}
+.plan .info{display:grid;place-items:center;width:44px;height:44px;color:var(--pl-q)}
+.plan .info[aria-expanded=true]{color:var(--pl-tx)}
+/* five signs hanging from a rail, and the small Type sign */
+.pl-signs{display:flex;gap:4px;margin:8px 0 0;border-top:3px solid #3A4154}
+.plan .pl-signs button{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:46px;margin-top:5px;padding:3px 0;background:var(--pl-s2);border:1px solid var(--pl-line);border-radius:3px;font-size:12.5px;font-weight:600;line-height:1.2;color:var(--pl-q);white-space:nowrap}
+.plan .pl-signs button::before{content:"";position:absolute;left:22%;right:22%;top:-6px;height:5px;border:solid #3A4154;border-width:0 2px}
+.plan .pl-signs button[aria-pressed=true]{background:#2F3750;border-color:var(--pl-tx);color:var(--pl-tx)}
+.plan .pl-signs .pl-ty{flex:0 0 46px;margin-left:4px;background:none;border-style:dashed;border-color:#4A5268}
+.plan .pl-signs .pl-ty[aria-expanded=true]{color:var(--pl-tx)}
+.plan .pl-signs .pl-ty.on{border:1px solid var(--pl-tx);background:#2F3750;color:var(--pl-tx)}
+.pl-tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:4px;margin:8px 0}
+.plan .pl-tray button{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:0 10px;background:var(--pl-s1);border-left:3px solid #3A4154;font-size:14px;color:var(--pl-q)}
+.pl-tray span{display:block}.pl-tray span::first-letter{text-transform:uppercase}
+.plan .pl-tray button[aria-pressed=true]{background:#2F3750;border-color:var(--pl-tx);color:var(--pl-tx)}
+/* the site: sky, crane, floors, ground. Edge to edge on a phone */
+.phs{position:relative;margin:0 calc(-1*var(--gutter,16px));padding-left:4px;overflow:hidden}
+.phs::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 35% 45%,#1A2133,transparent 80%);pointer-events:none}
+.phs svg{display:block}
+.pl-site{position:relative}
+.pl-sky svg{position:relative;width:calc(340px*var(--k));height:calc(66px*var(--k));pointer-events:none}
+.pl-star{fill:#A8A49A;opacity:.6}
+.pl-cr{fill:none;stroke:#59627C;stroke-width:1.5;stroke-linejoin:round}
+.pl-cw{fill:#3A4154}.pl-cab{fill:#F3EFE6;opacity:.8}.pl-load{fill:var(--pl-run)}
+.pl-mast{position:absolute;left:calc(8px*var(--k));top:calc(64px*var(--k));bottom:calc(36px*var(--k));width:calc(12px*var(--k));border:solid #59627C;border-width:0 1.5px;background:repeating-linear-gradient(45deg,#4A5268 0 1.5px,transparent 1.5px 9px),repeating-linear-gradient(-45deg,#4A5268 0 1.5px,transparent 1.5px 9px)}
+@keyframes pl-tro{0%,8%{transform:none}46%,58%{transform:translateX(92px)}96%,100%{transform:none}}
+.pl-tro{animation:pl-tro 56s ease-in-out infinite}
+.plan .ph[data-ph]{position:relative;z-index:var(--z)}
+.plan .pl-fl{position:relative;display:flex;align-items:center;gap:10px;width:100%;height:var(--h);min-height:44px;padding-right:14px}
+.pl-art{flex:none;width:calc(200px*var(--k));height:var(--h);overflow:visible;pointer-events:none}
+.pl-top{fill:#39435A}.pl-w1{fill:#2B3448}.pl-w2{fill:#1D2434}.pl-s1{fill:#4A5674}.pl-s2{fill:#343E56}
+.pl-on{fill:#F3EFE6}.pl-off{fill:#0C0F16}
+.pl-sc{fill:none;stroke:var(--pl-run);stroke-width:1.5;stroke-linecap:round}
+/* nothing being built here now: what is not done is only a blueprint */
+[data-kind=later] .pl-top{fill:#1A2030;stroke:#59627C;stroke-dasharray:4 3}
+[data-kind=later] :is(.pl-w1,.pl-w2){stroke:#59627C;stroke-width:1.2;stroke-dasharray:4 3}
+[data-kind=later] .pl-w1{fill:#161B28}[data-kind=later] .pl-w2{fill:#111520}[data-kind=later] :is(.pl-s1,.pl-s2){fill:none}
+[data-kind=later] .pl-art .pl-off{fill:none;stroke:#59627C;stroke-width:1;stroke-dasharray:2.5 2}
+.pl-lb{flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:baseline;font-size:13px;line-height:1.25}
+.plan .pl-lb h2{grid-column:1/3;font-size:16px;font-weight:700;line-height:1.15;color:var(--pl-tx);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pl-ct{color:var(--pl-tx);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl-now{font-size:12.5px;color:var(--pl-q);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-kind=doing] .pl-now{color:var(--pl-run)}[data-kind=done] .pl-now{color:var(--pl-ok)}
+.ph.off .pl-art{filter:brightness(.5)}.plan .ph.off :is(h2,.pl-ct,.pl-now){color:var(--pl-q)}
+.open>.pl-fl h2{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.pl-ground{position:relative;width:calc(340px*var(--k));height:calc(40px*var(--k));overflow:visible;pointer-events:none}
+.pl-lot{fill:#141925}.pl-kerb{fill:none;stroke:#3A4154;stroke-width:2}
+/* an open floor: its rooms */
+.pl-in{position:relative;margin:calc(24px*var(--k)) 12px calc(26px*var(--k)) calc(28px*var(--k))}
+.pl-ih h2{display:none}
+.plan .pl-ih p{color:var(--pl-q);font-size:14px;line-height:1.4;margin-bottom:8px}
+.plan .pl-g h3{margin:12px 0 6px;font-size:14px;font-weight:700;line-height:1.3;color:var(--pl-tx)}
+.pl-g h3 small{font-size:13px;font-weight:500;color:var(--pl-q)}
+.plan .pl-g[data-g=doing] h3{color:var(--pl-run)}.plan .pl-g[data-g=mine] h3{color:var(--pl-own)}
+.pl-in ul{display:grid;gap:6px;align-items:start}
+.pl-in li{background:#181D2A;border-bottom:4px solid #343E56;min-width:0}
+.pl-in li.doing{border-color:#2D5A80}
+.pl-in li.later:not(.mine){background:none;border:1px dashed #3A4154}
+.pl-in li.mine{border-color:#7A2F58}
+.plan .pl-room{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:7px 10px 7px 8px}
+.pl-win{flex:none;width:40px;height:40px}
+.pl-fr{fill:none;stroke:#59627C;stroke-width:2}.pl-dash{stroke-dasharray:3 3;stroke-width:1.5}
+.pl-dr{fill:#2B3448;stroke:var(--pl-tx);stroke-width:2;stroke-linecap:round}
+.pl-key{fill:none;stroke:var(--pl-own);stroke-width:2.5;stroke-linecap:round}
+.pl-okd{fill:var(--pl-ok)}.pl-okt{fill:none;stroke:#0A0C12;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pl-leaf{fill:#2B3448;stroke:#59627C;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.pl-rt{flex:1;min-width:0}
+.pl-ln{font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.op .pl-ln{-webkit-line-clamp:unset;font-weight:700}
+.pl-st{display:block;margin-top:1px;font-size:12.5px;line-height:1.3;color:var(--pl-q)}
+.doing .pl-st{color:var(--pl-run)}.done .pl-st{color:var(--pl-ok)}.mine .pl-st{color:var(--pl-own)}
+.pl-full{display:grid;gap:8px;padding:0 12px 12px 58px;font-size:14.5px;line-height:1.45}
+.plan .why{color:var(--pl-q)}.plan .why b{color:var(--pl-tx)}
+.plan .ty{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--pl-q)}.plan .ty .pl-ic{width:16px;height:16px}
+.plan .pl-more{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:6px;border:1px dashed #4A5268;font-size:14.5px;font-weight:600}
+.plan .pl-door{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;margin-top:12px;padding:6px 12px 6px 8px;background:var(--pl-s1);border-bottom:4px solid #343E56;font-size:15px}
+.pl-door span{flex:1}.pl-door small{color:var(--pl-q);font-size:13px}
+.pl-ch{transition:transform .15s}.pl-door[aria-expanded=true] .pl-ch{transform:rotate(180deg)}
+.pl-door+.pl-g{margin-top:6px}
+.qy .pl-in{margin:12px 12px 4px}
+.qy li{display:flex;flex-wrap:wrap;align-items:center}.plan .qy .pl-room{flex:1;width:auto;min-width:0}.qy .pl-full{flex:0 0 100%}
+.plan .qy .go{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;font-size:15px;font-weight:700;color:var(--pl-own);text-decoration:none}
+.plan .qy .all{display:inline-flex;align-items:center;min-height:44px;font-size:14.5px;font-weight:600;color:var(--pl-tx)}
+.plan .built ul{display:grid;gap:8px;padding:12px 4px}
+.built li{display:flex;gap:10px;font-size:14px;line-height:1.4;color:var(--pl-q)}
+.built li .pl-ic{width:16px;height:16px;margin-top:2px;color:var(--pl-ok)}
+.built .pl-door>.pl-ic:first-child{margin:0 10px}
+/* wide: the building on one side, the open floor beside it */
+@media (min-width:700px){
+  .plan{--k:1.16}
+  .pl-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:stretch}
+  .pl-signs{margin:0}
+  .phs{display:grid;grid-template-columns:calc(200px*var(--k) + 150px) minmax(0,1fr);grid-template-rows:calc(66px*var(--k)) var(--rows,auto) calc(40px*var(--k)) 1fr;column-gap:16px;margin:12px 0 0;padding:0;overflow:clip}
+  .plan .ph[data-ph],.qy,.pl-site{display:contents}
+  .pl-sky{grid-area:1/1;min-width:0}
+  .pl-mast{position:relative;left:auto;top:auto;bottom:auto;grid-column:1;grid-row:1/span var(--span);margin:calc(64px*var(--k)) 0 0 calc(8px*var(--k))}
+  .plan .pl-fl{grid-column:1;grid-row:var(--row);z-index:var(--z);padding-right:4px}
+  .pl-ground{grid-column:1;grid-row:calc(var(--span) + 1)}
+  .pl-in,.qy .pl-in{grid-column:2;grid-row:1/-1;margin:0;padding:16px 18px 18px;align-self:start;background:#0F131C;border-left:4px solid #343E56}
+  .open[data-kind=doing]>.pl-in{border-color:#2D5A80}
+  .plan .pl-ih h2{display:block;font-size:22px;font-weight:800;line-height:1.2;margin-bottom:2px}
+  .open>.pl-fl h2{text-decoration:none}
+  .open>.pl-fl .pl-lb{padding-bottom:3px;border-bottom:2px solid #59627C}
+}
+@media (min-width:1024px){
+  .plan{--k:1.42}
+  .phs{grid-template-columns:calc(200px*var(--k) + 170px) minmax(0,1fr);column-gap:24px}
+  .pl-in ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .pl-in li.op{grid-column:1/-1}
+  .plan .pl-lb h2{font-size:19px}.pl-lb{font-size:14.5px}.pl-now{font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){.pl-tro{animation:none}.pl-ch{transition:none}}
