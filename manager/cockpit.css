@@ -154,7 +154,8 @@ body.ck-more,body.ck-lock{overflow:hidden}
 .ck-doors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ck-door{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border-radius:16px;background:#12151D;border:1px solid #2C3140;color:#F3EFE6;text-decoration:none}.ck-door:active{background:#1B1F2A}.ck-door:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
 .ck-lt:active{background:#1B1F2A}.ck-lt:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
 .ck-launch .ck-ic,.ck-morebar .ck-ic{width:24px;height:24px;flex:none;fill:none;stroke:#F3EFE6;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-body.ck-more #toast,body.ck-lock #toast{top:56px}
+/* over a sheet a toast sits at the foot of the screen, never on the sheet's first lines */
+body.ck-more #toast,body.ck-lock #toast{top:auto;bottom:0;padding-bottom:env(safe-area-inset-bottom);border-bottom:0;border-top:1px solid #2C3140}body.ck-more #toast:not(.on),body.ck-lock #toast:not(.on){transform:translateY(100%)}
 .ck-pad{position:absolute;top:10px;right:10px;width:16px;height:16px;fill:none;stroke:#A8A49A;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ck-ln{font-weight:700;font-size:.9375rem;line-height:1.25;white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .ck-lv{display:inline-flex;align-items:center;gap:6px;font-size:.8125rem;color:#F3EFE6;font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere}.ck-lv.ck-hint{color:#A8A49A}
@@ -237,3 +238,37 @@ html.le-sample :is(.ck-sheet,.ck-morebar) .ck-stamp{display:inline-block!importa
 .ck-sheet .ck-soft{background:var(--ck-s2);color:var(--ck-tx);border:1px solid var(--ck-line);font:700 1rem/1.2 var(--f-ui,system-ui);cursor:pointer}
 .ck-sheet :is(.ck-row1,.ck-soft):focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
 #control .cr-you li>span:first-child{cursor:pointer;min-height:44px}
+/* the lead of an item sheet: one small drawing, a line or two, one main action (pink only when it is his move) */
+.ck-lead{--ck-q:#A8A49A;--ck-ok:#3FE08C;--ck-bad:#FF6B5E;--ck-amb:#F5B041;display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;margin:0 0 12px;padding:14px;border:1px solid #2C3140;border-radius:16px;background:#12151D;color:#F3EFE6;box-sizing:border-box}
+.ck-la{flex:none;display:block;width:64px;height:64px}.ck-la svg{display:block;width:100%;height:100%}
+.ck-lt2{flex:1 1 150px;min-width:0}.ck-lead p{margin:0;overflow-wrap:anywhere}.ck-lead .ck-l1{font-weight:700;font-size:1.0625rem!important;line-height:1.25}.ck-lead .ck-l2{margin-top:4px;color:#A8A49A;font-size:.875rem;line-height:1.4}
+.ck-lb,.tip .tip-go{flex:1 1 100%;min-height:48px;padding:8px 18px;border:0;border-radius:14px;background:#F3EFE6;color:#0A0C12;font:700 1rem/1.2 var(--f-ui,system-ui);cursor:pointer}
+.ck-lb.ck-lb-own{background:#FF4FA3}.ck-lb:focus-visible,.tip .tip-go:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
+.ck-steps{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.ck-steps li{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border-radius:12px;background:#1B1F2A;font-size:.875rem;text-align:center}.ck-steps .iso{width:40px;height:40px}
+@media (min-width:600px){.ck-lb,.tip .tip-go{flex:0 0 auto;min-width:180px}.ck-steps{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* what the lead already says is not said again under it */
+body.ck-item #control>h2 :is(.cr-hq,.info),body.ck-item .cr-wait>h3,body.ck-item .cr-bot>div:first-child>:is(h3:first-child,.psub),body.ck-item .ms-al .ms-clear.ms-a,body.ck-item .ms-tl,body.ck-item .tip-k{display:none}
+body.ck-item #control>h2{margin:0;font-size:.875rem;font-weight:500}
+/* last ships and alerts: a list, newest on top, never one row that runs off the screen */
+body[data-ck-item=ships] #mission>.ms-tick[data-calm-key],body[data-ck-item=alerts] #mission>.ms-al[data-calm-key]{display:grid!important;gap:8px;padding:0;border:0;overflow:visible}
+body.ck-item .ms-tick .ms-tw{overflow:visible;-webkit-mask-image:none;mask-image:none}
+body.ck-item .ms-tick .ms-tt{display:grid;width:auto;gap:8px;animation:none;transform:none}
+body.ck-item .ms-tick .ms-s[aria-hidden]{display:none}
+body.ck-item :is(.ms-tick .ms-s,.ms-al .ms-a){display:flex;width:100%;max-width:100%;min-height:56px;padding:10px 14px;gap:12px;border-radius:14px;white-space:normal;overflow-wrap:anywhere;font-size:1rem;line-height:1.3}
+body.ck-item .ms-tick .ms-s{background:#12151D;border:1px solid #2C3140}
+body.ck-item .ms-tick .ms-s svg{flex:none;width:22px;height:22px}body.ck-item .ms-tick .ms-s small{flex:none;margin-left:auto;white-space:nowrap;font-size:.8125rem}
+/* a detail opened from one of them lies over the list, and a tap beside it closes it */
+body.ck-item.ms-lock .ms-back{z-index:calc(var(--z-sheet,41) + 2)}body.ck-item.ms-lock .ms-sheet{z-index:calc(var(--z-sheet,41) + 3)}
+/* names stand whole: his moves, the jobs, what was done */
+#control .cr-l li>span:first-child:not([role=button]){display:block;overflow:visible}
+#control .cr-l li>span[role=button]{min-height:44px;overflow:visible;display:flex;flex-direction:column;justify-content:center;cursor:pointer}#control .cr-l li:has(>[data-job])::after{content:"";flex:none;width:9px;height:9px;margin-right:4px;border:solid #A8A49A;border-width:2px 2px 0 0;transform:rotate(45deg)}#control .cr-l li>[role=button]:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
+@media (max-width:599px){#control .cr-you li{flex-wrap:wrap}#control .cr-you li>span:first-child{flex:1 1 100%}#control .cr-you li>.row{margin-left:auto}}
+/* the tip: its lamp, its words, the door it talks about */
+.tip-a{flex:none;width:44px;height:44px}.tip-a svg{display:block;width:100%;height:100%}#control .tip .tip-b{min-height:44px;min-width:44px}
+body[data-ck-item=tip] #control>.tip[data-calm-key]{display:flex!important;margin:0;padding:14px;border:1px solid #2C3140;border-radius:16px;background:#12151D}body.ck-item .tip-a{width:64px;height:64px}
+body.ck-item .tip .tip-t{flex:1 1 180px;font-size:1.0625rem!important}body.ck-item .tip .tip-c{flex:1 1 100%;justify-content:space-between;margin:0}
+@media (min-width:600px){body.ck-item .tip .tip-t{flex:1 1 calc(100% - 100px)}body.ck-item .tip .tip-c{flex:1 1 auto;justify-content:flex-start;gap:8px}}
+/* Path: the info button is the first thing in the row of numbers */
+.walk .hud .info.chip{width:44px;padding:0;justify-content:center;font-size:1rem}.walk .hud .info.chip[aria-expanded=true]{color:#F3EFE6;border-color:#F3EFE6}
+#control .cr-act summary{min-height:44px}

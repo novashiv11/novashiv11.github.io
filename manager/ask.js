@@ -1,5 +1,5 @@
 // One-tap answers (C59): chips at the top of the Control tab that answer the questions Shiv keeps typing to Claude.
-// "Kitna time?", "Atka kya?", "Kya live hua?", "Mujhe kya karna hai?" Each opens a bottom sheet built only from data the
+// "How long?", "What is stuck?", "What went live?", "What do I need to do?" Each opens a bottom sheet built only from data the
 // page already holds (queue + pulse from control.js, the Claude heartbeat, app pills). A tap makes no request and no AI call.
 // Owner + demo only. Demo answers from the sample data and never fetches. Built with DOM nodes, no HTML strings.
 (function () {
@@ -68,7 +68,7 @@
   var list = function (rows) { return h("ul", "ms-rl", rows); };
   var big = function (t) { return h("p", "ms-big ask-big", t); };
   var dim = function (t) { return h("p", "ms-dim", t); };
-  // B2: what "Atka kya?" really looked at, each with its own age. A source that failed, was never checked or is too old is amber and
+  // B2: what "What is stuck?" really looked at, each with its own age. A source that failed, was never checked or is too old is amber and
   // named; the answer may say "nothing stuck" only when every source here was checked recently.
   var QMAX = 12e4, APPMAX = 3e5; // queue + pulse reload every minute; the app check repeats every 3 minutes (index.html)
   function sources() {
@@ -128,9 +128,9 @@
       lims().forEach(function (x) { if (x.p >= 90) rows.push(row("" + x.n + " limit", x.p + "%", "bad")); });
       // Not checked is not the same as fine: those sources are counted and named. (The heartbeat has its own row above.)
       var S = sources(), un = S.filter(function (x) { return !x.ok && !x.own; }), names = un.map(function (x) { return x.n; }).join(", ");
-      if (rows.length) return [big(rows.length + " atka hua" + (un.length ? " · " + un.length + " not checked" : "")), list(rows), un.length ? dim("Not checked or too old: " + names + ". There may be more.") : "", srcList(S)];
+      if (rows.length) return [big(rows.length + " stuck" + (un.length ? " · " + un.length + " not checked" : "")), list(rows), un.length ? dim("Not checked or too old: " + names + ". There may be more.") : "", srcList(S)];
       if (un.length) return [h("p", "ms-big ask-big ask-unsure", un.length + " not checked", { "data-ask-unsure": String(un.length) }), dim("Nothing looks stuck in what was checked, but this was not checked or is too old: " + names + "."), srcList(S)];
-      return [big("Kuch atka nahi ✓"), dim(demo() ? "From the sample data." : "Every source below was checked recently."), srcList(S)];
+      return [big("Nothing is stuck ✓"), dim(demo() ? "From the sample data." : "Every source below was checked recently."), srcList(S)];
     },
     shipped: function () {
       var t = day(), ships = evs().filter(function (e) { return e.d === t && e.k === "ship"; }).reverse(), out = [];
@@ -154,7 +154,7 @@
       return out;
     }
   };
-  var CH = [["todo", "Mujhe kya karna hai?"], ["time", "Kitna time?"], ["stuck", "Atka kya?"], ["shipped", "Kya live hua?"]]; // M4: "what needs me" first
+  var CH = [["todo", "What do I need to do?"], ["time", "How long?"], ["stuck", "What is stuck?"], ["shipped", "What went live?"]]; // M4: "what needs me" first
 
   // ---------- bottom sheet (same look as the mission sheets), repainted every second while open ----------
   var sheet = null, back = null, body = null, prev = null, kind = "", timer = 0, lid = 0;

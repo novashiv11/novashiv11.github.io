@@ -149,10 +149,10 @@ html.dk-on,html.dk-on body{overflow:hidden}
 .yo-high svg{filter:drop-shadow(0 0 14px #F5B041AA)}.yo-star.yo-med svg{filter:drop-shadow(0 0 8px #F5B04166)}.yo-star.yo-med .yo-flame{opacity:.75}.yo-star.yo-low .yo-flame{opacity:.4}
 .yo-sl{font:600 .9375rem/1.3 system-ui,sans-serif;overflow-wrap:break-word;max-width:100%}
 /* books on a shelf */
-.yo-books{display:flex;align-items:flex-end;gap:3px;padding:0 4px;border-bottom:12px solid #6B4A33;box-shadow:0 5px 0 #4A3426,0 14px 16px -4px #000A}
-.yo-book{flex:1 1 44px;min-width:44px;max-width:104px;height:calc(112px + var(--n,6)*4px + 3*var(--fs));padding:8px 2px;border:0;border-radius:4px 4px 0 0;background:linear-gradient(90deg,#FFFFFF1F,transparent 20% 78%,#0006),var(--bk);color:var(--tx);cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 9px 0 -6px #E7D3AC88,inset 0 -9px 0 -6px #E7D3AC88}
-.yo-book span{writing-mode:vertical-rl;transform:rotate(180deg);max-height:100%;font:700 min(.875rem,22px)/1.2 system-ui,sans-serif;text-align:center;overflow-wrap:normal}
-.yo-bk0{--bk:#7A2F58}.yo-bk1{--bk:#24557C}.yo-bk2{--bk:#7A5A24}.yo-bk3{--bk:#4A4470}.yo-bk4{--bk:#7E3B31}.yo-idx{--bk:#2C3140}.yo-plant{flex:none;width:70px;height:96px;margin:0 6px 0 auto}
+.yo-books{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9.25rem,100%),1fr));gap:3px 10px;padding:0 6px;border-bottom:12px solid #6B4A33;box-shadow:0 5px 0 #4A3426,0 14px 16px -4px #000A}
+.yo-book{min-height:48px;padding:6px 10px 6px 14px;border:0;border-radius:5px 2px 2px 5px;background:linear-gradient(#FFFFFF1F,transparent 24% 74%,#0006),var(--bk);color:var(--tx);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;box-shadow:inset 9px 0 0 -6px #E7D3AC88,inset -9px 0 0 -6px #E7D3AC88}
+.yo-book span{font:700 .9375rem/1.2 system-ui,sans-serif;overflow-wrap:anywhere;min-width:0}.yo-book b{flex:none;font:600 .8125rem/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;opacity:.85}.yo-idx{grid-column:1/-1;justify-content:center}
+.yo-bk0{--bk:#7A2F58}.yo-bk1{--bk:#24557C}.yo-bk2{--bk:#7A5A24}.yo-bk3{--bk:#4A4470}.yo-bk4{--bk:#7E3B31}.yo-idx{--bk:#2C3140}.yo-plant{position:absolute;right:10px;bottom:100%;width:40px;height:55px}
 @media (max-width:759px){.yo-star:nth-child(n+4){display:none}.yo-book:nth-child(n+7):not(.yo-idx),.yo-plant{display:none}}
 @media (min-width:480px){.yo-win{flex-basis:220px}}
 /* the cabinet and the floor */
@@ -205,7 +205,7 @@ a.dk-dt{text-decoration:underline;text-decoration-color:#A8A49A;text-underline-o
   .dk-head{min-height:44px;flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;padding:18px var(--gutter) 0}#ideas .sf-door{top:18px}
   .dk-dec{padding-top:0}.dk-dh{margin:0 0 4px}.dk-dc{gap:6px;padding:8px 14px}.dk-dt{min-height:0}.dk-dc::after{top:6px;width:28px;height:28px}
 }
-@media (max-width:19.9em){.yo-book span{font-size:min(.875rem,18px);line-height:1.05}}
+
 
 /* on a wide screen the desk starts where the title stands */
 @media (min-width:900px){#ideas{--col:max(var(--gutter),calc(50vw - 560px + var(--gutter)));grid-template-columns:minmax(0,calc(444px + var(--col))) minmax(0,1fr)}#ideas .dk-dec,#ideas .dk-tray{max-width:none;padding-left:var(--col)}}

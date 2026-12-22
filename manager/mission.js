@@ -89,7 +89,9 @@
   var upd = function () { return String((Q && Q.status && Q.status.updated) || ""); }; // when the limits snapshot was written
   var ageOf = function () { return W.MGRAGE ? W.MGRAGE(upd()) : { t: "", stale: false }; };
   var paintAges = function () { if (W.MGRAGES) W.MGRAGES(); };
-  var when = function (d) { return d === today() ? "today" : d; };
+  var when = function (d) { if (d === today()) return "today"; // a person reads "3 days ago" or "16 Dec", not 2026-12-16
+    var n = Math.round((Date.parse(today()) - Date.parse(d)) / 864e5), m = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[+String(d).slice(5, 7) - 1];
+    return !(n > 0) || !m ? d : n === 1 ? "yesterday" : n < 7 ? n + " days ago" : +d.slice(8, 10) + " " + m; };
   // An event's age: "12m ago" / "3h ago" from its `at` (ticks: pulse.js repaints every [data-at]); "today" / the date when `at` is missing.
   var whenEl = function (e) { var t = e.at && W.MGRAGO ? W.MGRAGO(e.at) : ""; return e.at ? h("span", "", t || when(e.d), { "data-at": e.at, "data-at-fb": when(e.d) }) : when(e.d); };
   function siteInfo() {
@@ -106,7 +108,7 @@
   // not a branch run, or a ship (the train ships only after a green gate on main). So a fail is red only while no pass or ship came after it.
   var BRANCH = /\b(branch|worktree|feat\/|fix\/|tests\/|wt-)/i;
   var onMain = function (e) { return /\bon main\b/i.test(e.t) || !BRANCH.test(e.t); };
-  M.onMain = onMain; // the one main-only rule: ask.js ("Atka kya?") counts gate fails with this same function (C63b)
+  M.onMain = onMain; // the one main-only rule: ask.js ("What is stuck?") counts gate fails with this same function (C63b)
   var settles = function (e) { return e.k === "ship" || ((e.k === "pass" || e.k === "fail") && onMain(e)); };
   var evName = function (e) { return W.MGRNEWS ? W.MGRNEWS(e) : e.t; };
   // One gate, one answer: cockpit.js decides (the recorded gate run, else this log) and the lamp on Control, the More tile and this pill all say it.
