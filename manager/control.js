@@ -113,10 +113,12 @@
       return '<li class="lv-' + lv + '" data-lim="' + esc(r.k) + '"><span class="cr-ln">' + esc(r.label) + '</span><span class="cr-lb" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + r.p + '" aria-label="' + esc(r.label) + '"><i style="width:' + r.p + '%"></i></span><b>' + r.p + "%</b><small" + (r.at ? ' data-resets="' + esc(r.at) + '"' : "") + ">" + esc(r.r) + "</small></li>"; }).join("") +
       (/^(on|off)$/.test(ex) ? '<li class="lv-' + (ex === "on" ? "warn" : "ok") + '" data-lim="extra"><span class="cr-ln">Extra usage</span><span class="sw" data-on="' + (ex === "on") + '" role="img" aria-label="Extra usage ' + ex + '"><i></i>' + ex + "</span><b></b><small>" + (ex === "on" ? "billed past plan" : "capped at plan") + "</small></li>" : "") + "</ul>";
   }
-  var EM = { idea: "💡", ask: "🙋", ship: "🚀", pass: "✅", fail: "❌", block: "🚧" }, how = false, act = false;
+  var EM = { idea: "💡", ask: "🙋", ship: "🚀", pass: "✅", fail: "❌", block: "🚧" }, how = false, act = false, allYou = false; // folds he opened stay open when the room is redrawn
+  var moreWord = function (n) { return allYou ? "Show fewer" : "+" + n + " more"; };
   function rel(d) { var n = Math.round((new Date(today()) - new Date(d)) / 864e5); return n <= 0 ? "today" : n + "d"; }
+  var news = function (e) { return window.MGRNEWS ? MGRNEWS(e) : e.t; };
   function draw(q, ev) {
-    var day = drawn = today(), noEv = !!q.evErr && !q.evAt;
+    var day = drawn = today(), noEv = !!q.evErr && !q.evAt, left = unsent(q).length;
     var did = ev.filter(function (e) { return e.d === day; }), doing = q.claude.filter(function (i) { return i.st === "~"; });
     // Claude is on = only running lines, newest first (C high→low, then I); not-started lines go to their own Waiting part (a closed calm row)
     var rank = function (i) { var m = String(i.id).match(/^([A-Z])(\d+)/) || [, "Z", 0]; return [m[1] === "C" ? 0 : m[1] === "I" ? 1 : 2, -m[2]]; };
@@ -127,18 +129,18 @@
     root.innerHTML = '<h2>🎛 Control Room' + (DEMO ? ' <small>(demo: sample data)</small>' : '') +  (DEMO ? "" : ' <span class="cr-live"><small class="cr-up" aria-live="off" data-age-of="queue">' + ago() + '</small><button class="info" type="button" data-refresh aria-label="Refresh now">↻</button></span>') + ' <button class="info" type="button" data-how aria-label="How it works" aria-expanded="' + how + '">ⓘ</button></h2>' +
       '<div class="cr-how"' + (how ? "" : " hidden") + '><p>The DevOps engine for my life: every thought runs the same pipeline.</p><ol><li>🗺 Plan: dump a thought</li><li>🛠 Build: Claude builds</li><li>🧪 Test: all green or no ship</li><li>🚀 Ship: signed as you</li><li>📡 Monitor: pulse + deadlines</li><li>🔧 Maintain: backups, cleanup</li></ol></div>' +
       '<div class="cr-top' + (due ? "" : " solo") + '">' + due +
-      '<div class="cr-k"><div><b>' + (noEv ? "?" : did.length) + '</b><small>✅ done today' + (noEv ? " · not loaded" : "") + '</small></div><div><b>' + q.claude.length + '</b><small>⚙️ Claude jobs' + (doing.length ? " · " + doing.length + " doing" : "") + '</small></div><div class="' + (q.you.length ? "cr-hot" : "") + '"><b>' + q.you.length + '</b><small>👉 waiting on you</small></div>' +
+      '<div class="cr-k"><div><b>' + (noEv ? "?" : did.length) + '</b><small>✅ done today' + (noEv ? " · not loaded" : "") + '</small></div><div><b>' + q.claude.length + '</b><small>⚙️ Claude jobs' + (doing.length ? " · " + doing.length + " doing" : "") + '</small></div><div class="' + (left ? "cr-hot" : "") + '"><b>' + left + '</b><small>👉 waiting on you</small></div>' +
       '<div><b' + (reset ? ' data-until="' + esc(reset) + '"' : "") + '>' + (reset ? until(reset) : "–") + '</b><small>⏱ ' + (reset ? "till limit resets" : "limit: no reset logged") + "</small></div>" + tokens(q.status) + "</div></div>" +
       (q.evErr ? '<p class="inote" data-pulse-err>⚠️ pulse.json could not load (' + esc(q.evErr) + ") · " + (q.evAt ? "last good " + hhmm(q.evAt) + ": done today, gate and ships below are that old" : "no saved copy: done today, gate and ships are unknown") + "</p>" : "") +
-      '<div class="cr-bot"><div><h3>👉 Only you (' + q.you.length + ")</h3>" + (note ? '<p class="inote" role="alert">' + note + "</p>" : "") + (q.you.length ? '<ol class="cr-l cr-you">' + q.you.map(function (i, n) {
-        return (n === 3 ? '</ol><details class="cr-more"><summary>+' + (q.you.length - 3) + ' more</summary><ol class="cr-l cr-you">' : "") + '<li title="' + esc(i.id) + '"><span>' + esc(i.t) + (i.note ? "<small>" + esc(i.note) + "</small>" : "") + '</span><span class="row">' +
+      '<div class="cr-bot"><div><h3>👉 Only you (' + left + ")</h3>" + (note ? '<p class="inote" role="alert">' + note + "</p>" : "") + (q.you.length ? '<ol class="cr-l cr-you">' + q.you.map(function (i, n) {
+        return (n === 3 ? '</ol><details class="cr-more"' + (allYou ? " open" : "") + "><summary>" + moreWord(q.you.length - 3) + '</summary><ol class="cr-l cr-you">' : "") + '<li title="' + esc(i.id) + '"><span>' + esc(i.t) + (i.note ? "<small>" + esc(i.note) + "</small>" : "") + '</span><span class="row">' +
           (i.link && !DEMO ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(i.link) + '" aria-label="Open">Go ↗</a>' : "") +
           '<button class="btn" data-done="' + esc(i.id) + '"' + (sent[i.id] ? " disabled" : "") + ">" + (sent[i.id] ? "Sent ✓" : "Done ✓") + "</button></span></li>";
       }).join("") + "</ol>" + (q.you.length > 3 ? "</details>" : "") : '<p class="psub">Nothing waiting on you 🎉</p>') + "</div>" +
       "<div><h3>⚙️ Claude is on (" + run.length + ")</h3>" + (run.length ? '<ol class="cr-l cr-on">' + run.slice(0, 6).map(li).join("") + "</ol>" + (run.length > 6 ? '<p class="psub cr-on-more">+' + (run.length - 6) + " more</p>" : "") :
         '<p class="psub cr-idle">Nothing running. <small data-age-of="queue" data-age-word="Checked">' + esc(ago().replace(/^updated/, "Checked")) + "</small></p>") +
-      "<h3>📜 Done today</h3>" + (did.length ? '<ol class="cr-l">' + did.slice(-8).reverse().map(function (e) { return "<li><span><b>" + esc(e.t) + "</b><small>" + esc(e.x || "") + "</small></span></li>"; }).join("") + "</ol>" : '<p class="psub">' + (noEv ? "Unknown: pulse.json could not load." : "Nothing logged yet today.") + "</p>") +
-      '<details class="cr-act"' + (act ? " open" : "") + "><summary>📡 Activity <small>latest " + feed.length + '</small></summary><ol class="cr-ev">' + feed.map(function (e) { return "<li><span>" + (EM[e.k] || "🚀") + "</span><span>" + esc(e.t) + "</span><small" + (e.at ? ' data-at="' + esc(e.at) + '" data-at-fb="' + esc(rel(e.d)) + '"' : "") + ">" + esc((e.at && window.MGRAGO && MGRAGO(e.at)) || rel(e.d)) + "</small></li>"; }).join("") + '</ol><a class="btn" href="#pulse" data-tab="pulse">All activity ›</a></details></div></div>' +
+      "<h3>📜 Done today</h3>" + (did.length ? '<ol class="cr-l">' + did.slice(-8).reverse().map(function (e) { return "<li><span><b>" + esc(news(e)) + "</b><small>" + esc(e.x || "") + "</small></span></li>"; }).join("") + "</ol>" : '<p class="psub">' + (noEv ? "Unknown: pulse.json could not load." : "Nothing logged yet today.") + "</p>") +
+      '<details class="cr-act"' + (act ? " open" : "") + "><summary>📡 Activity <small>latest " + feed.length + '</small></summary><ol class="cr-ev">' + feed.map(function (e) { return "<li><span>" + (EM[e.k] || "🚀") + "</span><span>" + esc(news(e)) + "</span><small" + (e.at ? ' data-at="' + esc(e.at) + '" data-at-fb="' + esc(rel(e.d)) + '"' : "") + ">" + esc((e.at && window.MGRAGO && MGRAGO(e.at)) || rel(e.d)) + "</small></li>"; }).join("") + '</ol><a class="btn" href="#pulse" data-tab="pulse">All activity ›</a></details></div></div>' +
       (wait.length ? '<div class="cr-wait"><h3>🕒 Waiting (' + wait.length + ')</h3><ol class="cr-l">' + wait.map(li).join("") + "</ol></div>" : "");
     extras(q);
   }
@@ -239,9 +241,13 @@
     if (window.MGRDATA) MGRDATA("cost.json").then(function (d) { COST = d; }, function (s) { costErr = String(s || "error"); }).then(function () { if (last) draw(last[0], last[1]); });
   }
   // Demo: made-up sample work, nothing fetched or sent.
-  var iso = function (h) { return new Date(Date.now() + h * 36e5).toISOString().slice(0, 16); };
-  var SAMPLE = "# status: reset=" + iso(62.4) + " | updated=" + new Date().toISOString() + " | used=58 | pace=ok | s5h=41@" + iso(2.5) + " | wkall=58@" + iso(62.4) + " | wkfable=72@" + iso(62.4) + " | ctx=35 | extra=off\n## Deadlines\n- " + new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) + " | Driving test | next: one 10-minute mock test -> https://example.com/mock\n- " + new Date(Date.now() + 12 * 864e5).toISOString().slice(0, 10) + " | Tax refund claim | next: find last year\'s P60\n## Shiv\n[ ] S1 | Shiv | Approve the Garden app release -> https://example.com/garden | checks green\n[ ] S2 | Shiv | Pick a name for the Recipe app -> https://example.com/names\n## Claude\n[~] C1 | Testing every app on phone and laptop | 6 of 9 done\n[ ] C2 | Nightly backup of all projects\n[ ] C3 | Weekly security scan\n";
-  var SEV = [{ d: today(), k: "ship", t: "Garden app 1.3 live", x: "Watering reminders, 212 checks passed" }, { d: today(), k: "pass", t: "Security scan clean", x: "20 checks, 0 high" }, { d: today(), k: "ship", t: "Recipe app: shopping list", x: "Tap a recipe, get the list" }];
+  // The words and numbers are the one sample every screen reads (demo-seed.js), written as a queue so the same reader is used.
+  function sampleQ() { var S = window.MGRSAMPLE, L = S.limits, wk = S.iso(L.week);
+    return "# status: reset=" + wk + " | updated=" + S.iso(-6) + " | used=" + L.wkall + " | pace=ok | s5h=" + L.s5h + "@" + S.iso(L.reset) + " | wkall=" + L.wkall + "@" + wk + " | wkfable=" + L.wkfable + "@" + wk + " | ctx=35 | extra=off\n## Deadlines\n" +
+      S.dates.map(function (x) { return "- " + x.d + " | " + x.t + " | next: " + x.next; }).join("\n") + "\n## Shiv\n" + MOVES.map(function (i) { return "[ ] " + i.id + " | Shiv | " + i.t + " | " + (/shelf/.test(i.t) ? "Garden: the balcony shelf" : i.note || "Sample"); }).join("\n") +
+      "\n## Claude\n" + S.jobs().map(function (i) { return "[" + i.st + "] " + i.id + " | Claude | " + i.t + " | " + i.note; }).join("\n") + "\n"; }
+  var MOVES = null;
+  function demoRead() { if (!MOVES) MOVES = window.MGRSAMPLE.you().slice(); last = [parse(sampleQ()), window.MGRSAMPLE.events]; last[0].demo = true; }
   var last = null, first = true, sig = "", lastAt = 0, inflight = false, again = false, TICK = +window.MGR_TICK || 6e4, drawn = "", evAt = 0;
   // What the last read of the queue really was. ok=false: the screen shows the last good copy (or nothing), never "all clear".
   var QS = window.MGRQSTATE = { ok: false, why: "not loaded yet", at: 0 };
@@ -250,11 +256,14 @@
   function ago() { if (!lastAt) return "loading…"; var s = Math.round((Date.now() - lastAt) / 1e3); return "updated " + (s < 60 ? s + "s" : Math.round(s / 60) + "m") + " ago"; }
   function stamp() { var e = root.querySelector(".cr-up"); if (e) { e.removeAttribute("data-age-pre"); e.textContent = ago(); } if (window.MGRFRESH) MGRFRESH.tick(); }
   // Everything that shows "needs you" or deadlines (Do next, Plan, Path) listens to this, so they all agree with this room.
-  function tell(q, ev) { if (q) q.ev = ev || []; window.MGRQ = q; document.dispatchEvent(new CustomEvent("mgr-queue", { detail: q })); }
+  // `you` there = his moves he has not tapped Done on (one count on every screen); `youAll` keeps the sent ones for the list that shows "Sent".
+  function unsent(q) { return q.you.filter(function (i) { return !sent[i.id]; }); }
+  function tell(q, ev) { if (q) { q.ev = ev || []; q = Object.assign({}, q, { you: unsent(q), youAll: q.you }); if (DEMO && window.MGRPROJ) MGRPROJ.SAMPLE.you = q.you; } // a move ticked off in the demo leaves the quest board too
+    window.MGRQ = q; document.dispatchEvent(new CustomEvent("mgr-queue", { detail: q })); }
   var rlTill = 0, rlTimer = 0;
   function load(force) {
     loadTips();
-    if (DEMO) { last = [parse(SAMPLE), SEV]; last[0].demo = true; tell(last[0], last[1]); return draw(last[0], last[1]); }
+    if (DEMO) { if (!window.MGRSAMPLE.ready()) return window.MGRSAMPLE.when(load); demoRead(); tell(last[0], last[1]); return draw(last[0], last[1]); }
     if (rlTill && Date.now() < rlTill && !force) return; // M1: GitHub asked us to wait: no request until then (a tap on "Try again" may ask once)
     if (inflight) { again = true; return; } inflight = true; loadExtras(); // a change seen mid-load is loaded right after, never dropped
     var pulse = first && window.MGRDATA ? MGRDATA("pulse.json") : get("pulse.json", true); first = false;
@@ -290,7 +299,7 @@
       .catch(function (s) { note = s && s.rl ? esc(s.msg) + ". Not sent: tap Done again after that." : s === 403 || s === 404 ? 'Your key can\'t post yet: give it Issues → Read and write. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Couldn't send, try again."; if (window.TOAST) TOAST("Not sent: see the note above the list"); })
       .then(function () { if (last) draw(last[0], last[1]); });
   });
-  root.addEventListener("toggle", function (e) { var t = e.target; if (t.classList && t.classList.contains("cr-act")) act = t.open; if (t.getAttribute && t.getAttribute("data-keep")) OPEN[t.getAttribute("data-keep")] = t.open; }, true);
+  root.addEventListener("toggle", function (e) { var t = e.target; if (t.classList && t.classList.contains("cr-act")) act = t.open; if (t.classList && t.classList.contains("cr-more") && t.isConnected) { allYou = t.open; t.querySelector("summary").textContent = moreWord(t.querySelectorAll("li").length); } if (t.getAttribute && t.getAttribute("data-keep")) OPEN[t.getAttribute("data-keep")] = t.open; }, true);
   // Live while visible: refetch on return (visibility, focus, back/forward cache) and every TICK; paused when hidden.
   var soon = function () { if (!document.hidden && Date.now() - lastAt > 3e3) load(); };
   document.addEventListener("visibilitychange", soon); window.addEventListener("focus", soon); window.addEventListener("online", soon); // L1: back online = ask now, not at the next tick window.addEventListener("pageshow", function (e) { if (e.persisted) soon(); });
@@ -301,7 +310,7 @@
   // listener (mission, ask, plan) is told again, so "done today" and the deadline days belong to the new day.
   function clock() {
     ages(); if (!last) return;
-    if (drawn && drawn !== today()) { var y = window.scrollY; if (DEMO) { last = [parse(SAMPLE), SEV]; last[0].demo = true; } tell(last[0], last[1]); draw(last[0], last[1]); if (!DEMO) stamp(); if (window.scrollY !== y) window.scrollTo({ top: y, behavior: "instant" }); return; }
+    if (drawn && drawn !== today()) { var y = window.scrollY; if (DEMO) demoRead(); tell(last[0], last[1]); draw(last[0], last[1]); if (!DEMO) stamp(); if (window.scrollY !== y) window.scrollTo({ top: y, behavior: "instant" }); return; }
     [].forEach.call(root.querySelectorAll("[data-until]"), function (el) { var t = until(el.getAttribute("data-until")); if (el.textContent !== t) el.textContent = t; });
     [].forEach.call(root.querySelectorAll("[data-resets]"), function (el) { var t = resetsIn(el.getAttribute("data-resets")); if (el.textContent !== t) el.textContent = t; });
   }

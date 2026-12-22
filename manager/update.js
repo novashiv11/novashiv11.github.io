@@ -101,7 +101,7 @@
   var ago = function (ms) { var s = Math.max(0, Math.floor(ms / 1e3)); return (s < 60 ? s + "s" : s < 3600 ? Math.floor(s / 60) + "m" : s < 172800 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d") + " ago"; };
   var put = function (el, t) { if (el.textContent !== t) el.textContent = t; };
   // text budget: the strip never prints raw agent titles: several jobs = "N running", one = its short line (the full text is in the sheet)
-  var brief = function (t) { t = String(t || "working"); var L = W.LE; if (!L || !L.jobs) return t; var js = L.jobs(t); return js.length > 1 ? js.length + " running" : L.short(js[0] || t, 6, 40) || "working"; };
+  var brief = function (t) { t = String(t || "working"); var L = W.LE; if (!L || !L.jobs) return t; var js = L.jobs(t); return js.length > 1 ? js.length + " jobs now" : L.short(js[0] || t, 6, 40) || "working"; };
   // v: what the strip is showing right now (also what the sheet and the tests read). okAt = last answer from GitHub, bad = the last ask failed.
   var cur = null, sample = false, okAt = 0, bad = false, v = W.MGRSTRIP = { state: "none", hbAge: null };
   function draw() {
@@ -152,7 +152,7 @@
   }
   open.addEventListener("click", openSheet);
   var owner = doc.documentElement.classList.contains("owner") && !(W.DEMO && W.DEMO.on);
-  if (!owner || !W.MGRDATA) { sample = true; cur = { at: new Date().toISOString(), session: "PC", task: "Building the live strip", step: "writing tests", pct: 62, eta: "4m", agents: [] }; draw(); return; }
+  if (!owner || !W.MGRDATA) { sample = true; cur = { at: new Date().toISOString(), session: "PC", task: "Fix the drip line", step: "testing it", pct: 62, eta: "4m", agents: [] }; draw(); return; }
   var first = true, subs = [];
   // data: the latest heartbeat (null until one arrives), at: when this page last got an answer, on(fn): called now if there is one, and on every answer
   var L = W.MGRLIVE = { data: null, at: 0, on: function (fn) { subs.push(fn); if (L.at) fn(L.data, L.at); } };

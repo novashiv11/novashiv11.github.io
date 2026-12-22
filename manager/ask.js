@@ -135,7 +135,7 @@
     shipped: function () {
       var t = day(), ships = evs().filter(function (e) { return e.d === t && e.k === "ship"; }).reverse(), out = [];
       out.push(big(ships.length ? ships.length + " live today" : "Nothing shipped today yet"));
-      if (ships.length) out.push(list(ships.map(function (e) { return row("🚀 " + e.t, (W.MGRAGO && W.MGRAGO(e.at || e.ts)) || "today", "ok"); })));
+      if (ships.length) out.push(list(ships.map(function (e) { return row("🚀 " + (W.MGRNEWS ? W.MGRNEWS(e) : e.t), (W.MGRAGO && W.MGRAGO(e.at || e.ts)) || "today", "ok"); })));
       out.push(list([row("Running version", ver || "unknown"), row("Read from", ver ? verSrc : "–")]));
       return out;
     },

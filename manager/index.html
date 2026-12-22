@@ -117,10 +117,10 @@ function shown(apps){ // search + filter; "Changed this week" lists newest first
 }
 function render(){
   const apps=cfg.apps.filter(a=>!a.hidden);
-  const up=apps.filter(a=>pub(a)&&gh[a.id]&&gh[a.id].up===true).length,down=apps.filter(a=>pub(a)&&gh[a.id]&&gh[a.id].up===false).length,pv=apps.filter(a=>a.private&&!a.soon).length;
+  const up=apps.filter(a=>pub(a)&&gh[a.id]&&gh[a.id].up===true).length,down=apps.filter(a=>pub(a)&&gh[a.id]&&gh[a.id].up===false).length,pv=apps.filter(a=>a.private&&!a.soon).length,bld=apps.filter(a=>a.soon).length; // the parts add up to the total; no date from GitHub = no "this week", never 0
   const week=apps.filter(a=>gh[a.id]&&gh[a.id].date&&Date.now()-new Date(gh[a.id].date)<7*864e5).length;
   const wait=apps.filter(a=>pub(a)&&!(gh[a.id]&&typeof gh[a.id].up==='boolean')).length; // not answered yet: said, never counted as live or down
-  $('sum').innerHTML=`<b>${apps.length}</b> projects${up||!wait?` · <b class="g">${up}</b> live`:''}${wait?` · <b>${wait}</b> checking`:''}${down?` · <b class="r">${down}</b> down`:''}${pv?` · <b>${pv}</b><span class="ap-x"> 🔒</span> private`:''} · <b>${week}</b> this week`;
+  $('sum').innerHTML=`<b>${apps.length}</b> apps${up||!wait?` · <b class="g">${up}</b> live`:''}${wait?` · <b>${wait}</b> checking`:''}${down?` · <b class="r">${down}</b> down`:''}${pv?` · <b>${pv}</b><span class="ap-x"> 🔒</span> private`:''}${bld?` · <b>${bld}</b> in build`:''}${apps.some(a=>gh[a.id]&&gh[a.id].date)?` · <b>${week}</b> changed this week`:''}`;
   if(flt==='down'&&!down)flt='all';
   $('chips').innerHTML=Object.entries(FL).filter(([k])=>k!=='down'||down).map(([k,v])=>`<button data-f="${k}" class="${flt===k?'on':''}" aria-pressed="${flt===k}">${v}${k==='down'?' '+down:''}</button>`).join('');
   const list=shown(apps);
@@ -297,6 +297,6 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 load(false);
 }
 </script>
-<script src="owner.js?v=76"></script><script src="sync.js?v=76"></script><script src="plan.js?v=76"></script><script src="walk.js?v=76"></script><script src="pulse.js?v=76"></script><script src="engine.js?v=76"></script><script src="tabs.js?v=76"></script><script src="nudge.js?v=76"></script><script src="say.js?v=76"></script><script src="ideas.js?v=76"></script><script src="control.js?v=76"></script><script src="cockpit.js?v=76"></script><script src="codex.js?v=76"></script><script src="umbra.js?v=76"></script><script src="mission.js?v=76"></script><script src="update.js?v=76" defer></script><script src="ask.js?v=76"></script><script src="projects.js?v=76"></script><script src="map.js?v=76"></script><script src="calm.js?v=76" defer></script><script src="world.js?v=76" defer></script><script src="home.js?v=76" defer></script><script src="you.js?v=76" defer></script>
+<script src="owner.js?v=76"></script><script src="sync.js?v=76"></script><script src="plan.js?v=76"></script><script src="say.js?v=76"></script><script src="walk.js?v=76"></script><script src="pulse.js?v=76"></script><script src="engine.js?v=76"></script><script src="tabs.js?v=76"></script><script src="nudge.js?v=76"></script><script src="ideas.js?v=76"></script><script src="control.js?v=76"></script><script src="cockpit.js?v=76"></script><script src="codex.js?v=76"></script><script src="umbra.js?v=76"></script><script src="mission.js?v=76"></script><script src="update.js?v=76" defer></script><script src="ask.js?v=76"></script><script src="projects.js?v=76"></script><script src="map.js?v=76"></script><script src="calm.js?v=76" defer></script><script src="world.js?v=76" defer></script><script src="home.js?v=76" defer></script><script src="you.js?v=76" defer></script>
 </body>
 </html>

@@ -24,4 +24,11 @@
     if (head.replace(/[^\p{L}\p{N}]/gu, "").length < 4) head = c.replace(/[():;|]/g, " ").replace(/\s+/g, " ").trim();
     return cut(head, max) || cut(String(text || "").trim(), max);
   };
+  // MGRNEWS(event): the line of a log event. "cr2 is live" names a build, not a thing he knows: it says the version when the event has one,
+  // else "A release went live". Real names ("Kissa is live") and every longer line stay as written.
+  window.MGRNEWS = function (e) {
+    var s = String(e && e.t != null ? e.t : "").replace(/\s+/g, " ").trim(), m = /^(\S+) is live\.?$/.exec(s); if (!m || e.k !== "ship") return s;
+    var n = m[1], v = /^(?:mgr-)?(v\d+)$/.exec(String(e.v || "")) || /^(?:mgr-)?(v\d+)(?:-[a-z]+)?$/.exec(n);
+    return !/^[a-z][a-z0-9-]*$/.test(n) ? s : v ? v[1] + " went live" : "A release went live";
+  };
 })();

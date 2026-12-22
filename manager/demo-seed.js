@@ -84,3 +84,28 @@ window.DEMO && DEMO.on && (window.MGR_DEMO = (function () {
     },
   };
 })());
+// ONE made-up sample for visitors and the demo: every screen that shows a number to a non-owner reads it from here, so they all tell one story.
+// The jobs and his moves are the quest board's own sample (projects.js), the stages are the road's own (map.js); the counts are worked out, never typed twice.
+// Everything is invented. The owner never reads this.
+window.MGRSAMPLE = (function () {
+  var W = window, M = 6e4, D1 = 864e5, T0 = Date.now(), two = function (n) { return ("0" + n).slice(-2); };
+  var day = function (ms) { var d = new Date(ms); return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); };
+  var iso = function (min) { return new Date(Date.now() + min * M).toISOString(); }, mid = new Date(T0).setHours(0, 0, 0, 0);
+  // [minutes ago, kind, title, detail, version]: old to new. The last four happened today, also when the page opens just after midnight.
+  var events = [[8 * 1440, "idea", "Grow tomatoes up the railing", "Noted on the balcony, one line"], [7 * 1440, "ask", "Which shelf gets the most sun?", "Answer: the top one, from noon"], [6 * 1440, "ship", "Balcony plan on one page", "Two programs, three projects", "v10"],
+    [5 * 1440, "fail", "Drip line leaked in the test", "The top shelf stayed dry"], [4 * 1440, "pass", "Drip line holds water", "Ten litres, no leak"], [3 * 1440, "ship", "Drip line sketch", "Three shelves, one tap", "v11"], [2 * 1440, "idea", "Maybe a small chilli plant too", "Parked for the summer"], [1 * 1440, "block", "Shelf paint needs a colour", "Two tins to choose from"],
+    [240, "ship", "Pots picked for the tomato wall", "Four pots, one spare", "v12"], [130, "ship", "Shopping list template", "Five lunches, one list", "v13"], [21, "pass", "Security scan clean", "20 checks, one thing to look at"], [18, "ship", "Garden app 1.3 live", "Watering reminders, 212 checks passed", "v14"]]
+    .map(function (e, i, l) { var late = l.length - i <= 4, at = T0 - e[0] * M; if (late) at = Math.max(at, Math.min(T0, mid + (4 - l.length + i) * 1e3)); return { d: day(at), at: new Date(at).toISOString(), k: e[1], t: e[2], x: e[3], v: e[4] }; });
+  var board = function () { return (W.MGRPROJ || {}).SAMPLE || null; }, road = function () { return (W.MGRMAP || {}).SAMPLE || null; };
+  // Claude's jobs, one line each, in the queue's own shape; the open counts the district tiles show come from the same lines
+  function jobs() { var out = []; ((board() || {}).programs || []).forEach(function (g) { g.open = 0; g.projects.forEach(function (p) { p.open = p.running = 0; p.items.forEach(function (i) { if (i.st === "open") { p.open++; g.open++; } if (i.st === "running") p.running++;
+    if (i.st !== "done") out.push({ id: i.id, st: i.st === "running" ? "~" : " ", t: i.t, note: g.name + ", " + p.name }); }); }); }); return out; }
+  var you = function () { return (board() || {}).you || []; };
+  function stages() { var r = road(); if (!r) return null; return { as_of: iso(-60), stages: r.stages.map(function (x) { var c = x.checks || [], p = c.filter(function (k) { return k.proven; }).length; return { id: x.id, name: x.name, gloss: x.gloss, here: x.here, checks_total: c.length, checks_proven: p, percent: c.length ? Math.round(100 * p / c.length) : 0 }; }) }; }
+  var findings = [{ severity: "high", what: "The garden app still asks for a location it does not need." }, { severity: "normal", what: "The recipe photos have no short description." }, { severity: "normal", what: "The backup was last tried out five weeks ago." }, { severity: "normal", what: "Two pages use the old button colour." }];
+  var limits = { s5h: 41, wkall: 58, wkfable: 72, reset: 150, week: 3700 }, dates = [{ d: day(T0 + 3 * D1), n: 3, t: "Driving test", next: "one 10-minute mock test" }, { d: day(T0 + 12 * D1), n: 12, t: "Tax refund claim", next: "find last year's P60" }];
+  document.addEventListener("DOMContentLoaded", function () { if (document.documentElement.classList.contains("owner") || !board() || !road()) return; jobs(); W.MGRMAP.render(); }); // the district tiles count the same lines
+  return { events: events, jobs: jobs, you: you, stages: stages, findings: findings, limits: limits, dates: dates, iso: iso, today: function () { var d = day(Date.now()); return events.filter(function (e) { return e.d === d; }).length; },
+    ready: function () { return !!(board() && road()); }, when: function (fn) { if (board() && road()) fn(); else document.addEventListener("DOMContentLoaded", fn); },
+    cost: { hours: 12, days: 5, ships: events.filter(function (e) { return e.v; }).length } };
+})();

@@ -41,7 +41,9 @@
     frame('<p class="inote" data-pulse-fail></p>', "</div>", " pu-off");
     root.querySelector("[data-pulse-fail]").textContent = "Could not load the pulse. Nothing is shown rather than old or sample events.";
   };
-  (window.MGRDATA ? MGRDATA("pulse.json") : fetch(new URL("pulse.json", document.currentScript ? document.currentScript.src : location.href), { cache: "no-cache" }).then(function (r) { return r.json(); })).then(function (P) {
+  // visitors and the demo: the one made-up sample every other screen reads (demo-seed.js), so the newest signal is the ship Control shows
+  var SMP = window.MGRSAMPLE && !document.documentElement.classList.contains("owner") ? window.MGRSAMPLE : null, place = window.MGRPLACE ? MGRPLACE("pulse") : null;
+  (SMP ? Promise.resolve({ events: SMP.events }) : window.MGRDATA ? MGRDATA("pulse.json") : fetch(new URL("pulse.json", document.currentScript ? document.currentScript.src : location.href), { cache: "no-cache" }).then(function (r) { return r.json(); })).then(function (P) {
     var dayOf = function (e) { return String(e.d || String(e.at || "").slice(0, 10)); };
     // newest first; the log is grouped by day, so days are in order (inside a day the file's own order stays)
     var conv = function (list) { return list.filter(function (e) { return e && e.k; }).map(function (e) { return T[e.k] ? e : Object.assign({}, e, { k: "ship" }); }).reverse().map(function (e, i) { return [e, i, dayOf(e)]; })
@@ -56,13 +58,14 @@
     function dayName(d) { var r = rel(d), m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d); if (r === "today" || r === "yesterday") return r; if (!m) return d || "no date";
       var t = new Date(+m[1], m[2] - 1, +m[3]); return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][t.getDay()] + " " + t.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][t.getMonth()] + (m[1] === tod().slice(0, 4) ? "" : " " + m[1]); }
     var age = function (e) { var r = rel(dayOf(e)); return h("small", { "data-at": e.at || null, "data-at-fb": e.at ? r : null }, [(e.at && MGRAGO(e.at)) || r]); };
-    var ttl = function (e) { var t = String(e.t == null ? "" : e.t).replace(/\s+/g, " ").trim(); return window.LE && LE.clip && LE.clip(t, 14, 84) || t; };
+    var said = function (e) { return window.MGRNEWS ? MGRNEWS(e) : String(e.t == null ? "" : e.t).replace(/\s+/g, " ").trim(); }; // no internal code names (say.js)
+    var ttl = function (e) { var t = said(e); return window.LE && LE.clip && LE.clip(t, 14, 84) || t; };
     var plural = function (k) { return k + (k === 1 ? " signal" : " signals"); };
-    frame('<div data-pu-air></div><small class="fresh" data-age-of="pulse"></small>',
+    frame((SMP ? '<span class="ck-stamp pu-smp">Sample</span>' : "") + '<div data-pu-air></div><small class="fresh" data-age-of="pulse"></small>',
       '<div class="pu-set"><p class="pu-lcd" data-pu-lcd></p><div class="pu-dial" aria-hidden="true"><i></i></div><div class="pu-st" role="group" aria-label="Tune to one kind">' +
       ["all"].concat(KS).map(function (k) { return '<button type="button" data-pk="' + k + '">' + ic(k === "all" ? ALLI : T[k][3]) + "<b></b><span>" + (k === "all" ? "All" : T[k][1]) + "</span></button>"; }).join("") + '</div></div></div><div class="pu-log"><div class="pl"></div><div class="pu-end"></div></div>');
     var $ = function (s) { return root.querySelector(s); }, log = $(".pl"), end = $(".pu-end");
-    function sign(e, i) { var on = open === id(e), t = ttl(e), full = String(e.t == null ? "" : e.t).replace(/\s+/g, " ").trim(), x = e.x == null ? "" : String(e.x).trim();
+    function sign(e, i) { var on = open === id(e), t = ttl(e), full = said(e), x = e.x == null ? "" : String(e.x).trim();
       return h("li", { "class": e.k + (on ? " on" : "") }, [h("span", { "class": "pu-blip" }, [pic(T[e.k][3], "pu-i")]), pic(T[e.k][4], "pu-w", "0 0 28 24"), h("div", { "class": "pu-sign" }, [
         h("button", { type: "button", "data-pi": i, "aria-expanded": String(on) }, [h("b", null, [t]), h("span", { "class": "pu-m" }, [h("span", { "class": "pu-k" }, [T[e.k][2]]), age(e)])]),
         h("p", { hidden: !on }, [t !== full ? h("strong", null, [full]) : "", x || (t === full ? "Nothing more was written down for this one." : "")])])]); }
@@ -96,7 +99,7 @@
     });
     function set(li, on) { li.classList.toggle("on", on); li.querySelector("[data-pi]").setAttribute("aria-expanded", String(on)); li.querySelector("p").hidden = !on; }
     root._pulse = { filter: tune };
-    render();
+    render(); if (place) place(function (tall) { while (rows.length > shown && document.scrollingElement.scrollHeight < tall) more(); });
     // Owner: the Control Room reloads pulse.json (timer + sync beacon) and shares it here, so this list is live with no second fetch.
     var live = function (q) { if (!q || q.demo || !q.ev || !q.ev.length || !document.documentElement.classList.contains("owner")) return; var n = conv(q.ev); if (JSON.stringify(n) === JSON.stringify(E)) return; E = n; render(); };
     document.addEventListener("mgr-queue", function (e) { live(e.detail); }); if (window.MGRQ) live(window.MGRQ);

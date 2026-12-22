@@ -16,10 +16,10 @@
   var E = window.ENGINE = { renders: 0 }; // test hook: how many times the pipeline was repainted
   function paint() { var k = JSON.stringify(n); if (k === shown) return; shown = k; E.renders++; draw(n); } // same numbers: no repaint
   function calc() {
-    var items = [], c = function (k) { return ev.filter(function (e) { return e && e.k === k; }).length; };
+    var items = [], KN = /^(idea|ask|pass|fail|block)$/, c = function (k) { return ev.filter(function (e) { return e && e.k && (KN.test(e.k) ? e.k : "ship") === k; }).length; }; // an unknown kind is a ship, as in Pulse
     if (plan && plan.phases) plan.phases.forEach(function (p) { items = items.concat(p.items); });
     n.idea = ideas + c("idea"); n.plan = items.filter(function (i) { return i.s === "next" || i.s === "later"; }).length;
-    n.build = items.filter(function (i) { return i.s === "doing"; }).length || items.filter(function (i) { return i.s === "next"; }).length;
+    n.build = items.filter(function (i) { return i.s === "doing"; }).length; // nothing being built = 0, never the "next" steps
     n.test = c("pass"); n.ship = c("ship");
     n.live = document.querySelectorAll(".pill.up").length || n.live || null;
     paint();

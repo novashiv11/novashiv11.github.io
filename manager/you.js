@@ -31,7 +31,7 @@
       var SF = W.SOULFORGE || {}, md = String(r[0] || ""), nodes = SF.parseSoul ? SF.parseSoul(md) : [], ds = SF.parseDecisions ? SF.parseDecisions(r[1]) : [];
       var nm = (md.match(/^#\s*SOUL:\s*([^(\n]+)/m) || [])[1], dg = (md.match(/Digested:\s*(\d{4}-\d{2}-\d{2})/) || [])[1], nu = (md.match(/newest utterance:\s*(\S+)/) || [])[1];
       data = { name: (nm || "").trim() || "You", digested: dg ? dg + "T12:00:00Z" : "", newest: nu || "", nodes: nodes, sections: (md.match(/^#+ +.*$/gm) || []).map(function (l) { return l.replace(/^#+ +/, "").trim(); }), decisions: ds, decoder: null }; err = ""; paint();
-    }, function (s) { err = "Could not read what you have taught it (" + (s || "offline") + "). Nothing private is shown."; asked = false; paint(); });
+    }, function (s) { err = s === 404 ? "What you have taught it is not in your private notes yet." : "Could not read what you have taught it. Check your connection, then try again."; paint(); });
   }
 
   // ---------- paint ----------
@@ -44,7 +44,7 @@
   var books = function (d) { var m = {}, l = []; d.nodes.forEach(function (n) { if (n.sec === "Values") return; if (!m[n.sec]) l.push(m[n.sec] = { sec: n.sec, ns: [] }); m[n.sec].ns.push(n); }); return l.sort(function (a, b) { return b.ns.length - a.ns.length; }); };
   function hero(d) {
     var cnt = d ? [[d.nodes.length, "beliefs"], [d.decisions.length, "decisions"]].filter(function (c) { return c[0] > 0; }) : [], known = [];
-    cnt.forEach(function (c, i) { if (i) known.push(" and "); known.push(h("b", "", String(c[0])), " " + c[1]); }); if (cnt.length) known.push(" on record"); else if (!d) known.push("Reading what you have taught it…");
+    cnt.forEach(function (c, i) { if (i) known.push(" and "); known.push(h("b", "", String(c[0])), " " + c[1]); }); if (cnt.length) known.push(" on record"); else if (!d && !err) known.push("Reading what you have taught it…");
     return h("section", "yo-hero", [
       h("button", "yo-frame", svg("0 0 96 112", [["rect", { x: 3, y: 3, width: 90, height: 106, rx: 5, class: "yo-wood" }], ["rect", { x: 12, y: 12, width: 72, height: 88, rx: 2, class: "yo-pic" }], ["circle", { cx: 66, cy: 32, r: 9, class: "yo-moon" }], ["circle", { cx: 46, cy: 50, r: 14, class: "yo-skin" }], ["path", { d: "M32 50a14 14 0 0 1 28 0c-6-6-20-8-28 0z", class: "yo-hair" }], ["path", { d: "M20 100c2-22 14-30 26-30s24 8 26 30z", class: "yo-shirt" }]]), { type: "button", "data-yo-open": "me", "aria-label": "Portrait: what it knows about " + (d ? d.name : "you") }),
       h("div", "yo-hw", [h("h2", "", d ? d.name : "You"), h("p", "yo-role", mode()), known.length ? h("p", "yo-known", known) : "", d ? stamp(d.sample, d.digested) : ""])]);
@@ -104,13 +104,14 @@
     var d = data, kids = [];
     if (d && d.sample) kids.push(h("span", "yo-smp", "Sample", { "data-testid": "yo-sample" }));
     kids.push(h("div", "yo-wall", [hero(d), view()]));
-    if (err) kids.push(h("p", "yo-err", err));
+    if (err) kids.push(h("div", "yo-err", [h("p", "", err, { style: "margin:0 0 12px;color:var(--tx)" }), h("button", "btn", "Retry", { type: "button", "data-yo-retry": "", style: "min-height:48px;padding:0 24px" })], { role: "status" }));
     if (d) [lamps(d), shelf(d)].forEach(function (b) { if (b) kids.push(b); });
     kids.push(cabinet(), h("div", "yo-floor", dog(), { "aria-hidden": "true" }));
     box.replaceChildren.apply(box, kids); if (sheet) show1(open);
   }
   root.addEventListener("click", function (e) {
     if (e.target.closest("[data-yo-shut]")) return shut();
+    if (e.target.closest("[data-yo-retry]")) return location.reload(); // the shared reader keeps a failed answer until the page loads again; a refresh lands back on this screen
     var f = e.target.closest("[data-flip]"); if (f) { f.setAttribute("aria-pressed", String(f.getAttribute("aria-pressed") !== "true")); return; }
     var o1 = e.target.closest("[data-yo-open]"); if (o1) return show1(o1.dataset.yoOpen);
     var t = e.target.closest("[data-yo-tile]"); if (!t) return; var id = t.dataset.yoTile;

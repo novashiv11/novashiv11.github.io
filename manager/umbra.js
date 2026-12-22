@@ -67,7 +67,7 @@
   var bar = mk("div", "lt-bar"), tog = mk("div", "lt-tog", null, { role: "group", "aria-label": "View" });
   var bWeb = mk("button", "", "Web", { type: "button", "data-v": "web", "aria-pressed": "false" }), bPath = mk("button", "", "Path", { type: "button", "data-v": "path", "aria-pressed": "false" });
   tog.append(bWeb, bPath);
-  var duep = mk("button", "lt-due", "", { type: "button" }), how = mk("button", "lt-howb", "How drawn", { type: "button", "aria-haspopup": "dialog" });
+  var duep = mk("button", "lt-due", "", { type: "button", hidden: "" }), how = mk("button", "lt-howb", "How drawn", { type: "button", "aria-haspopup": "dialog" });
   var stat = mk("p", "lt-stat", "");
   bar.append(tog, duep, how);
   var stage = mk("div", "lt-stage"), web = mk("div", "lt-web"), ptop = mk("div", "lt-ports"), pbot = mk("div", "lt-ports"), disc = mk("div", "lt-disc");
@@ -87,9 +87,10 @@
   box.append(full, srch, hw);
 
   var VIEW = null, F = null, H = [], PG = 0, ROT = 0, VR = 0, RAF = 0, GOAL = null, DW = 360, DH = 400, DRAG = null, nodes = {}, links = [], LAY = null;
-  // short name: first clause of the rule, cut at a word boundary, at most 28 characters, never an ellipsis
-  function name(o) { var t = o.rule.replace(/\s+/g, " ").trim(), c = t.split(/[.;:,(\u2014\u2013]| - /)[0].trim() || t;
-    if (c.length <= 28) return c; var w = c.split(" "), out = ""; for (var i = 0; i < w.length; i++) { var n = out ? out + " " + w[i] : w[i]; if (n.length > 28) break; out = n; } return out || c.slice(0, 28); }
+  // short name: the first clause of the rule when it is whole, else cut at a word boundary with an ellipsis; at most 28 characters. The card has the full rule
+  function name(o) { var t = o.rule.replace(/\s+/g, " ").trim(), m = t.match(/[.;:](?=\s|$)|[,(\u2014\u2013]| - /), c = (m && t.slice(0, m.index).trim()) || t;
+    if (c.length <= 28 && !(m && /[,(]/.test(m[0]))) return c; var w = c.split(" "), out = ""; for (var i = 0; i < w.length; i++) { var n = out ? out + " " + w[i] : w[i]; if (n.length > 27) break; out = n; }
+    out = out || c.slice(0, 27); while (/\s(a|an|and|as|at|before|but|by|for|from|if|in|is|not|of|on|or|than|that|the|to|when|with|will)$/i.test(out)) out = out.replace(/\s+\S+$/, ""); return out + "\u2026"; }
   function imp(o) { return o.bn * 2 + Math.min(o.ln.length, 4) + (o.gd === "B" || o.gd === "M" ? 2 : 0) + (o.due ? 3 : 0); }
 
   function shape(o, p) { // Block = solid paper with a lock, Machine = blue ring + dot, Honour = dim ring, Decision = diamond; broken = red crack + count; block due = pulsing red ring
@@ -118,7 +119,7 @@
   }
   function stamp() {
     var cm = box.querySelector(".cx-mode"); if (!cm) return;
-    if (!M) { cm.className = "cx-mode"; cm.textContent = err || "Opening…"; return; }
+    if (!M) { cm.className = "cx-mode"; cm.textContent = ""; return; }
     if (M.demo) { cm.className = "cx-mode cx-smp"; cm.textContent = "Sample"; }
     else { cm.className = "cx-mode"; cm.textContent = M.as_of && !isNaN(Date.parse(M.as_of)) ? "data " + ago(M.as_of) + " old" : "data age unknown"; }
     var c = M.c; stat.textContent = M.L.length + " · " + c.M + " machine · " + c.B + " block · " + c.br + " broken";
@@ -260,7 +261,7 @@
   function closeSearch() { if (srch.hidden) return; srch.hidden = true; var f = box.querySelector(".cx-find"); if (f) f.focus(); kick(); }
   function results() {
     var s = qi.value.trim().toLowerCase(); res.textContent = "";
-    if (!s) { res.appendChild(mk("p", "lt-empty", "Type a word: a rule, a reason, an id like N18, or a check like sec.cjs.")); return; }
+    if (!s) { res.appendChild(mk("p", "lt-empty", "Type a word: a rule, a reason, an id like N18, or the name of a check.")); return; }
     var hits = M.L.filter(function (o) { return (o.id + " " + o.rule + " " + o.why + " " + o.check + " " + o.lesson + " " + o.dueNote).toLowerCase().indexOf(s) >= 0; });
     res.appendChild(mk("p", "lt-rn", hits.length + (hits.length === 1 ? " rule" : " rules") + " match"));
     if (!hits.length) return;
@@ -275,10 +276,10 @@
   // ---------- how this is drawn ----------
   how.onclick = function () { hw.textContent = ""; var b = mk("div", "lt-hb");
     b.append(mk("h3", "", "How this is drawn"),
-      mk("p", "", M && M.demo ? "This is a made-up sample. Shiv's real rules are private and only load on his own device." : "Every dot is one rule from codex.json (" + (M ? M.L.length : 0) + " rules). Counts are real; nothing is invented."),
+      mk("p", "", M && M.demo ? "This is a made-up sample. Shiv's real rules are private and only load on his own device." : "Every dot is one rule from your rulebook (" + (M ? M.L.length : 0) + " rules). Counts are real; nothing is invented."),
       mk("p", "", "Shape = who guards it: blue ring = a machine check, white lock = a hook blocks it, hollow grey = honour only, diamond = a decision."),
       mk("p", "", "Red crack and number = times broken. Amber ring = Block due."),
-      mk("p", "", M && M.derived ? "Lines: codex.json has no links yet, so neighbours are derived: the next rule in the same branch, plus any rule whose id is named in the text." : "Lines come from the links in codex.json."),
+      mk("p", "", M && M.derived ? "Lines: your rulebook has no links yet, so neighbours are derived: the next rule in the same branch, plus any rule whose id is named in the text." : "Lines come from the links in your rulebook."),
       mk("p", "", M ? "All rules: " + M.L.length + " · " + M.c.M + " machine · " + M.c.B + " block · " + M.c.H + " honour · " + M.c.D + " decisions · " + M.c.br + " broken." : ""),
       mk("p", "", "Web shows one branch at a time as a wheel: the most important rules (broken, guarded, most linked) sit in the middle and are drawn bigger. The other branches are the orbs at the edge: tap one to travel."),
       mk("p", "", "Starting rule: a Block-due rule, else the most broken rule, else Never again." + (M && M.day ? " Rule of the day: " + M.day.id + " (in search and the Path)." : "")));
@@ -299,17 +300,22 @@
 
   function render() {
     stamp(); var showing = !!M; sec.classList.toggle("empty", !showing);
-    if (!showing) { path.textContent = ""; path.appendChild(mk("p", "lt-empty", err || "Opening your rules…")); setView("path"); return; }
+    if (fb) fb.hidden = !showing; // nothing to search
+    if (!showing) { path.textContent = ""; sec.dataset.view = "path"; var nb = mk("div", "lt-none", null, { role: "status" }); nb.appendChild(mk("p", "", err || "Opening your rules…")); // VIEW stays as it was: a Retry that works opens the usual view
+      if (err) { var rb = mk("button", "lt-retry", "Retry", { type: "button" }); rb.onclick = function () { again = true; err = ""; render(); load(true); }; nb.appendChild(rb); }
+      path.appendChild(nb); if (again && err) { again = false; rb.focus({ preventScroll: true }); } return; }
+    again = false;
     build(); if (!F || !M.R[F]) F = M.start && M.start.id; H = H.filter(function (id) { return M.R[id]; });
     setView(VIEW || (RM() ? "path" : "web")); stripDraw(); if (WIDE()) sideDraw();
   }
-  function set(j) { if (j && typeof j === "object" && Array.isArray(j.groups)) { data = j; err = ""; M = model(j); } else if (!data) err = "Your rulebook file can't be read yet."; loaded = true; render(); }
+  var again = false; // a Retry was tapped: if it fails too, the keyboard goes back to the button
+  function set(j) { if (j && typeof j === "object" && Array.isArray(j.groups)) { data = j; err = ""; M = model(j); } else if (!data) err = "Your rules came back in a shape this screen cannot read. Nothing is lost."; loaded = true; render(); }
   function load(fresh) { if (!OWN()) { loaded = true; M = model(SAMPLE); render(); return; }
-    W.MGRDATA("codex.json", fresh).then(set, function (s) { if (!data) err = s === 404 ? "No codex.json in your notes yet." : "Couldn't load your rules (" + (s || "no connection") + ")."; loaded = true; render(); }); }
+    W.MGRDATA("codex.json", fresh).then(set, function (s) { if (!data) err = s === 404 ? "Your rules are not in your private notes yet. They show here once they are saved." : "Could not load your rules. Check your connection, then try again."; loaded = true; render(); }); }
   var tick = 0;
   new MutationObserver(function () {
     if (box.hidden) { clearInterval(tick); tick = 0; full.hidden = srch.hidden = hw.hidden = true; return; }
-    if (!loaded) load(false); else render();
+    if (!loaded) load(false); else if (!M && OWN()) { err = ""; render(); load(true); } else render();
     if (!tick) tick = setInterval(function () { if (!box.hidden && M) stamp(); }, 30000);
   }).observe(box, { attributes: true, attributeFilter: ["hidden"] });
   addEventListener("resize", function () { if (!box.hidden && M) { if (VIEW === "web") { measure(); draw(); } if (WIDE()) sideDraw(); } });

@@ -110,7 +110,7 @@
   var onMain = function (e) { return /\bon main\b/i.test(e.t) || !BRANCH.test(e.t); };
   M.onMain = onMain; // the one main-only rule: ask.js ("Atka kya?") counts gate fails with this same function (C63b)
   var settles = function (e) { return e.k === "ship" || ((e.k === "pass" || e.k === "fail") && onMain(e)); };
-  var evName = function (e) { return (e.k === "pass" ? "✅ " : e.k === "fail" ? "❌ " : "🚀 ") + e.t; };
+  var evName = function (e) { return (e.k === "pass" ? "✅ " : e.k === "fail" ? "❌ " : "🚀 ") + (W.MGRNEWS ? W.MGRNEWS(e) : e.t); };
   function gateInfo() { // ev: the event the sheet names, with its age
     var s = (Q && Q.status) || {}, g = String(s.gate || "").toLowerCase(), last = evs().filter(settles).slice(-1)[0];
     // B1: pulse.json failed and there is no good copy: the gate is unknown (grey), never read from anything else.
@@ -164,7 +164,7 @@
   function quests() {
     if (!Q) return [];
     var t = today(), dl = Q.dl.filter(function (x) { return new Date(x.d) >= new Date(t); }).map(function (x) { return { id: x.id, t: x.t, note: "next: " + x.next, link: x.link, due: Math.round((new Date(x.d) - new Date(t)) / 864e5) }; });
-    return Q.you.map(function (i) { return { id: i.id, t: i.t, note: i.note, link: i.link }; }).concat(dl);
+    return (Q.youAll || Q.you).map(function (i) { return { id: i.id, t: i.t, note: i.note, link: i.link }; }).concat(dl);
   }
   var pct = function (i) { var m = String(i.note || "").match(/(\d+)\s*(?:of|\/)\s*(\d+)/); return m && +m[2] ? Math.round(100 * Math.min(+m[1], +m[2]) / +m[2]) : null; };
 
@@ -218,7 +218,7 @@
     if (kind === "quest") { var q = quests().filter(function (x) { return x.id === arg; })[0]; if (!q) return; var done = !!xs.done[q.id];
       return open("Quest " + q.id, [h("p", "ms-big", q.t), q.note ? h("p", "ms-dim", q.note) : "", list([row("reward", "+" + worth(q.id) + " XP", "ok"), row("status", done ? "DONE" : q.due != null ? "due " + (q.due ? q.due + "d" : "today") : "OPEN", done ? "ok" : "warn")]),
         h("div", "row", [q.link && !demo() && /^https:\/\//.test(q.link) ? h("a", "btn go", "Go ↗", { href: q.link, target: "_blank", rel: "noopener" }) : "", done ? "" : btn("btn ms-done", "Done ✓", { "data-claim": q.id })])], "quest"); }
-    if (kind === "ship") { var e = evs()[arg]; if (!e) return; return open("Ship", [h("p", "ms-big", e.t), e.x ? h("p", "ms-dim", e.x) : "", list([row("when", whenEl(e))]), goBtn("pulse")], "ship"); }
+    if (kind === "ship") { var e = evs()[arg]; if (!e) return; return open("Ship", [h("p", "ms-big", W.MGRNEWS ? W.MGRNEWS(e) : e.t), e.x ? h("p", "ms-dim", e.x) : "", list([row("when", whenEl(e))]), goBtn("pulse")], "ship"); }
     if (kind === "app") { var a = apps()[arg]; if (!a) return; var dd = district(a.n); return open(dd[1] + " " + dd[0] + " district", [h("p", "ms-dim", a.n), list([row("status", stName(a.st), stLv(a.st))]), a.st === "private" ? h("p", "ms-dim", "🔒 The repo is private, so its page is off. Nothing to open, and it is not counted as down.") : a.st === "down" ? cause("Down: the page did not answer the last check.", "bad") : "",
       h("div", "row", [a.st === "private" ? h("span", "ms-pv", "🔒 Private repo", { "data-pv": "" }) : a.url ? h("a", "btn go", "Enter ↗", { href: a.url, target: "_blank", rel: "noopener" }) : "", goBtn("apps")])], "app"); }
     if (kind === "ach") return open("Achievements", [h("p", "ms-dim", Object.keys(got).length + "/" + ACH.length + " unlocked · this device"), h("ul", "ms-ach", ACH.map(function (a) { var on = !!got[a[0]];
@@ -281,7 +281,7 @@
     var ln = h("div", "ms-lanes", [h("div", "ms-hd", [h("h3", "", "⚙ AGENT LANES"), h("small", "ms-n", Q.claude.filter(function (i) { return i.st === "~"; }).length + " run · " + Q.claude.length + " total")]),
       lanes.length ? h("ol", "ms-ll", lanes.map(function (i) { var p = pct(i), run = i.st === "~";
         return h("li", "", btn("ms-l" + (run ? " run" : ""), [h("span", "ms-id ms-n", i.id), h("span", "ms-qt", i.t), h("span", "ms-pb" + (run && p == null ? " ind" : ""), h("i", "", null, { style: "width:" + (p != null ? p : run ? 100 : 0) + "%" })), h("small", "ms-n", p != null ? p + "%" : run ? "RUN" : "QUE")], { "data-lane": i.id })); })) : h("p", "ms-dim", "idle")]);
-    var items = function (dup) { return ships.map(function (r) { return btn("ms-s", [h("span", "", r[0].k === "ship" ? "🚀" : "•"), r[0].t, h("small", "ms-n", whenEl(r[0]))], dup ? { "data-ship": r[1], "aria-hidden": "true", tabindex: "-1" } : { "data-ship": r[1] }); }); };
+    var items = function (dup) { return ships.map(function (r) { return btn("ms-s", [h("span", "", r[0].k === "ship" ? "🚀" : "•"), W.MGRNEWS ? W.MGRNEWS(r[0]) : r[0].t, h("small", "ms-n", whenEl(r[0]))], dup ? { "data-ship": r[1], "aria-hidden": "true", tabindex: "-1" } : { "data-ship": r[1] }); }); };
     var tick = h("div", "ms-tick", [h("span", "ms-tl", Q.evErr && Q.evAt ? "SHIPS " + hhmm(Q.evAt) : "SHIPS"), h("div", "ms-tw", h("div", "ms-tt" + (ships.length > 2 && !reduced() ? " run" : ""), items(false).concat(ships.length > 2 && !reduced() ? items(true) : []), { style: "--n:" + ships.length }))], { "aria-label": "Ship ticker" });
     root.replaceChildren(bar, h("small", "ms-fresh", null, { "data-age-of": "queue" }), al, h("div", "ms-grid", [move, ln]), ships.length ? tick : ""); paintAges(); if (W.MGRFRESH) W.MGRFRESH.tick();
   }
@@ -323,7 +323,7 @@
   function tile(el) {
     if (!Q) return; var i = [].indexOf.call(el.parentNode.children, el), n = (el.querySelector("small") || {}).textContent || "", v = (el.querySelector("b") || {}).textContent || "";
     if (el.classList.contains("cr-tok")) return detail("limits");
-    var t = today(), body = i === 0 ? list(evs().filter(function (e) { return e.d === t; }).map(function (e) { return row(e.t, e.k); })) : i === 1 ? list(Q.claude.map(function (c) { return row(c.t, c.st === "~" ? "RUN" : "QUE", c.st === "~" ? "ok" : "idle"); })) :
+    var t = today(), body = i === 0 ? list(evs().filter(function (e) { return e.d === t; }).map(function (e) { return row(W.MGRNEWS ? W.MGRNEWS(e) : e.t, e.k); })) : i === 1 ? list(Q.claude.map(function (c) { return row(c.t, c.st === "~" ? "RUN" : "QUE", c.st === "~" ? "ok" : "idle"); })) :
       i === 2 ? list(quests().map(function (q) { return row(q.t, xs.done[q.id] ? "✓" : "+" + worth(q.id), xs.done[q.id] ? "ok" : "warn"); })) : list(lims().map(function (x) { return row(x.n, x.p + "%", lvOf(x.p)); }));
     detail("tile", { n: n.replace(/^\W+\s*/, ""), v: v, body: body });
   }

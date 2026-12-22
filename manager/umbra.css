@@ -86,6 +86,11 @@
 .lt-q{flex:1;min-width:0;min-height:52px;padding:0 14px;border-radius:14px;border:1px solid var(--ln);background:var(--s1);color:var(--tx);font:400 17px/1 system-ui,sans-serif}
 .lt-res{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px 0;width:100%;max-width:640px;margin:0 auto}
 .cx .lt-rc{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;text-align:left;background:var(--s1);border-radius:14px}
+.lt.empty>:not(.lt-stage),.lt.empty .lt-side{display:none!important}
+.lt-none{min-height:60%;max-width:420px;margin:0 auto;padding:24px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.lt-none p{margin:0;font-size:17px;line-height:1.45;color:var(--tx)}
+.cx .lt-retry{min-height:48px;padding:0 28px;font-weight:700;background:var(--tx);color:var(--pg)}
+.cx .cx-top .cx-mode{flex:0 1 auto;min-width:0} /* the stamp gives way before Close does */
 .lt-rn,.lt-empty{margin:4px 2px;color:var(--qt);font-size:14px}
 .lt-hb{width:100%;max-width:560px;margin:auto;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
 .lt-hb h3{margin:0 0 6px;font-size:19px}.lt-hb p{margin:0;font-size:15px;line-height:1.45;color:var(--tx)}

@@ -145,13 +145,21 @@
     if (wide.addEventListener) wide.addEventListener("change", function () { render(); });
     root._plan = { filter: function (f) { flt = f; typ = "all"; tray = shut = false; render(); }, type: function (t) { flt = "all"; typ = t; tray = shut = false; render(); }, set: function (j) { if (JSON.stringify(j) === JSON.stringify(plan)) return; plan = j; render(); } };
     // one "needs you" source: the owner's queue, when the Control Room has it
-    var last, q = function (d) { you = d && !d.demo && D.documentElement.classList.contains("owner") ? d.you || [] : null; var s = JSON.stringify(you); if (s === last) return; last = s; render(); };
+    var last, q = function (d) { you = d && (d.demo || D.documentElement.classList.contains("owner")) ? d.you || [] : null; if (!d && W.MGRSAMPLE && !D.documentElement.classList.contains("owner")) you = W.MGRSAMPLE.ready() ? W.MGRSAMPLE.you() : null; /* visitors: the one sample's moves */ var s = JSON.stringify(you); if (s === last) return; last = s; render(); };
     D.addEventListener("mgr-queue", function (e) { q(e.detail); });
-    q(W.MGRQ);
+    q(W.MGRQ); if (W.MGRSAMPLE && !W.MGRSAMPLE.ready()) W.MGRSAMPLE.when(function () { q(W.MGRQ); });
   }
-  var roots = D.querySelectorAll("[data-plan]"); if (!roots.length) return;
+  // A refresh keeps your place on a screen whose content arrives after the browser has already tried to put you back (Plan, Pulse).
+  // Returns back(grow): call it once the screen is drawn; grow(h) may add content until the page is h tall. A scroll of your own always wins.
+  W.MGRPLACE = function (screen) {
+    var key = "le-y-" + screen, on = function () { return D.body.dataset.tab === screen; }, y = 0, moved = false, get = function () { try { var n = performance.getEntriesByType("navigation")[0]; return n && n.type === "reload" && +sessionStorage.getItem(key) || 0; } catch (e) { return 0; } };
+    y = get(); addEventListener("pagehide", function () { try { if (on()) sessionStorage.setItem(key, Math.round(W.scrollY)); else sessionStorage.removeItem(key); } catch (e) {} });
+    ["touchmove", "wheel", "keydown", "mgr-tab"].forEach(function (e) { (e === "mgr-tab" ? D : W).addEventListener(e, function () { if (e !== "mgr-tab" || !on()) moved = true; }, { passive: true }); });
+    return function (grow) { var put = function () { if (!y || moved || !on()) return; if (grow) grow(y + innerHeight); if (Math.abs(W.scrollY - y) > 1) W.scrollTo({ top: y, behavior: "instant" }); };
+      put(); if (D.readyState !== "complete") addEventListener("load", function () { put(); setTimeout(put, 350); }); else setTimeout(put, 350); }; };
+  var roots = D.querySelectorAll("[data-plan]"); if (!roots.length) return; var place = D.getElementById("planBand") ? W.MGRPLACE("plan") : null;
   (W.MGRDATA ? MGRDATA("plan.json") : fetch(new URL("plan.json", D.currentScript ? D.currentScript.src : location.href), { cache: "no-cache" }).then(function (r) { return r.json(); })).then(function (j) {
-    roots.forEach(function (r) { mount(r, j); });
+    roots.forEach(function (r) { mount(r, j); }); if (place) place();
     // sync beacon saw a new commit: re-ask plan.json (ETag) and repaint in place
     if (W.MGRSYNC && MGRSYNC.on && W.MGRDATA) MGRSYNC.on(function () { MGRDATA("plan.json", true).then(function (n) { if (n && n.phases) roots.forEach(function (r) { if (r._plan) r._plan.set(n); }); }, function () {}); });
   }).catch(function () { roots.forEach(function (r) { r.innerHTML = '<p class="goal">Couldn\'t load the plan. Pull to refresh.</p>'; }); });

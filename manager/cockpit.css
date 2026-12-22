@@ -154,7 +154,7 @@ body.ck-more,body.ck-lock{overflow:hidden}
 .ck-lt:active{background:#1B1F2A}.ck-lt:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
 .ck-launch .ck-ic,.ck-morebar .ck-ic{width:24px;height:24px;flex:none;fill:none;stroke:#F3EFE6;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 body.ck-more #toast,body.ck-lock #toast{top:56px}
-.ck-lock{position:absolute;top:10px;right:10px;width:16px;height:16px;fill:none;stroke:#A8A49A;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ck-pad{position:absolute;top:10px;right:10px;width:16px;height:16px;fill:none;stroke:#A8A49A;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ck-ln{font-weight:700;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;max-width:100%}
 .ck-lv{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#F3EFE6;font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere}.ck-lv.ck-hint{color:#A8A49A}
 .ck-lv i{flex:none;width:8px;height:8px;border-radius:50%;background:#A8A49A}
@@ -210,3 +210,9 @@ body.ck-item .cf>h3{display:none}
 .cf .cf-row summary::-webkit-details-marker{display:none}.cf .cf-row summary::after{content:"";width:8px;height:8px;border-right:2px solid #A8A49A;border-bottom:2px solid #A8A49A;transform:rotate(-45deg);flex:none}
 .cf .cf-row[open] summary::after{transform:rotate(45deg)}.cf .cf-ul{padding:10px 14px 0 30px}
 .cf .cf-meter{display:block;height:6px;margin-top:6px;border-radius:3px;background:#2C3140;overflow:hidden}.cf .cf-meter i{display:block;height:100%;background:#5CB8FF}
+.pu-smp{display:inline-block;margin:0 0 4px}
+/* the "+4 more" fold and the Done buttons beside it are full touch targets at every size */
+#control .cr-more summary,#control .cr-l .btn{min-height:44px}
+.ck-launch .ck-lv{white-space:normal;line-height:1.25}
+/* a full-screen sheet covers the header and its Sample chip, so the sheet carries its own */
+html.le-sample :is(.ck-sheet,.ck-morebar) .ck-stamp{display:inline-block!important}

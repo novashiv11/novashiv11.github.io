@@ -12,14 +12,14 @@
   function enter(id) { if (id === "codex") { var c = D.querySelector(".cx-open"); if (c) c.click(); return; } W.TAB(id, true); }
   function sync() { // one rule for running: on the World, nothing open above it
     var show = D.body.dataset.tab === "world" && !D.body.classList.contains("le-modal") && !root.classList.contains("cx-on");
-    if (show && !api) { api = W.WORLD(box, { places: PLACES, onEnter: enter, top: 74, bottom: 70, camY: -14 }); var g = D.createElement("button"); g.type = "button"; g.className = "wd-new"; g.textContent = "New ground"; g.onclick = function () { api.reseed(); }; box.append(g); }
+    if (show && !api) { api = W.WORLD(box, { places: PLACES, onEnter: enter, top: 74, bottom: 70, head: D.querySelector("header") }); var g = D.createElement("button"); g.type = "button"; g.className = "wd-new"; g.textContent = "New ground"; g.onclick = function () { api.reseed(); }; box.append(g); }
     else if (api) api[show ? "play" : "pause"]();
   }
   // ---- the numbers ----
   function hq() { var c = D.getElementById("cockpit"); if (!c) return; var n = c.querySelectorAll("[data-testid=ck-chip]").length, old = c.querySelector("[data-testid=ck-heard]"), gate = c.querySelector("[data-testid=ck-gate]");
     var bad = gate && gate.classList.contains("ck-bad"), ok = gate && gate.classList.contains("ck-ok") && !gate.classList.contains("ck-stale");
     put("hq", old ? { value: old.textContent.trim(), n: 0, tone: "amber" } : { value: bad ? "Tests red" : n ? n + " building" : "Quiet", n: n, tone: bad ? "red" : ok ? "green" : n ? "blue" : "quiet" }); }
-  function quests() { var s = W.MGRQSTATE || {}, y = own() ? W.MGRQ && W.MGRQ.you : ((W.MGRPROJ || {}).SAMPLE || {}).you;
+  function quests() { var s = W.MGRQSTATE || {}, y = own() || W.MGRQ ? W.MGRQ && W.MGRQ.you : ((W.MGRPROJ || {}).SAMPLE || {}).you; // the demo ticks its moves off too
     if (own() && !y) return put("quests", { value: s.at && !s.ok ? "Not loaded" : "Loading", n: 0, tone: "quiet" });
     var n = (y || []).length; put("quests", { value: n ? n + (n === 1 ? " needs you" : " need you") : "All clear", n: n, tone: n ? "pink" : "quiet" }); }
   function map() { if (!own()) return stage((W.MGRMAP || {}).SAMPLE); if (W.MGRDATA) W.MGRDATA("stages.json").then(stage, function () { put("map", { value: "Not loaded", n: 0, tone: "quiet" }); }); }
