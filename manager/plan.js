@@ -98,7 +98,7 @@
       var pick = function (t) { return fl.filter(t)[0]; }, has = function (f) { return f.its.length || !filtering; };
       var cur = q ? null : pick(function (f) { return f.k === open && has(f); });
       if (!cur && !q && (wide.matches || filtering && !shut)) cur = pick(function (f) { return f.c.doing && has(f); }) || pick(function (f) { return f.c.next && has(f); }) || pick(has);
-      var word = flt === "you" ? "yours" : flt === "all" ? typ : WORD[flt];
+      var word = flt !== "all" && typ !== "all" ? "match" : flt === "you" ? "yours" : flt === "all" ? typ : WORD[flt];
       var floors = fl.slice().reverse().map(function (f, z) {
         var on = cur === f, off = filtering && !q && !f.its.length;
         var sub = filtering && !q ? f.its.length + " " + word : f.kind === "done" ? "finished" : f.c.doing ? f.c.doing + " being built" : f.c.next ? f.c.next + " next" : f.n ? (f.c.later || 0) + " later" : "empty";
@@ -109,10 +109,10 @@
       return '<div class="pl-head"><div class="pl-sign"><b class="pl-pct">' + pct + '<i>%</i></b><div class="pl-sg">' + (title ? "<h1>" + esc(title) + "</h1>" : "") + '<span class="pl-steps">' + done + " of " + all.length + ' steps done</span><span class="pl-when">' + esc(updated(plan.updated)) + '</span> <small class="fresh" data-age-of="plan" data-age-word="checked"></small></div>' +
         (title && plan.goal ? '<button type="button" class="info" data-k="i" data-pinfo aria-label="What this plan is for" aria-expanded="' + info + '">' + ic(P.info) + "</button>" : "") + "</div>" +
         '<div class="pl-signs" role="group" aria-label="Show on the building">' + F.map(function (f) { return '<button type="button" data-k="s:' + f[0] + '" data-pf="' + f[0] + '" aria-pressed="' + (flt === f[0] && (f[0] !== "all" || typ === "all")) + '">' + ic(P[f[0]]) + "<span>" + f[1] + (f[0] === "you" && ny ? " " + ny : "") + "</span></button>"; }).join("") +
-        '<button type="button" class="pl-ty" data-k="t" data-ptypes aria-expanded="' + tray + '" aria-label="Filter by type' + (typ !== "all" ? ", now " + typ : "") + '">' + ic(typ === "all" ? P.type : TY[typ]) + "<span>Type</span></button></div></div>" +
+        '<button type="button" class="pl-ty' + (typ !== "all" ? " on" : "") + '" data-k="t" data-ptypes aria-expanded="' + tray + '" aria-label="Filter by type' + (typ !== "all" ? ", now " + typ : "") + '">' + ic(typ === "all" ? P.type : TY[typ]) + "<span>Type</span></button></div></div>" +
         '<div class="pl-tray" role="group" aria-label="Filter by type"' + (tray ? "" : " hidden") + '><button type="button" data-k="t:all" data-pt="all" aria-pressed="' + (typ === "all") + '">' + ic(P.type) + "<span>All types</span></button>" + Object.keys(TY).filter(function (t) { return n[t]; }).map(function (t) { return '<button type="button" data-k="t:' + t + '" data-pt="' + t + '" aria-pressed="' + (typ === t) + '">' + ic(TY[t]) + "<span>" + t + " " + n[t] + "</span></button>"; }).join("") + "</div>" +
         '<p class="goal"' + (info ? "" : " hidden") + ">" + esc(plan.goal) + "</p>" + (none ? '<p class="goal">Nothing matches.</p>' : "") +
-        '<div class="phs' + (q ? " one" : "") + '" style="--rows:repeat(' + Math.max(1, fl.length) + ",var(--h));--span:" + (fl.length + 1) + '">' + (q ? queue() : "") + sky(fl.some(function (f) { return f.kind === "doing"; })) + floors + GROUND + "</div>" +
+        '<div class="phs' + (q ? " one" : "") + '" style="--rows:repeat(' + Math.max(1, fl.length) + ",var(--h));--span:" + (fl.length + 1) + '">' + (q ? queue() : "") + '<div class="pl-site">' + sky(fl.some(function (f) { return f.kind === "doing"; })) + floors + GROUND + "</div></div>" +
         (plan.built && plan.built.length ? '<section class="ph built' + (built ? " open" : "") + '" id="built"><button type="button" class="pl-door" data-k="b" data-built aria-expanded="' + built + '">' + ic(P.gear) + "<span><b>What went into it</b> <small>" + plan.built.length + "</small></span>" + ic(P.down, "pl-ch") + "</button><ul" + (built ? "" : " hidden") + ">" + plan.built.map(function (b) { return '<li class="done">' + ic(P.done) + "<span>" + esc(b) + "</span></li>"; }).join("") + "</ul></section>" : "") + '<p class="own">© 2026 Shiv · all rights reserved</p>';
     }
     var byKey = function (k) { return [].filter.call(root.querySelectorAll("[data-k]"), function (e) { return e.getAttribute("data-k") === k; })[0]; };
@@ -130,7 +130,7 @@
     root.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-k]"); if (!b || !root.contains(b)) return; var s = b.dataset, k = s.k, was = b.getAttribute("aria-expanded") === "true";
       if (s.pf) { flt = s.pf; if (flt === "all") { typ = "all"; tray = false; } shut = false; }
-      else if (s.pt) { typ = s.pt; shut = false; }
+      else if (s.pt) { typ = s.pt; tray = shut = false; }
       else if ("ptypes" in s) tray = !tray;
       else if ("pinfo" in s) info = !info;
       else if ("built" in s) built = !built;
@@ -143,7 +143,7 @@
       if (s.floor && open && !wide.matches) { var n = byKey(k); if (n && topOf(n) > innerHeight * .4) n.scrollIntoView({ block: "start", behavior: "instant" }); } // a low floor opens below the screen: bring it up
     });
     if (wide.addEventListener) wide.addEventListener("change", function () { render(); });
-    root._plan = { filter: function (f) { flt = f; typ = "all"; tray = shut = false; render(); }, type: function (t) { flt = "all"; typ = t; tray = t !== "all"; shut = false; render(); }, set: function (j) { if (JSON.stringify(j) === JSON.stringify(plan)) return; plan = j; render(); } };
+    root._plan = { filter: function (f) { flt = f; typ = "all"; tray = shut = false; render(); }, type: function (t) { flt = "all"; typ = t; tray = shut = false; render(); }, set: function (j) { if (JSON.stringify(j) === JSON.stringify(plan)) return; plan = j; render(); } };
     // one "needs you" source: the owner's queue, when the Control Room has it
     var last, q = function (d) { you = d && !d.demo && D.documentElement.classList.contains("owner") ? d.you || [] : null; var s = JSON.stringify(you); if (s === last) return; last = s; render(); };
     D.addEventListener("mgr-queue", function (e) { q(e.detail); });

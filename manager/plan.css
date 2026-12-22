@@ -1,8 +1,9 @@
 /* Master plan: a building site at night, one floor per phase. Used by the app and by the small public page plan.html, so it carries its own colours.
    --k scales the whole tower: a floor is 200 x 50 units, and its row on screen is always >= 44px. */
 html:has(main>.plan){color-scheme:dark}
+main:has(>.plan){max-width:1120px}
 .back{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--mut,#A8A49A);text-decoration:none}
-.plan{--pl-s1:#12151D;--pl-s2:#1B1F2A;--pl-line:#2C3140;--pl-tx:#F3EFE6;--pl-q:#A8A49A;--pl-ok:#3FE08C;--pl-run:#5CB8FF;--pl-own:#FF4FA3;--k:.98;--h:calc(50px*var(--k));color:var(--pl-tx);overflow-wrap:anywhere}
+.plan{--pl-s1:#12151D;--pl-s2:#1B1F2A;--pl-line:#2C3140;--pl-tx:#F3EFE6;--pl-q:#A8A49A;--pl-ok:#3FE08C;--pl-run:#5CB8FF;--pl-own:#FF4FA3;--k:.92;--h:calc(50px*var(--k));color:var(--pl-tx);overflow-wrap:anywhere}
 .plan *{box-sizing:border-box}
 .plan [hidden]{display:none!important}
 .plan :is(h1,h2,h3,p,ul){margin:0;padding:0;list-style:none;letter-spacing:normal}
@@ -13,13 +14,13 @@ html:has(main>.plan){color-scheme:dark}
 .plan .goal{margin:8px 0 10px;color:var(--pl-q);font-size:15px;line-height:1.45;max-width:70ch}
 .plan .own{margin-top:14px;color:var(--pl-q);font-size:12px}
 /* the site sign */
-.pl-sign{display:flex;align-items:center;gap:12px;padding:6px 4px 6px 14px;background:var(--pl-s1);border:2px solid #3A4154;border-radius:6px}
-.pl-pct{font-size:36px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.pl-pct i{font-style:normal;font-size:18px;color:var(--pl-q)}
-.pl-sg{flex:1;min-width:0;font-size:12.5px;line-height:1.35;color:var(--pl-q)}
+.pl-sign{display:flex;align-items:center;gap:10px;padding:6px 0 6px 10px;background:var(--pl-s1);border:2px solid #3A4154;border-radius:6px}
+.pl-pct{font-size:32px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.pl-pct i{font-style:normal;font-size:16px;color:var(--pl-q)}
+.pl-sg{flex:1;min-width:0;font-size:12px;line-height:1.35;color:var(--pl-q)}
 .plan .pl-sg h1{font-size:15px;font-weight:800;line-height:1.25;color:var(--pl-tx)}
 .pl-steps{display:block;color:var(--pl-tx);font-size:13.5px}
-.plan .fresh{font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.plan .fresh{display:inline;font-size:12px;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
 .plan .fresh:not(:empty)::before{content:"· "}
 .plan .info{display:grid;place-items:center;width:44px;height:44px;color:var(--pl-q)}
 .plan .info[aria-expanded=true]{color:var(--pl-tx)}
@@ -30,19 +31,21 @@ html:has(main>.plan){color-scheme:dark}
 .plan .pl-signs button[aria-pressed=true]{background:#2F3750;border-color:var(--pl-tx);color:var(--pl-tx)}
 .plan .pl-signs .pl-ty{flex:0 0 46px;margin-left:4px;background:none;border-style:dashed;border-color:#4A5268}
 .plan .pl-signs .pl-ty[aria-expanded=true]{color:var(--pl-tx)}
+.plan .pl-signs .pl-ty.on{border:1px solid var(--pl-tx);background:#2F3750;color:var(--pl-tx)}
 .pl-tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:4px;margin:8px 0}
-.plan .pl-tray button{display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--pl-s1);border-left:3px solid #3A4154;font-size:14px;color:var(--pl-q)}
+.plan .pl-tray button{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:0 10px;background:var(--pl-s1);border-left:3px solid #3A4154;font-size:14px;color:var(--pl-q)}
 .pl-tray span{display:block}.pl-tray span::first-letter{text-transform:uppercase}
 .plan .pl-tray button[aria-pressed=true]{background:#2F3750;border-color:var(--pl-tx);color:var(--pl-tx)}
 /* the site: sky, crane, floors, ground. Edge to edge on a phone */
 .phs{position:relative;margin:0 calc(-1*var(--gutter,16px));padding-left:4px;overflow:hidden}
 .phs::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 35% 45%,#1A2133,transparent 80%);pointer-events:none}
 .phs svg{display:block}
+.pl-site{position:relative}
 .pl-sky svg{position:relative;width:calc(340px*var(--k));height:calc(66px*var(--k));pointer-events:none}
 .pl-star{fill:#A8A49A;opacity:.6}
 .pl-cr{fill:none;stroke:#59627C;stroke-width:1.5;stroke-linejoin:round}
 .pl-cw{fill:#3A4154}.pl-cab{fill:#F3EFE6;opacity:.8}.pl-load{fill:var(--pl-run)}
-.pl-mast{position:absolute;left:calc(4px + 8px*var(--k));top:calc(64px*var(--k));bottom:calc(36px*var(--k));width:calc(12px*var(--k));border:solid #59627C;border-width:0 1.5px;background:repeating-linear-gradient(45deg,#4A5268 0 1.5px,transparent 1.5px 9px),repeating-linear-gradient(-45deg,#4A5268 0 1.5px,transparent 1.5px 9px)}
+.pl-mast{position:absolute;left:calc(8px*var(--k));top:calc(64px*var(--k));bottom:calc(36px*var(--k));width:calc(12px*var(--k));border:solid #59627C;border-width:0 1.5px;background:repeating-linear-gradient(45deg,#4A5268 0 1.5px,transparent 1.5px 9px),repeating-linear-gradient(-45deg,#4A5268 0 1.5px,transparent 1.5px 9px)}
 @keyframes pl-tro{0%,8%{transform:none}46%,58%{transform:translateX(92px)}96%,100%{transform:none}}
 .pl-tro{animation:pl-tro 56s ease-in-out infinite}
 .plan .ph[data-ph]{position:relative;z-index:var(--z)}
@@ -61,7 +64,7 @@ html:has(main>.plan){color-scheme:dark}
 .pl-ct{color:var(--pl-tx);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pl-now{font-size:12.5px;color:var(--pl-q);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-kind=doing] .pl-now{color:var(--pl-run)}[data-kind=done] .pl-now{color:var(--pl-ok)}
-.ph.off .pl-art{opacity:.35}.plan .ph.off :is(h2,.pl-ct,.pl-now){color:var(--pl-q)}
+.ph.off .pl-art{filter:brightness(.5)}.plan .ph.off :is(h2,.pl-ct,.pl-now){color:var(--pl-q)}
 .open>.pl-fl h2{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 .pl-ground{position:relative;width:calc(340px*var(--k));height:calc(40px*var(--k));overflow:visible;pointer-events:none}
 .pl-lot{fill:#141925}.pl-kerb{fill:none;stroke:#3A4154;stroke-width:2}
@@ -98,7 +101,8 @@ html:has(main>.plan){color-scheme:dark}
 .pl-ch{transition:transform .15s}.pl-door[aria-expanded=true] .pl-ch{transform:rotate(180deg)}
 .pl-door+.pl-g{margin-top:6px}
 .qy .pl-in{margin:12px 12px 4px}
-.plan .qy .go{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-left:58px;font-size:15px;font-weight:700;color:var(--pl-own);text-decoration:none}
+.qy li{display:flex;flex-wrap:wrap;align-items:center}.plan .qy .pl-room{flex:1;width:auto;min-width:0}.qy .pl-full{flex:0 0 100%}
+.plan .qy .go{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;font-size:15px;font-weight:700;color:var(--pl-own);text-decoration:none}
 .plan .qy .all{display:inline-flex;align-items:center;min-height:44px;font-size:14.5px;font-weight:600;color:var(--pl-tx)}
 .plan .built ul{display:grid;gap:8px;padding:12px 4px}
 .built li{display:flex;gap:10px;font-size:14px;line-height:1.4;color:var(--pl-q)}
@@ -110,7 +114,7 @@ html:has(main>.plan){color-scheme:dark}
   .pl-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:stretch}
   .pl-signs{margin:0}
   .phs{display:grid;grid-template-columns:calc(200px*var(--k) + 150px) minmax(0,1fr);grid-template-rows:calc(66px*var(--k)) var(--rows,auto) calc(40px*var(--k)) 1fr;column-gap:16px;margin:12px 0 0;padding:0;overflow:clip}
-  .plan .ph[data-ph],.qy{display:contents}
+  .plan .ph[data-ph],.qy,.pl-site{display:contents}
   .pl-sky{grid-area:1/1;min-width:0}
   .pl-mast{position:relative;left:auto;top:auto;bottom:auto;grid-column:1;grid-row:1/span var(--span);margin:calc(64px*var(--k)) 0 0 calc(8px*var(--k))}
   .plan .pl-fl{grid-column:1;grid-row:var(--row);z-index:var(--z);padding-right:4px}
@@ -118,7 +122,6 @@ html:has(main>.plan){color-scheme:dark}
   .pl-in,.qy .pl-in{grid-column:2;grid-row:1/-1;margin:0;padding:16px 18px 18px;align-self:start;background:#0F131C;border-left:4px solid #343E56}
   .open[data-kind=doing]>.pl-in{border-color:#2D5A80}
   .plan .pl-ih h2{display:block;font-size:22px;font-weight:800;line-height:1.2;margin-bottom:2px}
-  .open>.pl-fl::after{content:"";position:absolute;right:-16px;top:50%;width:16px;height:2px;background:#59627C}
   .open>.pl-fl h2{text-decoration:none}
   .open>.pl-fl .pl-lb{padding-bottom:3px;border-bottom:2px solid #59627C}
 }
