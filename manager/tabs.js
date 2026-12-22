@@ -20,6 +20,8 @@
   function settled() { clearTimeout(slow); pend = 0; if (!after) return; var a = after; after = null; mute = true; address(a.t, a.nav, a.from); setTimeout(function () { mute = false; }, 60); }
   LE.back = function (n) { pend++; clearTimeout(slow); slow = setTimeout(settled, 900); history.go(-(n || 1)); };
   addEventListener("popstate", function () { if (pend && !--pend) settled(); });
+  // a step back to an address with a #screen makes the browser drop the keyboard's place right after popstate: give it back (M9)
+  addEventListener("popstate", function () { var a = document.activeElement; if (!a || a === document.body) return; setTimeout(function () { var n = document.activeElement; if ((!n || n === document.body) && a.isConnected && a.getClientRects().length) a.focus({ preventScroll: true }); }, 0); });
   function address(t, nav, from) { var hash = t === "locked" ? nav : t;
     if (t === HOME) { if (location.hash) history.replaceState(null, "", location.pathname + location.search); }
     else if (location.hash !== "#" + hash && !(boot && from !== "world")) { // leaving the World is one step in history, so back (Android, browser, the World button) returns there
