@@ -107,7 +107,7 @@
   // Owner: Soulforge has its own tab (#soul). Dak keeps only a small door to it (ideas.js renders into its own box, so the door survives re-renders).
   var tabA = document.querySelector('.journey a[data-tab="soul"]');
   if (OWN) { var home = document.getElementById("soul"); if (!home) return; home.prepend(card);
-    var ideas = document.getElementById("ideas"); if (ideas) ideas.prepend(mk("a", "sf-door", "🔥 Open Soulforge →", { href: "#soul", "data-tab": "soul" })); }
+    var ideas = document.getElementById("ideas"); if (ideas) ideas.prepend(mk("a", "sf-door", "Open Soulforge", { href: "#soul", "data-tab": "soul" })); }
   else { if (tabA) tabA.hidden = true; var anchor = document.getElementById("tijori-card"); if (!anchor) return; card.setAttribute("data-sec", "apps"); anchor.after(card); }
   // #soul or the streak chip without the owner's soul (visitor, demo): land on the labelled sample instead
   function goSample() { if (OWN || !window.SOULGO) return; window.SOULGO = 0; setTimeout(function () { if (card.offsetParent) card.scrollIntoView({ block: "start" }); }, 60); }

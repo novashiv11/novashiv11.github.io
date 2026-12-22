@@ -26,7 +26,7 @@
   }
   function hide(fromPop) {
     if (box.hidden) return; box.hidden = true; document.documentElement.classList.remove("cx-on"); open.setAttribute("aria-expanded", "false");
-    if (pushed && !fromPop) { pushed = false; try { history.back(); } catch (e) {} } pushed = false; open.focus();
+    if (pushed && !fromPop) { pushed = false; window.LE && LE.back ? LE.back(1) : history.back(); } pushed = false; open.focus();
     setTimeout(function () { if (box.hidden && document.activeElement === document.body) open.focus(); }, 60); // LE1: the history step back can drop focus
   }
   // Other modules' toasts wait while the Codex is open (nothing may cover the strip or the chips), then play in order.
