@@ -23,7 +23,7 @@
     decisions: [{ at: "", choice: "sample" }, { at: "", choice: "sample" }],
     decoder: [["Is the kettle on?", "Sample: asks for tea, not for a status"], ["Nice hat", "Sample: it is raining, bring one too"], ["The gate again", "Sample: please oil the hinge"]] };
 
-  var data = null, err = "", asked = false, open = "", sheet = null, prevF = null;
+  var data = null, err = "", asked = false, open = "", sheet = null, layer = 0;
   function load() {
     if (!own()) { data = SAMPLE; return paint(); }
     if (asked || !W.MGRSOUL) return; asked = true;
@@ -83,10 +83,12 @@
       return h("button", "yo-flip", [h("span", "yo-front", [h("small", "", "He says"), h("b", "", x[0])]), h("span", "yo-back", [h("small", "", "He wants"), h("b", "", x[1])])], { type: "button", "aria-pressed": "false", "data-flip": String(i), "aria-label": "Says " + x[0] + ". Tap to see what he wants." }); }))]];
     return null; }
   function show1(key) { var d = data, r = inside(key, d); if (!r) return shut(); open = key;
-    if (!sheet) { prevF = D.activeElement && D.activeElement.getAttribute("data-yo-open"); sheet = h("div", "dk-sheet yo-sheet", null, { role: "dialog", "aria-modal": "true", "data-testid": "yo-sheet" }); root.append(sheet); D.documentElement.classList.add("dk-on"); }
+    if (!sheet) { var from = box.querySelector('[data-yo-open="' + key + '"]'); sheet = h("div", "dk-sheet yo-sheet", null, { role: "dialog", "aria-modal": "true", "data-testid": "yo-sheet" }); root.append(sheet); D.documentElement.classList.add("dk-on"); layer = LE.sheet.open([], gone, from); }
     sheet.setAttribute("aria-label", r[0]); var x = h("button", "dk-x", svg("0 0 24 24", [["path", { d: "M6 6l12 12M18 6L6 18" }]]), { type: "button", "data-yo-shut": "", "aria-label": "Close" });
     sheet.replaceChildren(h("div", "dk-sh", [x, h("h3", "", r[0]), d && d.sample && !r[2] ? h("span", "yo-smp", "Sample") : ""]), h("div", "dk-sb yo-in", (r[2] || !d ? [] : [stamp(d.sample, d.digested)]).concat(r[1]))); x.focus(); }
-  function shut() { open = ""; if (!sheet) return; sheet.remove(); sheet = null; D.documentElement.classList.remove("dk-on"); var f = prevF && box.querySelector('[data-yo-open="' + prevF + '"]'); if (f) f.focus({ preventScroll: true }); }
+  // on the shared layer (LE.sheet): the X, Escape and Back each close only this sheet, and the focus goes back to the object he tapped
+  function gone() { open = ""; layer = 0; if (sheet) { sheet.remove(); sheet = null; } D.documentElement.classList.remove("dk-on"); }
+  function shut() { var id = layer; gone(); if (id) LE.sheet.close(id); }
   // ---------- the cabinet: his controls ----------
   function cabinet() {
     var T = [], obj = function (id, name, val, art, at, href) { at = Object.assign({ "data-yo-tile": id }, at || {}, href ? { href: href } : { type: "button" }); T.push(h(href ? "a" : "button", "yo-tile", [svg("0 0 64 64", art), h("b", "", name), h("small", "", val)], at)); };
@@ -118,7 +120,6 @@
     if (id === "device") { var o = D.getElementById("own"); if (o) { o.click(); W.scrollTo(0, 0); } }
     if (id === "lock") { if (!locking) { locking = true; paint(); setTimeout(function () { locking = false; paint(); }, 4000); return; } try { localStorage.removeItem("mgr-key"); } catch (x) {} location.reload(); }
   });
-  D.addEventListener("keydown", function (e) { if (sheet && e.key === "Escape") shut(); });
   function show() { if (D.body.dataset.tab === "you") load(); else shut(); }
   paint(); D.addEventListener("mgr-tab", show); show();
   W.YOU = { paint: paint, state: function () { return { data: data, err: err }; } }; // test hook

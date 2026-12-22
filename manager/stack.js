@@ -89,6 +89,6 @@
   );
   var ft = document.querySelector('footer'); (ft ? ft.parentNode : document.body).insertBefore(how, ft || null);
   var css = document.createElement("style");
-  css.textContent = ".stk table{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:13px}.stk td,.stk th{text-align:left;padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}.stk>p{margin:0 0 10px}.stb{display:inline-block;width:60px;height:8px;border-radius:9px;background:var(--line);vertical-align:middle}.stb i{display:block;height:100%;border-radius:9px;background:var(--hot)}";
+  css.textContent = ".stk table{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:.8125rem}.stk td,.stk th{text-align:left;padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}.stk>p{margin:0 0 10px}.stb{display:inline-block;width:60px;height:8px;border-radius:9px;background:var(--line);vertical-align:middle}.stb i{display:block;height:100%;border-radius:9px;background:var(--hot)}";
   document.head.appendChild(css);
 })();

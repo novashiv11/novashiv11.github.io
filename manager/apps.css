@@ -14,23 +14,23 @@ html body[data-tab=apps] .calm-list>:is([data-for=stack],details.stk){order:1}ht
 
 /* count line */
 #apphead{margin:0;min-height:44px}
-#apphead .sub{font-size:13px!important;line-height:1.35;color:#A8A49A;font-variant-numeric:tabular-nums}
+#apphead .sub{font-size:.8125rem!important;line-height:1.35;color:#A8A49A;font-variant-numeric:tabular-nums}
 #apphead .sub b{color:#F3EFE6}#apphead .sub b.g{color:#3FE08C}#apphead .sub b.r{color:#FF6B5E}
 #apphead .sub[data-old] b:is(.g,.r){color:#F3EFE6}
 #apphead #sdot{min-width:44px;min-height:44px;display:grid;place-items:center;flex:none}
-#upage{margin:0;font-size:13px;color:#F5B041}#upage:empty{display:none}
+#upage{margin:0;font-size:.8125rem;color:#F5B041}#upage:empty{display:none}
 #sinfo{margin:0}
 
 /* the street sign: search, and the few small signs under it */
 .tools[data-sec=apps]{margin:0;gap:6px 8px}
 .tools[data-sec=apps] .ap-find{position:relative;flex:1 1 180px;display:flex;min-width:0}
-.tools .ap-find>.ap-i{position:absolute;left:14px;top:12px;color:#A8A49A;pointer-events:none}
-.tools .ap-find input{width:100%;min-width:0;height:44px;padding:0 14px 0 42px;border-radius:8px;border:1.5px solid #3A4154;background:#12151D;color:#F3EFE6;font-size:16px}
+.tools .ap-find>.ap-i{position:absolute;left:14px;top:calc(12px + .5*var(--fs));color:#A8A49A;pointer-events:none}
+.tools .ap-find input{width:100%;min-width:0;height:calc(44px + var(--fs));padding:0 14px 0 42px;border-radius:8px;border:1.5px solid #3A4154;background:#12151D;color:#F3EFE6;font-size:1rem}
 .tools .ap-find input::placeholder{color:#A8A49A;opacity:1}
 .tools[data-sec=apps] #refresh{width:44px;min-height:44px;display:grid;place-items:center;padding:0;border-radius:8px;border:1.5px solid #3A4154;background:#12151D;color:#F3EFE6}
 .tools #refresh:disabled{opacity:.5}
 .tools[data-sec=apps] .chips{flex:1 1 100%;gap:2px}
-.tools .chips button{min-height:44px;min-width:44px;padding:0 11px;border:0;border-radius:0;background:none;color:#A8A49A;font-size:14px;font-weight:600;position:relative}
+.tools .chips button{min-height:44px;min-width:44px;padding:0 11px;border:0;border-radius:0;background:none;color:#A8A49A;font-size:.875rem;font-weight:600;position:relative}
 .tools .chips button.on,.tools .chips button[aria-pressed=true]{background:none;color:#F3EFE6}
 .tools .chips button.on::after{content:"";position:absolute;left:11px;right:11px;bottom:6px;height:3px;border-radius:2px;background:#D9A441}
 :is(.tools,#grid,#tijori-card,#apphead) :is(a,button,input):focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
@@ -47,7 +47,7 @@ html body[data-tab=apps] .calm-list>:is([data-for=stack],details.stk){order:1}ht
 #grid .nm{grid-area:1/1/2/3;position:relative;align-self:end;margin:22px 13.5% 8px 4.5%;display:grid}
 #grid .nm::before,#grid .nm::after{content:"";position:absolute;bottom:100%;top:-12px;width:2px;background:#58648A}
 #grid .nm::before{left:16%}#grid .nm::after{right:16%}
-#grid .nm h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;margin:0;padding:6px 6px 7px;text-align:center;font:700 15px/1.2 var(--f-ui);letter-spacing:0;color:#F3EFE6;background:#12151D;border:2px solid var(--ap);border-radius:6px}
+#grid .nm h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;margin:0;padding:6px 6px 7px;text-align:center;font:700 .9375rem/1.2 var(--f-ui);letter-spacing:0;color:#F3EFE6;background:#12151D;border:2px solid var(--ap);border-radius:6px}
 #grid .ico{grid-area:2/1/3/3;display:block;width:100%;height:auto;border-radius:0;position:static;z-index:auto;overflow:visible;pointer-events:none}
 .ap-wall{fill:#262D3E;stroke:#3F4860;stroke-width:1.5}.ap-brick{stroke:#3F4860;stroke-width:1.5}.ap-roof{fill:#3F4860}.ap-shade{fill:#0A0C12;opacity:.35}
 .ap-win{fill:#1B2130}.ap-mul{fill:none;stroke:#4A5268;stroke-width:2}
@@ -69,16 +69,16 @@ html body[data-tab=apps] .calm-list>:is([data-for=stack],details.stk){order:1}ht
 /* the door: Open. Its ::after makes the whole front the target */
 #grid .acts{display:contents}
 #grid .acts .go{grid-area:2/1/3/3;position:static;justify-self:end;align-self:end;width:27.5%;height:56%;min-width:44px!important;min-height:44px!important;margin:0 14.5% 1.7% 0;padding:0;display:grid;place-items:center;border:2px solid #4A5268;border-bottom:0;border-radius:5px 5px 0 0;background:#1B2130;color:#F3EFE6}
-#grid .acts .go span{padding:4px 5px;border-radius:4px;background:#12151D;color:#F3EFE6;font:700 13px/1.1 var(--f-ui)}
+#grid .acts .go span{padding:4px 5px;border-radius:4px;background:#12151D;color:#F3EFE6;font:700 .8125rem/1.1 var(--f-ui)}
 #grid [data-st=up] .go{background:#7A4A22;border-color:#C98F45}
 #grid [data-st=down] .go{background:#0F121A;border-color:#39425A}
 #grid .top .go::after{content:"";position:absolute;inset:0;border-radius:0}
 #grid .top .go:focus-visible{outline:0}#grid .top .go:focus-visible::after{outline:3px solid #5CB8FF;outline-offset:-3px}
 #grid .top:has(.go:active) .ico{filter:brightness(1.15)}
-#grid .top .pv{grid-area:2/1/3/3;justify-self:center;align-self:end;min-height:0;margin:0 8% 5px 0;padding:3px 7px;border-radius:4px;background:#12151D;color:#F3EFE6;font:600 12px/1.2 var(--f-ui)}
+#grid .top .pv{grid-area:2/1/3/3;justify-self:center;align-self:end;min-height:0;margin:0 8% 5px 0;padding:3px 7px;border-radius:4px;background:#12151D;color:#F3EFE6;font:600 .75rem/1.2 var(--f-ui)}
 #grid .card:not(:has(.go)) .top{cursor:pointer}
 /* the board on the pavement: Demo */
-#grid .acts [data-k=demo]{grid-area:2/1/3/3;position:relative;z-index:1;justify-self:start;align-self:end;width:46px;min-width:46px!important;height:44px;min-height:44px;margin:0 0 -6px 2px;padding:0;display:grid;place-items:center;border:2px solid #B98A4E;border-radius:4px;background:#12151D;color:#F3EFE6;font:700 12.5px/1 var(--f-ui)}
+#grid .acts [data-k=demo]{grid-area:2/1/3/3;position:relative;z-index:1;justify-self:start;align-self:end;width:calc(46px + 2*var(--fs));min-width:calc(46px + 2*var(--fs))!important;height:44px;min-height:44px;margin:0 0 -6px 2px;padding:0;display:grid;place-items:center;border:2px solid #B98A4E;border-radius:4px;background:#12151D;color:#F3EFE6;font:700 .78125rem/1 var(--f-ui)}
 #grid .acts [data-k=demo]::after{content:"";position:absolute;left:4px;right:4px;bottom:-7px;height:5px;border:solid #B98A4E;border-width:0 3px}
 /* pavement: the plate with the state, and the way in to the rest */
 #grid .top .ap-st{grid-area:3/1/4/2;display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;min-height:52px;padding:7px 0 5px 10px}
@@ -87,13 +87,13 @@ html body[data-tab=apps] .calm-list>:is([data-for=stack],details.stk){order:1}ht
 #grid .more[aria-expanded=true]{background:#2C3140}
 #grid .top::after{content:"";grid-area:3/1/4/3;align-self:stretch;z-index:0;order:-1;background:linear-gradient(#58648A,#58648A) 0 0/100% 3px no-repeat,linear-gradient(#232938,#1B1F2A);border-bottom:2px solid #0A0C12}
 #grid .top>.ap-st{position:relative;z-index:1;pointer-events:none}
-#grid .pill{font:700 14px/1.25 var(--f-ui);color:#F3EFE6;gap:7px}
+#grid .pill{font:700 .875rem/1.25 var(--f-ui);color:#F3EFE6;gap:7px}
 #grid .pill i{width:9px;height:9px;background:#A8A49A;opacity:1;flex:none}
 #grid .pill.up i{background:#3FE08C;box-shadow:0 0 6px #3FE08C}
 #grid .pill.down{color:#FF6B5E}#grid .pill.down i{background:#FF6B5E}
 #grid .pill.soon i{background:#F5B041}
 #grid .pill.private i{border-radius:2px}
-#grid .ago{margin:0;color:#A8A49A;font-size:12px;line-height:1.3;white-space:nowrap}
+#grid .ago{margin:0;color:#A8A49A;font-size:.75rem;line-height:1.3;white-space:nowrap}
 /* an old answer is not a live one: lights down, the word says it is from before */
 #grid[data-old] .pill:is(.up,.down){color:#A8A49A}#grid[data-old] .pill:is(.up,.down) i{background:#A8A49A;opacity:.6;box-shadow:none}
 #grid[data-old] .pill:is(.up,.down) i::after{content:none}
@@ -108,18 +108,18 @@ html body[data-tab=apps] .calm-list>:is([data-for=stack],details.stk){order:1}ht
 /* the counter under the shop, as wide as the street */
 #grid .menu:not([hidden]){display:block;position:relative;width:calc(var(--c)*100%);margin-left:calc(var(--i)*-100%);padding:14px var(--gutter) 16px;background:#12151D;border-top:3px solid var(--ap)}
 #grid .menu::before{content:"";position:absolute;bottom:100%;left:calc((var(--i) + .82)/var(--c)*100%);border:8px solid transparent;border-bottom-color:var(--ap);margin-left:-8px}
-#grid .menu .desc{margin:0 0 8px;font-size:15px;line-height:1.45;color:#F3EFE6;max-width:70ch}
+#grid .menu .desc{margin:0 0 8px;font-size:.9375rem;line-height:1.45;color:#F3EFE6;max-width:70ch}
 #grid .menu .pvwhy{max-width:70ch}
 #grid .menu .upd a{display:flex;align-items:center;min-height:44px}
 #grid .menu :is(.btn,button){min-height:44px;border-radius:8px;background:#1B1F2A;border-color:#3A4154;color:#F3EFE6}
-#grid .menu .pv{display:inline-flex;align-items:center;min-height:44px;color:#A8A49A;font-size:14px}
+#grid .menu .pv{display:inline-flex;align-items:center;min-height:44px;color:#A8A49A;font-size:.875rem}
 
 /* the strongroom at the end of the street */
 #tijori-card{margin:0;padding:12px 14px;gap:10px 14px;border:0;border-radius:4px;border-top:6px solid #4A5268;border-bottom:4px solid #58648A;background:#1B1F2A}
 #tijori-card .tj-h{flex:1 1 220px;gap:14px;min-width:0}
 #tijori-card .tj-i{width:64px;height:64px}
-#tijori-card b{font-size:18px;color:#F3EFE6}#tijori-card small{font-size:13px;color:#A8A49A}
-#tijori-card .btn{min-height:44px;padding:0 16px;font-size:14px;border-radius:8px;background:#12151D;border-color:#D9A441;color:#F3EFE6}
+#tijori-card b{font-size:1.125rem;color:#F3EFE6}#tijori-card small{font-size:.8125rem;color:#A8A49A}
+#tijori-card .btn{min-height:44px;padding:0 16px;font-size:.875rem;border-radius:8px;background:#12151D;border-color:#D9A441;color:#F3EFE6}
 #appsMore{margin:0;border-radius:4px;background:#12151D}
 
 @media (max-width:759px){#grid .card:nth-child(2n){--i:1}}
@@ -128,10 +128,14 @@ html body[data-tab=apps] .calm-list>:is([data-for=stack],details.stk){order:1}ht
   #grid{--c:4}
   #grid .card:nth-child(4n+2){--i:1}#grid .card:nth-child(4n+3){--i:2}#grid .card:nth-child(4n){--i:3}
   .tools[data-sec=apps] .chips{flex:0 1 auto}
-  #apphead .sub{font-size:15px!important}
-  #grid .nm h2{font-size:17px;padding:8px}
-  #grid .acts .go span{font-size:15px;padding:5px 7px}
+  #apphead .sub{font-size:.9375rem!important}
+  #grid .nm h2{font-size:1.0625rem;padding:8px}
+  #grid .acts .go span{font-size:.9375rem;padding:5px 7px}
   #grid .top .ap-st{padding-left:14px}
   #grid .menu:not([hidden]){padding-inline:24px}
 }
-@media (min-width:1000px){#grid .acts [data-k=demo]{width:58px;height:50px;font-size:14px;margin-left:6px}#grid .top .ap-st{min-height:58px}#grid .ap-park{bottom:58px}}
+@media (min-width:1000px){#grid .acts [data-k=demo]{width:calc(58px + 2*var(--fs));height:50px;font-size:.875rem;margin-left:6px}#grid .top .ap-st{min-height:58px}#grid .ap-park{bottom:58px}}
+/* bigger browser text (em in a media query is the reader's own text size: none of this fires at the default) */
+@media (max-width:19.9em){#grid .nm h2{-webkit-line-clamp:4}}
+@media (max-width:14em){#grid{--c:1}#grid .card:nth-child(n){--i:0}}
+@media (min-width:760px) and (max-width:30em){#grid{--c:2}#grid .card:nth-child(n){--i:0}#grid .card:nth-child(2n){--i:1}}
