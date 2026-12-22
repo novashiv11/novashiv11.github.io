@@ -18,7 +18,7 @@
   // ---------- sample (visitor / demo): obviously made up ----------
   var SAMPLE = { sample: true, name: "Sample person", digested: new Date(Date.now() - 2 * 864e5).toISOString(),
     nodes: [["Values", "Sample: water the plants first", "high"], ["Values", "Sample: always carry an umbrella", "high"], ["Values", "Sample: soup on Sundays", "med"], ["Values", "Sample: write letters by hand", "med"], ["Values", "Sample: taste before adding salt", "low"],
-      ["Energy / attention", "Sample: best focus in the morning", "med"], ["What delights him", "Sample: the first ripe tomato", "high"], ["Recurring frustrations", "Sample: a squeaky gate", "high"], ["Goals over time", "Sample: learn ten birds by sound", "low"]]
+      ["Garden hours", "Sample: best focus in the morning", "med"], ["Small joys", "Sample: the first ripe tomato", "high"], ["Things that creak", "Sample: a squeaky gate", "high"], ["Someday list", "Sample: learn ten birds by sound", "low"]]
       .map(function (n) { return { sec: n[0], text: n[1], conf: n[2], ev: "made-up sample, not a real person", date: "" }; }),
     decisions: [{ at: "", choice: "sample" }, { at: "", choice: "sample" }],
     decoder: [["Is the kettle on?", "Sample: asks for tea, not for a status"], ["Nice hat", "Sample: it is raining, bring one too"], ["The gate again", "Sample: please oil the hinge"]] };
@@ -30,7 +30,7 @@
     Promise.all([W.MGRSOUL("soul/SOUL.md"), W.MGRSOUL("soul/decisions.jsonl").catch(function () { return ""; })]).then(function (r) {
       var SF = W.SOULFORGE || {}, md = String(r[0] || ""), nodes = SF.parseSoul ? SF.parseSoul(md) : [], ds = SF.parseDecisions ? SF.parseDecisions(r[1]) : [];
       var nm = (md.match(/^#\s*SOUL:\s*([^(\n]+)/m) || [])[1], dg = (md.match(/Digested:\s*(\d{4}-\d{2}-\d{2})/) || [])[1], nu = (md.match(/newest utterance:\s*(\S+)/) || [])[1];
-      data = { name: (nm || "").trim() || "You", digested: dg ? dg + "T12:00:00Z" : "", newest: nu || "", nodes: nodes, decisions: ds, decoder: null }; err = ""; paint();
+      data = { name: (nm || "").trim() || "You", digested: dg ? dg + "T12:00:00Z" : "", newest: nu || "", nodes: nodes, sections: (md.match(/^#+ +.*$/gm) || []).map(function (l) { return l.replace(/^#+ +/, "").trim(); }), decisions: ds, decoder: null }; err = ""; paint();
     }, function (s) { err = "Could not read what you have taught it (" + (s || "offline") + "). Nothing private is shown."; asked = false; paint(); });
   }
 
@@ -67,8 +67,8 @@
   function plant() { return svg("0 0 70 96", [["path", { d: "M35 66C30 40 14 34 8 14c18 4 26 20 27 40c0-24 4-38 20-50c6 24-8 40-18 62z", fill: "#2C6B4A" }], ["path", { d: "M35 66c2-20 14-26 28-28c-4 16-14 22-26 28z", fill: "#245A3E" }], ["path", { d: "M18 64h34l-5 32H23z", class: "yo-wood" }]], "yo-plant"); }
   // ---------- the sheets ----------
   function card(n) { return h("article", "yo-det", [h("p", "", bare(n.text)), h("small", "yo-" + n.conf, n.conf + " confidence · " + (n.ev || "no source noted"))]); }
-  var NEED = ["Energy / attention", "What delights him", "Recurring frustrations", "Goals over time"];
-  function needs(d) { return NEED.map(function (s) { var ns = d.nodes.filter(function (n) { return n.sec === s; }); if (!ns.length) return null;
+  var NEED = [4, 6, 7, 8]; // places in his private file: the section names themselves stay out of this public code
+  function needs(d) { var secs = d.sections || [], pick = NEED.map(function (i) { return secs[i]; }).filter(Boolean); if (pick.length < NEED.length) { pick = []; d.nodes.forEach(function (n) { if (n.sec !== "Values" && pick.indexOf(n.sec) < 0) pick.push(n.sec); }); pick = pick.slice(0, 4); } return pick.map(function (s) { var ns = d.nodes.filter(function (n) { return n.sec === s; }); if (!ns.length) return null;
       var n = ns.filter(function (x) { return x.conf === "high"; })[0] || ns[0]; return h("div", "yo-need", [h("span", "yo-k", n.sec), h("p", "", word(n.text, 9, 60)), h("small", "yo-conf yo-" + n.conf, n.conf + " confidence")]); }).filter(Boolean); }
   function syncWord() { var sy = W.MGRSYNC || {}; return sy.mode === "backoff" || /fail/.test(sy.label || "") ? "Sync is having trouble" : sy.lastCheck ? "Last synced " + ago(sy.lastCheck) + " ago" : "Syncing"; }
   function inside(key, d) { var k = key.split(":")[0], i = +key.split(":")[1], x;
@@ -92,7 +92,7 @@
     var T = [], obj = function (id, name, val, art, at, href) { at = Object.assign({ "data-yo-tile": id }, at || {}, href ? { href: href } : { type: "button" }); T.push(h(href ? "a" : "button", "yo-tile", [svg("0 0 64 64", art), h("b", "", name), h("small", "", val)], at)); };
     var DOOR = [["path", { d: "M14 62V6h36v56z", class: "yo-wood" }], ["path", { d: "M20 12h24v18H20zM20 36h24v20H20z", class: "yo-dk" }], ["path", { d: "M24 38v-6a8 8 0 0 1 16 0v6", class: "yo-ring" }], ["rect", { x: 20, y: 37, width: 24, height: 18, rx: 3, class: "yo-gold" }], ["circle", { cx: 32, cy: 46, r: 3, class: "yo-dk" }]];
     var PHONE = [["path", { d: "M12 58h40l4 4H8z", class: "yo-wood" }], ["rect", { x: 20, y: 6, width: 24, height: 50, rx: 5, class: "yo-body" }], ["rect", { x: 23, y: 11, width: 18, height: 36, class: "yo-scr" }], ["path", { d: "M27 30l4 4l7-9", class: "yo-tick" }]];
-    if (own()) { obj("lock", "Lock", locking ? "Tap again to lock" : "Lock this phone", DOOR, { "aria-pressed": String(!!locking) }); obj("device", "Device", "Manage", PHONE);
+    if (own()) { obj("lock", "Lock", locking ? "Tap again to lock" : "Takes the key off", DOOR, { "aria-pressed": String(!!locking) }); obj("device", "Device", "Manage", PHONE);
       obj("sync", "Sync", syncWord().replace(/^Last synced |^Sync is /, ""), [["path", { d: "M40 20L52 4", class: "yo-ring" }], ["rect", { x: 6, y: 20, width: 52, height: 38, rx: 6, class: "yo-body" }], ["circle", { cx: 22, cy: 39, r: 11, class: "yo-dk" }], ["circle", { cx: 22, cy: 39, r: 5, class: "yo-wood" }], ["path", { d: "M38 30h14M38 38h14M38 46h9", class: "yo-ring" }]], { "data-yo-open": "sync" }); // sync.js has no public retry: it only says how it is
     } else obj("device", "Owner sign-in", "Only Shiv", DOOR);
     obj("demo", demo() ? "Leave demo" : "Demo", demo() ? "Back to the real app" : "Made-up data", [["path", { d: "M14 62V14l6-10h24l6 10v48z", class: "yo-body" }], ["rect", { x: 19, y: 14, width: 26, height: 20, rx: 2, class: "yo-scr" }], ["path", { d: "M28 18l9 6l-9 6z", class: "yo-lit" }], ["path", { d: "M12 38h40v7H12z", class: "yo-wood" }], ["circle", { cx: 24, cy: 41, r: 2.5, class: "yo-lit" }], ["circle", { cx: 34, cy: 41, r: 2.5, class: "yo-tick" }]], null, demo() ? "./" : "?demo");

@@ -97,7 +97,9 @@
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var row = document.querySelector("header .row"); if (!row || D.on) return;
   var btn = document.createElement("button"); btn.id = "own"; row.prepend(btn);
-  var box = document.createElement("div"); box.className = "ownbox"; box.hidden = true; document.querySelector("header").after(box);
+  var box = document.createElement("div"); box.className = "ownbox"; box.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Owner"); document.body.append(box); // its own sheet over any screen: inside the page it was folded away with the list and the button did nothing
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) { box.hidden = true; btn.focus(); } });
+  document.addEventListener("pointerdown", function (e) { if (!box.hidden && !box.contains(e.target) && !btn.contains(e.target)) box.hidden = true; });
   if (wasOut) { // calm in-page notice instead of a browser popup
     var bar = document.createElement("div"); bar.className = "outbar"; bar.setAttribute("role", "status");
     var mk = function (tag, cls, txt) { var el = document.createElement(tag); if (cls) el.className = cls; if (txt) el.textContent = txt; return el; };
@@ -119,13 +121,19 @@
   }
   function draw() {
     box.innerHTML = key
-      ? "<b>🔓 Owner mode</b><p>Plan and Pulse come from your private repo " + REPO + ". Ideas and Do next are only shown to you." + (bad ? ' <span class="bad">' + esc(bad) + "</span>" : "") + '</p><p><button class="btn" data-lock>🔒 Lock (wipe key from this laptop)</button></p>'
-      : "<b>🔑 Owner sign-in</b><p>Visitors see the public showcase. Your real plan, ideas and Do next live in the private repo " + REPO + ".</p>" +
-        '<ol><li><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">Make a key ↗</a>: Fine-grained · Only select repositories: <b>tijori</b> · Contents: <b>Read-only</b> · Issues: <b>Read and write</b> (Ideas chat) · 90 days.</li><li>Paste it here. It stays on this laptop only.</li></ol>' +
+      ? "<button class=\"ownx\" type=\"button\" data-own-x aria-label=\"Close\">✕</button><b>Owner mode</b><p>Plan and Pulse come from your private repo " + REPO + ". Ideas and Do next are only shown to you." + (bad ? ' <span class="bad">' + esc(bad) + "</span>" : "") + '</p><p><button class="btn" data-lock>Lock (takes the key off)</button> <button class="btn" data-wipe>Wipe this device</button></p><p data-wipe-say>Lock keeps your notes and unsent letters on this device. Wipe deletes them too.</p>'
+      : "<button class=\"ownx\" type=\"button\" data-own-x aria-label=\"Close\">✕</button><b>Owner sign-in</b><p>Visitors see the public showcase. Your real plan, ideas and Do next live in the private repo " + REPO + ".</p>" +
+        '<ol><li><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">Make a key ↗</a>: Fine-grained · Only select repositories: <b>tijori</b> · Contents: <b>Read-only</b> · Issues: <b>Read and write</b> (Ideas chat) · 90 days.</li><li>Paste it here. It stays on this device only.</li></ol>' +
         '<p class="row"><input id="ownk" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="Read-only key"><button class="btn" data-save>Unlock</button></p>';
   }
   btn.onclick = function () { box.hidden = !box.hidden; if (!box.hidden) draw(); };
   box.onclick = function (e) {
+    if (e.target.closest("[data-own-x]")) { box.hidden = true; btn.focus(); return; }
+    // Wipe: everything ShivOps keeps on this device. Two taps, because unsent letters and app notes exist nowhere else.
+    var wp = e.target.closest("[data-wipe]"); if (wp) { var L = localStorage, say = box.querySelector("[data-wipe-say]");
+      if (wp.getAttribute("data-wipe") !== "sure") { var un = 0; try { un = (JSON.parse(L.getItem("mgr-ideas")) || []).filter(function (x) { return !x.sent; }).length; } catch (x) {}
+        wp.setAttribute("data-wipe", "sure"); wp.textContent = "Yes, delete for good"; say.textContent = "This deletes the key, app notes, streak, XP and " + (un ? un + " unsent letter" + (un > 1 ? "s" : "") : "any draft") + " from this device. It cannot be undone."; return; }
+      try { Object.keys(L).forEach(function (k) { if (/^(mgr|qst|sf|calm)-/.test(k)) L.removeItem(k); }); } catch (x) {} try { sessionStorage.clear(); } catch (x) {} return location.reload(); }
     if (e.target.closest("[data-lock]")) { try { localStorage.removeItem(KEY); } catch (x) {} location.reload(); }
     if (e.target.closest("[data-save]")) { var v = (box.querySelector("#ownk").value || "").trim(); if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test(v)) { box.querySelector("#ownk").setCustomValidity("Use a fine-grained key (starts with github_pat_), tijori only. Classic keys are too powerful."); box.querySelector("#ownk").reportValidity(); return; } try { localStorage.setItem(KEY, v); } catch (x) {} location.reload(); }
   };
