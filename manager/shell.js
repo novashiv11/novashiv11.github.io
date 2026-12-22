@@ -17,6 +17,21 @@
   // One entry per sheet, never two: a sheet that opens in the place of another takes over its entry, and one that opens while a step back is
   // still on its way waits for that step. So after the sheet closes, Back is never spent on an empty entry.
   function entry() { if (!cur || cur.hist) return; var st = history.state; try { history[st && st.leSheet ? "replaceState" : "pushState"]({ leSheet: cur.id }, ""); cur.hist = true; } catch (e) {} }
+  // FAST FINGERS: when a layer opens or closes, the second tap of a double tap would land on whatever is there now. So for 350 ms a tap at the SAME place
+  // does nothing, and a sheet that just opened also ignores a tap outside its controls. A tap elsewhere, Escape and Back are never held.
+  // settle() is called by every layer (sheets here; More, the Codex and the World on their own); settle(true) also counts when his tap was longer ago (the World walks first).
+  var WAIT = 350, tap = null, hush = null, dead = false, clock = function () { return new Event("t").timeStamp; }; // the same clock as the taps, so a tap that waited behind slow work is judged by when he made it
+  function settle(always, opened) { var n = clock(), own = tap && (always === true || n - tap.t < WAIT); if (own || opened) hush = { x: own ? tap.x : -999, y: own ? tap.y : -999, t: n, open: !!opened }; }
+  function held(e) { if (!hush || e.timeStamp - hush.t > WAIT) return false; if (Math.hypot(e.clientX - hush.x, e.clientY - hush.y) < 32) return true;
+    return hush.open && !!cur && !(e.target.closest && e.target.closest("a,button,input,select,textarea,label,summary,[role=button]")); }
+  ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(function (k) { W.addEventListener(k, function (e) {
+    if (!e.isTrusted || k === "click" && !e.detail) return; // a key or a screen reader pressed it: never held
+    if (k === "pointerdown") dead = held(e); else if (k === "click" && !dead) dead = held(e);
+    if (dead) { e.stopImmediatePropagation(); if (k === "mousedown" || k === "click") e.preventDefault(); if (k === "click") dead = false; }
+    else tap = { x: e.clientX, y: e.clientY, t: e.timeStamp }; }, true); });
+  D.addEventListener("mgr-tab", function () { settle(); });
+  // closed by Escape or Back, not by his finger: nothing to hold, the next tap counts at once
+  W.addEventListener("keydown", function (e) { tap = null; if (e.key === "Escape") hush = null; }, true); W.addEventListener("popstate", function () { tap = null; }, true);
   // the opener is often redrawn while its sheet is open: find it again by what it is, not by the old node
   function mark(el) { if (!el || !el.getAttribute || el === D.body) return null; var a = ["data-testid", "data-tab", "data-dk", "data-dkdec", "data-yo-open", "aria-label"].filter(function (k) { return el.hasAttribute(k); })[0], s = el.id ? "#" + CSS.escape(el.id) : a ? el.tagName + "[" + a + '="' + CSS.escape(el.getAttribute(a)) + '"]' : "";
     return { el: el, s: s, i: s ? Math.max(0, [].indexOf.call(D.querySelectorAll(s), el)) : 0 }; }
@@ -32,9 +47,9 @@
     open: function (nodes, onEvict, opener) { if (cur) { var c = cur; if (c.evict) c.evict(); sheet.close(c.id, true); }
       var h = host(), t = $("toast"); nodes.forEach(function (n) { h.insertBefore(n, t && t.parentNode === h ? t : null); });
       cur = { id: ++seq, nodes: nodes, evict: onEvict, y: W.scrollY, opener: mark(opener || D.activeElement), hist: false };
-      if (!skip) entry(); nodes.forEach(function (n) { if (n.classList.contains("le-sheet")) swipe(n, cur.id); });
+      settle(false, true); if (!skip) entry(); nodes.forEach(function (n) { if (n.classList.contains("le-sheet")) swipe(n, cur.id); });
       D.body.classList.add("le-modal"); return cur.id; },
-    close: function (id, quiet) { if (!cur || (id && cur.id !== id)) return; var c = cur; cur = null;
+    close: function (id, quiet) { if (!cur || (id && cur.id !== id)) return; var c = cur; cur = null; settle();
       c.nodes.forEach(function (n) { n.remove(); }); D.body.classList.remove("le-modal");
       if (Math.abs(W.scrollY - c.y) > 1) W.scrollTo({ top: c.y, behavior: "instant" });
       // give back the sheet's history entry, unless the tap that closed it also moves to another screen (then going back would undo that move)
@@ -45,7 +60,7 @@
   var skip = false;
   // Back and Escape close ONE thing, the top one. leDone / defaultPrevented tell the layers under it (More, the Codex, an Apps menu) that this one was not for them.
   W.addEventListener("popstate", function (e) { if (skip) { skip = false; e.leDone = true; setTimeout(entry, 0); return; }
-    if (cur) { if (history.state && history.state.leSheet === cur.id) return; cur.hist = false; e.leDone = true; top(); } });
+    if (cur) { if (history.state && history.state.leSheet === cur.id) return; cur.hist = false; e.leDone = true; hush = null; top(); } });
   D.addEventListener("keydown", function (e) { if (e.key === "Escape" && cur && !e.defaultPrevented) { e.preventDefault(); top(); } });
   // Toasts: ONE queue, one at a time, under the header (never over the gauges, dock, road or bar), auto-dismiss, no emoji.
   var tq = [], tOn = false, EMO = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
@@ -83,5 +98,5 @@
     return out.join(" ").trim() || "Work"; }
   // the jobs inside one heartbeat task line: "4 builders: a; b; c" -> ["a", "b", "c"]
   function jobs(task) { var t = String(task || ""), m = t.match(/^\s*\d+\s+\w+:\s*(.*)$/); return (m ? m[1] : t).split(/\s*;\s*/).map(function (s) { return s.replace(/\s*·\s*working\s*$/, "").trim(); }).filter(Boolean); }
-  W.LE = { NAV: NAV, ALIAS: ALIAS, navOf: navOf, slot: slot, sheet: sheet, toast: toast, short: short, clip: clip, name: name, jobs: jobs, move: move };
+  W.LE = { NAV: NAV, ALIAS: ALIAS, navOf: navOf, slot: slot, sheet: sheet, settle: settle, toast: toast, short: short, clip: clip, name: name, jobs: jobs, move: move };
 })();

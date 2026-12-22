@@ -106,3 +106,4 @@
 @media (prefers-reduced-motion:reduce){#pulse .pu-top :is(.pu-glow,.pu-sig path){animation:none!important}#pulse .pu-dial i{transition:none}}
 /* bigger browser text (em in a media query is the reader's own text size: none of this fires at the default) . The stations take two rows, so the one-row dial steps aside */
 @media (max-width:19.9em),(min-width:1000px) and (max-width:57em){#pulse .pu-st{grid-template-columns:repeat(4,minmax(0,1fr))}#pulse .pu-dial{display:none}#pulse .pl li button b,#pulse .pu-line{display:block;overflow:visible}}
+#pulse .pu-retry{justify-self:start;min-height:48px;margin-top:6px;padding:0 24px;border-radius:14px;border:1px solid #4A5268;background:#1B1F2A;color:#F3EFE6;font-size:1rem;font-weight:700}

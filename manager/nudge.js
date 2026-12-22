@@ -50,6 +50,7 @@
     if (window.MGRQ !== undefined) show(window.MGRQ);
   }
   MGRDATA("plan.json").then(paint).catch(function () {});
+  document.addEventListener("mgr-data", function (e) { if (e.detail.name === "plan.json" && !e.detail.err) MGRDATA("plan.json").then(function (p) { if (p && p.phases) paint(p); }, function () {}); }); // a failed load that recovered
   // C63d: the sync beacon saw a new commit: take the reloaded plan.json (shared with plan.js through MGRDATA, no request of its own) and repaint once.
   if (window.MGRSYNC && MGRSYNC.on) MGRSYNC.on(function () { MGRDATA("plan.json", true).then(function (p) { if (p && p.phases) paint(p); }, function () {}); });
 })();

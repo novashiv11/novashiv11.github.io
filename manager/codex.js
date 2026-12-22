@@ -20,12 +20,12 @@
   box.append(top); document.body.appendChild(box);
   var pushed = false;
   function show() {
-    box.hidden = false; document.documentElement.classList.add("cx-on"); open.setAttribute("aria-expanded", "true");
+    if (window.LE && LE.settle) LE.settle(); box.hidden = false; document.documentElement.classList.add("cx-on"); open.setAttribute("aria-expanded", "true");
     try { history.pushState({ codex: 1 }, ""); pushed = true; } catch (e) {}
     x.focus();
   }
   function hide(fromPop) {
-    if (box.hidden) return; box.hidden = true; document.documentElement.classList.remove("cx-on"); open.setAttribute("aria-expanded", "false");
+    if (box.hidden) return; box.hidden = true; if (window.LE && LE.settle) LE.settle(); document.documentElement.classList.remove("cx-on"); open.setAttribute("aria-expanded", "false");
     if (pushed && !fromPop) { pushed = false; window.LE && LE.back ? LE.back(1) : history.back(); } pushed = false; open.focus();
     setTimeout(function () { if (box.hidden && document.activeElement === document.body) open.focus(); }, 60); // LE1: the history step back can drop focus
   }

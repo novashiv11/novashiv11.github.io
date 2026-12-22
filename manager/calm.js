@@ -25,7 +25,7 @@
   var PARTS = [
     [".engine", "pipeline", "Pipeline"],
     [".mode", "mode", "Who is viewing"],
-    ["#ownwarn", "warn", "Something could not load", null, function (e) { return e.textContent.trim() ? "bad" : ""; }],
+    ["#ownwarn", "warn", "Not loaded", function (e) { return Object.keys({ plan: 1, pulse: 1 }).filter(function (k) { return e.querySelector('[data-warn="' + k + '.json"]'); }).join(" and "); }, function (e) { return e.textContent.trim() ? "bad" : ""; }],
     ["#ask", "ask", "Ask"],
     ["#how-built", "built", "How ShivOps is built"],
     ["#mission>.ms-bar", "lights", "Status lights", null, function (e) { return e.querySelector(".bad,.down,[data-lv=bad]") ? "bad" : ""; }],

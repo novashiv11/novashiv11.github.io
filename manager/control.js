@@ -250,7 +250,9 @@
   function demoRead() { if (!MOVES) MOVES = window.MGRSAMPLE.you().slice(); last = [parse(sampleQ()), window.MGRSAMPLE.events]; last[0].demo = true; }
   var last = null, first = true, sig = "", lastAt = 0, inflight = false, again = false, TICK = +window.MGR_TICK || 6e4, drawn = "", evAt = 0;
   // What the last read of the queue really was. ok=false: the screen shows the last good copy (or nothing), never "all clear".
-  var QS = window.MGRQSTATE = { ok: false, why: "not loaded yet", at: 0 };
+  var QS = window.MGRQSTATE = { ok: false, why: "not loaded yet", at: 0, dataAt: 0 }, lastMd = "";
+  // dataAt = when the queue was last written: its own "updated=" stamp, or the moment this page saw it change. 0 = it does not say.
+  function wrote(md, st) { var u = st.updated ? +new Date(st.updated) : 0; if (!(u > 0) || u - Date.now() > 12e4) u = 0; if (lastMd && lastMd !== md) QS.seen = Date.now(); lastMd = md; QS.dataAt = u || QS.seen ? Math.max(u, QS.seen || 0) : 0; if (window.MGRFRESH && MGRFRESH.data) MGRFRESH.data("queue", QS.dataAt); }
   function state(ok, why) { QS.ok = ok; QS.why = why || ""; QS.at = lastAt; root.toggleAttribute("data-old", !ok && !!last); document.dispatchEvent(new CustomEvent("mgr-queue-state", { detail: QS })); }
   var reason = function (s) { return s && s.rl ? s.msg : typeof s === "number" && s ? String(s) : typeof s === "string" && s ? s : navigator.onLine === false ? "offline" : "no connection"; };
   function ago() { if (!lastAt) return "loading…"; var s = Math.round((Date.now() - lastAt) / 1e3); return "updated " + (s < 60 ? s + "s" : Math.round(s / 60) + "m") + " ago"; }
@@ -274,7 +276,7 @@
         // B1: a failed pulse is never "no events": keep the last good list (with its time) or say it is unknown.
         if (r[1]) evAt = lastAt;
         var ev = r[1] ? r[1].events.filter(function (e) { return e && e.t; }) : last ? last[1] : [], now = r[0] + "\u0000" + JSON.stringify(ev) + "\u0000" + pErr;
-        state(true);
+        wrote(r[0], parse(r[0]).status); state(true);
         if (now === sig && last) return stamp(); // nothing changed: no re-render, no flicker
         sig = now; last = [parse(r[0]), ev]; last[0].evErr = pErr; last[0].evAt = pErr ? evAt : 0; tell(last[0], ev); var y = window.scrollY; draw(last[0], last[1]); stamp(); if (window.scrollY !== y) window.scrollTo({ top: y, behavior: "instant" });
       })
@@ -286,6 +288,7 @@
         tell(null);
         root.innerHTML = '<h2>🎛 Control Room</h2><p class="inote"' + (un ? " data-queue-bad" : "") + '>' + (un ? "⚠️ QUEUE.md could not be read: " + esc(un) + ". Nothing is shown, because an unreadable queue is not an empty one." : rl ? '<span data-rl>⏳ ' + esc(s.msg) + ". Your key is fine: GitHub is asking this device to slow down.</span>" : s === 401 ? "Key expired: make a new one (🔑)." : s === 403 || s === 404 ? 'Your key can\'t read tijori yet: add <b>Contents → Read-only</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Fix key ↗</a>' : "Couldn't load your queue (" + esc(reason(s)) + ").") + '</p><p><button class="btn" type="button" data-retry>↻ Try again</button></p>'; });
   }
+  document.addEventListener("mgr-data", function (e) { var n = e.detail.name; if (DEMO || e.detail.err) return; if (n === "cost.json") MGRDATA(n).then(function (d) { COST = d; costErr = ""; if (last) draw(last[0], last[1]); }, function () {}); else if (n === "pulse.json" && (!QS.ok || last && last[0].evErr) && QS.why !== "not loaded yet") load(); }); // GitHub answers again
   document.addEventListener("mgr-truth", function () { if (last && COST) draw(last[0], last[1]); }); // the cockpit's limits arrived: the Cost sheet shows the same number
   root.addEventListener("click", function (e) {
     if (e.target.closest("[data-cost-retry]")) { costErr = ""; COST = null; if (last) draw(last[0], last[1]); if (window.MGRDATA) MGRDATA("cost.json", true).then(function (d) { COST = d; }, function (s) { costErr = String(s || "error"); }).then(function () { if (last) draw(last[0], last[1]); }); return; }
@@ -321,5 +324,6 @@
   // Pull to refresh (phone): drag down from the top of the page.
   var y0 = null; root.addEventListener("touchstart", function (e) { y0 = window.scrollY <= 0 ? e.touches[0].clientY : null; }, { passive: true });
   root.addEventListener("touchend", function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 80) load(); y0 = null; }, { passive: true });
+  document.addEventListener("mgr-queue-ask", function () { load(true); }); // a Retry on another screen
   load();
 })();

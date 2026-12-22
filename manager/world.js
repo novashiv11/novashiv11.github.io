@@ -122,13 +122,22 @@
         p.X = X; p.Y = Y; p.off = off; });
       // tags never cover each other: push the later one down (or up at the bottom edge)
       var L = P.slice().sort(function (a, b) { return a.Y - b.Y; }); for (var pass = 0; pass < 3; pass++) for (var i = 0; i < L.length; i++) for (var j = 0; j < i; j++) { var a = L[j], b = L[i]; if (Math.abs(a.X - b.X) < (a.w + b.w) / 2 + 6 && Math.abs(a.Y - b.Y) < (a.hh + b.hh) / 2 + 6) { b.Y = a.Y + (a.hh + b.hh) / 2 + 6; if (b.Y > H - bot - b.hh / 2) { b.Y = H - bot - b.hh / 2; a.Y = b.Y - (a.hh + b.hh) / 2 - 6; } } }
+      // a low screen (a phone on its side) has no room to stack them: a tag that still covers another goes to the nearest free place, beside it if need be
+      var hits = function (a, x, y) { return L.filter(function (b) { return b !== a && b.set && Math.abs(b.X - x) < (a.w + b.w) / 2 + 5 && Math.abs(b.Y - y) < (a.hh + b.hh) / 2 + 5; }); };
+      L.forEach(function (a) { a.set = false; }); L.forEach(function (a) { a.set = true; if (!hits(a, a.X, a.Y).length) return; var best = null, d = Infinity;
+        L.forEach(function (b) { if (b === a || !b.set) return; var dx = (a.w + b.w) / 2 + 6, dy = (a.hh + b.hh) / 2 + 6; [[a.X, b.Y - dy], [a.X, b.Y + dy], [b.X - dx, a.Y], [b.X + dx, a.Y], [b.X - dx, b.Y], [b.X + dx, b.Y]].forEach(function (q) {
+          if (q[0] < a.w / 2 + 8 || q[0] > W - a.w / 2 - 8 || q[1] < top + a.hh / 2 || q[1] > H - bot - a.hh / 2 || hits(a, q[0], q[1]).length) return; var m = Math.hypot(q[0] - a.X, q[1] - a.Y); if (m < d) { d = m; best = q; } }); });
+        if (best) { a.X = best[0]; a.Y = best[1]; } });
       P.forEach(function (p) { p.el.style.transform = "translate(" + Math.round(p.X - p.w / 2) + "px," + Math.round(p.Y - p.hh / 2) + "px)"; p.el.classList.toggle("wd-off", p.off); p.el.classList.toggle("wd-near", near === p); });
     }
 
     // ---- moving ----
-    function route(tx, ty, then) { var gy = Math.round(me.y / B) * B, gx = Math.round(tx / B) * B; path = [[me.x, gy], [gx, gy], [gx, ty], [tx, ty]].filter(function (q, i, a) { var o = i ? a[i - 1] : [me.x, me.y]; return Math.hypot(q[0] - o[0], q[1] - o[1]) > .05; }); path.then = then; goal = [tx, ty]; follow = true; fitted = false; wake(); if (!path.length) arrive(); }
+    function route(tx, ty, then, enter) { var gy = Math.round(me.y / B) * B, gx = Math.round(tx / B) * B; path = [[me.x, gy], [gx, gy], [gx, ty], [tx, ty]].filter(function (q, i, a) { var o = i ? a[i - 1] : [me.x, me.y]; return Math.hypot(q[0] - o[0], q[1] - o[1]) > .05; }); path.then = then; path.to = enter ? enter : ""; path.at = Date.now(); goal = [tx, ty]; follow = true; fitted = false; wake(); if (!path.length) arrive(); }
     function arrive() { var f = path.then; path = []; goal = null; if (f) f(); }
-    function go(id, enter) { var p = P.filter(function (q) { return q.id === id; })[0]; if (!p) return; route(p.x, p.y + 4, function () { near = p; if (enter !== false) opt.onEnter(p.id); }); }
+    function go(id, enter) { var p = P.filter(function (q) { return q.id === id; })[0]; if (!p) return; route(p.x, p.y + 4, function () { near = p; if (enter === false) return; opt.onEnter(p.id); if (window.LE && LE.settle) LE.settle(true); }, enter === false ? "" : id); }
+    // the first tap wins against a fast second one: the signs slide under the finger as the walk starts, so it would hit another place. After that
+    // moment a tap is meant, and it changes the way (a wrong place is never a trap). Drag, pinch and keys always work
+    function bound() { return path.length && path.to && Date.now() - path.at < 700; }
     function step(dt) {
       var vx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), vy = (keys.d ? 1 : 0) - (keys.u ? 1 : 0), sp = 5.5 * dt, ox = me.x, oy = me.y;
       if (vx || vy) { path = []; goal = null; follow = true; fitted = false; var mx = vx / 2 + vy, my = vy - vx / 2, l = Math.hypot(mx, my); mx = mx / l * sp; my = my / l * sp; if (!solid(me.x + mx, me.y)) me.x += mx; if (!solid(me.x, me.y + my)) me.y += my; }
@@ -154,7 +163,7 @@
     var zoom = function (f) { fitted = false; cam.z = clamp(cam.z * f, base * .6, base * 2.4); if (calm) draw(); wake(); };
     cv.addEventListener("pointerdown", function (e) { cv.setPointerCapture(e.pointerId); pts[e.pointerId] = [e.clientX, e.clientY]; var n = Object.keys(pts).length; if (n === 1) moved = 0; if (n === 2) { pinch = gap(); moved = 99; } });
     cv.addEventListener("pointermove", function (e) { var p = pts[e.pointerId]; if (!p) return; var dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; if (Object.keys(pts).length === 2) { var n = gap(); zoom(n / pinch); pinch = n; return; } moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { follow = fitted = false; cam.x -= dx / cam.z; cam.y -= dy / cam.z; if (calm) draw(); wake(); } });
-    var up = function (e) { var had = pts[e.pointerId]; delete pts[e.pointerId]; if (!had || e.type === "pointercancel" || moved > 8) return; var r = root.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    var up = function (e) { var had = pts[e.pointerId]; delete pts[e.pointerId]; if (!had || e.type === "pointercancel" || moved > 8 || bound()) return; var r = root.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
       var hit = P.filter(function (p) { var x = sx(p.x, p.y), y = sy(p.x, p.y); return Math.abs(px - x) < 62 * cam.z && py < y + 34 * cam.z && py > y - 140 * cam.z; }).sort(function (a, b) { return b.x + b.y - a.x - a.y; })[0]; if (hit) return go(hit.id);
       var w = back(px, py), rx = Math.round(w[0] / B) * B, ry = Math.round(w[1] / B) * B; Math.abs(w[0] - rx) < Math.abs(w[1] - ry) ? route(rx, w[1]) : route(w[0], ry); };
     cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
@@ -166,7 +175,7 @@
     addEventListener("blur", function () { keys = {}; }); D.addEventListener("visibilitychange", wake); var ro = new ResizeObserver(size); ro.observe(root); if (opt.head) ro.observe(opt.head);
 
     function text(p) { p.el.style.setProperty("--c", TONE[p.tone] || TONE.quiet); p.el.firstChild.textContent = p.name; p.el.lastChild.textContent = p.value; p.el.lastChild.hidden = !p.value; p.w = p.hh = 0; }
-    P.forEach(function (p) { var b = p.el = D.createElement("button"); b.type = "button"; b.className = "wd-tag"; b.dataset.place = p.id; b.append(D.createElement("b"), D.createElement("span")); b.onclick = function () { go(p.id); }; tags.append(b); text(p); });
+    P.forEach(function (p) { var b = p.el = D.createElement("button"); b.type = "button"; b.className = "wd-tag"; b.dataset.place = p.id; b.append(D.createElement("b"), D.createElement("span")); b.onclick = function () { if (!bound()) go(p.id); }; tags.append(b); text(p); });
     var api = { set: function (id, v) { P.forEach(function (p) { if (p.id === id) { Object.assign(p, v); text(p); } }); if (on && calm) draw(); wake(); }, reseed: reseed, go: go,
       pause: function () { on = false; keys = {}; cancelAnimationFrame(raf); raf = 0; }, play: function () { if (on) return; on = true; last = performance.now(); size(); wake(); },
       state: function () { return { seed: seed, mood: mood.name, x: me.x, y: me.y, z: cam.z, on: on, near: near && near.id, walking: !!path.length }; } };

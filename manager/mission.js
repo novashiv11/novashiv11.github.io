@@ -111,7 +111,14 @@
   M.onMain = onMain; // the one main-only rule: ask.js ("Atka kya?") counts gate fails with this same function (C63b)
   var settles = function (e) { return e.k === "ship" || ((e.k === "pass" || e.k === "fail") && onMain(e)); };
   var evName = function (e) { return (e.k === "pass" ? "✅ " : e.k === "fail" ? "❌ " : "🚀 ") + (W.MGRNEWS ? W.MGRNEWS(e) : e.t); };
-  function gateInfo() { // ev: the event the sheet names, with its age
+  // One gate, one answer: cockpit.js decides (the recorded gate run, else this log) and the lamp on Control, the More tile and this pill all say it.
+  function gateInfo() {
+    var G = !demo() && W.MGRTRUTH && W.MGRTRUTH.gate ? W.MGRTRUTH.gate() : null; if (!G || G.tone === "none") return gateLog(); if (G.log && G.tone !== "old") return G.log;
+    return { lv: { ok: "ok", bad: "bad" }[G.tone] || "idle", v: { ok: "green", bad: "red", old: "was green" }[G.tone] || "?", why: G.word + ".", at: G.at, one: true, old: G.tone === "old" };
+  }
+  // an event of today without a time: its age is not known (0), only the day
+  M.gateLog = function () { if (W.MGRQ !== undefined) Q = W.MGRQ; var g = gateLog(), s = String(((Q && Q.status) || {}).gate || ""), qs = W.MGRQSTATE || {}; g.at = /^(green|pass|ok|red|fail)/i.test(s) ? qs.dataAt || qs.at || 0 : !g.ev || !g.ev.at && g.ev.d === today() ? 0 : Date.parse(g.ev.at || g.ev.d) || 0; return g; };
+  function gateLog() { // ev: the event the sheet names, with its age
     var s = (Q && Q.status) || {}, g = String(s.gate || "").toLowerCase(), last = evs().filter(settles).slice(-1)[0];
     // B1: pulse.json failed and there is no good copy: the gate is unknown (grey), never read from anything else.
     if (Q && Q.evErr && !Q.evAt && !/^(green|pass|ok|red|fail)/.test(g)) return { lv: "idle", why: "Unknown: pulse.json could not load (" + Q.evErr + "), so there is no gate result to show." };
@@ -123,6 +130,7 @@
   }
   function gateLine() { // always says why, names the event and its age
     var gi = gateInfo(), e = gi.ev, kids = [gi.why].concat(e ? [" " + evName(e) + " · ", whenEl(e), "."] : [], Q && Q.evErr && Q.evAt ? [" pulse.json could not load (" + Q.evErr + "): this is the last good copy, from " + hhmm(Q.evAt) + "."] : []);
+    if (gi.one && gi.at) kids.push(" Last run " + span(Date.now() - gi.at) + " ago.");
     if (gi.lv === "idle") return h("p", "ms-cause lv-idle", kids, { "data-gate-ev": "idle", "data-cause": "idle" });
     return h("p", gi.lv === "ok" ? "ms-dim" : "ms-cause lv-" + gi.lv, kids, gi.lv === "ok" ? { "data-gate-ev": gi.lv } : { "data-gate-ev": gi.lv, "data-cause": gi.lv });
   }
@@ -136,15 +144,17 @@
     if (f && f.lv === "stale") return { at: f.at, age: span(Date.now() - f.at) + " old" };
     return qs && !qs.ok && qs.at ? { at: qs.at, age: span(Date.now() - qs.at) + " old" } : null;
   }
-  function pills() { var P = pills0(), o = qOld(); if (o) P.forEach(function (p) { if (p.id === "site" || p.v === "–" || p.v === "?") return; p.lv = "idle"; p.old = true; p.at = p.at || o.at; p.v = (p.id === "agents" ? p.v.replace(" of ", "/") : p.v) + " · " + o.age; p.age = false; }); return P; }
+  // the queue itself was last written an hour or more ago: "1 of 3 running" is history, so it is grey and says its age
+  function qAged() { var at = demo() ? 0 : (W.MGRQSTATE || {}).dataAt || 0; return at && Date.now() - at >= 36e5 ? { at: at, age: span(Date.now() - at) + " old" } : null; }
+  function pills() { var P = pills0(), o = qOld(), g = qAged(); if (g) P.forEach(function (p) { if (p.id !== "agents") return; p.lv = "idle"; p.old = true; p.at = g.at; if (!o) p.v = p.v.replace(" of ", "/") + " · " + g.age; }); if (o) P.forEach(function (p) { if (p.id === "site" || p.v === "–" || p.v === "?") return; p.lv = "idle"; p.old = true; p.at = p.at || o.at; p.v = (p.id === "agents" ? p.v.replace(" of ", "/") : p.v) + " · " + o.age; p.age = false; }); return P; }
   function pills0() {
     var si = siteInfo(), up = si.up, dn = si.dn;
-    var gate = gateInfo().lv;
+    var gi = gateInfo(), gate = gi.lv, gErr = !!(Q && Q.evErr) && !gi.one;
     var run = Q ? Q.claude.filter(function (i) { return i.st === "~"; }).length : 0, jobs = Q ? Q.claude.length : 0;
     var L = lims().filter(function (x) { return x.k !== "ctx"; }), top = L.reduce(function (m, x) { return Math.max(m, x.p); }, -1);
     return [
       { id: "site", n: "SITE", v: (dn ? dn + " down" : up ? up + " live" : "…") + (si.old ? " · " + si.age : si.pv ? " · " + si.pv + " 🔒" : ""), lv: si.lv, old: si.old, at: si.at },
-      { id: "gate", n: "GATE", v: gate === "ok" ? "green" : gate === "bad" ? "red" : "?", lv: gate, old: !!(Q && Q.evErr), at: Q && Q.evErr ? Q.evAt : 0 },
+      { id: "gate", n: "GATE", v: gi.old ? gi.v + " · " + span(Date.now() - gi.at) + " ago" : gate === "ok" ? "green" : gate === "bad" ? "red" : "?", lv: gate, old: gErr || !!gi.old, at: gErr ? Q.evAt : gi.old ? gi.at : 0 },
       { id: "agents", n: "JOBS", v: run + " of " + jobs + " running", lv: run ? "ok" : jobs ? "warn" : "idle", old: !!(W.MGRQSTATE && !W.MGRQSTATE.ok && !demo()), at: W.MGRQSTATE ? W.MGRQSTATE.at : 0 },
       { id: "limits", n: "LIMITS", v: top < 0 ? "–" : top + "%", lv: top < 0 ? "idle" : lvOf(top), age: top >= 0 }];
   }
@@ -153,6 +163,7 @@
     if (by("site").lv === "bad") out.push({ lv: "bad", t: "🔴 " + by("site").v, go: "site" });
     // Sources that failed or are too old are alerts: the row never says "all clear" over something nobody checked.
     var qs = W.MGRQSTATE; if (qs && !qs.ok && !demo()) out.push({ lv: "warn", t: "⚠️ " + qs.why + (qs.at ? " · last good " + hhmm(qs.at) : ""), go: "agents", src: "queue" });
+    else if (qAged()) out.push({ lv: "warn", t: "⚠️ Queue last written " + span(Date.now() - qAged().at) + " ago", go: "agents", src: "queue" });
     if (Q && Q.evErr) out.push({ lv: "warn", t: "⚠️ pulse could not load (" + Q.evErr + ")" + (Q.evAt ? " · last good " + hhmm(Q.evAt) : ""), go: "gate", src: "pulse" });
     if (by("site").old) out.push({ lv: "warn", t: "⚠️ apps not checked · " + by("site").v.replace(/^.* · /, ""), go: "site", src: "apps" });
     if (by("gate").lv === "bad") out.push({ lv: "bad", t: "❌ Gate red", go: "gate" });
@@ -344,10 +355,11 @@
   }
   if (grid) new MutationObserver(function () { if (gp || !root || root.hidden) return; gp = requestAnimationFrame(sitePaint); }).observe(grid, { childList: true, subtree: true });
   D.addEventListener("mgr-apps", sitePaint); // index.html: an app check finished, went old, or the device went offline/online
-  var oKey = ""; setInterval(function () { if (!root || root.hidden || D.hidden) return; var o = qOld(), k = o ? o.age : ""; if (k !== oKey) { oKey = k; render(); } }, 1e3); // M2: the pills go grey (and their age moves) by the clock
+  var oKey = ""; setInterval(function () { if (!root || root.hidden || D.hidden) return; var o = qOld() || qAged(), k = (o ? o.age : "") + gateInfo().lv; if (k !== oKey) { oKey = k; render(); } }, 1e3); // M2: the pills go grey (and their age moves) by the clock
   var qKey = ""; D.addEventListener("mgr-queue-state", function (e) { var k = e.detail.ok + "|" + e.detail.why; if (k !== qKey) { qKey = k; render(); } });
 
   D.addEventListener("mgr-queue", function (e) { Q = e.detail; render(); });
+  D.addEventListener("mgr-truth", function () { render(); }); // the recorded gate run arrived: the pill says the same as the lamp
   D.addEventListener("mgr-tab", function (e) { visit(e.detail); hud(); });
   if (RM && RM.addEventListener) RM.addEventListener("change", render);
   if (W.MGRQ !== undefined) Q = W.MGRQ;

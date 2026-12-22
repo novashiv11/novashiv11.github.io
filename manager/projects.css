@@ -142,3 +142,5 @@ html.qst-on{overflow:hidden}
 /* on the road the signs stand a fixed step apart, so their words stop growing at about one and a half; the list view grows all the way */
 .qst .qst-lbl,.qst .qst-rt{font-size:min(.9375rem,23px)}.qst .qst-rt{font-size:min(1rem,24px)}.qst-lbl.big .qst-lt{font-size:min(1.125rem,27px)}.qst-mt{font-size:min(.78125rem,19px)}.qst-rt .qst-rc{font-size:min(.8125rem,20px)}
 @media (max-width:19.9em){.qst-head .qst-stamp{display:none}.qst-h{white-space:nowrap}.qst .qst-proven{white-space:nowrap;padding:0 10px}}
+/* the age of the queue itself, on the board's own line */
+.qst .qst-when{min-width:0;margin-left:auto;color:#A8A49A;font-size:.8125rem}.qst .qst-when~.qst-proven,.qst .qst-when~.qst-vb{margin-left:0}
