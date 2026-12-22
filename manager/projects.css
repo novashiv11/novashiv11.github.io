@@ -66,7 +66,7 @@ html body[data-tab=quests] #mission,html body[data-tab=quests] .calm-next{displa
 body[data-tab=quests]{overflow-x:clip}
 .qst[data-view=map]{margin-inline:calc(50% - 50vw);padding:0}
 .qst-mapwrap{position:relative;background:#0F131C}
-.qst-mapwrap .qst-head{position:absolute;top:0;left:0;right:0;z-index:4;margin:0;padding:10px var(--gutter) 28px;background:linear-gradient(var(--raat),#0A0C1200);pointer-events:none}
+.qst-mapwrap .qst-head{position:absolute;top:0;left:0;right:0;z-index:4;margin:0;padding:10px var(--gutter) 28px max(var(--gutter),calc(50% - 560px + var(--gutter)));background:linear-gradient(var(--raat),#0A0C1200);pointer-events:none}
 .qst-mapwrap .qst-head>*{pointer-events:auto}
 .qst-map{position:relative;overflow:hidden}
 .qst-trail{position:absolute;inset:0;display:block;pointer-events:none}

@@ -17,7 +17,7 @@
   var MARK = { idea: "M9 18h6 M10 21h4 M12 3a6 6 0 0 0-3.500 10.900V15h7v-1.100A6 6 0 0 0 12 3z", ask: "M4 5h16v11H10l-4 4v-4H4z", ship: "M12 20V5 M6 11l6-6 6 6", pass: "M5 12.500l4.500 4.500L19 7.500", fail: "M7 7l10 10 M17 7L7 17", block: "M12 4l9 16H3z M12 10v4 M12 17v.01" };
   W.LE_MARK = function (k) { var g = ic(Object.prototype.hasOwnProperty.call(MARK, k) ? MARK[k] : "M12 11v2"); g.setAttribute("class", "le-ic le-mk k-" + (Object.prototype.hasOwnProperty.call(MARK, k) ? k : "x")); return g; };
   var box = mk("span", "le-chips"); box.id = "le-chips";
-  var h1 = head.querySelector("h1"); if (h1) h1.appendChild(box); else head.prepend(box);
+  var h1 = head.querySelector("h1"); if (h1) h1.after(box); else head.prepend(box); // beside the title, never inside it
   var sig = null;
   function draw() {
     var k = own() ? "o" : demo() ? "d" : "v"; if (k === sig) return; sig = k;

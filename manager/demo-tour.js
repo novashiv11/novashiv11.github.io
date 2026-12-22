@@ -7,7 +7,7 @@ window.DEMO && DEMO.on && DEMO.tour([
     text: "The one thing that needs you next, in plain words." },
   { go: () => TAB("hq", true), sel: "#cockpit .ck-gauges", title: "Four gauges",
     text: "Limits, queue, stage and guard. Each number says how old it is." },
-  { go: () => TAB("map", true), sel: "#road", wait: 400, title: "Map: the road",
+  { go: () => TAB("map", true), sel: "#road", wait: 400, title: "The road",
     text: "Six stages. Rings fill only with proven checks. You are here." },
   { go: () => TAB("quests", true), sel: "#qst", wait: 300, title: "Quests",
     text: "Programs and their projects: what is running, open and done." },

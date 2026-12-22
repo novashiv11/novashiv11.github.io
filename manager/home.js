@@ -5,12 +5,15 @@
 (function () {
   var W = window, D = document, root = D.documentElement, box = D.getElementById("world"), back = D.getElementById("to-world"); if (!box || !W.WORLD || !W.TAB) return;
   var own = function () { return root.classList.contains("owner") && !(W.DEMO || {}).on; };
-  var PLACES = [{ id: "hq", name: "HQ", at: [-1, -1] }, { id: "map", name: "Map", at: [0, -1] }, { id: "quests", name: "Quests", at: [0, 0] },
-    { id: "dak", name: "Dak", at: [-1, 0] }, { id: "you", name: "Home", at: [1, 1], tone: "amber" }, { id: "codex", name: "Codex", at: [-2, -2], tone: "blue" }];
+  // every place of the one list (shell.js); Soulforge stands here for its owner only
+  var PLACES = W.LE.PLACES.filter(function (p) { return p.id !== "soul" || own(); }).map(function (p) { return { id: p.w, screen: p.id, name: p.n, at: p.at, tone: { you: "amber", codex: "blue", soul: "blue" }[p.w] }; });
+  // the number keys 1 to 6 keep the places they always had; the others come after them
+  var KEYS = ["hq", "map", "quests", "dak", "you", "codex"], rank = function (p) { var i = KEYS.indexOf(p.id); return i < 0 ? 9 : i; }; PLACES.sort(function (a, b) { return rank(a) - rank(b); });
+  var SILENT = /^(you|codex|plan|pulse|walk|soul|apps)$/; // signs that carry no number, or get one only once it is known
   // This file runs before the screens it takes its numbers from, so the World is there early. Until they have run (ready) the signs say Loading, never a number.
-  var api = null, sig = {}, ready = D.readyState !== "loading", later = ""; if (!ready) PLACES.forEach(function (p) { if (!/^(you|codex)$/.test(p.id)) p.value = "Loading"; }); // these two never carry a number
+  var api = null, sig = {}, ready = D.readyState !== "loading", later = ""; if (!ready) PLACES.forEach(function (p) { if (!SILENT.test(p.id)) p.value = "Loading"; }); // these two never carry a number
   function put(id, v) { if (!ready) return; var p = PLACES.filter(function (x) { return x.id === id; })[0], k = JSON.stringify(v); if (sig[id] === k) return; sig[id] = k; Object.assign(p, v); if (api) api.set(id, v); W.dispatchEvent(new CustomEvent("mgr-world", { detail: { id: id, v: v } })); }
-  function enter(id) { clearTimeout(stay); stay = setTimeout(function () { if (D.body.dataset.tab !== "world" || root.classList.contains("cx-on")) seen(id); }, 1000); if (id === "codex") { var c = D.querySelector(".cx-open"); if (c) c.click(); else if (!ready) later = id; return; } W.TAB(id, true); }
+  function enter(id) { clearTimeout(stay); stay = setTimeout(function () { if (D.body.dataset.tab !== "world" || root.classList.contains("cx-on")) seen(id); }, 1000); if (id === "codex") { var c = D.querySelector(".cx-open"); if (c) c.click(); else if (!ready) later = id; return; } W.TAB(PLACES.filter(function (p) { return p.id === id; })[0].screen); } // a sign opens exactly the screen it names
   // the places he has been to today (he stayed a second; a place opened by mistake and left at once does not count): the way back to one of them is short (world.js). Only the day and the names of the signs are kept, on this device
   var DAY = "mgr-wd-day", stay = 0, day = function () { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
   function been() { try { var j = JSON.parse(localStorage.getItem(DAY) || "{}"); return j.d === day() && Array.isArray(j.p) ? j.p : []; } catch (e) { return []; } }
@@ -40,8 +43,19 @@
   var ck = D.getElementById("cockpit"), late = 0; if (ck) new MutationObserver(function () { clearTimeout(late); late = setTimeout(hq, 60); }).observe(ck, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] }); hq();
   map(); if (W.MGRSYNC && W.MGRSYNC.on) W.MGRSYNC.on(function () { setTimeout(map, 0); });
   if (!ready) D.addEventListener("DOMContentLoaded", function () { ready = true; hq(); quests(); map(); dak({ detail: W.LE_LETTERS }); if (later) { var id = later; later = ""; if (D.body.dataset.tab === "world") enter(id); } });
+  // Apps = the pages the list itself shows as live
+  var grid = D.getElementById("grid"), wait = 0; function apps() { var n = grid.querySelectorAll(".pill.up").length; put("apps", { value: n ? n + " live" : "", n: n, tone: "quiet" }); }
+  if (grid) { new MutationObserver(function () { clearTimeout(wait); wait = setTimeout(apps, 60); }).observe(grid, { childList: true, subtree: true }); apps(); }
+  // ---- Nearby: at the end of every screen the places that belong with it, with the number they carry in the World ----
+  var row = D.querySelector(".journey"), all = W.LE.PLACES;
+  function nearby() { if (!row) return; var at = all.filter(function (p) { return p.id === D.body.dataset.tab; })[0], n = at ? at.near : [];
+    [].forEach.call(row.querySelectorAll("a[data-tab]"), function (a) { var i = n.indexOf(a.dataset.tab), p = PLACES.filter(function (x) { return x.screen === a.dataset.tab; })[0], s = a.querySelector("small");
+      a.classList.toggle("nr", i > -1 && !!p); a.style.order = i; if (!s) { s = D.createElement("small"); a.append(s); } s.textContent = p && p.value || ""; });
+    var dm = row.querySelector('a[href="?demo"]'); if (dm && (W.DEMO || {}).on) dm.remove(); // he is in it already
+    if (W.LE.segs) W.LE.segs(); }
+  D.addEventListener("mgr-tab", nearby); W.addEventListener("mgr-world", nearby); nearby();
   // ---- the way back ----
-  back.onclick = function () { if (W.LE.fromWorld) W.LE.back(1); W.TAB("world"); }; // the World at once; the step back only tidies the history
+  back.onclick = function () { var n = W.LE.depth(); if (n) W.LE.back(n); W.TAB("world"); }; // the World at once; the steps back only tidy the history
   // It slides away with its shelf while he scrolls down, and is back when he scrolls up, stops, reaches the end, tabs to it or opens another screen.
   var calm = W.matchMedia("(prefers-reduced-motion:reduce)"), lastY = W.scrollY, rest = 0, away = function (on) { back.classList.toggle("away", on); };
   W.addEventListener("scroll", function () { var y = W.scrollY, d = y - lastY, end = y + W.innerHeight >= root.scrollHeight - 8; lastY = y; clearTimeout(rest);

@@ -7,6 +7,15 @@
   // every hash that ever worked, and the BIBLE's route names, land on a screen. Old screen names (#control, #apps, #walk, #pulse, #plan, #ideas, #soul) are screens themselves.
   var ALIAS = { "/hq": "hq", "/map": "map", "/map?list": "apps", "/map?stages": "road", stages: "road", "/map?road": "walk", "/hq/radio": "pulse", "/hq/blueprint": "plan", "/quests": "quests", "/dak": "dak", "/dak/drops": "ideas", "/you": "you", "/you/forge": "soul",
     path: "walk", radio: "pulse", blueprint: "plan", forge: "soul", drops: "ideas", home: "hq", today: "quests" };
+  // THE list of places (C186): the World, the map sheet, the title in the header and the Nearby row all read this one, so they can never disagree.
+  // id = the screen, w = its building in world.js, up = the place it is a part of, near = the places that belong with it.
+  var PLACES = [
+    { id: "codex", w: "codex", n: "Codex", at: [-2, -2], near: [] }, { id: "plan", w: "plan", n: "Plan", at: [-2, -1], up: "control", near: ["control", "quests", "road"] },
+    { id: "pulse", w: "pulse", n: "Pulse", at: [-1, -2], up: "control", near: ["control", "plan", "walk"] }, { id: "control", w: "hq", n: "HQ", at: [-1, -1], near: ["quests", "pulse", "plan"] },
+    { id: "ideas", w: "dak", n: "Dak", at: [-1, 0], near: ["quests", "control", "soul"] }, { id: "road", w: "map", n: "Road", at: [0, -1], near: ["walk", "plan", "apps"] },
+    { id: "quests", w: "quests", n: "Quests", at: [0, 0], near: ["control", "ideas", "road"] }, { id: "walk", w: "walk", n: "Path", at: [0, 1], up: "road", near: ["road", "pulse", "quests"] },
+    { id: "apps", w: "apps", n: "Apps", at: [1, 0], near: ["road", "pulse", "you"] }, { id: "you", w: "you", n: "Home", at: [1, 1], near: ["quests", "apps", "soul"] },
+    { id: "soul", w: "soul", n: "Soulforge", at: [1, 2], up: "you", near: ["you", "ideas", "quests"] }];
   function navOf(screen) { for (var k in NAV) if (NAV[k].indexOf(screen) > -1) return k; return ""; }
   // ---- slots ----
   function slot(name) { return $("le-" + name); }
@@ -16,7 +25,7 @@
   // each open sheet owns one history entry, so Android back (or browser back) closes the top sheet instead of leaving the app.
   // One entry per sheet, never two: a sheet that opens in the place of another takes over its entry, and one that opens while a step back is
   // still on its way waits for that step. So after the sheet closes, Back is never spent on an empty entry.
-  function entry() { if (!cur || cur.hist) return; var st = history.state; try { history[st && st.leSheet ? "replaceState" : "pushState"]({ leSheet: cur.id }, ""); cur.hist = true; } catch (e) {} }
+  function entry() { if (!cur || cur.hist) return; var st = history.state; try { history[st && st.leSheet ? "replaceState" : "pushState"]({ leSheet: cur.id, le: st && st.le || 0 }, ""); cur.hist = true; } catch (e) {} }
   // FAST FINGERS: when a layer opens or closes, the second tap of a double tap would land on whatever is there now. So for 350 ms a tap at the SAME place
   // does nothing, and a sheet that just opened also ignores a tap outside its controls. A tap elsewhere, Escape and Back are never held.
   // settle() is called by every layer (sheets here; More, the Codex and the World on their own); settle(true) also counts when his tap was longer ago (the World walks first).
@@ -110,5 +119,5 @@
     return out.join(" ").trim() || "Work"; }
   // the jobs inside one heartbeat task line: "4 builders: a; b; c" -> ["a", "b", "c"]
   function jobs(task) { var t = String(task || ""), m = t.match(/^\s*\d+\s+\w+:\s*(.*)$/); return (m ? m[1] : t).split(/\s*;\s*/).map(function (s) { return s.replace(/\s*·\s*working\s*$/, "").trim(); }).filter(Boolean); }
-  W.LE = { NAV: NAV, ALIAS: ALIAS, navOf: navOf, slot: slot, sheet: sheet, settle: settle, toast: toast, short: short, clip: clip, name: name, jobs: jobs, move: move };
+  W.LE = { PLACES: PLACES, NAV: NAV, ALIAS: ALIAS, navOf: navOf, slot: slot, sheet: sheet, settle: settle, toast: toast, short: short, clip: clip, name: name, jobs: jobs, move: move };
 })();
