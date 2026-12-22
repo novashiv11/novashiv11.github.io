@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://novashiv11.github.io; base-uri 'self'; form-action 'self'; object-src 'none'">
-<script src="safeurl.js?v=82"></script><script src="shell.js?v=82"></script><script src="demo.js?v=82"></script><script src="demo-seed.js?v=82"></script><script src="soulforge.js?v=82" defer></script><script src="mode.js?v=82" defer></script><script src="stack.js?v=82" defer></script><script src="demo-tour.js?v=82" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ShivOps</title>
 <meta name="description" content="Shiv's app manager: live status, latest updates and notes for every app, straight from GitHub.">
@@ -12,7 +11,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="tokens.css?v=82"><link rel="stylesheet" href="ui.css?v=82"><link rel="stylesheet" href="pulse.css?v=82"><link rel="stylesheet" href="apps.css?v=82"><link rel="stylesheet" href="world.css?v=82"><link rel="stylesheet" href="plan.css?v=82"><link rel="stylesheet" href="mission.css?v=82"><link rel="stylesheet" href="ask.css?v=82"><link rel="stylesheet" href="shell.css?v=82"><link rel="stylesheet" href="calm.css?v=82"><link rel="stylesheet" href="projects.css?v=82"><link rel="stylesheet" href="umbra.css?v=82"><link rel="stylesheet" href="cockpit.css?v=82"><link rel="stylesheet" href="dak.css?v=82"><link rel="stylesheet" href="map.css?v=82">
 <style>
 /* Truth rule: a state that was not checked recently, or failed to load, is grey and says its age. */
 #grid[data-old] .pill.up i,#grid[data-old] .pill.down i{background:currentColor;opacity:.5}#grid[data-old] .pill.down{color:var(--mut)}
@@ -21,28 +19,40 @@
 #control[data-old] .cr-k,#control[data-old] .cr-bot{opacity:.6;filter:grayscale(1)}
 body[data-tab=soul] #ownwarn,body[data-tab=ideas] #ownwarn{display:none} /* those tabs show no plan or pulse data; the owner button still warns */
 .ask-sheet .ask-unsure{color:#f5a524}.ask-src .ms-r{flex-wrap:wrap}.ask-src .ms-r span{flex:none}.ask-src .ms-r b{flex:1 1 8em;text-align:right;white-space:normal;overflow-wrap:anywhere}
-/* First load: until tabs.js says which screen is open, one quiet line and nothing else. Kept in this file so it works when nothing else has arrived. */
-#le-wait{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;background:#0A0C12;color:#A8A49A;font:500 1rem/1.5 system-ui,sans-serif}
+/* First load: one quiet line until a screen is really there: the World once home.js has built it (data-wd), any other screen once every part has run (data-up).
+   Kept in this file so it works when nothing else has arrived. The page under it is laid out already, so nothing moves when it goes. */
+#le-wait{position:fixed;inset:0;z-index:2147483000;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;background:#0A0C12;color:#A8A49A;font:500 1rem/1.5 system-ui,sans-serif}
 #le-wait p{margin:0;max-width:32ch}#le-wait button{min-height:48px;padding:0 24px;border:1px solid #A8A49A;border-radius:12px;background:#1B1F2A;color:#F3EFE6;font:700 1rem/1 system-ui,sans-serif;cursor:pointer}#le-wait button[hidden]{display:none}
 #le-wait button:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
-body[data-tab]:not([data-cut])>#le-wait,body:not([data-tab])>:not(#le-wait),body[data-cut]>:not(#le-wait){display:none!important}
+body[data-tab=world][data-wd]:not([data-cut])>#le-wait,body[data-tab][data-up]:not([data-cut])>#le-wait,body:not([data-tab])>:not(#le-wait),body[data-cut]>:not(#le-wait){display:none!important}
 </style>
+<script id="first">
+{ // ask for every part at once, the World's own first. The browser finds them one by one otherwise (the policy above stops it from reading ahead). Only names from this list, only this site.
+  const v='?v=82',want=(l,low)=>l.split(' ').forEach(n=>{const e=document.createElement('link');e.rel='preload';e.as=/css$/.test(n)?'style':'script';if(low)e.fetchPriority='low';e.href=n+v;document.head.append(e)});
+  want('tokens.css ui.css pulse.css apps.css world.css plan.css mission.css ask.css shell.css calm.css projects.css umbra.css cockpit.css dak.css map.css');want('safeurl.js shell.js demo.js demo-seed.js owner.js sync.js tabs.js mode.js world.js home.js update.js');
+  want('soulforge.js stack.js demo-tour.js plan.js say.js walk.js pulse.js engine.js nudge.js ideas.js control.js cockpit.js codex.js umbra.js mission.js ask.js projects.js map.js calm.js you.js',1);
+}
+</script>
 </head>
 <body>
 <div id="le-wait"><p id="le-wait-t" role="status">Loading</p><button id="le-wait-b" type="button" hidden>Try again</button></div>
+<script src="safeurl.js?v=82"></script>
 <script>
 { // a part of the app that never arrives is said in plain words, with a way on. It asks only this site.
   const w=document.getElementById('le-wait-t'),b=document.getElementById('le-wait-b'),say=t=>{w.textContent=t;b.hidden=false};let cut=0;
   const show=()=>{document.body.dataset.cut='';say('The app did not load all the way. The connection may have dropped.')};
   const miss=e=>{if(e.target&&(e.target.tagName==='SCRIPT'||e.target.rel==='stylesheet')){cut=1;if(document.readyState!=='loading')show()}};
   addEventListener('error',miss,true);
-  document.addEventListener('DOMContentLoaded',()=>{if(cut||!document.body.dataset.tab)show()});
+  document.addEventListener('DOMContentLoaded',()=>{if(cut||!document.body.dataset.tab)show();else document.body.dataset.up=''});
   addEventListener('load',()=>removeEventListener('error',miss,true));
-  setTimeout(()=>{if(!document.body.dataset.tab&&b.hidden)say('This is taking longer than it should. It keeps trying.')},20000);
+  setTimeout(()=>{if(b.hidden&&!document.body.matches('[data-tab=world][data-wd],[data-tab][data-up]'))say('This is taking longer than it should. It keeps trying.')},20000);
   const again=()=>{b.disabled=true;w.textContent='Loading';fetch(location.pathname,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;location.reload()}).catch(()=>{b.disabled=false;say('Still no connection. Try again in a moment.');b.focus()})};
   b.addEventListener('click',again);addEventListener('online',()=>{if('cut' in document.body.dataset)again()});
 }
 </script>
+<!-- The styles and scripts stand here, after the first words, so "Loading" is on screen as soon as this file is. Their order is the order they had. -->
+<link rel="stylesheet" href="tokens.css?v=82"><link rel="stylesheet" href="ui.css?v=82"><link rel="stylesheet" href="pulse.css?v=82"><link rel="stylesheet" href="apps.css?v=82"><link rel="stylesheet" href="world.css?v=82"><link rel="stylesheet" href="plan.css?v=82"><link rel="stylesheet" href="mission.css?v=82"><link rel="stylesheet" href="ask.css?v=82"><link rel="stylesheet" href="shell.css?v=82"><link rel="stylesheet" href="calm.css?v=82"><link rel="stylesheet" href="projects.css?v=82"><link rel="stylesheet" href="umbra.css?v=82"><link rel="stylesheet" href="cockpit.css?v=82"><link rel="stylesheet" href="dak.css?v=82"><link rel="stylesheet" href="map.css?v=82">
+<script src="shell.js?v=82"></script><script src="demo.js?v=82"></script><script src="demo-seed.js?v=82"></script><script src="soulforge.js?v=82" defer></script><script src="stack.js?v=82" defer></script><script src="demo-tour.js?v=82" defer></script>
 <div class="le-strip" id="le-strip"></div>
 <div class="wrap">
   <header>
@@ -317,10 +327,12 @@ let deferred=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});
 $('install').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('install').hidden=true});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load(false)});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-load(false);
+addEventListener('load',()=>{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}); // it saves the whole app: not while the first screen is still on its way
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>load(false));else load(false); // the app list asks about ten things: after the first screen, never before it
 }
 </script>
-<script src="owner.js?v=82"></script><script src="sync.js?v=82"></script><script src="plan.js?v=82"></script><script src="say.js?v=82"></script><script src="walk.js?v=82"></script><script src="pulse.js?v=82"></script><script src="engine.js?v=82"></script><script src="tabs.js?v=82"></script><script src="nudge.js?v=82"></script><script src="ideas.js?v=82"></script><script src="control.js?v=82"></script><script src="cockpit.js?v=82"></script><script src="codex.js?v=82"></script><script src="umbra.js?v=82"></script><script src="mission.js?v=82"></script><script src="update.js?v=82" defer></script><script src="ask.js?v=82"></script><script src="projects.js?v=82"></script><script src="map.js?v=82"></script><script src="calm.js?v=82" defer></script><script src="world.js?v=82" defer></script><script src="home.js?v=82" defer></script><script src="you.js?v=82" defer></script>
+<!-- first what the World needs, then every other screen -->
+<script src="owner.js?v=82"></script><script src="sync.js?v=82"></script><script src="tabs.js?v=82"></script><script src="mode.js?v=82"></script><script src="world.js?v=82"></script><script src="home.js?v=82"></script><script src="update.js?v=82"></script>
+<script src="plan.js?v=82"></script><script src="say.js?v=82"></script><script src="walk.js?v=82"></script><script src="pulse.js?v=82"></script><script src="engine.js?v=82"></script><script src="nudge.js?v=82"></script><script src="ideas.js?v=82"></script><script src="control.js?v=82"></script><script src="cockpit.js?v=82"></script><script src="codex.js?v=82"></script><script src="umbra.js?v=82"></script><script src="mission.js?v=82"></script><script src="ask.js?v=82"></script><script src="projects.js?v=82"></script><script src="map.js?v=82"></script><script src="calm.js?v=82" defer></script><script src="you.js?v=82" defer></script>
 </body>
 </html>

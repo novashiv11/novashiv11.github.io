@@ -7,13 +7,18 @@
   var own = function () { return root.classList.contains("owner") && !(W.DEMO || {}).on; };
   var PLACES = [{ id: "hq", name: "HQ", at: [-1, -1] }, { id: "map", name: "Map", at: [0, -1] }, { id: "quests", name: "Quests", at: [0, 0] },
     { id: "dak", name: "Dak", at: [-1, 0] }, { id: "you", name: "Home", at: [1, 1], tone: "amber" }, { id: "codex", name: "Codex", at: [-2, -2], tone: "blue" }];
-  var api = null, sig = {};
-  function put(id, v) { var p = PLACES.filter(function (x) { return x.id === id; })[0], k = JSON.stringify(v); if (sig[id] === k) return; sig[id] = k; Object.assign(p, v); if (api) api.set(id, v); }
-  function enter(id) { if (id === "codex") { var c = D.querySelector(".cx-open"); if (c) c.click(); return; } W.TAB(id, true); }
+  // This file runs before the screens it takes its numbers from, so the World is there early. Until they have run (ready) the signs say Loading, never a number.
+  var api = null, sig = {}, ready = D.readyState !== "loading", later = ""; if (!ready) PLACES.forEach(function (p) { if (!/^(you|codex)$/.test(p.id)) p.value = "Loading"; }); // these two never carry a number
+  function put(id, v) { if (!ready) return; var p = PLACES.filter(function (x) { return x.id === id; })[0], k = JSON.stringify(v); if (sig[id] === k) return; sig[id] = k; Object.assign(p, v); if (api) api.set(id, v); }
+  function enter(id) { clearTimeout(stay); stay = setTimeout(function () { if (D.body.dataset.tab !== "world" || root.classList.contains("cx-on")) seen(id); }, 1000); if (id === "codex") { var c = D.querySelector(".cx-open"); if (c) c.click(); else if (!ready) later = id; return; } W.TAB(id, true); }
+  // the places he has been to today (he stayed a second; a place opened by mistake and left at once does not count): the way back to one of them is short (world.js). Only the day and the names of the signs are kept, on this device
+  var DAY = "mgr-wd-day", stay = 0, day = function () { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+  function been() { try { var j = JSON.parse(localStorage.getItem(DAY) || "{}"); return j.d === day() && Array.isArray(j.p) ? j.p : []; } catch (e) { return []; } }
+  function seen(id) { var l = been(); if (l.indexOf(id) < 0) try { localStorage.setItem(DAY, JSON.stringify({ d: day(), p: l.concat(id) })); } catch (e) {} }
   function sync() { // one rule for running: on the World, nothing open above it
     var show = D.body.dataset.tab === "world" && !D.body.classList.contains("le-modal") && !root.classList.contains("cx-on");
     if (show) unzoom();
-    if (show && !api) { api = W.WORLD(box, { places: PLACES, onEnter: enter, top: 74, bottom: 70, head: D.querySelector("header") }); var g = D.createElement("button"); g.type = "button"; g.className = "wd-new"; g.textContent = "New ground"; g.onclick = function () { api.reseed(); }; box.append(g); }
+    if (show && !api) { D.body.dataset.wd = ""; api = W.WORLD(box, { places: PLACES, onEnter: enter, known: function (id) { return been().indexOf(id) > -1; }, top: 74, bottom: 70, head: D.querySelector("header") }); var g = D.createElement("button"); g.type = "button"; g.className = "wd-new"; g.textContent = "New ground"; g.onclick = function () { api.reseed(); }; box.append(g); }
     else if (api) api[show ? "play" : "pause"]();
   }
   // World: a page zoom made on a reading screen cannot be undone here (the World takes the pinch for itself), so it is let go on the way in.
@@ -34,6 +39,7 @@
   D.addEventListener("mgr-queue", quests); D.addEventListener("mgr-queue-state", quests); quests();
   var ck = D.getElementById("cockpit"), late = 0; if (ck) new MutationObserver(function () { clearTimeout(late); late = setTimeout(hq, 60); }).observe(ck, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] }); hq();
   map(); if (W.MGRSYNC && W.MGRSYNC.on) W.MGRSYNC.on(function () { setTimeout(map, 0); });
+  if (!ready) D.addEventListener("DOMContentLoaded", function () { ready = true; hq(); quests(); map(); dak({ detail: W.LE_LETTERS }); if (later) { var id = later; later = ""; if (D.body.dataset.tab === "world") enter(id); } });
   // ---- the way back ----
   back.onclick = function () { if (W.LE.fromWorld) W.LE.back(1); W.TAB("world"); }; // the World at once; the step back only tidies the history
   // It slides away with its shelf while he scrolls down, and is back when he scrolls up, stops, reaches the end, tabs to it or opens another screen.

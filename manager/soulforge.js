@@ -113,6 +113,9 @@
   function goSample() { if (OWN || !window.SOULGO) return; window.SOULGO = 0; setTimeout(function () { if (card.offsetParent) card.scrollIntoView({ block: "start" }); }, 60); }
 
   // ---------- state ----------
+  // Not read (no connection, still on its way): the numbers are a dash and say so. A zero is only shown after a good read.
+  function blank(word, all) { nB.textContent = "–"; lB.textContent = "–"; lS.textContent = word; fill.style.width = "0"; game.style.display = "none"; bN.dataset.none = ""; if (all) { cB.textContent = "–"; ins.style.display = "none"; bcT.textContent = ""; bcT.append(mk("p", "sf-bt sf-bt0", "Your beliefs: " + word.toLowerCase() + ".")); } }
+  function full() { game.style.display = ins.style.display = ""; delete bN.dataset.none; }
   var S = { nodes: [], ds: [], tl: [], ins: [], ii: 0, rounds: [], ri: 0, sel: -1, secOn: "", conf: "", cut: "", beat: 0, ripples: [], sparks: [], t: 0, born: 0, secs: [] };
   var ctx = cv.getContext("2d"), W = 0, H = 0, DPR = 1, stars = [];
   var h32 = function (s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
@@ -134,7 +137,7 @@
     kick();
   }
   function countUp(el, n) {
-    if (RM) { el.textContent = n; return; }
+    if (S.lost) return; if (RM) { el.textContent = n; return; }
     var t0 = performance.now(); (function f(now) { var k = Math.min(1, (now - t0) / 1200); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
   }
   function showIns() { ins.textContent = S.ins.length ? "💡 " + S.ins[S.ii % S.ins.length] : "💡 Forge more decisions to unlock insights."; ins.classList.remove("sf-fl"); void ins.offsetWidth; ins.classList.add("sf-fl"); }
@@ -177,7 +180,7 @@
 
   // ---------- taps ----------
   title.onclick = function () { S.beat = 1; for (var i = 0; i < 4; i++) burst(W / 2, H / 2, PAL[i]); title.classList.remove("sf-fl"); void title.offsetWidth; title.classList.add("sf-fl"); kick(); };
-  bN.onclick = function () { var l = S.ds.slice(-3).reverse(); ev.textContent = l.length ? "Latest forged: " + l.map(function (d) { return d.choice + " (" + (d.at || "") + ")"; }).join(" · ") : "No decisions forged yet."; S.beat = 1; kick(); };
+  bN.onclick = function () { if ("none" in bN.dataset) { ev.textContent = "Your decisions are not loaded."; return; } var l = S.ds.slice(-3).reverse(); ev.textContent = l.length ? "Latest forged: " + l.map(function (d) { return d.choice + " (" + (d.at || "") + ")"; }).join(" · ") : "No decisions forged yet."; S.beat = 1; kick(); };
   bL.onclick = function () { var L = S.L || level(0); ev.textContent = "Forge level " + L.n + " " + L.name + " · weight " + L.w + (L.next ? " · " + (L.need - L.w) + " more to " + L.next : " · fully forged") + ". Ladder: " + LV.map(function (x) { return x[0]; }).join(" → "); S.beat = 1; kick(); };
   bC.onclick = function () { S.conf = S.conf === "" ? "high" : S.conf === "high" ? "med" : S.conf === "med" ? "low" : ""; cS.textContent = "beliefs · " + (S.conf || "all"); cB.textContent = S.conf ? S.nodes.filter(function (n) { return n.conf === S.conf; }).length : S.nodes.length; ev.textContent = S.conf ? "Showing " + S.conf + "-confidence beliefs only." : "Showing every belief."; kick(); };
   ins.onclick = function () { S.ii++; showIns(); S.beat = 1; kick(); };
@@ -273,15 +276,17 @@
     if (loaded) return; loaded = true;
     if (!OWN) { setData(SAMPLE.nodes.map(function (n) { return Object.assign({}, n); }), SAMPLE.decisions, SAMPLE.timeline); startRot(); return; }
     var get = window.MGRSOUL; if (!get) { ev.textContent = "Soul reader missing."; return; }
-    ev.textContent = "Forging your soul from tijori…";
-    Promise.all([get("soul/SOUL.md"), get("soul/decisions.jsonl").catch(function () { return ""; }), get("soul/timeline.md").catch(function () { return ""; })])
-      .then(function (r) { setData(parseSoul(r[0]), parseDecisions(r[1]), parseTimeline(r[2])); ev.textContent = "Tap a star to see why Soulforge believes it."; startRot(); })
-      .catch(function (s) { ev.textContent = "Couldn't read soul/ from tijori (" + (s || "offline") + "). Nothing private is shown."; kick(); });
+    ev.textContent = "Forging your soul from tijori…"; blank("Loading", true);
+    Promise.all([get("soul/SOUL.md"), get("soul/decisions.jsonl").catch(function (s) { return s === 404 ? "" : null; }), get("soul/timeline.md").catch(function () { return ""; })])
+      .then(function (r) { full(); var lost = r[1] === null; S.lost = lost; setData(parseSoul(r[0]), parseDecisions(r[1] || ""), parseTimeline(r[2])); if (lost) { loaded = false; blank("Not loaded"); } ev.textContent = lost ? "Your decisions are not loaded. The beliefs are." : "Tap a star to see why Soulforge believes it."; startRot(); })
+      .catch(function (s) { blank("Not loaded", true); if (typeof s !== "number") loaded = false; // no answer at all: it asks again when the connection is back or he opens it again
+        ev.textContent = typeof s === "number" ? "Couldn't read soul/ from tijori (" + s + "). Nothing private is shown." : "Your soul is not loaded. It loads by itself when the connection is back."; kick(); });
   }
   if (window.IntersectionObserver) new IntersectionObserver(function (es) { inView = es[0].isIntersecting; if (inView) { load(); kick(); } }).observe(card);
   if (!OWN || card.offsetParent) load(); // the sample costs nothing; the owner's soul loads once the card is on screen
   document.addEventListener("mgr-tab", function () { goSample(); setTimeout(function () { if (card.offsetParent) { load(); size(); } }, 30); });
-  unpick(); goSample();
+  unpick(); goSample(); if (OWN && !loaded) blank("Loading", true);
+  window.addEventListener("online", function () { if (OWN && card.offsetParent) load(); });
 
   window.SOULFORGE = { parseSoul: parseSoul, parseDecisions: parseDecisions, parseTimeline: parseTimeline, level: level, rounds: rounds, state: S,
     at: function (i) { var n = S.nodes[i], r = cv.getBoundingClientRect(); return n && n.x != null ? { x: r.left + n.x, y: r.top + n.y } : null; },

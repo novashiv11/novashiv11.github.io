@@ -57,9 +57,9 @@ body:is([data-tab=ideas],[data-tab=you]){overflow-x:clip}
 .dk-pm{position:absolute;z-index:1;top:4px;right:6px;width:calc(72px + 1.5*var(--fs));height:calc(72px + 1.5*var(--fs));display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-12deg);color:var(--qt);text-align:center;pointer-events:none}
 .dk-pm svg{position:absolute;inset:0;width:100%;height:100%;fill:#1B1F2A;stroke:currentColor;stroke-width:2}
 .dk-pm svg path{stroke-width:1.5;opacity:.35;fill:none}
-.dk-pm b{position:relative;font:800 min(.78125rem,20px)/1.05 system-ui,sans-serif;background:#1B1F2A;padding:1px 3px}
+.dk-pm b{position:relative;overflow-wrap:normal;font:800 min(.78125rem,20px)/1.05 system-ui,sans-serif;background:#1B1F2A;padding:1px 3px}
 .dk-pm small{position:relative;font:700 min(.78125rem,20px)/1.1 system-ui,sans-serif;color:currentColor!important;background:#1B1F2A;padding:0 3px;max-width:calc(66px + 1.5*var(--fs))}
-.dk-w .dk-pm{width:calc(56px + 1.5*var(--fs));height:calc(56px + 1.5*var(--fs));top:4px;right:6px}
+.dk-w .dk-pm{width:calc(62px + 1.5*var(--fs));height:calc(62px + 1.5*var(--fs));top:4px;right:10px}
 .dk-sent{color:#C9C4B8}.dk-queued{color:var(--tx)}.dk-running{color:var(--run)}.dk-shipped{color:var(--ok)}.dk-shipped-np{color:var(--old)}.dk-parked{color:var(--qt)}.dk-unsent{color:var(--bad)}
 .dk-empty{grid-column:1/-1;margin:0;padding:14px;text-align:center;color:var(--tx)!important;font-size:.9375rem}
 /* composer: docked at the bottom, above the tab bar, never under it */
@@ -93,6 +93,33 @@ html.dk-on,html.dk-on body{overflow:hidden}
 @media (min-width:600px){.dk-sb{width:100%;max-width:680px;margin:0 auto;box-sizing:border-box}}
 @media (prefers-reduced-motion:no-preference){.dk-sheet{animation:dk-in .18s ease-out}}
 @keyframes dk-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.dk-in{flex:none}.dk-sa{display:flex;flex-direction:column;gap:8px}
+.dk-sb>*{flex:none} /* a long thread scrolls, nothing in it is squeezed */
+.dk-turn{color:var(--own)}.dk-answered,.dk-replied{color:var(--tx)}
+.dk-now b,.dk-line{flex-basis:100%}.dk-line{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;color:var(--qt)}
+/* what Claude wrote: paragraphs, lists, code */
+.dk-rx{overflow-wrap:anywhere}.dk-rx>*{margin:0 0 8px}.dk-rx>:last-child{margin-bottom:0}.dk-rx :is(ul,ol){padding-left:22px}.dk-rx li{margin:2px 0}
+.dk-rx code,.dk-rx pre{font:500 .9375rem/1.4 ui-monospace,Consolas,monospace;background:#0A0C12;border-radius:6px}.dk-rx code{padding:1px 5px}.dk-rx pre{padding:10px;white-space:pre-wrap}
+/* his answer, right under the last reply */
+.dk-re{margin:4px 0;display:flex;flex-direction:column;gap:8px}
+.dk-rr{display:flex;gap:8px;align-items:flex-end}
+.dk-rr textarea{flex:1;min-width:0;box-sizing:border-box;min-height:48px;padding:12px;border-radius:12px;border:1px solid var(--ln);background:var(--s1);color:var(--tx);font:400 1rem/1.4 system-ui,sans-serif;resize:none}
+.dk-re .btn{min-height:48px;border-radius:12px;font:700 1rem/1.2 system-ui,sans-serif}
+#ideas .dk-re .dk-seen{align-self:flex-start;background:var(--s2);border:1px solid var(--ln);color:var(--tx);padding:0 16px}#ideas .dk-re [hidden]{display:none}
+.dk-rn{margin:0;color:var(--tx);font-size:.9375rem;line-height:1.35}.dk-rn:empty{display:none}
+/* ---------- one decision (Dak, HQ, Quests): title, reason, then what he can do ---------- */
+.dz-k{margin:8px 0 0;color:#A8A49A;font-size:.875rem;font-weight:700}
+.dz-t{margin:0;color:#F3EFE6;font:800 1.375rem/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
+.dz-r{margin:0;color:#F3EFE6;font:400 1rem/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
+.dz-acts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.dz-acts>:is(.dz-b,.qst-act){flex:1 1 8rem;min-width:0;max-width:20rem;margin:0}
+.btn.dz-b{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:12px;background:#1B1F2A;border:1px solid #2C3140;color:#F3EFE6;font:700 1rem/1.2 system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:normal}
+.dz-acts button.qst-act{min-height:48px;border-radius:12px;background:#1B1F2A;border:1px solid #2C3140;color:#F3EFE6!important}.dz-acts button.qst-act:disabled{color:#A8A49A!important}
+.btn.dz-ans{background:#FF4FA3;border-color:#FF4FA3;color:#0A0C12}.dz-b:disabled{color:#A8A49A;cursor:default}
+.dz-n{flex-basis:100%;margin:0;color:#A8A49A;font-size:.9375rem;line-height:1.35}.dz-n:empty{display:none}
+.dz-more,.dz-back{justify-self:start;align-self:flex-start}
+.dz-all[hidden]{display:none}.dz-all h4{margin:8px 0 4px;color:#A8A49A;font:700 .875rem/1.2 system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.dz-all ul{margin:0;padding-left:20px;display:grid;gap:6px;color:#F3EFE6;font-size:1rem;line-height:1.4;overflow-wrap:anywhere}
+:is(.dz-b,.dk-re .btn,.dk-rr textarea):focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
 /* ---------- YOU: his room ---------- */
 #you{margin:0 calc(50% - 50vw)!important;padding:0!important;max-width:none}
 .yo{position:relative;overflow:hidden;box-sizing:border-box;min-height:calc(100vh - 250px);align-content:space-between;display:grid;gap:14px;padding:18px max(var(--gutter),calc(50% - 440px)) 0;background:radial-gradient(60% 300px at 74% 90px,#5CB8FF1F,transparent),radial-gradient(75% 420px at 40% 330px,#F5B0412B,transparent),repeating-linear-gradient(90deg,#FFFFFF05 0 1px,transparent 1px 26px),linear-gradient(#231D2C,#1A1622)}

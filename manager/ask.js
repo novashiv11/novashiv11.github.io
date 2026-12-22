@@ -145,7 +145,7 @@
       out.push(big(you.length ? you.length + " waiting on you" : "Nothing waiting on you 🎉"));
       if (top.length) out.push(h("ol", "ask-todo", top.map(function (i) {
         return h("li", "", [h("span", "", [h("b", "", i.t), i.note ? h("small", "", i.note) : ""]),
-          i.link && !demo() && /^https:\/\//.test(i.link) ? h("a", "btn go", "Go ↗", { href: i.link, target: "_blank", rel: "noopener", "aria-label": "Open " + i.id }) : ""], { "data-ask-item": i.id }); })));
+          i.link && !demo() && /^https:\/\//.test(i.link) ? h("a", "btn go", "Open ↗", { href: i.link, target: "_blank", rel: "noopener", "aria-label": "Open " + i.id }) : ""], { "data-ask-item": i.id }); })));
       if (you.length > 3) out.push(dim("+" + (you.length - 3) + " more in Only you below."));
       var dl = (Q.dl || []).filter(function (x) { return x.d >= t; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; })[0];
       if (dl) { var n = Math.round((new Date(dl.d) - new Date(t)) / 864e5);

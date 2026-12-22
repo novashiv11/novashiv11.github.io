@@ -170,7 +170,7 @@ html:not(.owner) #tijori-card .tj-open,html.owner #tijori-card .tj-lock{display:
 .how{margin:var(--s4) 0 var(--s2)}
 
 /* life path */
-.walk .wsub{margin:0 0 var(--s3);color:var(--mut);font-size:var(--t-sm)}
+.walk .wsub{margin:0 0 var(--s3);color:var(--mut);font-size:var(--t-sm)}.walk .wgone{color:var(--ambt)}
 .walk .hud{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:var(--s2)}
 .walk .hud .chip{flex:none;min-height:32px}.walk .hud button.chip{min-height:44px}.walk .hud .chip.due{border-color:color-mix(in srgb,var(--hot) 55%,var(--line));background:color-mix(in srgb,var(--hot) 8%,var(--bg))}
 .walk .hud .chip.due b{color:var(--hot)}

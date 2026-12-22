@@ -104,6 +104,7 @@
   var brief = function (t) { t = String(t || "working"); var L = W.LE; if (!L || !L.jobs) return t; var js = L.jobs(t); return js.length > 1 ? js.length + " jobs now" : L.short(js[0] || t, 6, 40) || "working"; };
   // v: what the strip is showing right now (also what the sheet and the tests read). okAt = last answer from GitHub, bad = the last ask failed.
   var cur = null, sample = false, okAt = 0, bad = false, v = W.MGRSTRIP = { state: "none", hbAge: null };
+  var nothing = function () { return okAt ? "no heartbeat yet" : bad ? "Not loaded" : "Loading"; }; // only GitHub's own answer can say there is none
   function draw() {
     var j = cur, now = Date.now(), at = j ? Date.parse(j.at) : NaN, skew = !sample && !isNaN(at) && at - now > SKEW, hb = isNaN(at) || skew ? null : Math.max(0, now - at);
     // M8: a heartbeat stamped more than 2 minutes in the future cannot be aged: "clock mismatch", amber, never live or "0s old".
@@ -112,7 +113,7 @@
     bar.classList.toggle("idle", state === "idle" || state === "none"); bar.classList.toggle("late", state === "late" || skew); bar.classList.toggle("sample", sample); bar.setAttribute("data-hb", state);
     put(who, "Claude" + (sample ? " (sample)" : "") + ": ");
     var pct = j ? Math.max(0, Math.min(100, +j.pct || 0)) : 0, ag = j && Array.isArray(j.agents) ? j.agents : [], live = state === "fresh";
-    put(task, !j ? "no heartbeat yet" : skew ? "clock mismatch (heartbeat is dated " + hhmm(new Date(at)) + ", in the future)" : state === "idle" ? "idle since " + (hb === null ? "?" : hhmm(new Date(at))) : brief(j.task));
+    put(task, !j ? nothing() : skew ? "clock mismatch (heartbeat is dated " + hhmm(new Date(at)) + ", in the future)" : state === "idle" ? "idle since " + (hb === null ? "?" : hhmm(new Date(at))) : brief(j.task));
     put(stp, live && j.step ? " · " + j.step : "");
     put(nn, live ? [pct ? pct + "%" : "", j.eta ? "~" + String(j.eta).replace(/^~/, "") : ""].filter(Boolean).join(" · ") : ""); // an old heartbeat's percent and ETA are not shown: they are no longer true
     put(ags, live && ag.length ? " · " + ag.length + " agent" + (ag.length > 1 ? "s" : "") : "");
@@ -127,12 +128,12 @@
   var dlg = null, dl = null;
   function fillSheet() {
     var j = cur || {}, S = W.MGRSYNC || {}, live = v.state === "fresh", ag = Array.isArray(j.agents) ? j.agents : [], rows = [];
-    rows.push(["Task", j.task ? (live ? "" : "Last: ") + j.task : "no heartbeat yet"]);
+    rows.push(["Task", j.task ? (live ? "" : "Last: ") + j.task : nothing()]);
     if (j.step) rows.push(["Step", (live ? "" : "was: ") + j.step]);
-    rows.push(["Progress", live ? Math.max(0, Math.min(100, +j.pct || 0)) + "%" : "not known (heartbeat is old)", live ? "" : "amber"]);
-    rows.push(["ETA", live ? (j.eta ? "~" + String(j.eta).replace(/^~/, "") : "not given") : "not known (heartbeat is old)", live ? "" : "amber"]);
+    rows.push(["Progress", live ? Math.max(0, Math.min(100, +j.pct || 0)) + "%" : cur ? "not known (heartbeat is old)" : "not known", live ? "" : "amber"]);
+    rows.push(["ETA", live ? (j.eta ? "~" + String(j.eta).replace(/^~/, "") : "not given") : cur ? "not known (heartbeat is old)" : "not known", live ? "" : "amber"]);
     if (live && ag.length) rows.push(["Agents", ag.map(function (a) { return a.name + ": " + a.task + (a.pct != null ? " " + a.pct + "%" : ""); }).join("\n")]);
-    rows.push(["Heartbeat", sample ? "sample, not live data" : v.skew ? "clock mismatch: stamped " + hhmm(new Date(v.at)) + ", which is in the future, so its age cannot be told" : v.hbAge === null ? "none yet" : (live ? "" : v.state === "idle" ? "idle · last heard " : "late · last heard ") + ago(v.hbAge) + " (" + hhmm(new Date(v.at)) + ")" + (bad ? " · last check failed" : ""), live && !bad ? "" : "amber"]);
+    rows.push(["Heartbeat", sample ? "sample, not live data" : v.skew ? "clock mismatch: stamped " + hhmm(new Date(v.at)) + ", which is in the future, so its age cannot be told" : v.hbAge === null ? (okAt ? "none yet" : nothing()) : (live ? "" : v.state === "idle" ? "idle · last heard " : "late · last heard ") + ago(v.hbAge) + " (" + hhmm(new Date(v.at)) + ")" + (bad ? " · last check failed" : ""), live && !bad ? "" : "amber"]);
     if (j.session) rows.push(["Session", j.session]);
     rows.push(["Sync", sample ? "off (sample)" : (S.label || S.mode || "off") + (S.why ? " · " + S.why : ""), !sample && S.mode && S.mode !== "live" ? "amber" : ""]);
     var kids = []; rows.forEach(function (r) { var dd = mk("dd", "", r[1]); dd.setAttribute("data-k", r[0].toLowerCase()); if (r[2]) dd.setAttribute("data-lv", r[2]); kids.push(mk("dt", "", r[0]), dd); });
@@ -157,8 +158,8 @@
   var owner = doc.documentElement.classList.contains("owner") && !(W.DEMO && W.DEMO.on);
   if (!owner || !W.MGRDATA) { sample = true; cur = Object.assign({ at: new Date().toISOString(), session: "PC", agents: [] }, W.MGRSAMPLE.live); draw(); return; }
   var first = true, subs = [];
-  // data: the latest heartbeat (null until one arrives), at: when this page last got an answer, on(fn): called now if there is one, and on every answer
-  var L = W.MGRLIVE = { data: null, at: 0, on: function (fn) { subs.push(fn); if (L.at) fn(L.data, L.at); } };
+  // data: the latest heartbeat (null until one arrives), at: when this page last got an answer, on(fn): called at once if there is one, and on every answer
+  var L = W.MGRLIVE = { data: null, at: 0, on: function (fn) { subs.push(fn); if (L.at) Promise.resolve().then(function () { fn(L.data, L.at); }); } }; // a moment later: the file that asks has run to its end first
   function share(j) { L.data = j; L.at = Date.now(); subs.forEach(function (fn) { try { fn(j, L.at); } catch (e) {} }); }
   function load() {
     MGRDATA("live.json", !first).then(function (j) { cur = j; okAt = Date.now(); bad = false; share(j); draw(); }, function () { bad = true; draw(); });

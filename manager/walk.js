@@ -12,8 +12,13 @@
   var dm = function (d) { var x = new Date(d); return x.getDate() + " " + MON[x.getMonth()]; };
   var left = function (n) { return n === 0 ? "today" : n + "d"; };
   function ico(t) { return /bike|motor/i.test(t) ? "🏍️" : /driv|\bcar\b/i.test(t) ? "🚗" : /tax|refund|revenue/i.test(t) ? "🧾" : /exam|test|theory/i.test(t) ? "📝" : /flight|trip|travel/i.test(t) ? "✈️" : "🎯"; }
+  // the owner's path has parts that come from GitHub: one that did not load is named, or the smaller number would read as the whole path
+  var evAt = false, evBad = false, dlAt = false, own = function () { return document.documentElement.classList.contains("owner") && !demo && !(window.DEMO || {}).on; };
+  function noDue() { var q = window.MGRQSTATE || {}; return own() && !dlAt && !q.ok && !!q.why && q.why !== "not loaded yet"; }
+  function gone() { if (!own()) return ""; var a = evBad && !evAt, b = noDue();
+    return a || b ? (a && b ? "Your latest ships and your deadlines are" : a ? "Your latest ships are" : "Your deadlines are") + " not loaded. Only part of the path is here." : ""; }
   function build() {
-    WK.renders++; built = today(); var past = W.stops.filter(function (s) { return s.k !== "ahead"; }), ahead = W.stops.filter(function (s) { return s.k === "ahead"; });
+    WK.renders++; built = today(); say = gone(); var past = W.stops.filter(function (s) { return s.k !== "ahead"; }), ahead = W.stops.filter(function (s) { return s.k === "ahead"; });
     var due = dl.filter(function (x) { return days(x.d) >= 0; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (x) { return { k: "due", d: x.d, t: x.t, next: x.next, link: x.link, n: days(x.d), i: ico(x.t) }; });
     N = past.concat(ships, [{ k: "today" }], due, ahead); T = past.length + ships.length;
     var lessons = N.filter(function (s) { return s.l; }).length;
@@ -21,6 +26,7 @@
       '<p class="wsub"' + (info ? "" : " hidden") + ">Behind you: every ship and what it taught. Ahead: your deadlines, with days left. Tap any stop.</p>" +
       '<div class="hud"><span class="chip">👣 <b>' + T + '</b> behind</span><span class="chip">📜 <b>' + lessons + "</b> lessons</span>" +
       due.map(function (x, j) { return '<button type="button" class="chip due" data-i="' + (T + 1 + j) + '">' + x.i + " <b>" + left(x.n) + "</b> " + esc(x.t) + "</button>"; }).join("") + "</div>" +
+      (gone() ? '<p class="wsub wgone" role="status">' + gone() + "</p>" : "") +
       '<div class="trail"><div class="road" style="width:' + ((N.length - 1) * GAP + PAD * 2) + 'px">' +
       N.map(function (s, i) { return '<button type="button" class="st ' + s.k + '" data-i="' + i + '" style="left:' + (PAD + i * GAP) + 'px" aria-label="' + esc(s.k === "today" ? "Today" : (s.k === "due" ? left(s.n) + " left: " : (s.d || "") + ": ") + s.t) + '">' + (s.k === "retreat" ? "↩" : s.k === "ahead" ? "🔒" : s.k === "due" ? s.i + "<em>" + left(s.n) + "</em>" : "") + "</button>"; }).join("") +
       '<div class="who" aria-hidden="true"><i><span class="me">🚶</span></i><i><span class="dog">🐕</span></i></div></div></div><div class="wcard" aria-live="polite"></div>' +
@@ -29,7 +35,7 @@
   }
   function card(s) {
     if (s.k === "today") { var nx = N[T + 1] && N[T + 1].k === "due" ? N[T + 1] : null, d = new Date();
-      return "<small>Today · " + DAY[d.getDay()] + " " + d.getDate() + " " + MON[d.getMonth()] + "</small><b>You and Nova are here</b><p>" + (nx ? "Next up: " + nx.i + " " + esc(nx.t) + '<em class="dleft">' + left(nx.n) + (nx.n ? " left" : "") + "</em>" : "Nothing due. Walk on.") + "</p>"; }
+      return "<small>Today · " + DAY[d.getDay()] + " " + d.getDate() + " " + MON[d.getMonth()] + "</small><b>You and Nova are here</b><p>" + (nx ? "Next up: " + nx.i + " " + esc(nx.t) + '<em class="dleft">' + left(nx.n) + (nx.n ? " left" : "") + "</em>" : noDue() ? "Your deadlines are not loaded." : "Nothing due. Walk on.") + "</p>"; }
     if (s.k === "due") return "<small>" + dm(s.d) + " · Deadline</small><b>" + s.i + " " + esc(s.t) + '<em class="dleft">' + left(s.n) + (s.n ? " left" : "") + "</em></b><p>👉 " + esc(s.next) + '</p><div class="row">' + (s.link && !demo ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(SAFEURL(s.link)) + '">Go ↗</a>' : "") + '<a class="btn" href="#control" data-tab="control">Tick it off in Control ›</a></div>';
     return "<small>" + esc(s.d || "") + " · " + LBL[s.k] + "</small><b>" + esc(s.t) + "</b><p>" + esc(s.s || "") + "</p>" + (s.l ? '<p class="lesson">📜 ' + esc(s.l) + "</p>" : "");
   }
@@ -50,9 +56,11 @@
   var WK = window.WALK = { renders: 0 }; // test hook: how many times the path was rebuilt
   // C63d: the owner's queue event also carries the pulse events the Control Room just reloaded (timer + sync beacon), so the
   // latest ships land on the path in the same single rebuild, with no request from this file.
-  function queue(q) { if (!q || !q.dl) return; var own = document.documentElement.classList.contains("owner"); if (!q.demo && !own) return; dl = q.dl; demo = !!q.demo;
-    if (own && !q.demo && q.ev && q.ev.length) ships = toShips(q.ev); if (W) build(); }
+  function queue(q) { if (!q || !q.dl) return; var own = document.documentElement.classList.contains("owner"); if (!q.demo && !own) return; dl = q.dl; dlAt = true; demo = !!q.demo;
+    if (own && !q.demo && q.ev && q.ev.length) { ships = toShips(q.ev); evAt = true; } if (W) build(); }
   document.addEventListener("mgr-queue", function (e) { queue(e.detail); });
+  var say = ""; document.addEventListener("mgr-queue-state", function () { if (W && gone() !== say) build(); });
+  document.addEventListener("mgr-data", function (e) { if (e.detail.name !== "pulse.json" || e.detail.err || !W || !evBad) return; MGRDATA("pulse.json").then(function (j) { evAt = true; evBad = false; ships = toShips(j.events); build(); }, function () {}); });
   document.addEventListener("mgr-day", function () { if (W && built !== today()) build(); });
   // the tab may be hidden while this draws: centre again when it is opened (tabs.js says when)
   var recentre = function () { if (cur > -1 && root.querySelector(".trail").clientWidth) go(cur, true); };
@@ -67,7 +75,7 @@
   Promise.all([fetch(new URL("walk.json", base), { cache: "no-cache" }).then(function (r) { return r.json(); }),
     window.MGRDATA ? MGRDATA("pulse.json").catch(function () { return null; }) : null]).then(function (r) {
     W = r[0];
-    ships = toShips((r[1] || {}).events);
+    if (r[1]) evAt = true; else evBad = true; ships = toShips((r[1] || {}).events);
     if (window.MGRQ) queue(window.MGRQ); if (!N.length) build();
   });
 })();

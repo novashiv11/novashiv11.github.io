@@ -13,7 +13,7 @@
   var two = function (n) { return ("0" + n).slice(-2); };
   var today = window.MGRTODAY = function () { var d = new Date(); return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); };
   var hhmm = function (t) { var d = new Date(t); return two(d.getHours()) + ":" + two(d.getMinutes()); };
-  var sent = window.MGRSENT = {}, note = ""; /* jobs he tapped Done on: the Your move card steps to the next one */
+  var sent = window.MGRSENT = {}, going = {}, note = ""; /* jobs he tapped Done on: the Your move card steps to the next one */
   // Live owner data: conditional GETs with the last ETag, so an unchanged file comes back as 304 (free, not rate limited).
   var tags = {}, vals = {};
   // H6: a QUEUE.md with nothing recognisable in it (empty, cut off, merge conflict) is a FAILED read, never an empty queue.
@@ -56,7 +56,7 @@
     var now = new Date(today()), up = dl.filter(function (x) { return new Date(x.d) >= now; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; });
     if (!up.length) return "";
     return '<div class="cr-today"><h3>📅 Today</h3>' + up.map(function (x) { var n = Math.round((new Date(x.d) - now) / 864e5);
-      return '<div class="cr-d"><b class="cr-n">' + (n === 0 ? "today" : n + "d") + "</b><span><b>" + esc(x.t) + "</b><small>👉 " + esc(x.next) + "</small></span><span class=\"row\">" + (x.link && !DEMO ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(x.link) + '">Go ↗</a>' : "") + '<button class="btn" data-done="' + esc(x.id) + '"' + (sent[x.id] ? " disabled" : "") + ">" + (sent[x.id] ? "Sent ✓" : "Did it") + "</button></span></div>"; }).join("") + "</div>";
+      return '<div class="cr-d"><b class="cr-n">' + (n === 0 ? "today" : n + "d") + "</b><span><b>" + esc(x.t) + "</b><small>👉 " + esc(x.next) + "</small></span><span class=\"row\">" + (x.link && !DEMO ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(x.link) + '">Open ↗</a>' : "") + '<button class="btn" data-done="' + esc(x.id) + '"' + (sent[x.id] || going[x.id] ? " disabled" : "") + ">" + (sent[x.id] ? "Sent ✓" : going[x.id] ? "Sending" : "Done ✓") + "</button></span></div>"; }).join("") + "</div>";
   }
   // Age of the limits snapshot (C62c). The numbers are written by hand on the status line ("updated=2026-12-19T02:08", local time),
   // so every surface says how old they are: "as of 02:08 · 3m ago". Claude can only write them from the desktop app, so 10 to 30 minutes old is normal:
@@ -133,9 +133,9 @@
       '<div><b' + (reset ? ' data-until="' + esc(reset) + '"' : "") + '>' + (reset ? until(reset) : "–") + '</b><small>⏱ ' + (reset ? "till limit resets" : "limit: no reset logged") + "</small></div>" + tokens(q.status) + "</div></div>" +
       (q.evErr ? '<p class="inote" data-pulse-err>⚠️ pulse.json could not load (' + esc(q.evErr) + ") · " + (q.evAt ? "last good " + hhmm(q.evAt) + ": done today, gate and ships below are that old" : "no saved copy: done today, gate and ships are unknown") + "</p>" : "") +
       '<div class="cr-bot"><div><h3>👉 Only you (' + left + ")</h3>" + (note ? '<p class="inote" role="alert">' + note + "</p>" : "") + (q.you.length ? '<ol class="cr-l cr-you">' + q.you.map(function (i, n) {
-        return (n === 3 ? '</ol><details class="cr-more"' + (allYou ? " open" : "") + "><summary>" + moreWord(q.you.length - 3, allYou) + '</summary><ol class="cr-l cr-you">' : "") + '<li title="' + esc(i.id) + '"><span>' + esc(i.t) + (i.note ? "<small>" + esc(i.note) + "</small>" : "") + '</span><span class="row">' +
-          (i.link && !DEMO ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(i.link) + '" aria-label="Open">Go ↗</a>' : "") +
-          '<button class="btn" data-done="' + esc(i.id) + '"' + (sent[i.id] ? " disabled" : "") + ">" + (sent[i.id] ? "Sent ✓" : "Done ✓") + "</button></span></li>";
+        return (n === 3 ? '</ol><details class="cr-more"' + (allYou ? " open" : "") + "><summary>" + moreWord(q.you.length - 3, allYou) + '</summary><ol class="cr-l cr-you">' : "") + '<li title="' + esc(i.id) + '"><span role="button" tabindex="0" data-dec="' + esc(i.id) + '">' + esc(i.t) + (i.note ? "<small>" + esc(i.note) + "</small>" : "") + '</span><span class="row">' +
+          (i.link && !DEMO ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(i.link) + '" aria-label="Open">Open ↗</a>' : "") +
+          '<button class="btn" data-done="' + esc(i.id) + '"' + (sent[i.id] || going[i.id] ? " disabled" : "") + ">" + (sent[i.id] ? "Sent ✓" : going[i.id] ? "Sending" : "Done ✓") + "</button></span></li>";
       }).join("") + "</ol>" + (q.you.length > 3 ? "</details>" : "") : '<p class="psub">Nothing waiting on you 🎉</p>') + "</div>" +
       "<div><h3>⚙️ Claude is on (" + run.length + ")</h3>" + (run.length ? '<ol class="cr-l cr-on">' + run.slice(0, 6).map(li).join("") + "</ol>" + (run.length > 6 ? '<details class="cr-more cr-on-more"' + (allOn ? " open" : "") + "><summary>" + moreWord(run.length - 6, allOn) + '</summary><ol class="cr-l cr-on">' + run.slice(6).map(li).join("") + "</ol></details>" : "") :
         '<p class="psub cr-idle">Nothing running. <small data-age-of="queue" data-age-word="Checked">' + esc(ago().replace(/^updated/, "Checked")) + "</small></p>") +
@@ -244,7 +244,7 @@
   // The words and numbers are the one sample every screen reads (demo-seed.js), written as a queue so the same reader is used.
   function sampleQ() { var S = window.MGRSAMPLE, L = S.limits, wk = S.iso(L.week);
     return "# status: reset=" + wk + " | updated=" + S.iso(-6) + " | used=" + L.wkall + " | pace=ok | s5h=" + L.s5h + "@" + S.iso(L.reset) + " | wkall=" + L.wkall + "@" + wk + " | wkfable=" + L.wkfable + "@" + wk + " | ctx=35 | extra=off\n## Deadlines\n" +
-      S.dates.map(function (x) { return "- " + x.d + " | " + x.t + " | next: " + x.next; }).join("\n") + "\n## Shiv\n" + MOVES.map(function (i) { return "[ ] " + i.id + " | Shiv | " + i.t + " | " + (/shelf/.test(i.t) ? "Garden: the balcony shelf" : i.note || "Sample"); }).join("\n") +
+      S.dates.map(function (x) { return "- " + x.d + " | " + x.t + " | next: " + x.next; }).join("\n") + "\n## Shiv\n" + MOVES.map(function (i) { return "[ ] " + i.id + " | Shiv | " + i.t + " | " + (i.note || "Sample"); }).join("\n") +
       "\n## Claude\n" + S.jobs().map(function (i) { return "[" + i.st + "] " + i.id + " | Claude | " + i.t + " | " + i.note; }).join("\n") + "\n"; }
   var MOVES = null;
   function demoRead() { if (!MOVES) MOVES = window.MGRSAMPLE.you().slice(); last = [parse(sampleQ()), window.MGRSAMPLE.events]; last[0].demo = true; }
@@ -295,14 +295,21 @@
     if (e.target.closest("[data-cost-retry]")) { costErr = ""; COST = null; if (last) draw(last[0], last[1]); if (window.MGRDATA) MGRDATA("cost.json", true).then(function (d) { COST = d; }, function (s) { costErr = String(s || "error"); }).then(function () { if (last) draw(last[0], last[1]); }); return; }
     if (e.target.closest("[data-how]")) { how = !how; return last && draw(last[0], last[1]); }
     if (e.target.closest("[data-retry],[data-refresh]")) return load(true);
-    var li = e.target.closest(".cr-l li"); if (li && !e.target.closest("a,button")) return li.classList.toggle("open");
-    var b = e.target.closest("[data-done]"); if (!b) return; var id = b.dataset.done; b.disabled = true;
-    if (DEMO) { sent[id] = 1; tell(last[0], last[1]); return draw(last[0], last[1]); }
-    MGRGATE.go("", function () { return fetch(API + "/issues", { method: "POST", cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ title: "done " + id, body: "Shiv tapped Done on " + id + " in the Control Room. Claude: verify, then tick it in QUEUE.md.", labels: ["idea"] }) }); }, true)
-      .then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } sent[id] = 1; note = ""; if (last) tell(last[0], last[1]); if (window.TOAST) TOAST("Sent ✓ Claude will tick it"); })
-      .catch(function (s) { note = s && s.rl ? esc(s.msg) + ". Not sent: tap Done again after that." : s === 403 || s === 404 ? 'Your key can\'t post yet: give it Issues → Read and write. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Couldn't send, try again."; if (window.TOAST) TOAST("Not sent: see the note above the list"); })
-      .then(function () { if (last) draw(last[0], last[1]); });
+    var li = e.target.closest(".cr-l li"), dz = li && li.querySelector("[data-dec]"); if (dz && !e.target.closest("a,button") && window.COCKPIT && COCKPIT.decide) return COCKPIT.decide(dz.dataset.dec); if (li && !e.target.closest("a,button")) return li.classList.toggle("open"); // one of his moves opens that one decision
+    var b = e.target.closest("[data-done]"); if (b) { b.disabled = true; done(b.dataset.done); }
   });
+  root.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-dec]")) { e.preventDefault(); e.target.click(); } });
+  // The one Done of the app (this room, the decision sheet of Dak and HQ, Quests). Once per move, however often it is tapped. Answers "" when it went, else plain words that say why not.
+  function done(id) {
+    if (sent[id]) return Promise.resolve(""); if (going[id]) return going[id];
+    if (DEMO) { sent[id] = 1; tell(last[0], last[1]); draw(last[0], last[1]); return Promise.resolve(""); }
+    return going[id] = MGRGATE.go("", function () { return fetch(API + "/issues", { method: "POST", cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ title: "done " + id, body: "Shiv tapped Done on " + id + " in the Control Room. Claude: verify, then tick it in QUEUE.md.", labels: ["idea"] }) }); }, true)
+      .then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } sent[id] = 1; note = ""; if (last) tell(last[0], last[1]); if (window.TOAST) TOAST("Sent. Claude checks it and ticks it off."); return ""; })
+      .catch(function (s) { note = s && s.rl ? esc(s.msg) + ". Not sent: tap Done again after that." : s === 403 || s === 404 ? 'Your key can\'t post yet: give it Issues → Read and write. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Couldn't send, try again.";
+        var say = s && s.rl ? "Not sent. " + s.msg + ". Tap Done again after that." : s === 403 || s === 404 ? "Not sent. Your key can read but not post." : "Not sent. Check your connection and tap Done again."; if (window.TOAST) TOAST(say); return say; })
+      .then(function (no) { delete going[id]; if (last) draw(last[0], last[1]); return no; });
+  }
+  window.MGRDONE = done;
   root.addEventListener("toggle", function (e) { var t = e.target; if (t.classList && t.classList.contains("cr-act")) act = t.open; if (t.classList && t.classList.contains("cr-more") && t.isConnected) { if (t.classList.contains("cr-on-more")) allOn = t.open; else allYou = t.open; t.querySelector("summary").textContent = moreWord(t.querySelectorAll("li").length, t.open); } if (t.getAttribute && t.getAttribute("data-keep")) OPEN[t.getAttribute("data-keep")] = t.open; }, true);
   // Live while visible: refetch on return (visibility, focus, back/forward cache) and every TICK; paused when hidden.
   var soon = function () { if (!document.hidden && Date.now() - lastAt > 3e3) load(); };
