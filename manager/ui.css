@@ -15,7 +15,7 @@ button,.btn{font:600 var(--t-sm)/1 system-ui,sans-serif;min-height:var(--tap);pa
 button:focus-visible,.btn:focus-visible,a:focus-visible,summary:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--kagaz);outline-offset:2px}
 button:disabled{opacity:.5}
 .hot,.btn.go,button.go{background:var(--chhat);border-color:var(--rani);color:var(--kagaz)} /* Rani marks his action with an outline; the one filled Rani element per screen is chosen by the screen */
-.info{min-height:36px;width:36px;padding:0;border:0;background:none;color:var(--mut);font-size:1.125rem;border-radius:50%;vertical-align:middle}
+.info{min-height:44px;width:44px;padding:0;border:0;background:none;color:var(--mut);font-size:1.125rem;border-radius:50%;vertical-align:middle}
 .info[aria-expanded=true]{color:var(--hot)}
 .row{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
@@ -172,7 +172,7 @@ html:not(.owner) #tijori-card .tj-open,html.owner #tijori-card .tj-lock{display:
 /* life path */
 .walk .wsub{margin:0 0 var(--s3);color:var(--mut);font-size:var(--t-sm)}
 .walk .hud{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:var(--s2)}
-.walk .hud .chip{flex:none;min-height:32px}.walk .hud .chip.due{border-color:color-mix(in srgb,var(--hot) 55%,var(--line));background:color-mix(in srgb,var(--hot) 8%,var(--bg))}
+.walk .hud .chip{flex:none;min-height:32px}.walk .hud button.chip{min-height:44px}.walk .hud .chip.due{border-color:color-mix(in srgb,var(--hot) 55%,var(--line));background:color-mix(in srgb,var(--hot) 8%,var(--bg))}
 .walk .hud .chip.due b{color:var(--hot)}
 .walk .trail{position:relative;height:118px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(180deg,color-mix(in srgb,var(--hot) 7%,var(--soft)),var(--soft))}
 .walk .road{position:relative;height:100%;min-width:100%}
@@ -183,6 +183,7 @@ html:not(.owner) #tijori-card .tj-open,html.owner #tijori-card .tj-lock{display:
 .walk .st.today{background:var(--ink);width:14px;height:14px;top:74px;margin-left:-7px}
 .walk .st.due{background:var(--bg);color:var(--ink);border:2px solid var(--hot);width:36px;height:36px;top:63px;margin-left:-18px;font-size:min(1.125rem,22px)}
 .walk .st.due em{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font:700 .6875rem/1 system-ui,sans-serif;background:var(--rani-t);color:var(--rani);border:1px solid var(--rani);border-radius:99px;padding:3px 6px;white-space:nowrap}
+@media (min-width:761px){.walk .st::before{content:"";position:absolute;inset:-13px}.walk .st.ship::before{inset:-17px}.walk .st.today::before{inset:-18px}.walk .st.due::before{inset:-6px}} /* a 44px target around a small stone */
 .walk .st.cur{box-shadow:0 0 0 3px color-mix(in srgb,var(--hot) 45%,transparent)}
 .walk .who{position:absolute;top:6px;font-size:1.625rem;line-height:1;margin-left:-26px;transition:left .9s cubic-bezier(.5,0,.3,1);white-space:nowrap;pointer-events:none}
 .walk .who i{font-style:normal;display:inline-block}
@@ -377,3 +378,9 @@ div.mode{margin:0 0 var(--s2);padding:4px 6px 4px 12px;min-height:36px}.mode but
 .fresh,.ms-fresh,.cr-ck{display:block;margin:2px 0}.pulse>h2+.fresh{margin:-8px 0 var(--s2)}
 /* bigger browser text: the three walk buttons may take two rows */
 @media (max-width:14em){.walk .ctl button{flex:1 1 auto}}
+/* long words and big browser text */
+body.ck-more .ms-al{flex-wrap:wrap}body.ck-more .ms-al .ms-a{flex:0 1 auto;max-width:100%;padding-block:6px;white-space:normal;overflow-wrap:anywhere}
+.cr-l li,.cr-l li span{overflow-wrap:anywhere}
+.le-sheet>.le-sheet-x,.le-sheet>.le-sheet-acts{position:sticky;bottom:0;z-index:1;background:#12151D;box-shadow:0 16px 0 #12151D} /* Close stays on the screen when the sheet is long */
+@media (max-width:19.9em){html header .hchips{flex-wrap:wrap}html header .hchips .chip{flex:none}}
+@media (max-width:14em){.le-strip .cl-live .cl-a{min-width:0}.le-strip .cl-live .cl-t{position:absolute;width:1px;height:1px;clip-path:inset(50%)}} /* no room for the job's words: the numbers stay whole, a tap on the strip shows the rest */

@@ -23,7 +23,7 @@
   // unsent notes saved on this device are the owner's own words: read (and so rendered) only with the key. Without it (visitor, demo,
   // a phone after Lock) they stay in storage untouched, never deleted, never put in the page.
   var queue = []; if (key) try { queue = (JSON.parse(localStorage.getItem(Q)) || []).filter(function (x) { return !x.sent; }); } catch (e) {}
-  var hist = [], note = "", busy = false, att = "", MIN = 6e4, lastTry = 0, etag = "", loading = false, boxed = null, failed = false, started = false;
+  var hist = [], note = "", busy = false, att = "", MIN = 6e4, lastTry = 0, loading = false, boxed = null, failed = false, started = false;
   var IMG = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/, MAXB = 45 * 1024;
   // Shrink a picked/pasted image: max 720px wide JPEG, quality (then size) stepped down until the data URL is < 45 KB.
   function shrink(file) {
@@ -68,8 +68,8 @@
   }
   // M1: a rate limit is never the key's fault; "can read but not post" is only said for a failed POST (post = true).
   function why(s, post) { if (s === 401 && window.MGRSIGNOUT) window.MGRSIGNOUT(); if (s && s.rl) return '<span data-rl>⏳ ' + esc(s.msg) + ". Your key is fine." + (post ? " Saved here; tap Retry after that." : "") + "</span>";
-    if (!post && (s === 403 || s === 404)) return "Your key can't read Dak (" + s + "). Edit it: Issues → <b>Read and write</b>. <a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/settings/personal-access-tokens\">Edit key ↗</a>";
-    return s === 401 ? "Key expired or wrong: make a new one (🔑 at the top)." : s === 403 || s === 404 ? 'Your key can read but not post. Edit it: Issues → <b>Read and write</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : post ? "Offline or GitHub busy. Your letter is safe here and goes by itself when it can." : "Could not reach your letters. They load by themselves when the connection is back."; }
+    if (!post && (s === 403 || s === 404)) return "Your key can't read Dak (" + s + "). Edit it: Issues → <b>Read and write</b>. <a target=\"_blank\" rel=\"noopener\" href=\"https://github.com/settings/personal-access-tokens\" class=\"dk-key\">Edit key ↗</a>";
+    return s === 401 ? "Key expired or wrong: make a new one (🔑 at the top)." : s === 403 || s === 404 ? 'Your key can read but not post. Edit it: Issues → <b>Read and write</b>. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens" class="dk-key">Edit key ↗</a>' : post ? "Offline or GitHub busy. Your letter is safe here and goes by itself when it can." : "Could not reach your letters. They load by themselves when the connection is back."; }
   function bubble(me, text, meta, extra) {
     var sp = split(text);
     return '<div class="ib ' + (me ? "me" : "cl") + '"><div>' + esc(sp.text).replace(/\n/g, "<br>") + pics(sp.shots) + "</div>" + (meta ? "<small>" + meta + "</small>" : "") + (extra || "") + "</div>";
@@ -81,7 +81,7 @@
   var norm = function (t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); };
   function qline(i) { var q = window.MGRQ, t = norm(i.title); if (!q || !t) return null;
     return (q.claude || []).filter(function (x) { if (!/^I\d/.test(x.id)) return false; var n = norm(x.t); return n && (n.indexOf(t.slice(0, 30)) === 0 || t.indexOf(n.slice(0, 30)) === 0); })[0] || null; }
-  function uniq(rs) { var seen = {}; return (rs || []).filter(function (c) { var k = String(c.body || "").trim(); return seen[k] ? false : (seen[k] = 1); }); }
+  function uniq(rs) { var seen = {}; return (rs || []).slice().reverse().filter(function (c) { var k = String(c.body || "").trim(); return seen[k] ? false : (seen[k] = 1); }).reverse(); } // the same words twice = one reply, the later one: the newest always counts
   function status(i) {
     var rs = uniq(i.replies), all = rs.map(function (c) { return String(c.body || ""); }).join("\n"), v = (all.match(/\bv\d+(?:\.\d+)*\b/g) || []).pop() || "";
     var proof = /\b(?:proof|gate)\s*[:=]\s*\S+/i.test(all) || /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/.test(all);
@@ -99,12 +99,12 @@
   // one letter: on the counter it shows Claude's question, in a pigeonhole his own words; the other side is one tap deeper
   function letter(i, s) { var w = waiting(i), rs = uniq(i.replies), r = rs[rs.length - 1];
     return '<article class="dk-card dk-c-' + s.k + (w ? " dk-w" : "") + '" data-dk="' + i.number + '" tabindex="0" role="button" aria-label="Open thread: ' + esc(String(i.title || "").slice(0, 60)) + '">' + stamp(s) +
-      bubble(true, mine(i), "") + (r ? bubble(false, r.body, "") : "") + (w ? '<span class="dk-you">Waiting on you</span>' : rs.length ? '<span class="dk-more">' + rs.length + (rs.length > 1 ? " replies" : " reply") + "</span>" : "") + "</article>"; }
+      bubble(true, mine(i), "") + (r ? bubble(false, r.body, "") : "") + (w ? '<span class="dk-you">Waiting on you</span>' : rs.length ? '<span class="dk-more">' + (rs.length + unread(i)) + (rs.length > 1 ? " replies" : " reply") + "</span>" : "") + "</article>"; }
   function render() {
     var ta0 = box.querySelector("#idea"), draft0 = ta0 ? ta0.value : "", foc = ta0 && document.activeElement === ta0; if (att && !IMG.test(att)) att = "";
     var tray = [], wall = [], sig = [];
     hist.forEach(function (i) { var s = status(i), d = '<h3 class="dk-day">' + dayName(day(i.created_at)) + "</h3>"; sig.push(i.number + s.k + (s.v || ""));
-      (waiting(i) ? tray : wall).push('<div class="dk-hole">' + letter(i, s) + d + "</div>"); });
+      (waiting(i) ? tray : wall).push('<div class="dk-hole"' + (i.older ? " data-old" : "") + ">" + letter(i, s) + d + "</div>"); });
     stampSig = sig.join(",");
     var un = queue.map(function (x, n) { if (x === boxed) return "";
       return '<article class="dk-card dk-c-unsent">' + '<span class="dk-pm dk-unsent" data-stamp="unsent">' + PM + "<b>Not sent</b></span>" +
@@ -112,10 +112,10 @@
     var st = !boxed ? "" : busy ? '<p class="istat" role="status">sending…</p>' : failed ? '<p class="istat bad" role="status"><b>not sent · retry</b> <button class="btn" type="button" data-retry>Retry</button> <button class="btn" type="button" data-unbox aria-label="Stop trying to send this note, keep the text">Cancel</button></p>' : "";
     var spare = ""; for (var k = wall.length, two = Math.max(4, k + k % 2); k < 4 || k % 4; k++) spare += '<div class="dk-hole dk-void' + (k < two ? "" : " dk-wide") + '" aria-hidden="true"></div>';
     put(box, '<div class="ichat dk-stream" aria-live="polite">' + (un || tray.length ? '<div class="dk-tray">' + un + tray.join("") + "</div>" : "") +
-      '<div class="dk-wall">' + (hist.length ? "" : '<p class="psub dk-empty">' + (read ? "No notes yet. Say anything below." : note ? "Your letters are not loaded yet." : "Loading your letters…") + "</p>") + wall.join("") + spare + "</div></div>" +
+      '<div class="dk-wall">' + (hist.length ? "" : '<p class="psub dk-empty">' + (read ? "No notes yet. Say anything below." : note ? "Your letters are not loaded yet." : "Loading your letters…") + "</p>") + wall.join("") + spare + (more || pages > lists.length && lists.length ? '<button type="button" class="btn" data-older style="grid-column:1/-1;justify-self:center;min-height:44px;padding:0 20px;background:#1B1F2A;color:#F3EFE6;border:1px solid #2C3140"' + (pages > lists.length ? " disabled>Loading older letters\u2026" : ">Older letters") + "</button>" : "") + "</div></div>" +
       '<div class="dk-dock">' + (note ? '<p class="inote">' + note + "</p>" : "") + (pnote ? '<p class="inote" role="status" data-dk-pic>' + pnote + "</p>" : "") + (snote && queue.length ? '<p class="inote" data-dk-kept>' + snote + "</p>" : "") + st +
       (att ? '<div class="iatt"><img alt="screenshot preview" src="' + att + '"><span>Screenshot attached · sent as a bug</span><button class="btn" type="button" data-unatt aria-label="Remove screenshot">Remove</button></div>' : "") +
-      '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg></button><textarea id="idea" rows="1" placeholder="Anything for Claude…" aria-label="Note for Claude. Saved instantly to your private repo; Claude answers next session."' + (busy && boxed ? " readonly" : "") + '></textarea><button class="btn dk-send" ' + (busy ? "disabled" : "") + ">Send</button></form></div>");
+      '<form class="isend"><input type="file" accept="image/*" id="ifile" hidden><button class="btn iclip" type="button" data-clip aria-label="Attach a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg></button><textarea id="idea" rows="1" placeholder="Tell Claude" aria-label="Note for Claude. Saved instantly to your private repo; Claude answers next session."' + (busy && boxed ? " readonly" : "") + '></textarea><button class="btn dk-send" ' + (busy ? "disabled" : "") + ">Send</button></form></div>");
     var ta = box.querySelector("#idea"); if (ta && draft0) ta.value = draft0; if (ta && foc) ta.focus(); grow(ta);
     if (sheetN) openSheet(sheetN); if (window.MGRFRESH) MGRFRESH.tick(); fit();
   }
@@ -127,7 +127,8 @@
   // the thread sheet: his words, what the engine understood (the QUEUE.md line it became), queue id, status history. Built on tap, removed on close.
   // It sits on the shared layer (LE.sheet), so the X, Escape and Back each close only it, and the focus goes back to the card.
   var sheet = null, layer = 0;
-  function gone() { if (sheet) { sheet.remove(); sheet = null; } layer = 0; sheetN = 0; document.documentElement.classList.remove("dk-on"); }
+  var allR = 0; // the letter whose older replies are open
+  function gone() { allR = 0; if (sheet) { sheet.remove(); sheet = null; } layer = 0; sheetN = 0; document.documentElement.classList.remove("dk-on"); }
   function closeSheet() { var id = layer; gone(); if (id) LE.sheet.close(id); }
   var XBAR = '<div class="dk-sh"><button type="button" class="dk-x" data-dkclose aria-label="Close thread"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
   var opener = null; // the card he tapped: a tap gives it no focus on a phone
@@ -135,18 +136,27 @@
     document.documentElement.classList.add("dk-on"); }
   function openSheet(n) {
     var i = hist.filter(function (h) { return h.number === n; })[0]; if (!i) return closeSheet();
-    var s = status(i), q = qline(i), rs = uniq(i.replies), H = [[i.created_at, "Sent from ShivOps"]];
+    var s = status(i), q = qline(i), rs = uniq(i.replies), hid = allR === n ? unread(i) : unread(i) + Math.max(0, rs.length - SHOW), H = [[i.created_at, "Sent from ShivOps"]]; if (allR !== n) rs = rs.slice(-SHOW);
+    var sb = sheetN === n && sheet && sheet.querySelector(".dk-sb"), y = sb ? sb.scrollTop : 0, yh = sb ? sb.scrollHeight : 0;
     if (q) H.push(["", (q.st === "~" ? "Running as " : "Queued as ") + q.id]);
     rs.forEach(function (c) { H.push([c.created_at, "Claude replied"]); }); if (i.closed_at) H.push([i.closed_at, s.w + (s.v ? " " + s.v : "")]);
     shell(); sheetN = n;
     put(sheet, XBAR + "<h3>Thread</h3>" + stamp(s) + "</div>" +
       '<div class="dk-sb"><h4>You said</h4>' + bubble(true, mine(i), dayName(day(i.created_at))) +
       "<h4>What the engine understood</h4>" + (q ? '<p class="dk-u"><b class="dk-qid">' + esc(q.id) + "</b> " + esc(q.t) + "</p>" : '<p class="dk-u dk-q0">Not in the queue yet. Claude reads it next session.</p>') +
-      (rs.length ? "<h4>Replies</h4>" + rs.map(function (c) { return bubble(false, c.body, "Claude · " + dayName(day(c.created_at))); }).join("") : "") +
+      (rs.length ? "<h4>Replies</h4>" + (hid ? '<button type="button" class="btn" data-dkold="' + n + '" style="min-height:44px;align-self:flex-start;background:#1B1F2A;color:#F3EFE6;border:1px solid #2C3140"' + (rbusy ? " disabled" : "") + ">" + (rbusy ? "Loading\u2026" : rfail === n ? "Could not load them. Try again" : hid + (hid > 1 ? " older replies" : " older reply")) + "</button>" : "") + rs.map(function (c) { return bubble(false, c.body, "Claude · " + dayName(day(c.created_at))); }).join("") : "") +
       '<h4>Status history</h4><ol class="dk-hist">' + H.map(function (h) { return "<li><b>" + esc(h[1]) + "</b><small>" + (h[0] ? esc(dayName(day(h[0]))) : "in Claude's queue") + "</small></li>"; }).join("") + "</ol>" +
       (SAMPLE ? "" : '<a class="btn dk-gh" target="_blank" rel="noopener" href="https://github.com/' + REPO + "/issues/" + (+i.number) + '">Open on GitHub</a>') + "</div>"); // a made-up letter has no page to open
-    var x = sheet.querySelector(".dk-x"); if (x && document.activeElement !== x) x.focus();
+    var x = sheet.querySelector(".dk-x"); if (x && document.activeElement !== x) x.focus({ preventScroll: true });
+    if (sb) { sb = sheet.querySelector(".dk-sb"); sb.scrollTop = y + (grew ? sb.scrollHeight - yh : 0); } grew = false; // a repaint keeps his place; older replies open above what he reads
   }
+  // Replies come oldest first from GitHub, 100 to a page. The last page is asked, so the newest is always here; earlier pages only on a tap.
+  var SHOW = 5, RP = 100, rbusy = false, rfail = 0, grew = false;
+  function unread(i) { return i.rpage > 1 ? (i.rpage - 1) * RP : 0; }
+  function replies(i, pg) { return gh("/issues/" + i.number + "/comments?per_page=" + RP + (pg > 1 ? "&page=" + pg : "")); }
+  function olderReplies(n) { var i = hist.filter(function (h) { return h.number === n; })[0]; if (!i || rbusy) return; rfail = 0; grew = true;
+    if (allR !== n && uniq(i.replies).length > SHOW || !(i.rpage > 1)) { allR = n; return openSheet(n); }
+    rbusy = true; grew = false; openSheet(n); replies(i, i.rpage - 1).then(function (cs) { i.replies = cs.concat(i.replies); i.rpage--; allR = n; grew = true; }, function () { rfail = n; }).then(function () { rbusy = false; if (sheetN === n) openSheet(n); }); }
   // "Decisions for you": the QUEUE.md lines that are Shiv's (control.js MGRQ.you; no extra request), as a pile of letters with big buttons.
   // Open = the line's own https link; Answer = puts "S16: " in the composer (the existing send, nothing new on the network); Next = the next card.
   // short human line for a decision title (shared rule: say.js MGRSAY when present): first clause, max 60 chars at a word boundary
@@ -181,10 +191,13 @@
     var c = e.target.closest("[data-dkdec]"); if (c && !e.target.closest("a,button")) { opener = c; openDec(c.dataset.dkdec); } });
   // a queue change only repaints when a stamp really changed (a 304 / same QUEUE.md repaints nothing)
   document.addEventListener("mgr-queue", function () { var was = stampSig, now = hist.map(function (i) { var s = status(i); return i.number + s.k + (s.v || ""); }).join(","); if (now !== was) render(); });
+  document.addEventListener("mgr-day", function () { if (hist.length) render(); }); // "Today" on a letter is "Yesterday" after midnight
   document.addEventListener("mgr-tab", function (e) { if (sheet && e.detail !== "ideas") closeSheet(); });
-  function list() { // null = 304: nothing changed since the last answer
-    var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" }; if (etag) hd["If-None-Match"] = etag;
-    return fetch(API + "/issues?labels=idea&state=all&per_page=20", { cache: "no-store", headers: hd }).then(function (r) {
+  // Letters come 20 to a page, newest first. Page 1 is always asked; "Older letters" adds one page at a time, and an open page is asked again with its own tag (a 304 is free).
+  var PER = 20, pages = 1, lists = [], tags = [], more = false, again = false;
+  function list(pg) { // null = 304: nothing changed since the last answer
+    var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" }; if (tags[pg]) hd["If-None-Match"] = tags[pg];
+    return fetch(API + "/issues?labels=idea&state=all&per_page=" + PER + (pg ? "&page=" + (pg + 1) : ""), { cache: "no-store", headers: hd }).then(function (r) {
       if (r.status === 304) return null; if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } var et = r.headers.get("ETag") || "";
       return r.json().then(function (j) { return { et: et, list: j }; });
     });
@@ -200,16 +213,17 @@
       { number: 9001, title: "Sample: sound on every alert", body: "Sample: a sound on every alert.", created_at: at(3), state: "closed", state_reason: "not_planned", closed_at: at(2), replies: [r("Sample reply: parked, alerts stay quiet for now.", 2)] }
     ]; }
   function load() {
-    if (!key) { if (SAMPLE && !hist.length) { hist = sampleHist(); root.setAttribute("data-sample", ""); } return render(); } if (loading) return; loading = true; lastTry = Date.now(); var bad = 0;
-    list().then(function (a) {
-      if (!a) return false;
-      var nh = a.list.filter(function (i) { return !i.pull_request; });
+    if (!key) { if (SAMPLE && !hist.length) { hist = sampleHist(); root.setAttribute("data-sample", ""); } return render(); } if (loading) { again = true; return; } loading = true; again = false; lastTry = Date.now(); var bad = 0, ask = []; for (var g = 0; g < pages; g++) ask.push(g);
+    Promise.all(ask.map(list)).then(function (as) {
+      if (!as.some(Boolean)) return false;
+      var raw = as.map(function (a, k) { return a ? a.list : lists[k]; }), seen = {}, nh = [], was = {}; hist.forEach(function (h) { was[h.number] = h; });
+      raw.forEach(function (l, k) { l.forEach(function (i) { if (i.pull_request || seen[i.number]) return; seen[i.number] = 1; i.older = k > 0; nh.push(i); }); });
       return Promise.all(nh.filter(function (i) { return i.comments; }).map(function (i) {
-        return gh("/issues/" + i.number + "/comments?per_page=10").then(function (cs) { i.replies = cs; }).catch(function (s) {
-          bad = s || 1; var was = hist.filter(function (h) { return h.number === i.number; })[0]; if (was && was.replies) i.replies = was.replies; }); // keep the replies already shown
-      })).then(function () { hist = nh; if (bad) { etag = ""; throw { replies: bad }; } etag = a.et; return true; });
-    }).then(function (changed) { loading = false; var first = !read; read = true; if (window.MGRFRESH) MGRFRESH.mark("dak"); if (changed || note || first) { note = ""; render(); } if (!started) { started = true; flush(); } })
-      .catch(function (s) { loading = false; refused = s === 401 || s === 403 || s === 404; if (window.MGRFRESH && MGRFRESH.miss) MGRFRESH.miss("dak");
+        var w = was[i.number], pg = Math.ceil(i.comments / RP); if (w && w.replies && !w.old && w.updated_at && w.updated_at === i.updated_at && w.comments === i.comments) { i.replies = w.replies; i.rpage = w.rpage; return; } // the same letter as before: not asked again
+        return replies(i, pg).then(function (cs) { i.replies = cs; i.rpage = pg; i.old = 0; }).catch(function (s) { bad = s || 1; if (w && w.replies) { i.replies = w.replies; i.rpage = w.rpage; } i.old = 1; }); // keep the replies already shown
+      })).then(function () { hist = nh; lists = raw; more = raw[raw.length - 1].length >= PER; if (bad) { tags = []; throw { replies: bad }; } as.forEach(function (a, k) { if (a) tags[k] = a.et; }); return true; });
+    }).then(function (changed) { loading = false; if (again) setTimeout(load, 0); var first = !read; read = true; if (window.MGRFRESH) MGRFRESH.mark("dak"); if (changed || note || first) { note = ""; render(); } if (!started) { started = true; flush(); } })
+      .catch(function (s) { loading = false; again = false; pages = Math.max(1, lists.length); refused = s === 401 || s === 403 || s === 404; if (window.MGRFRESH && MGRFRESH.miss) MGRFRESH.miss("dak");
         var n = s && s.replies ? (s.replies === 401 ? why(401) : s.replies.rl ? why(s.replies) : "Couldn't load Claude's replies. Trying again in a minute.") : why(s); note = n; render(); // the list itself did load: show it, with the note
         if (!started) { started = true; flush(); } });
   }
@@ -260,7 +274,8 @@
   root.addEventListener("drop", function (e) { if (files(e)) { e.preventDefault(); attach(e.dataTransfer.files[0]); } });
   root.addEventListener("paste", function (e) { var it = [].slice.call((e.clipboardData || {}).items || []).filter(function (i) { return /^image\//.test(i.type); })[0]; if (it) { e.preventDefault(); attach(it.getAsFile()); } });
   root.addEventListener("click", function (e) {
-    if (e.target.closest("[data-dkclose]")) return closeSheet();
+    if (e.target.closest("[data-dkclose]")) return closeSheet(); var od = e.target.closest("[data-dkold]"); if (od) return olderReplies(+od.dataset.dkold);
+    if (e.target.closest("[data-older]")) { if (pages === lists.length) { pages++; render(); load(); } return; }
     var cd = e.target.closest("[data-dk]"); if (cd && !e.target.closest("a,button,img")) { opener = cd; return openSheet(+cd.dataset.dk); }
     if (e.target.closest("[data-clip]")) return root.querySelector("#ifile").click();
     if (e.target.closest("[data-unatt]")) { att = pnote = ""; picks++; render(); return draft(); }

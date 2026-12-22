@@ -151,15 +151,16 @@
   }
   function toggle(key) {
     var cur = openBy[nav()] || ""; openBy[nav()] = cur === key ? "" : key; save("calm-open", openBy);
-    if (key === "dak" && openBy[nav()] === "dak") save("calm-dak-seen", count(D.querySelector(".ibox .ichat"), ".ib.cl"));
+    if (key === "dak" && openBy[nav()] === "dak") save("calm-dak-seen", count(D.querySelector(".ibox .ichat"), LET));
     apply();
   }
   function openPart(key) { if (ALL) return; if ((openBy[nav()] || "") !== key) toggle(key); var r = D.getElementById("calm-r-" + key); if (r) { r.focus(); r.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } }
   list.addEventListener("click", function (e) { var r = e.target.closest(".calm-row"); if (r && list.contains(r)) toggle(r.getAttribute("data-for")); });
   shut.addEventListener("click", function () { var k = openBy[nav()]; openBy[nav()] = ""; save("calm-open", openBy); apply(); var r = k && D.getElementById("calm-r-" + k); if (r) r.focus(); });
   // ---- Dak: a new reply only shows on the post office in the World and lights its row; nothing opens ----
+  var LET = ".dk-hole:not([data-old]) .ib.cl"; // letters he fetched with "Older letters" are not news
   function dakLamp() {
-    var c = count(D.querySelector(".ibox .ichat"), ".ib.cl"); if (scr() === "ideas" && c > seenDak()) save("calm-dak-seen", c); // on the Dak screen every reply is in sight: seen
+    var c = count(D.querySelector(".ibox .ichat"), LET); if (scr() === "ideas" && c > seenDak()) save("calm-dak-seen", c); // on the Dak screen every reply is in sight: seen
     var fresh = Math.max(0, c - seenDak()); if (W.LE_LETTERS === fresh) return; // the post office in the World shows them
     W.LE_LETTERS = fresh; D.dispatchEvent(new CustomEvent("le-letters", { detail: fresh }));
   }

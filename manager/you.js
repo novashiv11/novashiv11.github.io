@@ -70,9 +70,14 @@
   var NEED = [4, 6, 7, 8]; // places in his private file: the section names themselves stay out of this public code
   function needs(d) { var secs = d.sections || [], pick = NEED.map(function (i) { return secs[i]; }).filter(Boolean); if (pick.length < NEED.length) { pick = []; d.nodes.forEach(function (n) { if (n.sec !== "Values" && pick.indexOf(n.sec) < 0) pick.push(n.sec); }); pick = pick.slice(0, 4); } return pick.map(function (s) { var ns = d.nodes.filter(function (n) { return n.sec === s; }); if (!ns.length) return null;
       var n = ns.filter(function (x) { return x.conf === "high"; })[0] || ns[0]; return h("div", "yo-need", [h("span", "yo-k", n.sec), h("p", "", word(n.text, 9, 60)), h("small", "yo-conf yo-" + n.conf, n.conf + " confidence")]); }).filter(Boolean); }
-  function syncWord() { var sy = W.MGRSYNC || {}; return sy.mode === "backoff" || /fail/.test(sy.label || "") ? "Sync is having trouble" : sy.lastCheck ? "Last synced " + ago(sy.lastCheck) + " ago" : "Syncing"; }
+  function syncWord() { var sy = W.MGRSYNC || {}; return sy.mode === "backoff" || /fail/.test(sy.label || "") ? "Sync is having trouble" : sy.lastCheck ? "Last synced " + lastSync() : sy.mode === "off" ? "Sync is off" : sy.mode === "paused" ? "Not synced yet" : "Syncing"; }
+  function lastSync() { var at = (W.MGRSYNC || {}).lastCheck, a = at ? ago(at) : ""; return !at ? "" : a === "0m" ? "just now" : a + " ago"; }
+  // the radio on the cabinet and its sheet say the same words, always: both are read again every second from the one place that knows
+  var tileWord = function () { return syncWord().replace(/^Last synced |^Sync is /, ""); }, syncNote = function () { return (/trouble/.test(syncWord()) && lastSync() ? "Last synced " + lastSync() + ". " : "") + "It listens by itself. Nothing to press."; };
+  function says() { if (D.body.dataset.tab !== "you") return; [["[data-yo-tile=sync] small", tileWord], [".yo-sync p", syncWord], [".yo-sync small", syncNote]].forEach(function (x) { var e = root.querySelector(x[0]), w = e && x[1](); if (e && e.textContent !== w) e.textContent = w; });
+    [].forEach.call(root.querySelectorAll("[data-yo-age]"), function (e) { var at = e.getAttribute("data-yo-age"), w = at && e.textContent.replace(/ · .*$/, "") + " · " + ago(at) + " ago"; if (w && e.textContent !== w) e.textContent = w; }); }
   function inside(key, d) { var k = key.split(":")[0], i = +key.split(":")[1], x;
-    if (k === "sync") return ["Radio", [h("article", "yo-det", [h("p", "", syncWord()), h("small", "", "It listens by itself. Nothing to press.")])], 1];
+    if (k === "sync") return ["Radio", [h("article", "yo-det yo-sync", [h("p", "", syncWord()), h("small", "", syncNote())])], 1];
     if (!d) return null;
     if (k === "me") return [d.name, [h("p", "yo-role", mode()), h("p", "yo-hint", "What it is most sure about, one line each.")].concat(needs(d))];
     if (k === "star") return (x = values(d)[i]) && ["Value", [card(x)]];
@@ -95,7 +100,7 @@
     var DOOR = [["path", { d: "M14 62V6h36v56z", class: "yo-wood" }], ["path", { d: "M20 12h24v18H20zM20 36h24v20H20z", class: "yo-dk" }], ["path", { d: "M24 38v-6a8 8 0 0 1 16 0v6", class: "yo-ring" }], ["rect", { x: 20, y: 37, width: 24, height: 18, rx: 3, class: "yo-gold" }], ["circle", { cx: 32, cy: 46, r: 3, class: "yo-dk" }]];
     var PHONE = [["path", { d: "M12 58h40l4 4H8z", class: "yo-wood" }], ["rect", { x: 20, y: 6, width: 24, height: 50, rx: 5, class: "yo-body" }], ["rect", { x: 23, y: 11, width: 18, height: 36, class: "yo-scr" }], ["path", { d: "M27 30l4 4l7-9", class: "yo-tick" }]];
     if (own()) { obj("lock", "Lock", locking ? "Tap again to lock" : "Takes the key off", DOOR, { "aria-pressed": String(!!locking) }); obj("device", "Device", "Manage", PHONE);
-      obj("sync", "Sync", syncWord().replace(/^Last synced |^Sync is /, ""), [["path", { d: "M40 20L52 4", class: "yo-ring" }], ["rect", { x: 6, y: 20, width: 52, height: 38, rx: 6, class: "yo-body" }], ["circle", { cx: 22, cy: 39, r: 11, class: "yo-dk" }], ["circle", { cx: 22, cy: 39, r: 5, class: "yo-wood" }], ["path", { d: "M38 30h14M38 38h14M38 46h9", class: "yo-ring" }]], { "data-yo-open": "sync" }); // sync.js has no public retry: it only says how it is
+      obj("sync", "Sync", tileWord(), [["path", { d: "M40 20L52 4", class: "yo-ring" }], ["rect", { x: 6, y: 20, width: 52, height: 38, rx: 6, class: "yo-body" }], ["circle", { cx: 22, cy: 39, r: 11, class: "yo-dk" }], ["circle", { cx: 22, cy: 39, r: 5, class: "yo-wood" }], ["path", { d: "M38 30h14M38 38h14M38 46h9", class: "yo-ring" }]], { "data-yo-open": "sync" }); // sync.js has no public retry: it only says how it is
     } else obj("device", "Owner sign-in", "Only Shiv", DOOR);
     obj("demo", demo() ? "Leave demo" : "Demo", demo() ? "Back to the real app" : "Made-up data", [["path", { d: "M14 62V14l6-10h24l6 10v48z", class: "yo-body" }], ["rect", { x: 19, y: 14, width: 26, height: 20, rx: 2, class: "yo-scr" }], ["path", { d: "M28 18l9 6l-9 6z", class: "yo-lit" }], ["path", { d: "M12 38h40v7H12z", class: "yo-wood" }], ["circle", { cx: 24, cy: 41, r: 2.5, class: "yo-lit" }], ["circle", { cx: 34, cy: 41, r: 2.5, class: "yo-tick" }]], null, demo() ? "./" : "?demo");
     return h("section", "yo-ctl", T, { "aria-label": "Controls" });
@@ -120,7 +125,7 @@
     if (id === "device") { var o = D.getElementById("own"); if (o) { o.click(); W.scrollTo(0, 0); } }
     if (id === "lock") { if (!locking) { locking = true; paint(); setTimeout(function () { locking = false; paint(); }, 4000); return; } try { localStorage.removeItem("mgr-key"); } catch (x) {} location.reload(); }
   });
-  function show() { if (D.body.dataset.tab === "you") load(); else shut(); }
-  paint(); D.addEventListener("mgr-tab", show); show();
+  function show() { if (D.body.dataset.tab === "you") { load(); says(); } else shut(); }
+  paint(); D.addEventListener("mgr-tab", show); show(); D.addEventListener("mgr-sync", says); if (W.MGRFRESH && W.MGRFRESH.on) W.MGRFRESH.on(says);
   W.YOU = { paint: paint, state: function () { return { data: data, err: err }; } }; // test hook
 })();

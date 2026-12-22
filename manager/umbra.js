@@ -7,6 +7,7 @@
   var W = window, D = W.DEMO || {}, root = document.documentElement, NS = "http://www.w3.org/2000/svg";
   var OWN = function () { return !D.on && root.classList.contains("owner") && !!W.MGRDATA; };
   var RM = function () { return W.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; };
+  var BIG = function () { return W.matchMedia && matchMedia("(max-width:19.9em)").matches; }; // big browser text on a phone (em = his own text size): no room for the wheel, so it opens as the Path; Web stays one tap away
   var WIDE = function () { return W.matchMedia && matchMedia("(min-width:900px) and (orientation:landscape)").matches; };
   var SAMPLE = { demo: true, groups: [
     { name: "Daily habits", rules: [
@@ -156,20 +157,20 @@
   }
   var pool = [];
   function labels() { // names, never bare ids: focus + neighbours always (at least 2 when they exist), then broken / machine / block rules where they fit
-    var f = F && M.R[F] && M.R[F].g === PG ? M.R[F] : null, want = [], have = {}, Mg = 2, Hh = 46;
+    var f = F && M.R[F] && M.R[F].g === PG ? M.R[F] : null, want = [], have = {}, Mg = 2;
     if (f) { want.push({ o: f, k: "f" }); have[f.id] = 1; f.ln.map(function (x) { return M.R[x]; }).filter(function (o) { return o && o.g === PG; }).forEach(function (o) { if (!have[o.id]) { have[o.id] = 1; want.push({ o: o, k: "n" }); } }); }
     LAY.pts.forEach(function (p) { var o = p.o; if (!have[o.id] && (o.bn || o.gd === "M" || o.gd === "B" || o.due)) { have[o.id] = 1; want.push({ o: o, k: "x" }); } });
     while (pool.length < want.length) { var d = mk("button", "lt-l", null, { type: "button" }); labs.appendChild(d); pool.push(d); }
     pool.forEach(function (d, i) { var w = want[i]; if (!w) { d.hidden = true; return; } var o = w.o, key = o.id + w.k;
       if (d._k !== key) { d._k = key; d.textContent = ""; d.append(mk("span", "lt-lid", o.id), mk("span", "lt-ln", name(o))); d.dataset.id = o.id; d.className = "lt-l" + (w.k === "f" ? " f" : "") + (o.bn ? " br" : ""); d.setAttribute("aria-label", (w.k === "f" ? "Open " : "Go to ") + o.id + ": " + o.rule); d._w = 0; }
       d.hidden = false; d.style.left = "-9999px"; d.style.top = "0px"; });
-    pool.forEach(function (d, i) { if (want[i] && !d._w) d._w = Math.ceil(d.offsetWidth) || 120; });
+    pool.forEach(function (d, i) { if (want[i] && !d._w) { d._w = Math.ceil(d.offsetWidth) || 120; d._h = Math.ceil(d.offsetHeight) || 46; } });
     var boxes = [], circ = LAY.pts.map(function (p) { return { l: p.o.sx - p.d / 2, t: p.o.sy - p.d / 2, r: p.o.sx + p.d / 2, b: p.o.sy + p.d / 2, id: p.o.id }; });
     var hit = function (b, c, g) { return b.l < c.r + g && b.r > c.l - g && b.t < c.b + g && b.b > c.t - g; };
     var free = function (b, own, strict) { if (b.l < Mg || b.t < Mg || b.r > DW - Mg || b.b > DH - Mg) return false; for (var i = 0; i < boxes.length; i++) if (hit(b, boxes[i], 3)) return false;
       if (strict) for (var j = 0; j < circ.length; j++) if (circ[j].id !== own && hit(b, circ[j], 1)) return false; return true; };
     var placed = 0;
-    want.forEach(function (w, i) { var o = w.o, d = pool[i], wd = d._w, r = o.wr || 10, cs = [];
+    want.forEach(function (w, i) { var o = w.o, d = pool[i], wd = d._w, Hh = d._h, r = o.wr || 10, cs = [];
       [0, 20, 44, 70].forEach(function (gp) { cs.push([o.sx - wd / 2, o.sy + r + 4 + gp], [o.sx - wd / 2, o.sy - r - 4 - Hh - gp], [o.sx + r + 4 + gp, o.sy - Hh / 2], [o.sx - r - 4 - wd - gp, o.sy - Hh / 2], [o.sx + r, o.sy + r + gp], [o.sx - r - wd, o.sy - r - Hh - gp]); });
       var got = null; [true, false].some(function (strict) { if (!strict && w.k === "x") return true; for (var k = 0; k < cs.length; k++) { var b = { l: cs[k][0], t: cs[k][1], r: cs[k][0] + wd, b: cs[k][1] + Hh };
         if (w.k !== "x") { b.l = Math.max(Mg, Math.min(DW - Mg - wd, b.l)); b.r = b.l + wd; b.t = Math.max(Mg, Math.min(DH - Mg - Hh, b.t)); b.b = b.t + Hh; }
@@ -306,7 +307,7 @@
       path.appendChild(nb); if (again && err) { again = false; rb.focus({ preventScroll: true }); } return; }
     again = false;
     build(); if (!F || !M.R[F]) F = M.start && M.start.id; H = H.filter(function (id) { return M.R[id]; });
-    setView(VIEW || (RM() ? "path" : "web")); stripDraw(); if (WIDE()) sideDraw();
+    setView(VIEW || (RM() || BIG() ? "path" : "web")); stripDraw(); if (WIDE()) sideDraw();
   }
   var again = false; // a Retry was tapped: if it fails too, the keyboard goes back to the button
   function set(j) { if (j && typeof j === "object" && Array.isArray(j.groups)) { data = j; err = ""; M = model(j); } else if (!data) err = "Your rules came back in a shape this screen cannot read. Nothing is lost."; loaded = true; render(); }

@@ -36,6 +36,12 @@
   map(); if (W.MGRSYNC && W.MGRSYNC.on) W.MGRSYNC.on(function () { setTimeout(map, 0); });
   // ---- the way back ----
   back.onclick = function () { if (W.LE.fromWorld) W.LE.back(1); W.TAB("world"); }; // the World at once; the step back only tidies the history
+  // It slides away with its shelf while he scrolls down, and is back when he scrolls up, stops, reaches the end, tabs to it or opens another screen.
+  var calm = W.matchMedia("(prefers-reduced-motion:reduce)"), lastY = W.scrollY, rest = 0, away = function (on) { back.classList.toggle("away", on); };
+  W.addEventListener("scroll", function () { var y = W.scrollY, d = y - lastY, end = y + W.innerHeight >= root.scrollHeight - 8; lastY = y; clearTimeout(rest);
+    if (d < 0 || y <= 0 || end || calm.matches || D.body.dataset.tab === "ideas" || D.activeElement === back) return away(false);
+    if (d > 2) away(true); rest = setTimeout(function () { away(false); }, 250); }, { passive: true });
+  back.addEventListener("focus", function () { away(false); }); D.addEventListener("mgr-tab", function () { away(false); });
   D.addEventListener("mgr-tab", sync); new MutationObserver(sync).observe(D.body, { attributes: true, attributeFilter: ["class"] }); new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["class"] });
   W.LEWORLD = { state: function () { return api ? api.state() : { on: false }; }, go: function (id) { if (api) api.go(id); } };
   sync();

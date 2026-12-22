@@ -60,9 +60,12 @@
     var now = new Date(), n = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(+m[1], m[2] - 1, +m[3])) / 864e5);
     return "updated " + (n <= 0 ? "today" : n === 1 ? "yesterday" : n < 15 ? n + " days ago" : +m[3] + " " + MON[m[2] - 1]); }
 
+  // the filter and the open floor come back after a reload (an update reloads by itself); a fresh visit starts plain
+  var KEEP = "le-plan", kept = null; try { var nv = performance.getEntriesByType("navigation")[0]; kept = nv && nv.type === "reload" ? JSON.parse(sessionStorage.getItem(KEEP)) : null; } catch (e) {}
   function mount(root, plan) {
     var flt = "all", typ = "all", info = false, tray = false, built = false, you = null; // you = queue items in owner mode
     var open = null, shut = false, more = {}, door = {}, room = {}; // open floor, "it was closed by hand", rooms shown, done doors, rooms opened
+    if (kept) { if (F.some(function (f) { return f[0] === kept.f; })) flt = kept.f; if (Object.prototype.hasOwnProperty.call(TY, kept.t)) typ = kept.t; if (typeof kept.o === "string") open = kept.o; shut = !!kept.s; }
     var mine = function (it) { return it.you && st(it) !== "done"; };
     function fits(it) { return (flt === "all" || (flt === "you" ? mine(it) : st(it) === flt)) && (typ === "all" || type(it) === typ); }
     function roomBtn(id, g, line, op) { return '<button type="button" class="pl-room" data-k="' + esc(id) + '" data-room aria-expanded="' + op + '">' + win(ROOM[g]) + '<span class="pl-rt"><span class="pl-ln">' + esc(line) + '</span><small class="pl-st">' + WORD[g] + "</small></span></button>"; }
@@ -122,7 +125,7 @@
       var a = at || null, y = 0, act = D.activeElement, fk = act && root.contains(act) && act.getAttribute("data-k"), age = root.querySelector(".fresh");
       if (!a && root.getClientRects().length && topOf(root) < 0) a = [].filter.call(root.querySelectorAll("[data-k]"), function (e) { var r = e.getBoundingClientRect(); return r.height && r.top >= 0 && r.top < innerHeight; })[0];
       if (a) { y = topOf(a); a = a.getAttribute("data-k"); }
-      root.innerHTML = html();
+      root.innerHTML = html(); try { sessionStorage.setItem(KEEP, JSON.stringify({ f: flt, t: typ, o: open, s: shut })); } catch (e) {}
       if (age) root.querySelector(".fresh").replaceWith(age);
       if (fk) { var f = byKey(fk); if (f) f.focus({ preventScroll: true }); }
       if (a) { var e = byKey(a), d = e && e.getClientRects().length ? topOf(e) - y : 0; if (Math.abs(d) > .5) W.scrollBy({ top: d, behavior: "instant" }); }
@@ -143,6 +146,8 @@
       if (s.floor && open && !wide.matches) { var n = byKey(k); if (n && topOf(n) > innerHeight * .4) n.scrollIntoView({ block: "start", behavior: "instant" }); } // a low floor opens below the screen: bring it up
     });
     if (wide.addEventListener) wide.addEventListener("change", function () { render(); });
+    // "updated today" is yesterday's word after midnight: sync.js says when the day turns; the small public page has no sync.js and looks by itself
+    var day = function () { var e = root.querySelector(".pl-when"), w = updated(plan.updated); if (e && e.textContent !== w) e.textContent = w; }; D.addEventListener("mgr-day", day); if (!W.MGRFRESH) setInterval(day, 3e4);
     root._plan = { filter: function (f) { flt = f; typ = "all"; tray = shut = false; render(); }, type: function (t) { flt = "all"; typ = t; tray = shut = false; render(); }, set: function (j) { if (JSON.stringify(j) === JSON.stringify(plan)) return; plan = j; render(); } };
     // one "needs you" source: the owner's queue, when the Control Room has it
     var last, q = function (d) { you = d && (d.demo || D.documentElement.classList.contains("owner")) ? d.you || [] : null; if (!d && W.MGRSAMPLE && !D.documentElement.classList.contains("owner")) you = W.MGRSAMPLE.ready() ? W.MGRSAMPLE.you() : null; /* visitors: the one sample's moves */ var s = JSON.stringify(you); if (s === last) return; last = s; render(); };

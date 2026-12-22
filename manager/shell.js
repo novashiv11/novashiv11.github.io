@@ -62,11 +62,13 @@
   W.addEventListener("popstate", function (e) { if (skip) { skip = false; e.leDone = true; setTimeout(entry, 0); return; }
     if (cur) { if (history.state && history.state.leSheet === cur.id) return; cur.hist = false; e.leDone = true; hush = null; top(); } });
   D.addEventListener("keydown", function (e) { if (e.key === "Escape" && cur && !e.defaultPrevented) { e.preventDefault(); top(); } });
-  // Toasts: ONE queue, one at a time, under the header (never over the gauges, dock, road or bar), auto-dismiss, no emoji.
+  // Toasts: ONE queue, one at a time, under the live strip (never over the strip, dock or bar), auto-dismiss, no emoji.
   var tq = [], tOn = false, EMO = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
   function toast(text, ms) { text = String(text == null ? "" : text).replace(EMO, "").replace(/\s+/g, " ").trim(); if (!text) return;
     if (tq.length && tq[tq.length - 1].t === text || tOn && tOn === text) return; tq.push({ t: text, ms: ms || 2400 }); if (!tOn) next(); }
-  function next() { var e = $("toast"), it = tq.shift(); if (!e || !it) { tOn = false; return; } tOn = it.t; e.textContent = it.t; e.classList.add("on");
+  function next() { var e = $("toast"), it = tq.shift(); if (!e || !it) { tOn = false; return; } tOn = it.t; e.textContent = it.t;
+    var s = $("le-strip"), y = s && s.offsetHeight ? s.getBoundingClientRect().bottom : 0; if (y > 0) e.style.setProperty("--toast-y", y + "px"); // under the strip, which is taller with bigger text
+    e.classList.add("on");
     clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove("on"); setTimeout(next, 220); }, it.ms); }
   // TEXT BUDGET (every home-screen slot): a short human line from machine text. Uses `say` when the data has one; else the first clause
   // (to the first "(" ";" or sentence end, keeping one "Topic: " head), no parentheses, quotes, file names, URLs or IPs; at most `w` words

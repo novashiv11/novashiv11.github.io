@@ -7,10 +7,12 @@
   var DONE = "mgr-done"; var doneL = []; try { doneL = JSON.parse(localStorage.getItem(DONE)) || []; } catch (e) {}
   var box = document.createElement("div"); box.className = "nudge"; nav.after(box);
   var chips = document.createElement("span"); chips.className = "row hchips"; var hr = document.querySelector("header .row"); if (hr) hr.prepend(chips);
-  var K = "mgr-days", today = new Date().toISOString().slice(0, 10), days = [];
+  var K = "mgr-days", days = [], streak = 1;
   try { days = JSON.parse(localStorage.getItem(K)) || []; } catch (e) {}
-  if (days[days.length - 1] !== today) { days.push(today); days = days.slice(-60); try { localStorage.setItem(K, JSON.stringify(days)); } catch (e) {} }
-  var streak = 1; for (var i = days.length - 1; i > 0; i--) { if ((new Date(days[i]) - new Date(days[i - 1])) / 864e5 <= 2) streak++; else break; }
+  function visit() { var d = new Date(), two = function (n) { return ("0" + n).slice(-2); }, today = d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate());
+  if (!days.length || days[days.length - 1] < today) { days.push(today); days = days.slice(-60); try { localStorage.setItem(K, JSON.stringify(days)); } catch (e) {} }
+  streak = 1; for (var i = days.length - 1; i > 0; i--) { if ((new Date(days[i]) - new Date(days[i - 1])) / 864e5 <= 2) streak++; else break; } }
+  visit(); document.addEventListener("mgr-day", function () { visit(); shown = ""; if (lastP) paint(lastP); }); // the app is open in front of him on a new day: that is a visit too
   var own = function () { return document.documentElement.classList.contains("owner"); };
   // header chips open a small sheet in place (never another tab): Streak = the days, Plan = progress per phase
   var lastP = null;

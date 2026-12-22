@@ -6,13 +6,14 @@
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var GAP = 60, PAD = 40, LBL = { climb: "Climb", retreat: "Turned back", detour: "Side path", ahead: "Up ahead", ship: "Shipped", due: "Deadline" };
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  var today = new Date().toISOString().slice(0, 10), W = null, ships = [], dl = [], demo = false, N = [], T = 0, cur = -1, info = false;
-  var days = function (d) { return Math.round((new Date(d) - new Date(today)) / 864e5); };
+  var today = function () { var d = new Date(), two = function (n) { return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); }, built = ""; // asked every time: the page stays open past midnight
+  var W = null, ships = [], dl = [], demo = false, N = [], T = 0, cur = -1, info = false;
+  var days = function (d) { return Math.round((new Date(d) - new Date(today())) / 864e5); };
   var dm = function (d) { var x = new Date(d); return x.getDate() + " " + MON[x.getMonth()]; };
   var left = function (n) { return n === 0 ? "today" : n + "d"; };
   function ico(t) { return /bike|motor/i.test(t) ? "🏍️" : /driv|\bcar\b/i.test(t) ? "🚗" : /tax|refund|revenue/i.test(t) ? "🧾" : /exam|test|theory/i.test(t) ? "📝" : /flight|trip|travel/i.test(t) ? "✈️" : "🎯"; }
   function build() {
-    WK.renders++; var past = W.stops.filter(function (s) { return s.k !== "ahead"; }), ahead = W.stops.filter(function (s) { return s.k === "ahead"; });
+    WK.renders++; built = today(); var past = W.stops.filter(function (s) { return s.k !== "ahead"; }), ahead = W.stops.filter(function (s) { return s.k === "ahead"; });
     var due = dl.filter(function (x) { return days(x.d) >= 0; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (x) { return { k: "due", d: x.d, t: x.t, next: x.next, link: x.link, n: days(x.d), i: ico(x.t) }; });
     N = past.concat(ships, [{ k: "today" }], due, ahead); T = past.length + ships.length;
     var lessons = N.filter(function (s) { return s.l; }).length;
@@ -52,6 +53,7 @@
   function queue(q) { if (!q || !q.dl) return; var own = document.documentElement.classList.contains("owner"); if (!q.demo && !own) return; dl = q.dl; demo = !!q.demo;
     if (own && !q.demo && q.ev && q.ev.length) ships = toShips(q.ev); if (W) build(); }
   document.addEventListener("mgr-queue", function (e) { queue(e.detail); });
+  document.addEventListener("mgr-day", function () { if (W && built !== today()) build(); });
   // the tab may be hidden while this draws: centre again when it is opened (tabs.js says when)
   var recentre = function () { if (cur > -1 && root.querySelector(".trail").clientWidth) go(cur, true); };
   addEventListener("resize", recentre);

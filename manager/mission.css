@@ -87,7 +87,8 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 .ms-marks{display:flex;flex-wrap:wrap;gap:6px}
 .ms-mark{all:unset;cursor:pointer;width:44px;height:44px;padding:11px;background-clip:content-box;border-radius:50%;background-color:#26303b}
 .ms-mark.st-up{background:#2fd16b}.ms-mark.st-down{background:#ff4d4d}.ms-mark.st-soon{background:#f5a524}.ms-mark:hover{transform:scale(1.25)}
-.ms-dist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.ms-dist{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(150px + 5*var(--fs)),1fr));gap:6px}
+@media (max-width:14em){.ms-world{grid-template-columns:repeat(2,minmax(0,1fr))}.ms-world>.ms-place{grid-area:auto!important}}
 .ms-d{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;min-height:52px;padding:6px 10px;border-radius:10px;background:#141b22;border:1px solid #26303b;border-left:4px solid var(--dc,#6b7380)}
 .ms-d .ms-di{grid-row:span 2;font-size:1.375rem}.ms-d b{font-size:.875rem;color:var(--dc)}.ms-d small{font-size:.75rem;color:#8b94a1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ms-d.st-down{box-shadow:inset 0 0 0 1px #ff4d4d66}.ms-d:hover{transform:translateY(-1px);box-shadow:0 0 14px color-mix(in srgb,var(--dc) 30%,transparent)}
