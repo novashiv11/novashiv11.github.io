@@ -45,6 +45,7 @@
     try { if (localStorage.getItem("mgr-noupd")) { want = 0; return arm(); } } catch (e) {} // kill switch: set mgr-noupd to stop auto-reloads
     set("mgr-upd", String(want)); set("mgr-upd-toast", String(want)); want = 0; arm();
     location.reload();
+    setTimeout(function () { location.reload(); }, 1500); // still here: closing a sheet steps back in history, and that step cancels a reload started in the same moment
   }
   setInterval(try_, 1e3); doc.addEventListener("visibilitychange", try_); doc.addEventListener("focusout", function () { if (want) setTimeout(try_, 0); }, true); // the interval is only a backstop
   W.MGRUPDATE = seen; // tests and the SW message both land here
