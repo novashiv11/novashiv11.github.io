@@ -250,36 +250,9 @@ window.MGRDECIDE = (function () {
   function olderReplies(n) { var i = hist.filter(function (h) { return h.number === n; })[0]; if (!i || rbusy) return; rfail = 0; grew = true;
     if (allR !== n && uniq(i.replies).length > SHOW || !(i.rpage > 1)) { allR = n; return openSheet(n); }
     rbusy = true; grew = false; openSheet(n); replies(i, i.rpage - 1).then(function (cs) { i.replies = cs.concat(i.replies); i.rpage--; allR = n; grew = true; }, function () { rfail = n; }).then(function () { rbusy = false; if (sheetN === n) openSheet(n); }); }
-  // "Decisions for you": the QUEUE.md lines that are Shiv's (control.js MGRQ.you; no extra request), as a pile of letters with big buttons.
-  // Open = the line's own https link; Answer = puts "S16: " in the composer (MGRDECIDE, top of this file; the existing send); Next = the next card.
-  // short human line for a decision title (shared rule: say.js MGRSAY when present): first clause, max 60 chars at a word boundary
-  var W0 = window; W0.MGRSAY = W0.MGRSAY || function (t) { var s = String(t || "").replace(/\s+/g, " ").trim(), c = s.split(/: | \(|; /)[0] || s;
-    if (c.length <= 60) return c; var k = c.slice(0, 61).lastIndexOf(" "); return c.slice(0, k > 20 ? k : 60).replace(/[,.;:-]+$/, "") + "…"; };
-  var dec = document.createElement("section"); dec.className = "dk-dec"; dec.setAttribute("aria-label", "Decisions for you"); root.insertBefore(dec, box);
-  var sign = document.createElement("div"); sign.className = "dk-head"; root.insertBefore(sign, dec);
+  // what waits for him lives in the Next bar and in the Plan (C222): Dak holds letters only
+  var sign = document.createElement("div"); sign.className = "dk-head"; root.insertBefore(sign, box);
   put(sign, '<h2>Dak</h2><small class="fresh" data-age-of="dak" data-age-word="checked"></small>');
-  var decSig = null, decTop = 0;
-  // the letters lie on one pile: the top one is readable, two edges show under it; Skip puts the top one at the bottom
-  function pile() { var cs = dec.querySelectorAll(".dk-dc"); [].forEach.call(cs, function (c, n) { c.setAttribute("data-pos", Math.min(3, (n - decTop % cs.length + cs.length) % cs.length)); }); }
-  function openDec(id) { var x = ((window.MGRQ || {}).you || []).filter(function (y) { return y.id === id; })[0]; if (!x) return; sheetN = 0; shell();
-    foot = null; put(sheet, XBAR + '<h3>Only you</h3></div><div class="dk-sb"></div>'); var sb = sheet.querySelector(".dk-sb"); sb.append.apply(sb, MGRDECIDE.body(x, { close: closeSheet })); sheet.querySelector(".dk-x").focus(); }
-  function decisions() {
-    var q = window.MGRQ, you = q ? q.you || [] : null, qs = window.MGRQSTATE || {}, lost = !!key && !q && !qs.ok && !!qs.why && qs.why !== "not loaded yet", sg = JSON.stringify([you, lost, !!qs.at, !!W0.MGRYOU]); // lost: the first read failed; control.js asks again by itself, and its answer repaints this
-    if (sg === decSig) return; decSig = sg;
-    if (lost) { put(dec, '<h3 class="dk-dh">Decisions for you <small role="status" data-dk-lost>Your decisions are not loaded yet</small></h3>'); dec.hidden = false; return; }
-    if (!you || !you.length) { put(dec, you ? '<h3 class="dk-dh">Counter <small>no decision waits for you</small></h3>' : ""); dec.hidden = !you; return; }
-    dec.hidden = false;
-    put(dec, '<h3 class="dk-dh">Decisions for you <small>' + you.length + ' waiting <span class="fresh" data-age-of="queue" data-age-word="updated"></span></small></h3><div class="dk-swipe">' +
-      you.map(function (x, n) { var link = x.link && /^https:\/\//.test(x.link) ? SAFEURL(x.link) : "", t = esc(W0.MGRYOU ? W0.MGRYOU(x) : W0.MGRSAY(x.t));
-        return '<div class="dk-dc" tabindex="-1" data-dkdec="' + esc(x.id) + '">' + (link ? '<a class="dk-dt" target="_blank" rel="noopener" href="' + esc(SAFEURL(link)) + '">' + t + "</a>" : '<p class="dk-dt">' + t + "</p>") +
-        '<div class="dk-dbtn"><button type="button" class="btn dk-ans" data-dkans="' + esc(x.id) + '">Answer</button>' + (you.length > 1 ? '<button type="button" class="btn dk-skip" data-dknext="' + n + '">Skip</button>' : "") + "</div></div>"; }).join("") + "</div>"); pile();
-    if (window.MGRFRESH) MGRFRESH.tick();
-  }
-  document.addEventListener("mgr-queue", decisions); document.addEventListener("mgr-queue-state", decisions); addEventListener("load", decisions); decisions(); // load: the titles come from projects.js, which loads later
-  root.addEventListener("click", function (e) {
-    var a = e.target.closest("[data-dkans]"); if (a) return MGRDECIDE.answer(a.dataset.dkans, closeSheet);
-    if (e.target.closest("[data-dknext]")) { decTop++; pile(); var t = dec.querySelector('[data-pos="0"] .dk-skip'); if (t) t.focus({ preventScroll: true }); return; }
-    var c = e.target.closest("[data-dkdec]"); if (c && !e.target.closest("a,button")) { opener = c; openDec(c.dataset.dkdec); } });
   // a queue change only repaints when a stamp really changed (a 304 / same QUEUE.md repaints nothing)
   document.addEventListener("mgr-queue", function () { var was = stampSig, now = hist.map(function (i) { var s = status(i); return i.number + s.k + (s.v || "") + waiting(i); }).join(","); if (now !== was) render(); });
   document.addEventListener("mgr-day", function () { if (hist.length) render(); }); // "Today" on a letter is "Yesterday" after midnight

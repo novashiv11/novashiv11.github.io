@@ -44,7 +44,7 @@
   // closed by Escape or Back, not by his finger: nothing to hold, the next tap counts at once
   W.addEventListener("keydown", function (e) { tap = null; if (e.key === "Escape") hush = null; }, true); W.addEventListener("popstate", function () { tap = null; }, true);
   // the opener is often redrawn while its sheet is open: find it again by what it is, not by the old node
-  function mark(el) { if (!el || !el.getAttribute || el === D.body) return null; var a = ["data-testid", "data-tab", "data-dk", "data-dkdec", "data-yo-open", "aria-label"].filter(function (k) { return el.hasAttribute(k); })[0], s = el.id ? "#" + CSS.escape(el.id) : a ? el.tagName + "[" + a + '="' + CSS.escape(el.getAttribute(a)) + '"]' : "";
+  function mark(el) { if (!el || !el.getAttribute || el === D.body) return null; var a = ["data-testid", "data-tab", "data-dk", "data-yo-open", "aria-label"].filter(function (k) { return el.hasAttribute(k); })[0], s = el.id ? "#" + CSS.escape(el.id) : a ? el.tagName + "[" + a + '="' + CSS.escape(el.getAttribute(a)) + '"]' : "";
     return { el: el, s: s, i: s ? Math.max(0, [].indexOf.call(D.querySelectorAll(s), el)) : 0 }; }
   function giveBack(m) { if (!m) return; var e = m.el.isConnected ? m.el : null, l; if (!e && m.s) { l = D.querySelectorAll(m.s); e = l[m.i] || l[0]; } if (e && e.focus) try { e.focus({ preventScroll: true }); } catch (x) {} }
   // swipe down on a bottom sheet (.le-sheet), from the top of its text

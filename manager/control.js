@@ -35,7 +35,7 @@
   }
   // QUEUE.md lines: "[ ] S4 | Shiv | what to do -> https://link | state"; "# status: reset=2026-12-22T09:00 | ..."
   function parse(md) {
-    var q = { you: [], claude: [], status: {}, dl: [] }, sec = "";
+    var q = { you: [], claude: [], status: {}, dl: [], tapped: {} }, sec = "";
     md.split(/\r?\n/).forEach(function (l) {
       var st = l.match(/^#\s*status:\s*(.*)$/i); if (st) st[1].split("|").forEach(function (kv) { var p = kv.split("="); if (p[1]) q.status[p[0].trim()] = p.slice(1).join("=").trim(); });
       if (/^##\s/.test(l)) sec = l.toLowerCase();
@@ -44,10 +44,15 @@
       var m = l.match(/^\[( |x|~)\]\s*([A-Z]\d+[a-z]?)\s*\|\s*(?:(Shiv|Claude|idea)\s*\|\s*)?(.*)$/i); if (!m || m[1] === "x") return;
       var rest = m[4].split(" | "), link = (rest[0].match(/->\s*(https:\/\/\S+)/) || [])[1];
       var it = { st: m[1], id: m[2], t: rest[0].replace(/\s*->\s*https:\/\/\S+/, ""), note: rest.slice(1).join(" · "), link: link };
+      var tap = /^I/i.test(m[2]) && it.t.match(/^done ((?:[A-Z]\d+[a-z]?)|(?:D-\d{4}-\d{2}-\d{2})) - Shiv tapped Done on \1 /); if (tap) { q.tapped[tap[1]] = it; it.t = "Check what you marked done"; it.note = ""; }
       ((m[3] ? m[3].toLowerCase() === "shiv" : m[2][0] === "S") ? q.you : q.claude).push(it); // idea lines (I<n>) are Claude's to answer
     });
+    q.you.forEach(function (i) { if (q.tapped[i.id]) q.tapped[i.id].t = "Check: " + i.t; });
     return q;
   }
+  // his Done stays done after a reload and on his other device (C225): the tap is a line of the list until Claude has checked it. Line gone, job still open = Claude found it not done: it comes back
+  var told = {};
+  function taps(q) { for (var a in told) if (!q.tapped[a]) delete sent[a]; told = q.tapped; for (var b in told) sent[b] = 1; return q; }
   function until(iso) {
     var ms = new Date(iso) - new Date(); if (!(ms > 0)) return "now";
     var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5); return (d ? d + "d " : "") + h + "h";
@@ -284,7 +289,7 @@
         var ev = r[1] ? r[1].events.filter(function (e) { return e && e.t; }) : last ? last[1] : [], now = r[0] + "\u0000" + JSON.stringify(ev) + "\u0000" + pErr;
         wrote(r[0], parse(r[0]).status); state(true);
         if (now === sig && last) return stamp(); // nothing changed: no re-render, no flicker
-        sig = now; last = [parse(r[0]), ev]; last[0].evErr = pErr; last[0].evAt = pErr ? evAt : 0; tell(last[0], ev); var y = window.scrollY; draw(last[0], last[1]); stamp(); if (window.scrollY !== y) window.scrollTo({ top: y, behavior: "instant" });
+        sig = now; last = [taps(parse(r[0])), ev]; last[0].evErr = pErr; last[0].evAt = pErr ? evAt : 0; tell(last[0], ev); var y = window.scrollY; draw(last[0], last[1]); stamp(); if (window.scrollY !== y) window.scrollTo({ top: y, behavior: "instant" });
       })
       .catch(function (s) { inflight = false; again = false; if (s === 401 && window.MGRSIGNOUT) return window.MGRSIGNOUT();
         var un = s && s.unreadable, rl = s && s.rl, why = un ? "queue could not be read (" + un + ")" : rl ? s.msg : navigator.onLine === false ? "offline" : "could not load (" + reason(s) + ")";
