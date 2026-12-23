@@ -44,7 +44,8 @@
     openSheet("move", "Only you", src(), W.MGRDECIDE.body(x, { title: W.LE.move(x), close: closeSheet, back: list ? function () { sampleSheet("you"); } : null })); }
   function moveRow(i) { return h("button.ck-card.ck-row1.ck-own", { type: "button", "data-ck-dec": i.id }, [h("b", null, W.LE.move(i)), h("span.ck-go", { "aria-hidden": "true" })]); }
   function sampleSheet(k) { var s = src(); if (!s.sample || k !== "cost" && [].some.call(D.querySelectorAll(".calm-row"), function (r) { return r.getAttribute("data-for") === (k === "you" ? "you-list" : k) && onControl(r); })) return false;
-    openSheet(k, { you: "Only you", ask: "Ask", alerts: "Alerts", cost: "Cost" }[k], s, [h("div.ck-cards", null, k === "you" ? s.yous.map(moveRow) : sampleRows(k, s).map(function (r) { return h("div.ck-card", null, [h("b", null, r[0]), h("p", null, r[1])]); }))]); return true; }
+    openSheet(k, { you: "Only you", ask: "Ask", alerts: "Alerts", cost: "Cost" }[k], s, [k === "alerts" ? leadEl({ art: shield(sampleAlerts(W.MGRSAMPLE).length ? "warn" : "ok"), t: sampleAlerts(W.MGRSAMPLE).length ? many(sampleAlerts(W.MGRSAMPLE).length, "alert") : "All clear", p: "Tests, limits and dates are watched here.", b: "Open Guard", go: function () { sheet("guard"); } })
+      : k === "you" && s.yous.length ? leadEl({ art: W.ISO("person"), t: waits(s.yous.length), p: "Tap one to read it and answer.", b: "Open the first", own: true, go: function () { decide(s.yous[0], true); } }) : null, h("div.ck-cards", null, k === "you" ? s.yous.map(moveRow) : sampleRows(k, s).map(function (r) { return h("div.ck-card", null, [h("b", null, r[0]), h("p", null, r[1])]); }))]); return true; }
 
   // ---------- owner data ----------
   // Only the cockpit's own private files are fetched here (once at start, once per new notes sha via the beacon; MGRDATA shares
@@ -299,7 +300,7 @@
   var liveOn = false; function liveSub() { if (liveOn || !W.MGRLIVE || !own()) return; liveOn = true; W.MGRLIVE.on(function (j) { data.live = j; paint(); }); }
   liveSub(); W.addEventListener("load", liveSub); D.addEventListener("DOMContentLoaded", liveSub);
   if (W.MGRSYNC && W.MGRSYNC.on) W.MGRSYNC.on(function () { load(true); });
-  var beat = function () { if (D.hidden) return; if (Date.now() >= flip && root.childNodes.length) turn(); tick(); };
+  var beat = function () { if (D.hidden) return; if (Date.now() >= flip && root.childNodes.length) turn(); tick(); if (item) lead(); };
   if (W.MGRFRESH && typeof W.MGRFRESH.on === "function") W.MGRFRESH.on(beat); else setInterval(beat, 1e3);
   // ---------- the dock: Ask, Alerts, Cost, More (every old Control row lives in the More sheet, unchanged) ----------
   var IC = { ask: "M4 5h16v11H9l-5 4z", alerts: "M12 3l9 16H3z M12 10v4 M12 17v.5", cost: "M12 3v18 M16 7c0-2-2-3-4-3s-4 1-4 3 2 3 4 3 4 1 4 3-2 3-4 3-4-1-4-3", more: "M5 5h5v5H5z M14 5h5v5h-5z M5 14h5v5H5z M14 14h5v5h-5z" };
@@ -359,14 +360,44 @@
   }
   function setBar(title, back) { bar.querySelector(".ck-mt").textContent = title; bar.querySelector(".ck-back").hidden = !back; }
   function showItem(k) {
-    W.LE.settle(); item = k; D.body.classList.add("ck-item"); lnch.hidden = true;
-    var X = '[data-calm-key="' + k + '"],[data-calm-follow="' + k + '"]';
-    itemCss.textContent = "body.ck-item .calm-list *:not(" + X + "):not(:is(" + X + ") *):not(:has(" + X + ")){display:none!important}body.ck-item .calm-list :is(" + X + "){display:block!important}";
+    W.LE.settle(); item = k; D.body.classList.add("ck-item"); D.body.setAttribute("data-ck-item", k); lnch.hidden = true;
+    var X = '[data-calm-key="' + k + '"],[data-calm-follow="' + k + '"]', Y = X + ",.ck-lead"; // the lead (drawing, line, action) stands on top of the part
+    itemCss.textContent = "body.ck-item .calm-list *:not(" + Y + "):not(:is(" + Y + ") *):not(:has(" + X + ")){display:none!important}body.ck-item .calm-list :is(" + X + "){display:block!important}";
     var r = D.querySelector('.calm-row[data-for="' + k + '"]'); if (r && r.getAttribute("aria-expanded") !== "true") r.click();
     var t = tinfo(k), nm = r ? (r.querySelector(".calm-n") || {}).textContent || "" : k; setBar(nm.replace(/\s+owner$/i, "").trim() || "More", true);
-    var cl = D.querySelector(".calm-list"); if (cl) cl.scrollTop = 0;
+    var cl = D.querySelector(".calm-list"); lead(); if (cl) cl.scrollTop = 0;
   }
-  function hideItem() { W.LE.settle(); item = ""; D.body.classList.remove("ck-item"); if (itemCss) itemCss.textContent = ""; if (lnch) { lnch.hidden = false; drawLauncher(); } setBar("More in HQ", false); }
+  // ---------- the lead of an item sheet: one small drawing, a line or two, one main action. Only from what the page already loaded ----------
+  var many = function (n, w) { return n + " " + w + (n === 1 ? "" : "s"); }, waits = function (n) { return many(n, "thing") + (n === 1 ? " waits" : " wait") + " on you"; };
+  function leadEl(L) { var b = h("button.ck-lb" + (L.own ? ".ck-lb-own" : ""), { type: "button", "data-testid": "ck-lead-go" }, L.b); b.addEventListener("click", L.go);
+    return h("div.ck-lead", { "data-testid": "ck-lead" }, [h("span.ck-la", { "aria-hidden": "true" }, L.art), h("div.ck-lt2", null, [h("p.ck-l1", null, L.t), L.p ? h("p.ck-l2", null, L.p) : null]), b, L.more || null]); }
+  var STEPS = [["idea", "Plan"], ["crane", "Build"], ["gate", "Test"], ["ship", "Ship"], ["tower", "Watch"], ["loop", "Look after"]];
+  var toQueue = function () { sheet("queue"); }, toPulse = function () { if (W.TAB) W.TAB("pulse"); };
+  function leadOf(k, el) {
+    var n, s, o = own();
+    if (k === "ships") { n = el.querySelectorAll(".ms-s:not([aria-hidden])").length; s = !!el.querySelector(".ms-s .k-ship");
+      return { art: art("ck-box", "0 0 60 60", crate(30, 58, 27, true)), t: s ? n === 1 ? "The last ship" : "The last " + n + " ships" : "The last " + many(n, "step"), p: q && q.evErr ? "The log did not load. This is the last good list." : "Newest first. Tap one to see what changed.", b: "Open Pulse", go: toPulse }; }
+    if (k === "alerts") { var A = [].slice.call(el.querySelectorAll("button.ms-a")), bad = el.querySelector("button.ms-a[data-lv=bad]"); n = A.length;
+      return n ? { art: shield(bad ? "bad" : "warn"), t: many(n, "alert"), p: "Tap one to see why.", b: bad ? "See the red one" : "See the first", go: function () { var a = D.querySelector("#mission button.ms-a[data-lv=bad]") || D.querySelector("#mission button.ms-a"); if (a) a.click(); } }
+        : { art: shield("ok"), t: "All clear", p: "Apps, tests, limits and dates were checked.", b: "Open Guard", go: function () { sheet("guard"); } }; }
+    if (k === "claude-wait") { n = el.querySelectorAll("li").length; var r = q && q.claude ? q.claude.length - n : 0;
+      return { art: crates(n + r, r), t: many(n, "job") + (n === 1 ? " waits" : " wait") + " for Claude", p: r > 0 ? r + " running now. Tap a job to read it." : "Nothing runs now. Tap a job to read it.", b: "See what runs", go: toQueue }; }
+    if (k === "you-list") { var y = yous(); if (qMiss()) return { art: W.ISO("dark"), t: "Your list is not loaded", b: "Try again", go: function () { D.dispatchEvent(new CustomEvent("mgr-queue-ask")); } };
+      return y.length ? { art: W.ISO("person"), t: waits(y.length), p: "Tap one to read it and answer.", b: "Open the first", own: true, go: function () { decide(yous()[0]); } }
+        : { art: W.ISO("check"), t: "Nothing waits on you", p: "Claude has the rest.", b: "See Claude's jobs", go: toQueue }; }
+    if (k === "cr-head") return { art: W.ISO("loop"), t: "How HQ works", p: o ? "Six steps, from a thought to a live app. It checks for news by itself." : "Six steps, from a thought to a live app.", b: o ? "Refresh now" : "See the latest steps",
+      go: o ? function () { var b = D.querySelector("#control [data-refresh],#control [data-retry]"), z = function () { D.removeEventListener("mgr-queue-state", z); W.LE.toast((W.MGRQSTATE || {}).ok ? "Checked just now" : "Could not check. Try again later."); }; if (b) { D.addEventListener("mgr-queue-state", z); b.click(); } } : toPulse,
+      more: h("ol.ck-steps", null, STEPS.map(function (x) { return h("li", null, [W.ISO(x[0]), x[1]]); })) };
+    return null;
+  }
+  var leadSig = "";
+  function lead() { // drawn again only when it says something else, so a finger or the focus never loses its button
+    var cl = D.querySelector(".calm-list"), old = cl && cl.querySelector(":scope>.ck-lead"), el = item && D.querySelector('.calm-list [data-calm-key="' + item + '"]'), L = el && leadOf(item, el);
+    if (!L) { if (old) old.remove(); leadSig = ""; return; }
+    var e = leadEl(L), now = item + e.textContent + e.querySelectorAll(".on").length + e.querySelector("svg").getAttribute("class"); if (old && now === leadSig) return; leadSig = now;
+    var had = old && old.contains(D.activeElement); if (old) old.remove(); cl.prepend(e); if (had) e.querySelector(".ck-lb").focus({ preventScroll: true });
+  }
+  function hideItem() { W.LE.settle(); item = ""; lead(); D.body.classList.remove("ck-item"); D.body.removeAttribute("data-ck-item"); if (itemCss) itemCss.textContent = ""; if (lnch) { lnch.hidden = false; drawLauncher(); } setBar("More in HQ", false); }
   function more(on, row, direct) {
     W.LE.settle();
     if (on && !lnch) {
@@ -379,6 +410,7 @@
       D.head.appendChild(itemCss); D.body.append(bar, lnch);
     }
     if (on) {
+      if (item && typeof row === "string" && D.querySelector('.calm-row[data-for="' + row + '"]')) return showItem(row); // one item leads to another: it takes its place, Back still goes to the tiles
       if (!D.body.classList.contains("ck-more")) { moreY = W.scrollY; from = W.LE.sheet.mark(D.activeElement); push("more"); setTimeout(function () { if (!bar.hidden && !lnch.contains(D.activeElement)) bar.querySelector(".ck-x").focus({ preventScroll: true }); }, 0); }
       D.body.classList.add("ck-more"); bar.hidden = false;
       if (row) { var r = [].filter.call(D.querySelectorAll(".calm-row"), function (x) { var f = x.getAttribute("data-for") || ""; return row instanceof RegExp ? row.test(f) : f === row; })[0];
@@ -430,7 +462,7 @@
   }
   // the queue as jobs: what runs, then the next five, each a tap to its own details; the rest behind one tap
   var allJobs = false, jobName = function (i) { return (W.MGRSAY ? W.MGRSAY(i.t, 60) : "") || W.LE.short(i, 9, 60); };
-  function jobSheet(id) { var i = (src().jobs || []).filter(function (x) { return x.id === id; })[0]; if (i && W.MGRDECIDE) openSheet("job", "Job", src(), W.MGRDECIDE.body(i, { job: true, title: jobName(i), back: function () { sheet("queue"); } })); }
+  function jobSheet(id, alone) { var i = (src().jobs || []).filter(function (x) { return x.id === id; })[0]; if (i && W.MGRDECIDE) openSheet("job", "Job", src(), W.MGRDECIDE.body(i, { job: true, title: jobName(i), close: closeSheet, back: alone ? null : function () { sheet("queue"); } })); }
   function queueSheet(s) {
     var Q = (s.state || {}).queue || {}, qAt = t(Q.as_of), op = +Q.open || 0, ru = +Q.running || 0, dn = +(Q.done != null ? Q.done : Q.done_today) || 0, dw = Q.done != null ? "Done " : "Closed " + dayWord(s, t(Q.doneAt) || qAt) + " ", all = Math.max(1, op + ru + dn), fq = (s.forecast || {}).queue;
     var seg = function (k, v, lab) { return h("span.ck-seg.ck-seg-" + k, { style: "flex:" + Math.max(v, 0) / all }, null); };
@@ -458,7 +490,7 @@
     var P = s.patrol || {}, at = t(P.as_of), F = (P.findings || []).slice(), rank = { critical: 0, high: 1, normal: 2 }, of = function (f) { return f.severity in rank ? rank[f.severity] : 3; };
     F.sort(function (a, b) { return of(a) - of(b); });
     return [F.length ? h("div.ck-cards", null, F.map(function (f) { return h("div.ck-card.ck-sev-" + (f.severity || "normal"), null, [h("span.ck-k", null, (f.severity || "normal") + (f.rule ? " · " + f.rule : "")), h("p", null, f.what || "")]); }))
-      : h("p.ck-quiet", null, at ? "No findings." : "No patrol file yet."), ageEl(at, FRESH.guard, "patrol ")];
+      : h("p.ck-quiet", null, at ? "No findings." : "The guard has not reported yet."), ageEl(at, FRESH.guard, "patrol ")];
   }
   var TITLES = { limits: "Limits", queue: "Queue", stage: "Stage", guard: "Guard" };
   function sheet(k) { if (!TITLES[k]) return; closeSheet(); var s = src(); openSheet(k, TITLES[k], s, bodyOf(k, s)); }
@@ -476,6 +508,6 @@
     shId = W.LE.sheet.open([sh], closeSheet); D.body.classList.add("ck-lock"); tickIn(sh); var x = sh.querySelector(".ck-x"); if (x) x.focus();
   }
   function tickIn(el) { var keep = root; root = el; tick(); root = keep; }
-  W.COCKPIT = { paint: paint, tick: tick, data: data, more: more, sheet: sheet, close: closeSheet, decide: decide };
+  W.COCKPIT = { paint: paint, tick: tick, data: data, more: more, back: back, sheet: sheet, close: closeSheet, decide: decide, job: function (id) { jobSheet(id, true); } };
   load(); paint(); if (!own() && W.MGRSAMPLE) W.MGRSAMPLE.when(paint);
 })();

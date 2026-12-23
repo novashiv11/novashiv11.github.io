@@ -114,9 +114,8 @@
     var due = dl.filter(function (x) { return days(x.d) >= 0; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (x) { return { k: "due", d: x.d, t: x.t, next: x.next, link: x.link, n: days(x.d), i: ico(x.t) }; });
     N = past.concat(ships, [{ k: "today" }], due, ahead); T = past.length + ships.length;
     var lessons = N.filter(function (s) { return s.l; }).length;
-    root.innerHTML = '<h2>' + ic("sign") + 'Life path <button class="info" type="button" data-winfo aria-label="What this is" aria-expanded="' + info + '">' + ic("info") + '</button></h2>' +
-      '<p class="wsub"' + (info ? "" : " hidden") + ">Behind you: every ship and what it taught. Ahead: your deadlines, with days left. Tap any stop.</p>" +
-      '<div class="hud"><span class="chip">' + ic("steps") + ' <b>' + T + '</b> behind</span><span class="chip">' + ic("book") + ' <b>' + lessons + "</b> lessons</span>" +
+    root.innerHTML = '<p class="wsub"' + (info ? "" : " hidden") + ">Behind you: every ship and what it taught. Ahead: your deadlines, with days left. Tap any stop.</p>" +
+      '<div class="hud"><button class="info chip" type="button" data-winfo aria-label="What this is" aria-expanded="' + info + '">' + ic("info") + '</button><span class="chip">' + ic("steps") + ' <b>' + T + '</b> behind</span><span class="chip">' + ic("book") + ' <b>' + lessons + "</b> lessons</span>" +
       due.map(function (x, j) { return '<button type="button" class="chip due" data-i="' + (T + 1 + j) + '">' + ic(x.i) + " <b>" + left(x.n) + "</b> " + esc(x.t) + "</button>"; }).join("") + "</div>" +
       (gone() ? '<p class="wsub wgone" role="status">' + gone() + "</p>" : "") +
       '<div class="trail"><div class="road" style="width:' + ((N.length - 1) * GAP + PAD * 2) + 'px">' +

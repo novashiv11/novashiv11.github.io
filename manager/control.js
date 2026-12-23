@@ -105,7 +105,7 @@
       var m = String(v || "").match(/^(\d+(?:\.\d+)?)%?(?:@(\S+))?$/); if (!m) return;
       var p = Math.max(0, Math.min(100, +m[1])); rows.push({ k: k, label: label, p: p, at: m[2] || "", r: m[2] ? resetsIn(m[2]) : k === "ctx" ? "this chat" : "" });
     };
-    add("s5h", "5-hour session", s.s5h); add("wkall", "Weekly · all models", s.wkall);
+    add("s5h", "5-hour session", s.s5h); add("wkall", "Week · all models", s.wkall);
     Object.keys(s).forEach(function (k) { var m = k.match(/^wk([a-z0-9-]{1,20})$/i); if (m && m[1].toLowerCase() !== "all") add(k, "Week · " + m[1].charAt(0).toUpperCase() + m[1].slice(1), s[k]); });
     add("ctx", "Context window", s.ctx);
     var ex = String(s.extra || "").toLowerCase(); if (!rows.length && !/^(on|off)$/.test(ex)) return "";
@@ -113,7 +113,7 @@
       return '<li class="lv-' + lv + '" data-lim="' + esc(r.k) + '"><span class="cr-ln">' + esc(r.label) + '</span><span class="cr-lb" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + r.p + '" aria-label="' + esc(r.label) + '"><i style="width:' + r.p + '%"></i></span><b>' + r.p + "%</b><small" + (r.at ? ' data-resets="' + esc(r.at) + '"' : "") + ">" + esc(r.r) + "</small></li>"; }).join("") +
       (/^(on|off)$/.test(ex) ? '<li class="lv-' + (ex === "on" ? "warn" : "ok") + '" data-lim="extra"><span class="cr-ln">Extra usage</span><span class="sw" data-on="' + (ex === "on") + '" role="img" aria-label="Extra usage ' + ex + '"><i></i>' + ex + "</span><b></b><small>" + (ex === "on" ? "billed past plan" : "capped at plan") + "</small></li>" : "") + "</ul>";
   }
-  var how = false, act = false, allYou = false, allOn = false; // folds he opened stay open when the room is redrawn
+  var how = false, act = false, allYou = false, allOn = false, allWait = false; // folds he opened stay open when the room is redrawn
   var moreWord = function (n, on) { return on ? "Show fewer" : "+" + n + " more"; };
   function rel(d) { var n = Math.round((new Date(today()) - new Date(d)) / 864e5); return n <= 0 ? "today" : n + "d"; }
   var news = function (e) { return window.MGRNEWS ? MGRNEWS(e) : e.t; };
@@ -124,24 +124,25 @@
     var rank = function (i) { var m = String(i.id).match(/^([A-Z])(\d+)/) || [, "Z", 0]; return [m[1] === "C" ? 0 : m[1] === "I" ? 1 : 2, -m[2]]; };
     var newest = function (a, b) { var x = rank(a), y = rank(b); return x[0] - y[0] || x[1] - y[1]; };
     var run = doing.slice().sort(newest), wait = q.claude.filter(function (i) { return i.st !== "~"; }).sort(newest);
-    var li = function (i) { return '<li title="' + esc(i.id) + '"><span>' + esc(i.t) + "</span></li>"; };
+    // a short, whole name: never a line cut with dots. A tap opens the job with all of its words
+    var li = function (i) { return '<li title="' + esc(i.id) + '"><span role="button" tabindex="0" data-job="' + esc(i.id) + '">' + esc((window.MGRSAY && MGRSAY(i.t, 60)) || i.t) + "</span></li>"; }, WAITS = 8;
     var reset = q.status.reset, due = dueCard(q.dl), feed = ev.slice(-8).reverse();
-    root.innerHTML = '<h2>HQ' + (DEMO ? ' <small>(demo: sample data)</small>' : '') +  (DEMO ? "" : ' <span class="cr-live"><small class="cr-up" aria-live="off" data-age-of="queue">' + ago() + '</small><button class="info" type="button" data-refresh aria-label="Refresh now">↻</button></span>') + ' <button class="info" type="button" data-how aria-label="How it works" aria-expanded="' + how + '">ⓘ</button></h2>' +
+    root.innerHTML = '<h2><span class="cr-hq">HQ</span>' + (DEMO ? ' <small>(demo: sample data)</small>' : '') +  (DEMO ? "" : ' <span class="cr-live"><small class="cr-up" aria-live="off" data-age-of="queue">' + ago() + '</small><button class="info" type="button" data-refresh aria-label="Refresh now">↻</button></span>') + ' <button class="info" type="button" data-how aria-label="How it works" aria-expanded="' + how + '">ⓘ</button></h2>' +
       '<div class="cr-how"' + (how ? "" : " hidden") + '><p>Every thought takes the same road.</p><ol><li>Plan: dump a thought</li><li>Build: Claude builds</li><li>Test: all green or no ship</li><li>Ship: signed as you</li><li>Monitor: pulse + deadlines</li><li>Maintain: backups, cleanup</li></ol></div>' +
       '<div class="cr-top' + (due ? "" : " solo") + '">' + due +
       '<div class="cr-k"><div><b>' + (noEv ? "?" : did.length) + '</b><small>done today' + (noEv ? " · not loaded" : "") + '</small></div><div><b>' + q.claude.length + '</b><small>Claude jobs' + (doing.length ? " · " + doing.length + " doing" : "") + '</small></div><div class="' + (left ? "cr-hot" : "") + '"><b>' + left + '</b><small>waiting on you</small></div>' +
       '<div><b' + (reset ? ' data-until="' + esc(reset) + '"' : "") + '>' + (reset ? until(reset) : "–") + '</b><small>' + (reset ? "till limit resets" : "limit: no reset logged") + "</small></div>" + tokens(q.status) + "</div></div>" +
       (q.evErr ? '<p class="inote" data-pulse-err>pulse.json could not load (' + esc(q.evErr) + ") · " + (q.evAt ? "last good " + hhmm(q.evAt) + ": done today, gate and ships below are that old" : "no saved copy: done today, gate and ships are unknown") + "</p>" : "") +
       '<div class="cr-bot"><div><h3>Only you (' + left + ")</h3>" + (note ? '<p class="inote" role="alert">' + note + "</p>" : "") + (q.you.length ? '<ol class="cr-l cr-you">' + q.you.map(function (i, n) {
-        return (n === 3 ? '</ol><details class="cr-more"' + (allYou ? " open" : "") + "><summary>" + moreWord(q.you.length - 3, allYou) + '</summary><ol class="cr-l cr-you">' : "") + '<li title="' + esc(i.id) + '"><span role="button" tabindex="0" data-dec="' + esc(i.id) + '">' + esc(i.t) + (i.note ? "<small>" + esc(i.note) + "</small>" : "") + '</span><span class="row">' +
+        return (n === 3 ? '</ol><details class="cr-more"' + (allYou ? " open" : "") + "><summary>" + moreWord(q.you.length - 3, allYou) + '</summary><ol class="cr-l cr-you">' : "") + '<li title="' + esc(i.id) + '"><span role="button" tabindex="0" data-dec="' + esc(i.id) + '">' + esc(LE.move(i)) + (i.note && LE.short(i.note, 14, 90) ? "<small>" + esc(LE.short(i.note, 14, 90)) + "</small>" : "") + '</span><span class="row">' +
           (i.link && !DEMO ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(i.link) + '" aria-label="Open">Open ↗</a>' : "") +
           '<button class="btn" data-done="' + esc(i.id) + '"' + (sent[i.id] || going[i.id] ? " disabled" : "") + ">" + (sent[i.id] ? "Sent ✓" : going[i.id] ? "Sending" : "Done ✓") + "</button></span></li>";
       }).join("") + "</ol>" + (q.you.length > 3 ? "</details>" : "") : '<p class="psub">Nothing waiting on you </p>') + "</div>" +
       "<div><h3>Claude is on (" + run.length + ")</h3>" + (run.length ? '<ol class="cr-l cr-on">' + run.slice(0, 6).map(li).join("") + "</ol>" + (run.length > 6 ? '<details class="cr-more cr-on-more"' + (allOn ? " open" : "") + "><summary>" + moreWord(run.length - 6, allOn) + '</summary><ol class="cr-l cr-on">' + run.slice(6).map(li).join("") + "</ol></details>" : "") :
         '<p class="psub cr-idle">Nothing running. <small data-age-of="queue" data-age-word="Checked">' + esc(ago().replace(/^updated/, "Checked")) + "</small></p>") +
-      "<h3>Done today</h3>" + (did.length ? '<ol class="cr-l">' + did.slice(-8).reverse().map(function (e) { return "<li><span><b>" + esc(news(e)) + "</b><small>" + esc(e.x || "") + "</small></span></li>"; }).join("") + "</ol>" : '<p class="psub">' + (noEv ? "Unknown: pulse.json could not load." : "Nothing logged yet today.") + "</p>") +
+      "<h3>Done today</h3>" + (did.length ? '<ol class="cr-l">' + did.slice(-8).reverse().map(function (e) { return "<li><span><b>" + esc(news(e)) + "</b><small>" + esc(LE.short(e.x || "", 12, 80)) + "</small></span></li>"; }).join("") + "</ol>" : '<p class="psub">' + (noEv ? "Unknown: pulse.json could not load." : "Nothing logged yet today.") + "</p>") +
       '<details class="cr-act"' + (act ? " open" : "") + "><summary>Activity <small>latest " + feed.length + '</small></summary><ol class="cr-ev">' + feed.map(function (e) { return "<li><span>" + window.LE_MARK(e.k).outerHTML + "</span><span>" + esc(news(e)) + "</span><small" + (e.at ? ' data-at="' + esc(e.at) + '" data-at-fb="' + esc(rel(e.d)) + '"' : "") + ">" + esc((e.at && window.MGRAGO && MGRAGO(e.at)) || rel(e.d)) + "</small></li>"; }).join("") + '</ol><a class="btn" href="#pulse" data-tab="pulse">All activity ›</a></details></div></div>' +
-      (wait.length ? '<div class="cr-wait"><h3>Waiting (' + wait.length + ')</h3><ol class="cr-l">' + wait.map(li).join("") + "</ol></div>" : "");
+      (wait.length ? '<div class="cr-wait"><h3>Waiting (' + wait.length + ')</h3><ol class="cr-l">' + wait.slice(0, WAITS).map(li).join("") + "</ol>" + (wait.length > WAITS ? '<details class="cr-more cr-wait-more"' + (allWait ? " open" : "") + "><summary>" + moreWord(wait.length - WAITS, allWait) + '</summary><ol class="cr-l">' + wait.slice(WAITS).map(li).join("") + "</ol></details>" : "") + "</div>" : "");
     extras(q);
   }
   // ---- Owner-only cards, built with DOM (no HTML strings): Status & FAQ, Cost to build. Never in demo, never for visitors.
@@ -206,15 +207,18 @@
   var TIPS = null, tipAt = 0, tipEl = null, hid = []; try { hid = JSON.parse(localStorage.getItem("mgr-tips-hid")) || []; } catch (e) {}
   function tipList() { return (TIPS || []).filter(function (x) { return hid.indexOf(x.id) < 0; }); }
   function tipFill() {
-    var l = tipList(); if (!tipEl) return; tipEl.hidden = !l.length; if (!l.length) return;
+    var l = tipList(); if (!tipEl) return; tipEl.hidden = !l.length; if (!l.length) { if (document.body.classList.contains("ck-item") && tipEl.getClientRects().length && window.COCKPIT) COCKPIT.back(); return; } // the last tip is gone: back to the tiles, never an empty sheet
     tipAt = (tipAt % l.length + l.length) % l.length; var t = l[tipAt];
-    tipEl.querySelector(".tip-t").textContent = t.t; tipEl.querySelector(".tip-n").textContent = (tipAt + 1) + "/" + l.length; tipEl.setAttribute("data-tip", t.id);
+    tipEl.querySelector(".tip-t").textContent = t.t.replace(/\p{Extended_Pictographic}\uFE0F?\s*/gu, ""); var g = tipDoor(t.t); tipEl.querySelector(".tip-go").textContent = g[0]; tipEl.querySelector(".tip-go").setAttribute("data-tipdoor", g[1]); tipEl.querySelector(".tip-n").textContent = (tipAt + 1) + "/" + l.length; tipEl.setAttribute("data-tip", t.id);
   }
+  // every tip has the door it talks about
+  function tipDoor(t) { return /only you/i.test(t) ? ["Open Only you", "you"] : /limit|fable|\bopus\b/i.test(t) ? ["See your limits", "limits"] : ["Write to Dak", "dak"]; }
   function tipStrip() {
     if (!TIPS) return null; if (tipEl) { tipFill(); return tipEl; }
     var btn = function (a, label, txt) { return h("button", "btn tip-b", txt, { type: "button", "data-tipgo": a, "aria-label": label }); };
-    tipEl = h("div", "tip", [h("span", "tip-k", "Pro tip"), h("p", "tip-t", "", { "aria-live": "polite" }), h("span", "tip-c", [btn("-1", "Previous tip", "←"), h("small", "tip-n"), btn("1", "Next tip", "→"), btn("hide", "Got it: hide this tip", "Got it")])], { role: "region", "aria-label": "Pro tip" });
+    tipEl = h("div", "tip", [h("span", "tip-a", window.ISO ? ISO("idea") : "", { "aria-hidden": "true" }), h("span", "tip-k", "Pro tip"), h("p", "tip-t", "", { "aria-live": "polite" }), h("span", "tip-c", [btn("-1", "Previous tip", "←"), h("small", "tip-n"), btn("1", "Next tip", "→"), btn("hide", "Got it: hide this tip", "Got it")]), h("button", "btn tip-go", "", { type: "button" })], { role: "region", "aria-label": "Pro tip" });
     tipEl.addEventListener("click", function (e) {
+      var d = e.target.closest("[data-tipdoor]"), C = window.COCKPIT; d = d && d.getAttribute("data-tipdoor"); if (d) return d === "dak" ? window.TAB && TAB("ideas") : !C ? undefined : d === "limits" ? C.sheet("limits") : C.more(true, "you-list");
       var b = e.target.closest("[data-tipgo]"); if (!b) return; var a = b.getAttribute("data-tipgo");
       if (a === "hide") { hid.push(tipEl.getAttribute("data-tip")); try { localStorage.setItem("mgr-tips-hid", JSON.stringify(hid)); } catch (x) {} } else tipAt += +a;
       tipFill();
@@ -295,10 +299,10 @@
     if (e.target.closest("[data-cost-retry]")) { costErr = ""; COST = null; if (last) draw(last[0], last[1]); if (window.MGRDATA) MGRDATA("cost.json", true).then(function (d) { COST = d; }, function (s) { costErr = String(s || "error"); }).then(function () { if (last) draw(last[0], last[1]); }); return; }
     if (e.target.closest("[data-how]")) { how = !how; return last && draw(last[0], last[1]); }
     if (e.target.closest("[data-retry],[data-refresh]")) return load(true);
-    var li = e.target.closest(".cr-l li"), dz = li && li.querySelector("[data-dec]"); if (dz && !e.target.closest("a,button") && window.COCKPIT && COCKPIT.decide) return COCKPIT.decide(dz.dataset.dec); if (li && !e.target.closest("a,button")) return li.classList.toggle("open"); // one of his moves opens that one decision
+    var li = e.target.closest(".cr-l li"), dz = li && li.querySelector("[data-dec]"); if (dz && !e.target.closest("a,button") && window.COCKPIT && COCKPIT.decide) return COCKPIT.decide(dz.dataset.dec); var jb = li && li.querySelector("[data-job]"); if (jb && window.COCKPIT && COCKPIT.job) return COCKPIT.job(jb.dataset.job); if (li && !e.target.closest("a,button")) return li.classList.toggle("open"); // one of his moves opens that one decision
     var b = e.target.closest("[data-done]"); if (b) { b.disabled = true; done(b.dataset.done); }
   });
-  root.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-dec]")) { e.preventDefault(); e.target.click(); } });
+  root.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-dec],[data-job]")) { e.preventDefault(); e.target.click(); } });
   // The one Done of the app (this room, the decision sheet of Dak and HQ, Quests). Once per move, however often it is tapped. Answers "" when it went, else plain words that say why not.
   function done(id) {
     if (sent[id]) return Promise.resolve(""); if (going[id]) return going[id];
@@ -310,7 +314,7 @@
       .then(function (no) { delete going[id]; if (last) draw(last[0], last[1]); return no; });
   }
   window.MGRDONE = done;
-  root.addEventListener("toggle", function (e) { var t = e.target; if (t.classList && t.classList.contains("cr-act")) act = t.open; if (t.classList && t.classList.contains("cr-more") && t.isConnected) { if (t.classList.contains("cr-on-more")) allOn = t.open; else allYou = t.open; t.querySelector("summary").textContent = moreWord(t.querySelectorAll("li").length, t.open); } if (t.getAttribute && t.getAttribute("data-keep")) OPEN[t.getAttribute("data-keep")] = t.open; }, true);
+  root.addEventListener("toggle", function (e) { var t = e.target; if (t.classList && t.classList.contains("cr-act")) act = t.open; if (t.classList && t.classList.contains("cr-more") && t.isConnected) { if (t.classList.contains("cr-on-more")) allOn = t.open; else if (t.classList.contains("cr-wait-more")) allWait = t.open; else allYou = t.open; t.querySelector("summary").textContent = moreWord(t.querySelectorAll("li").length, t.open); } if (t.getAttribute && t.getAttribute("data-keep")) OPEN[t.getAttribute("data-keep")] = t.open; }, true);
   // Live while visible: refetch on return (visibility, focus, back/forward cache) and every TICK; paused when hidden.
   var soon = function () { if (!document.hidden && Date.now() - lastAt > 3e3) load(); };
   document.addEventListener("visibilitychange", soon); window.addEventListener("focus", soon); window.addEventListener("online", soon); // L1: back online = ask now, not at the next tick window.addEventListener("pageshow", function (e) { if (e.persisted) soon(); });
