@@ -6,9 +6,9 @@
   var W = window, D = document, root = D.documentElement, box = D.getElementById("world"), back = D.getElementById("to-world"); if (!box || !W.WORLD || !W.TAB) return;
   var own = function () { return root.classList.contains("owner") && !(W.DEMO || {}).on; };
   // every place of the one list (shell.js); Soulforge stands here for its owner only
-  var PLACES = W.LE.PLACES.filter(function (p) { return p.id !== "soul" || own(); }).map(function (p) { return { id: p.w, screen: p.id, name: p.n, at: p.at, tone: { you: "amber", codex: "blue", soul: "blue" }[p.w] }; });
-  // the number keys 1 to 6 keep the places they always had; the others come after them
-  var KEYS = ["hq", "map", "quests", "dak", "you", "codex"], rank = function (p) { var i = KEYS.indexOf(p.id); return i < 0 ? 9 : i; }; PLACES.sort(function (a, b) { return rank(a) - rank(b); });
+  var PLACES = W.LE.PLACES.filter(function (p) { return p.id !== "soul" || own(); }).map(function (p) { return { id: p.w, screen: p.id, name: p.n, door: p.door, at: p.at, tone: { you: "amber", codex: "blue", soul: "blue" }[p.w] }; });
+  // the number keys 1 to 5 open the five doors of Home; the rooms inside them (C221) have no sign out here
+  var KEYS = ["quests", "hq", "dak", "apps", "you"], rank = function (p) { var i = KEYS.indexOf(p.id); return i < 0 ? 9 : i; }; PLACES.sort(function (a, b) { return rank(a) - rank(b); });
   var SILENT = /^(you|codex|plan|pulse|walk|soul|apps)$/; // signs that carry no number, or get one only once it is known
   // This file runs before the screens it takes its numbers from, so the World is there early. Until they have run (ready) the signs say Loading, never a number.
   var api = null, sig = {}, ready = D.readyState !== "loading", later = ""; if (!ready) PLACES.forEach(function (p) { if (!SILENT.test(p.id)) p.value = "Loading"; }); // these two never carry a number
@@ -21,10 +21,7 @@
   function sync() { // one rule for running: on the World, nothing open above it
     var show = D.body.dataset.tab === "world" && !D.body.classList.contains("le-modal") && !root.classList.contains("cx-on") && !root.classList.contains("core-on");
     if (show) unzoom();
-    if (show && !api) { D.body.dataset.wd = ""; api = W.WORLD(box, { places: PLACES, onEnter: enter, known: function (id) { return been().indexOf(id) > -1; }, top: 74, bottom: 70, head: D.querySelector("header") }); var g = D.createElement("button"); g.type = "button"; g.className = "wd-new"; g.textContent = "Reshuffle"; g.onclick = function () { api.reseed(); }; box.append(g);
-      // the way into the Core (C216), where every other screen has its World button. A slow line must not look like a dead tap, so it says Opening until the Core is there
-      var c = D.createElement("button"), l = D.createElement("span"), o = D.createElement("i"); c.type = "button"; c.className = "wd-core"; c.dataset.testid = "wd-core"; o.setAttribute("aria-hidden", "true"); l.textContent = "Core"; c.append(o, l);
-      c.onclick = function () { if (c.disabled) return; c.disabled = true; l.textContent = "Opening"; var on = function () { c.disabled = false; l.textContent = "Core"; }; W.LE.core().then(on, on); }; box.append(c); }
+    if (show && !api) { D.body.dataset.wd = ""; api = W.WORLD(box, { places: PLACES.filter(function (p) { return p.door; }), onEnter: enter, known: function (id) { return been().indexOf(id) > -1; }, top: 74, bottom: 70, head: D.querySelector("header") }); }
     else if (api) api[show ? "play" : "pause"]();
   }
   // World: a page zoom made on a reading screen cannot be undone here (the World takes the pinch for itself), so it is let go on the way in.
@@ -42,6 +39,18 @@
     put("dak", { value: n ? n + (n === 1 ? " letter" : " letters") : "No new letters", n: n, tone: n ? "amber" : "quiet" }); }
   D.addEventListener("mgr-fresh", function (e) { if (e.detail === "dak") dak({ detail: W.LE_LETTERS }); }); D.addEventListener("mgr-data", function (e) { if (e.detail.name === "stages.json" && !e.detail.err) map(); });
   D.addEventListener("le-letters", dak); dak({ detail: W.LE_LETTERS });
+  // ---- one flow (C221): the one next thing that waits for him stands at the foot of every screen, Home too. A tap opens it, answered or done brings the one after it ----
+  var bar = D.createElement("button"), bk = D.createElement("small"), bt = D.createElement("b"), bg = D.createElement("i"), first = null; bar.type = "button"; bar.id = "le-next"; bar.className = "le-next"; bar.dataset.testid = "le-next";
+  var bw = D.createElement("span"); bw.append(bk, bt); bt.className = "nx-t"; bk.className = "nx-k"; bar.append(bw, bg); back.before(bar);
+  function list() { return own() ? (W.MGRQ && W.MGRQ.you || null) : W.MGRQ && W.MGRQ.you || ((W.MGRPROJ || {}).SAMPLE || {}).you || null; }
+  function left() { var l = list(); return l && l.filter(function (x) { return !(W.MGRSENT || {})[x.id]; }); }
+  function heard(s) { var at = own() && +new Date(s.dataAt || s.at || 0), m = at ? Math.max(0, Math.floor((Date.now() - at) / 6e4)) : 0; bar.toggleAttribute("data-old", m >= 360); return at ? " · " + (m < 1 ? "just now" : m < 60 ? m + "m ago" : m < 1440 ? Math.floor(m / 60) + "h ago" : Math.floor(m / 1440) + "d ago") : ""; } // the list it is read from has an age, and says it
+  function next() { var l = left(), s = W.MGRQSTATE || {}, lost = !l && own() && s.why && s.why !== "not loaded yet"; first = l && l[0] || null; bar.dataset.st = first ? "you" : l ? "clear" : "wait";
+    bk.textContent = first ? "Next for you" + (l.length > 1 ? " · 1 of " + l.length : "") + heard(s) : l ? "Nothing needs you" : lost ? "Not loaded" : "Loading"; bt.textContent = first ? W.LE.move(first) : l ? "Claude is on it" : lost ? "It tries again by itself" : "Your next step";
+    bg.textContent = first ? "Do it" : "Plan"; bar.setAttribute("aria-label", bk.textContent + ": " + bt.textContent + ". " + (first ? "Open it" : "Open the plan")); }
+  bar.onclick = function () { if (first && W.COCKPIT && W.COCKPIT.decide) W.COCKPIT.decide(first.id); else W.TAB("quests"); };
+  W.LENEXT = { after: function (id) { var l = left(); return l && l.filter(function (x) { return x.id !== id; })[0] || null; }, open: function (id) { W.COCKPIT.decide(id); } };
+  D.addEventListener("mgr-queue", next); D.addEventListener("mgr-queue-state", next); D.addEventListener("DOMContentLoaded", next); setInterval(function () { if (!D.hidden) next(); }, 3e4); next();
   D.addEventListener("mgr-queue", quests); D.addEventListener("mgr-queue-state", quests); quests();
   var ck = D.getElementById("cockpit"), late = 0; if (ck) new MutationObserver(function () { clearTimeout(late); late = setTimeout(hq, 60); }).observe(ck, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] }); hq();
   map(); if (W.MGRSYNC && W.MGRSYNC.on) W.MGRSYNC.on(function () { setTimeout(map, 0); });
@@ -53,18 +62,19 @@
   var row = D.querySelector(".journey"), all = W.LE.PLACES;
   function nearby() { if (!row) return; var at = all.filter(function (p) { return p.id === D.body.dataset.tab; })[0], n = at ? at.near : [];
     [].forEach.call(row.querySelectorAll("a[data-tab]"), function (a) { var i = n.indexOf(a.dataset.tab), p = PLACES.filter(function (x) { return x.screen === a.dataset.tab; })[0], s = a.querySelector("small");
-      a.classList.toggle("nr", i > -1 && !!p); a.style.order = i; if (!s) { s = D.createElement("small"); a.append(s); } s.textContent = p && p.value || ""; });
+      a.classList.toggle("nr", i > -1 && !!p); a.style.order = i; var nm = a.querySelector("span"), pl = all.filter(function (x) { return x.id === a.dataset.tab; })[0]; if (nm && pl) nm.textContent = pl.n; // one name per place, from the one list
+      if (!s) { s = D.createElement("small"); a.append(s); } s.textContent = p && p.value || ""; });
     var dm = row.querySelector('a[href="?demo"]'); if (dm && (W.DEMO || {}).on) dm.remove(); // he is in it already
     if (W.LE.segs) W.LE.segs(); }
   D.addEventListener("mgr-tab", nearby); W.addEventListener("mgr-world", nearby); nearby();
   // ---- the way back ----
   back.onclick = function () { var n = W.LE.depth(); if (n) W.LE.back(n); W.TAB("world"); }; // the World at once; the steps back only tidy the history
   // It slides away with its shelf while he scrolls down, and is back when he scrolls up, stops, reaches the end, tabs to it or opens another screen.
-  var calm = W.matchMedia("(prefers-reduced-motion:reduce)"), lastY = W.scrollY, rest = 0, away = function (on) { back.classList.toggle("away", on); };
+  var calm = W.matchMedia("(prefers-reduced-motion:reduce)"), lastY = W.scrollY, rest = 0, away = function (on) { back.classList.toggle("away", on); bar.classList.toggle("away", on); };
   W.addEventListener("scroll", function () { var y = W.scrollY, d = y - lastY, end = y + W.innerHeight >= root.scrollHeight - 8; lastY = y; clearTimeout(rest);
-    if (d < 0 || y <= 0 || end || calm.matches || D.body.dataset.tab === "ideas" || D.activeElement === back) return away(false);
+    if (d < 0 || y <= 0 || end || calm.matches || D.body.dataset.tab === "ideas" || D.activeElement === back || D.activeElement === bar) return away(false);
     if (d > 2) away(true); rest = setTimeout(function () { away(false); }, 250); }, { passive: true });
-  back.addEventListener("focus", function () { away(false); }); D.addEventListener("mgr-tab", function () { away(false); });
+  [back, bar].forEach(function (b) { b.addEventListener("focus", function () { away(false); }); }); D.addEventListener("mgr-tab", function () { away(false); });
   D.addEventListener("mgr-tab", sync); new MutationObserver(sync).observe(D.body, { attributes: true, attributeFilter: ["class"] }); new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["class"] });
   W.LEWORLD = { places: function () { return PLACES.map(function (p) { return Object.assign({}, p); }); }, // the map sheet shows the same places with the same numbers
      state: function () { return api ? api.state() : { on: false }; }, go: function (id) { if (api) api.go(id); } };

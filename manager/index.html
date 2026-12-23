@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-I9atjyaa0g1c1dcEChOCDPqxVOcCn8ALJudmA9ma1j0=' 'sha256-dECYW+8CMginRGg10xAfEU7XnmHKGqzNJ3aAQ8zpzCs='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://novashiv11.github.io; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-r2ZVTVYXQyqdvPnsu8Ge87RhaAgxUH/hNoVn+N/L4xc=' 'sha256-dECYW+8CMginRGg10xAfEU7XnmHKGqzNJ3aAQ8zpzCs='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://novashiv11.github.io; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ShivOps</title>
 <meta name="description" content="Shiv's app manager: live status, latest updates and notes for every app, straight from GitHub.">
@@ -29,7 +29,7 @@ body[data-tab=world][data-wd]:not([data-cut])>#le-wait,body[data-tab][data-up]:n
 <script id="first" data-v="?v=95">
 { // ask for every part at once, the World's own first. The browser finds them one by one otherwise (the policy above stops it from reading ahead). Only names from this list, only this site. Its text and that of the script below are fixed by their fingerprint in the policy above: change one, change the other (tests/sec.cjs).
   const v=document.currentScript.dataset.v,want=(l,low)=>l.split(' ').forEach(n=>{const e=document.createElement('link');e.rel='preload';e.as=/css$/.test(n)?'style':'script';if(low)e.fetchPriority='low';e.href=n+v;document.head.append(e)});
-  want('tokens.css ui.css pulse.css apps.css world.css plan.css mission.css ask.css shell.css calm.css projects.css umbra.css cockpit.css dak.css map.css');want('safeurl.js shell.js demo.js demo-seed.js owner.js sync.js tabs.js mode.js world.js home.js update.js');
+  want('tokens.css ui.css pulse.css apps.css world.css plan.css mission.css ask.css shell.css calm.css projects.css umbra.css cockpit.css dak.css map.css one.css');want('safeurl.js shell.js demo.js demo-seed.js owner.js sync.js tabs.js mode.js world.js home.js update.js');
   want('soulforge.js stack.js demo-tour.js plan.js say.js walk.js apps.js pulse.js engine.js nudge.js ideas.js control.js cockpit.js codex.js umbra.js mission.js ask.js projects.js map.js calm.js you.js',1);
 }
 </script>
@@ -51,7 +51,7 @@ body[data-tab=world][data-wd]:not([data-cut])>#le-wait,body[data-tab][data-up]:n
 }
 </script>
 <!-- The styles and scripts stand here, after the first words, so "Loading" is on screen as soon as this file is. Their order is the order they had. -->
-<link rel="stylesheet" href="tokens.css?v=95"><link rel="stylesheet" href="ui.css?v=95"><link rel="stylesheet" href="pulse.css?v=95"><link rel="stylesheet" href="apps.css?v=95"><link rel="stylesheet" href="world.css?v=95"><link rel="stylesheet" href="plan.css?v=95"><link rel="stylesheet" href="mission.css?v=95"><link rel="stylesheet" href="ask.css?v=95"><link rel="stylesheet" href="shell.css?v=95"><link rel="stylesheet" href="calm.css?v=95"><link rel="stylesheet" href="projects.css?v=95"><link rel="stylesheet" href="umbra.css?v=95"><link rel="stylesheet" href="cockpit.css?v=95"><link rel="stylesheet" href="dak.css?v=95"><link rel="stylesheet" href="map.css?v=95">
+<link rel="stylesheet" href="tokens.css?v=95"><link rel="stylesheet" href="ui.css?v=95"><link rel="stylesheet" href="pulse.css?v=95"><link rel="stylesheet" href="apps.css?v=95"><link rel="stylesheet" href="world.css?v=95"><link rel="stylesheet" href="plan.css?v=95"><link rel="stylesheet" href="mission.css?v=95"><link rel="stylesheet" href="ask.css?v=95"><link rel="stylesheet" href="shell.css?v=95"><link rel="stylesheet" href="calm.css?v=95"><link rel="stylesheet" href="projects.css?v=95"><link rel="stylesheet" href="umbra.css?v=95"><link rel="stylesheet" href="cockpit.css?v=95"><link rel="stylesheet" href="dak.css?v=95"><link rel="stylesheet" href="map.css?v=95"><link rel="stylesheet" href="one.css?v=95">
 <script src="shell.js?v=95"></script><script src="demo.js?v=95"></script><script src="demo-seed.js?v=95"></script><script src="soulforge.js?v=95" defer></script><script src="stack.js?v=95" defer></script><script src="demo-tour.js?v=95" defer></script>
 <div class="le-strip" id="le-strip"></div>
 <div class="wrap">
@@ -95,7 +95,7 @@ body[data-tab=world][data-wd]:not([data-cut])>#le-wait,body[data-tab][data-up]:n
   <footer>© 2026 Shiv <span id="ver"></span></footer>
 </div>
 <section id="world" class="wd" aria-label="World"></section>
-<button id="to-world" class="to-world" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V11h5v10"/><path d="M10 21V4h5v17"/><path d="M15 21v-8h4v8"/></svg><span>World</span></button><div class="tw-shelf" aria-hidden="true"></div>
+<button id="to-world" class="to-world" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg><span>Home</span></button><div class="tw-shelf" aria-hidden="true"></div>
 <div class="le-layers" id="le-layers"><div id="toast" role="status" aria-live="polite"></div></div>
 
 <script src="apps.js?v=95"></script>

@@ -171,7 +171,7 @@
       var v = reach(), room = H - roof - SIGN - 16, b = clamp(Math.min(W / 660, room / (v[1] - v[0])), .5, 1.05); cam.z *= b / base; base = b;
       if (fitted) { cam.z = b; cam.x = 0; var spare = room - (v[1] - v[0]) * b; cam.y = spare < -1 ? -14 : v[0] - (roof + SIGN + 4 + spare / 2 - H * .54) / b; } // nobody has moved the view yet: keep it whole at every size (a phone on its side is too low for all: look at the middle)
       spr = {}; P.forEach(function (p) { p.w = p.hh = 0; }); if (on) { draw(); wake(); } }
-    function reseed(s) { seed = s || (Math.random() * 2147483647) | 0; mood = MOODS[mod(seed, MOODS.length)]; spr = {}; born = clock; root.style.background = mood.bg; if (on) { draw(); wake(); } return { seed: seed, mood: mood.name }; }
+    function reseed(s) { seed = s || (Math.random() * 2147483647) | 0; mood = MOODS[0]; /* one theme (C221): the city is laid out anew, its colours stay */ spr = {}; born = clock; root.style.background = mood.bg; if (on) { draw(); wake(); } return { seed: seed, mood: mood.name }; }
 
     // ---- hands: drag to look, tap to walk, pinch or wheel to zoom ----
     var pts = {}, moved = 0, pinch = 0;

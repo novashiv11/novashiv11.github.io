@@ -30,7 +30,7 @@
   var forge = function () { var a = D.querySelector('.journey a[data-tab="soul"]'); return own() && !demo() && !!a && !a.hidden; };
   var places = function () { return PL.filter(function (p) { return p.id !== "soul" || forge(); }); };
   var here = function () { return D.body.dataset.tab || "world"; };
-  var NEWP = { world: { id: "world", n: "World" }, locked: { id: "locked", n: "Owner only" } }; // screens that are not a building
+  var NEWP = { world: { id: "world", n: "Home" }, locked: { id: "locked", n: "Owner only" } }; // screens that are not a building
   var placeOf = function (id) { return PL.filter(function (p) { return p.id === id; })[0] || NEWP[id] || NEWP.world; };
 
   // ---------- achievements (this device only) ----------
@@ -247,13 +247,17 @@
       var b = btn("ms-d st-" + (a.st || "x"), [house(), h("span", "", [h("b", "", a.n), h("small", "", d[0] + (st ? " · " + st : ""))])], { "data-app": a.i, "aria-label": a.n + ", " + d[0] + (st ? ", " + st : "") }); b.style.setProperty("--dc", d[1]); return b; }));
     open("Map", [box, btn("ms-badge", [medal(n > 0), h("span", "", [h("b", "", priv() ? "Level " + level() : "Badges"), h("small", "", n + " of " + ACH.length + " badges")])], { "data-ach-open": "" }), A.length ? h("h4", "ms-dh", "Life Engine districts") : "", A.length ? marks : ""], "map");
     if (!W.WORLD) return;
-    var w = P.filter(function (p) { return p.id === at; })[0], S = W.LEWORLD && W.LEWORLD.state ? W.LEWORLD.state() : {};
-    var map = W.WORLD(box, { still: true, seed: S.seed || 0, here: w ? w.w : "", top: 8, bottom: 8, onEnter: function () {}, // a tap on a sign is [data-travel]: one way to go for the whole app
-      places: P.map(function (p) { var q = W0[p.w] || {}; return { id: p.w, name: p.n, at: p.at, value: q.value || "", n: q.n || 0, of: q.of || 0, tone: q.tone || (p.id === "soul" ? "blue" : "quiet") }; }) });
-    P.forEach(function (p) { var b = box.querySelector('[data-place="' + p.w + '"]'), me = p === w; if (!b) return; b.classList.add("ms-place"); b.setAttribute("data-travel", p.id); if (me) { b.classList.add("here"); b.setAttribute("aria-current", "true"); } });
-    var names = function () { [].forEach.call(box.querySelectorAll(".ms-place"), function (b) { b.setAttribute("aria-label", "Go to " + b.firstChild.textContent + (b.lastChild.textContent ? ", " + b.lastChild.textContent : "") + (b.classList.contains("here") ? " (you are here)" : "")); }); }; names();
+    var w = P.filter(function (p) { return p.id === at; })[0], wd = w && w.up ? placeOf(w.up) : w, S = W.LEWORLD && W.LEWORLD.state ? W.LEWORLD.state() : {};
+    var map = W.WORLD(box, { still: true, seed: S.seed || 0, here: wd ? wd.w : "", top: 8, bottom: 8, onEnter: function () {}, // a tap on a sign is [data-travel]: one way to go for the whole app
+      places: P.filter(function (p) { return p.door; }).map(function (p) { var q = W0[p.w] || {}; return { id: p.w, name: p.n, at: p.at, value: q.value || "", n: q.n || 0, of: q.of || 0, tone: q.tone || (p.id === "soul" ? "blue" : "quiet") }; }) });
+    // the rooms inside a door: under the picture, by the door they belong to, with the same numbers
+    var rooms = h("div", "ms-rooms"); box.after(rooms);
+    P.filter(function (d) { return d.door; }).forEach(function (d) { var l = P.filter(function (p) { return p.up === d.id; }); if (!l.length) return;
+      rooms.append(h("div", "ms-rg", [h("h4", "ms-dh", "Inside " + d.n), h("div", "ms-rr", l.map(function (p) { var v = (W0[p.w] || {}).value || ""; return btn("ms-room", [h("b", "", p.n), h("span", "", v)], { "data-place": p.w }); }))])); });
+    P.forEach(function (p) { var b = (p.door ? box : rooms).querySelector('[data-place="' + p.w + '"]'), me = p === w; if (!b) return; b.classList.add("ms-place"); b.setAttribute("data-travel", p.id); if (me) { b.classList.add("here"); b.setAttribute("aria-current", "true"); } });
+    var names = function () { [].forEach.call(box.parentNode.querySelectorAll(".ms-place"), function (b) { b.setAttribute("aria-label", "Go to " + b.firstChild.textContent + (b.lastChild.textContent ? ", " + b.lastChild.textContent : "") + (b.classList.contains("here") ? " (you are here)" : "")); }); }; names();
     // a number that changes in the World changes on the open map too; the ear goes with the sheet
-    var live1 = function (e) { if (!box.isConnected) return W.removeEventListener("mgr-world", live1); map.set(e.detail.id, e.detail.v); names(); }; W.addEventListener("mgr-world", live1);
+    var live1 = function (e) { if (!box.isConnected) return W.removeEventListener("mgr-world", live1); map.set(e.detail.id, e.detail.v); var r = rooms.querySelector('[data-place="' + e.detail.id + '"]'); if (r) r.lastChild.textContent = e.detail.v.value || ""; names(); }; W.addEventListener("mgr-world", live1);
     sheet.setAttribute("aria-label", "World map" + (w ? ", you are at " + now.n : ""));
   }
   var DIST = [[/lifeos|munshi/i, "Money", "#4F8F72"], [/nova/i, "Pack", "#A9743F"], [/parivaar/i, "Family", "#A8627A"], [/linework|oss/i, "Work", "#4E7CAB"],
@@ -272,7 +276,7 @@
   // ---------- HUD: minimap + level + trophies (fixed corner) ----------
   var hudEl = h("div", "ms-hud", null, { "aria-label": "HUD" }); (W.LE && W.LE.slot("hud") || D.body).appendChild(hudEl); // the shell decides where the HUD sits (header slot; M7: in the page, never floating over a control)
   function hud() {
-    var at = here(), P = places(), cells = P.map(function (p) { var c = p.at[0] - p.at[1] + 2, r = p.at[0] + p.at[1] + 5; return h("i", p.id === at ? "on" : "", null, { style: "grid-column:" + c + ";grid-row:" + r + "/span 2" }); }); // the same pattern as the map
+    var at = here(), P = places().filter(function (p) { return p.door; }), door = placeOf(at).up || at, cells = P.map(function (p) { var c = p.at[0] - p.at[1] + 2, r = 2 * (p.at[0] + p.at[1]) + 3; return h("i", p.id === door ? "on" : "", null, { style: "grid-column:" + c + ";grid-row:" + r + "/span 2" }); }); // the same pattern as the map
     // the title of every screen: always this spot, this size, and the way to every other place
     var p = placeOf(at), up = p.up ? placeOf(p.up).n : "ShivOps";
     var kids = [btn("ms-mini", [h("span", "ms-mg", cells), h("span", "ms-at", [h("small", "", up), h("b", "", p.n)]), h("i", "ms-chev", null, { "aria-hidden": "true" })], { "data-map": "", "aria-label": "You are at " + p.n + (p.up ? ", in " + up : "") + ". Open the map" })];

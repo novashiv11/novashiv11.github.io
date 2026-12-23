@@ -41,7 +41,8 @@
       : [["What do I do now?", y.length ? y[0].t : "Nothing waits on you"], ["What is being built?", s.running.length ? s.running[0].t : "Nothing right now"], ["What went live?", shortV(top.v) + ": " + top.t]]; }
   // ONE decision (ideas.js MGRDECIDE: the same title, reason, Answer and Done as in Dak and Quests). list = it was opened from the list, so one tap goes back to it
   function decide(x, list) { if (typeof x === "string") x = (((q || {}).youAll || (q || {}).you) || src().yous || []).filter(function (i) { return i.id === x; })[0]; if (!x || !W.MGRDECIDE) return;
-    openSheet("move", "Only you", src(), W.MGRDECIDE.body(x, { title: W.LE.move(x), close: closeSheet, back: list ? function () { sampleSheet("you"); } : null })); }
+    openSheet("move", "Your move", src(), W.MGRDECIDE.body(x, { title: W.LE.move(x), close: closeSheet, back: list ? function () { sampleSheet("you"); } : null }));
+    var n = (src().sample ? src().yous || [] : yous()).length; if (n > 1 && !list) { var all = h("button.btn.dz-b.dz-back", { type: "button", "data-ck-all": "" }, "See all " + n + " in the Plan"); all.addEventListener("click", function () { closeSheet(); W.TAB("quests"); }); sh.querySelector(".ck-sb").append(all); } }
   function moveRow(i) { return h("button.ck-card.ck-row1.ck-own", { type: "button", "data-ck-dec": i.id }, [h("b", null, W.LE.move(i)), h("span.ck-go", { "aria-hidden": "true" })]); }
   function sampleSheet(k) { var s = src(); if (!s.sample || k !== "cost" && [].some.call(D.querySelectorAll(".calm-row"), function (r) { return r.getAttribute("data-for") === (k === "you" ? "you-list" : k) && onControl(r); })) return false;
     openSheet(k, { you: "Only you", ask: "Ask", alerts: "Alerts", cost: "Cost" }[k], s, [k === "alerts" ? leadEl({ art: shield(sampleAlerts(W.MGRSAMPLE).length ? "warn" : "ok"), t: sampleAlerts(W.MGRSAMPLE).length ? many(sampleAlerts(W.MGRSAMPLE).length, "alert") : "All clear", p: "Tests, limits and dates are watched here.", b: "Open Guard", go: function () { sheet("guard"); } })
@@ -156,19 +157,11 @@
       h("span.ck-ht", null, [h("span.ck-hv", null, num(shortV(v), shipAt, FRESH.ship)), h("span.ck-lamp.ck-" + gTone, { "data-testid": "ck-gate", "data-ck-at": gAt || null, "data-ck-max": gAt ? FRESH.gate : null }, gWord),
         v ? gAt && (gTone === "old" || gTone === "bad") && !s.sample ? h("span.ck-ages", null, [ageEl(shipAt, FRESH.ship, "shipped "), ageEl(gAt, FRESH.gate, "tested ")]) : ageEl(shipAt, FRESH.ship, "shipped ") : h("small.ck-age", null, off ? off === "Loading" ? "Loading the last ship" : "Last ship not loaded" : "No ship found")]), h("span.ck-roof", { "aria-hidden": "true" })]);
   }
-  // YOUR MOVE: max 3 lines: "Your move · 1 of N", a short title (text budget, max 2 lines), one quiet line (cost or queue id),
-  // then a full-width button. Do it (or a tap on the words) opens that one decision, with Answer and Done; "N more" opens the Only-you list.
+  // YOUR MOVE stands here only when the list could not be read, with a way to try again
   function move(s) {
     var y = s.you, off = y ? "" : qMiss(); if (off === "Not loaded") return h("div.ck-move.ck-move-off", { "data-testid": "ck-move-off", role: "status" }, [
       h("div.ck-mv", null, [h("span.ck-k", null, "Your move"), h("span.ck-mt2", null, "Not loaded"), h("span.ck-mq", null, "Something may wait for you. It tries again by itself.")]), h("div.ck-mrow", null, retryBtn("ck-act", "ck-move-retry"))]);
-    if (!y) return null;
-    var all = s.sample ? s.yous : yous(), n = Math.max(1, all.length), title = W.LE ? W.LE.move(y) : y.t;
-    var link = y.link && !s.sample && W.SAFEURL ? W.SAFEURL(y.link) : "", cost = y.cost || y.how_long || "";
-    return h("div.ck-move", { "data-testid": "ck-move" }, [
-      h("button.ck-mv", { type: "button", "data-ck-note": "1", "aria-label": "Your move: " + title + ". Open it" }, [
-        h("span.ck-k", null, "Your move · 1 of " + n), h("span.ck-mt2", { "data-testid": "ck-move-title" }, title), h("span.ck-mq", null, [cost ? String(cost) : y.id ? "Job " + y.id : "From your list", W.MGRQSTATE && W.MGRQSTATE.at && !s.sample ? " · " : "", W.MGRQSTATE && W.MGRQSTATE.at && !s.sample ? ageEl(W.MGRQSTATE.dataAt || W.MGRQSTATE.at, FRESH.queue, W.MGRQSTATE.dataAt ? "updated " : "checked ") : null])]),
-      h("div.ck-mrow", null, [link ? h("a.ck-act", { target: "_blank", rel: "noopener", href: link }, "Open") : h("button.ck-act", { type: "button", "data-ck-go": "you" }, "Do it"),
-        n > 1 ? h("button.ck-mmore", { type: "button", "data-ck-go": "you" }, (n - 1) + " more") : null])]);
+    return null; // C221: his one next step is the bar at the foot of every screen (home.js), said once
   }
   // a sheet with a full text, split into readable lines (on ";" and sentence ends)
   function noteSheet(title, text, extra) {
@@ -502,7 +495,7 @@
   }
   function openSheet(k, title, s, body) { closeSheet();
     sh = h("div.ck-sheet", { role: "dialog", "aria-modal": "true", "aria-label": title, "data-testid": "ck-sheet-" + k }, [h("div.ck-sh", null, [h("b", null, title), s.sample ? h("span.ck-stamp", null, "Sample") : null, h("button.ck-x", { type: "button", "aria-label": "Close" }, "Close")]), h("div.ck-sb", null, body)]);
-    sh.addEventListener("click", function (e) { var j = e.target.closest("[data-ck-job]"), y = e.target.closest("[data-ck-dec]"); if (j) return jobSheet(j.getAttribute("data-ck-job")); if (y) return decide(y.getAttribute("data-ck-dec"), true);
+    sh.addEventListener("click", function (e) { if (e.target === sh) return closeSheet(); /* the dark around a small sheet */ var j = e.target.closest("[data-ck-job]"), y = e.target.closest("[data-ck-dec]"); if (j) return jobSheet(j.getAttribute("data-ck-job")); if (y) return decide(y.getAttribute("data-ck-dec"), true);
       if (e.target.closest("[data-ck-jobs]")) { allJobs = !allJobs; var sb = sh.querySelector(".ck-sb"), n = sb.scrollTop; sb.replaceChildren.apply(sb, bodyOf("queue", src()).filter(Boolean)); sb.scrollTop = n; tickIn(sh); var f = sb.querySelector("[data-ck-jobs]"); if (f) f.focus({ preventScroll: true }); return; }
       if (e.target.closest("[data-ck-retry]")) { closeSheet(); load(true); return; } if (e.target.closest(".ck-x")) closeSheet(); else if (e.target.closest("[data-ck-plan]")) { closeSheet(); if (W.TAB) W.TAB("plan"); else location.hash = "#plan"; } });
     shId = W.LE.sheet.open([sh], closeSheet); D.body.classList.add("ck-lock"); tickIn(sh); var x = sh.querySelector(".ck-x"); if (x) x.focus();
