@@ -313,5 +313,5 @@
   if (W.MGRSYNC && MGRSYNC.on) MGRSYNC.on(function () { load(true); });
   D.addEventListener("mgr-tab", function (e) { if (e.detail === "quests" && view === "map" && Math.abs(sec.clientWidth - lastW) > 8) { lastW = sec.clientWidth; render(); } }); // the trail measures its width once the screen shows
   D.addEventListener("mgr-data", function (e) { if (e.detail.name === "projects.json" && !e.detail.err) load(false); }); // a failed load that recovered
-  W.MGRPROJ = { render: render, SAMPLE: SAMPLE, counts: function () { return OWN() && data && W.MGRQ && W.MGRQ.you ? counts() : null; } };
+  W.MGRPROJ = { render: render, SAMPLE: SAMPLE, model: model, say: SAY, state: function () { return { ok: !OWN() || !!data, err: err }; }, counts: function () { return OWN() && data && W.MGRQ && W.MGRQ.you ? counts() : null; } };
 })();

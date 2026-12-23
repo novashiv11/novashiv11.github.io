@@ -49,12 +49,15 @@ function shown(apps){ // search + filter; "Changed this week" lists newest first
 // never rebuild the list under someone's fingers: while a note has the cursor the new facts wait, and go in once they leave it
 const inNote=()=>{const a=document.activeElement;return !!a&&a.matches('#grid textarea')};let waits=false;
 $('grid').addEventListener('focusout',()=>setTimeout(()=>{if(waits&&!inNote())render()},400)); // after the tap that left the note has done its work
+// the counts over the grid; the Core reads the same ones
+const stateOf=a=>{const g=gh[a.id]||{};return a.soon?'soon':a.private?'private':g.up===true?'up':g.up===false?'down':''};
+function tally(apps=cfg.apps.filter(a=>!a.hidden)){const n=s=>apps.filter(a=>stateOf(a)===s).length;return{all:apps.length,up:n('up'),down:n('down'),pv:n('private'),bld:n('soon'),wait:n('')}}
 function render(){
   if(inNote()){waits=true;return}waits=false;
   const apps=cfg.apps.filter(a=>!a.hidden);
-  const up=apps.filter(a=>pub(a)&&gh[a.id]&&gh[a.id].up===true).length,down=apps.filter(a=>pub(a)&&gh[a.id]&&gh[a.id].up===false).length,pv=apps.filter(a=>a.private&&!a.soon).length,bld=apps.filter(a=>a.soon).length; // the parts add up to the total; no date from GitHub = no "this week", never 0
+  const {up,down,pv,bld,wait}=tally(apps); // the parts add up to the total; no date from GitHub = no "this week", never 0
   const week=apps.filter(a=>gh[a.id]&&gh[a.id].date&&Date.now()-new Date(gh[a.id].date)<7*864e5).length;
-  const wait=apps.filter(a=>pub(a)&&!(gh[a.id]&&typeof gh[a.id].up==='boolean')).length; // not answered yet: said, never counted as live or down
+  // wait = not answered yet: said, never counted as live or down
   const part=(n,word,c)=>[' · ',el('b',c?{class:c}:null,String(n)),' '+word];
   $('sum').replaceChildren(el('b',null,String(apps.length)),' apps',...(up||!wait?part(up,'live','g'):[]),...(wait?part(wait,'checking'):[]),...(down?part(down,'down','r'):[]),...(pv?part(pv,'private'):[]),...(bld?part(bld,'in build'):[]),...(apps.some(a=>gh[a.id]&&gh[a.id].date)?part(week,'changed this week'):[]));
   if(flt==='down'&&!down)flt='all';
@@ -223,7 +226,7 @@ $('refresh').addEventListener('click',()=>load(true));
 $('sdot').addEventListener('click',()=>{const s=$('sinfo');s.hidden=!s.hidden;$('sdot').setAttribute('aria-expanded',!s.hidden)});
 $('find').addEventListener('input',e=>{q=e.target.value;render()});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b){flt=b.dataset.f;render()}});
-window.MGR={checked,reset(){q='';flt='all';$('find').value='';openNotes.clear();openMenu.clear();render()},filter(f){q='';$('find').value='';flt=f;render()},
+window.MGR={checked,tally,list:()=>cfg.apps.filter(a=>!a.hidden).map(a=>({name:a.name,state:stateOf(a),changed:(gh[a.id]||{}).date||''})),reset(){q='';flt='all';$('find').value='';openNotes.clear();openMenu.clear();render()},filter(f){q='';$('find').value='';flt=f;render()},
   openNotes(){const a=shown(cfg.apps.filter(x=>!x.hidden))[0];if(a){openMenu.clear();openNotes.clear();openNotes.add(a.id);render()}}};
 
 let deferred=null;

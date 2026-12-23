@@ -62,6 +62,10 @@
 
   // the filter and the open floor come back after a reload (an update reloads by itself); a fresh visit starts plain
   var KEEP = "le-plan", kept = null; try { var nv = performance.getEntriesByType("navigation")[0]; kept = nv && nv.type === "reload" ? JSON.parse(sessionStorage.getItem(KEEP)) : null; } catch (e) {}
+  // done of all, in whole percent: the sign on the site and the Core (core_data.js) read this one count
+  function tally(items) { var d = count(items, function (i) { return st(i) === "done"; }); return { n: items.length, done: d, pct: items.length ? Math.floor(100 * d / items.length) : 0 }; }
+  var shown = null;
+  W.MGRPLAN = { now: function () { return shown; }, tally: tally, word: function (it) { var s = st(it); return WORD[it.you && s !== "doing" && s !== "done" ? "mine" : s]; } };
   function mount(root, plan) {
     var flt = "all", typ = "all", info = false, tray = false, built = false, you = null; // you = queue items in owner mode
     var open = null, shut = false, more = {}, door = {}, room = {}; // open floor, "it was closed by hand", rooms shown, done doors, rooms opened
@@ -95,7 +99,7 @@
       var all = [], n = {}, ph = plan.phases || [], q = flt === "you" && you, filtering = flt !== "all" || typ !== "all";
       ph.forEach(function (p) { all = all.concat(p.items || []); });
       all.forEach(function (i) { var t = type(i); n[t] = (n[t] || 0) + 1; });
-      var done = count(all, function (i) { return st(i) === "done"; }), pct = all.length ? Math.floor(100 * done / all.length) : 0, ny = you ? you.length : count(all, mine);
+      var sum = tally(all), done = sum.done, pct = sum.pct, ny = you ? you.length : count(all, mine);
       var fl = ph.map(function (p, k) { var it = p.items || [], c = {}; it.forEach(function (i) { c[st(i)] = (c[st(i)] || 0) + 1; });
         return { p: p, k: String(p.id || "p" + (k + 1)), n: it.length, c: c, d: c.done || 0, its: filtering ? it.filter(fits) : it, kind: it.length && c.done === it.length ? "done" : c.doing ? "doing" : "later" }; });
       var pick = function (t) { return fl.filter(t)[0]; }, has = function (f) { return f.its.length || !filtering; };
@@ -165,7 +169,7 @@
   var roots = D.querySelectorAll("[data-plan]"); if (!roots.length) return; var place = D.getElementById("planBand") ? W.MGRPLACE("plan") : null;
   var file = new URL("plan.json", D.currentScript ? D.currentScript.src : location.href), up = false;
   var ask = function (fresh) { return W.MGRDATA ? MGRDATA("plan.json", fresh) : fetch(file, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); };
-  function got(j) { if (up) { if (j && j.phases) roots.forEach(function (r) { if (r._plan) r._plan.set(j); }); return; } roots.forEach(function (r) { r.replaceChildren(); mount(r, j); }); up = true; if (place) place(); }
+  function got(j) { if (j && j.phases) shown = j; if (up) { if (j && j.phases) roots.forEach(function (r) { if (r._plan) r._plan.set(j); }); return; } roots.forEach(function (r) { r.replaceChildren(); mount(r, j); }); up = true; if (place) place(); }
   // nothing to show: say so, offer Retry; it also fills itself the moment the file arrives (owner.js asks again, the beacon, or the Retry)
   function off() { if (up) return; roots.forEach(function (r) { var p = D.createElement("p"), b = D.createElement("button"); p.className = "goal"; p.setAttribute("role", "status"); p.textContent = "Couldn't load your plan. It tries again by itself.";
     b.type = "button"; b.className = "pl-more"; b.setAttribute("data-retry", ""); b.textContent = "Retry"; b.onclick = function () { b.disabled = true; b.textContent = "Trying\u2026"; ask(true).then(got).catch(function () { off(); var n = r.querySelector("[data-retry]"); if (n) n.focus({ preventScroll: true }); }); }; r.replaceChildren(p, b); }); }

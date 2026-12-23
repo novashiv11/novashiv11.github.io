@@ -119,5 +119,29 @@
     return out.join(" ").trim() || "Work"; }
   // the jobs inside one heartbeat task line: "4 builders: a; b; c" -> ["a", "b", "c"]
   function jobs(task) { var t = String(task || ""), m = t.match(/^\s*\d+\s+\w+:\s*(.*)$/); return (m ? m[1] : t).split(/\s*;\s*/).map(function (s) { return s.replace(/\s*·\s*working\s*$/, "").trim(); }).filter(Boolean); }
-  W.LE = { PLACES: PLACES, NAV: NAV, ALIAS: ALIAS, navOf: navOf, slot: slot, sheet: sheet, settle: settle, toast: toast, short: short, clip: clip, name: name, jobs: jobs, move: move };
+  // ---- ShivOps Core (v90): a full-screen layer over the app, behind a switch. Its three files are asked for only by #core or by le-core = 1 on this device.
+  // Nobody else pays for it: no file, no listener but this one, no change on any screen.
+  var core = null, V = (D.getElementById("first") || { getAttribute: function () { return ""; } }).getAttribute("data-v") || "";
+  function openCore() {
+    if (!core) core = new Promise(function (ok, no) { var css = D.createElement("link"); css.rel = "stylesheet"; css.href = "core.css" + V; css.onerror = no; D.head.append(css);
+      css.onload = function () { var a = D.createElement("script"); a.src = "core_data.js" + V; a.onerror = no; a.onload = function () { var b = D.createElement("script"); b.src = "core.js" + V; b.onerror = no; b.onload = ok; D.body.append(b); }; D.body.append(a); }; });
+    return core.then(function () { W.CORE.open(); }, function () { core = null; toast("The Core did not load. Check your connection."); }); }
+  var wantCore = location.hash === "#core"; try { wantCore = wantCore || !location.hash && localStorage.getItem("le-core") === "1"; } catch (e) {}
+  if (wantCore) W.addEventListener("load", function () { setTimeout(openCore, 0); });
+  W.addEventListener("hashchange", function (e) { if (location.hash !== "#core") return; e.stopImmediatePropagation(); openCore(); }); // before tabs.js: #core is a layer, not a screen
+  // ---- Doodle: its own page in a full-screen layer (#doodle), loaded only when opened. It gets one thing from the app, Claude's job: name, percent, time.
+  // The crate lands only when the heartbeat itself says 100, never on a guess. Visitors and the demo get the made-up job, marked as a sample.
+  var doo = null, dooIn = false, dooDone = "";
+  function job() { if (!doo) return; var L = W.MGRLIVE, own = !!L, j = own ? L.data : W.MGRSAMPLE && W.MGRSAMPLE.live, f = doo.querySelector("iframe").contentWindow; if (!j) return;
+    var t = clip(String(j.step || j.task || "").split(":").pop().trim() || "a job", 40), done = +j.pct >= 100, age = own && j.at ? Math.round((Date.now() - new Date(j.at)) / 6e4) : 0; if (done && dooDone === t) return;
+    f.postMessage({ doodle: "job", task: t, pct: +j.pct || 0, eta: j.eta || "", old: age > 45 ? age : 0, done: done, sample: !own }, location.origin); }
+  function openDoo() { if (doo) return; dooIn = true; doo = D.createElement("dialog"); doo.className = "doo"; doo.setAttribute("aria-label", "Doodle"); var f = D.createElement("iframe"); f.title = "Doodle"; f.src = "doodle/index.html" + V; f.onload = function () { job(); f.focus(); };
+    doo.append(f); D.body.append(doo); doo.showModal(); doo.addEventListener("cancel", function (e) { e.preventDefault(); leaveDoo(); }); if (W.MGRLIVE && !openDoo.on) { openDoo.on = true; W.MGRLIVE.on(job); } }
+  function shutDoo() { if (doo) { doo.close(); doo.remove(); doo = null; } }
+  function leaveDoo() { shutDoo(); if (location.hash === "#doodle") location.hash = "#apps"; }
+  W.addEventListener("message", function (e) { if (!doo || e.origin !== location.origin || e.source !== doo.querySelector("iframe").contentWindow || !e.data) return;
+    if (e.data.doodle === "close") leaveDoo(); else if (e.data.doodle === "show") { var r = W.MGRLETTER ? W.MGRLETTER("Doodle for Claude" + (e.data.idea ? ": " + clip(String(e.data.idea), 60) : ""), String(e.data.img || "")) : "off"; e.source.postMessage({ doodle: "shown", say: { sent: "On its way to Claude. The answer comes to Dak", sample: "Sample: nothing is sent from here", big: "That picture is too big. Draw a smaller one" }[r] || "Open ShivOps with your key first" }, location.origin); } else if (e.data.doodle === "open") { var j = W.MGRLIVE && W.MGRLIVE.data; if (j) dooDone = clip(String(j.step || j.task || "").split(":").pop().trim() || "a job", 40); leaveDoo(); if (W.CALM) setTimeout(function () { W.CALM.open("ships"); }, 60); } });
+  W.addEventListener("hashchange", function (e) { if (location.hash === "#doodle") { e.stopImmediatePropagation(); openDoo(); } else if (doo) shutDoo(); });
+  if (location.hash === "#doodle") W.addEventListener("load", function () { setTimeout(openDoo, 0); });
+  W.LE = { core: openCore, doodle: openDoo, PLACES: PLACES, NAV: NAV, ALIAS: ALIAS, navOf: navOf, slot: slot, sheet: sheet, settle: settle, toast: toast, short: short, clip: clip, name: name, jobs: jobs, move: move };
 })();

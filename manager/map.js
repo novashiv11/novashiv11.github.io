@@ -182,5 +182,5 @@
   D.addEventListener("mgr-tab", function (e) { if (e.detail === "road") { render(); } });
   D.addEventListener("mgr-queue", function () { if (OWN()) W.setTimeout(render, 0); }); // the districts follow the queue
   W.addEventListener("demo-change", render);
-  W.MGRMAP = { render: render, SAMPLE: SAMPLE };
+  W.MGRMAP = { render: render, SAMPLE: SAMPLE, stages: function () { return src().st; }, stat: stat, here: hereIdx, err: function () { return OWN() ? err.stages : ""; } }; // read by the Core too: one count per stage
 })();

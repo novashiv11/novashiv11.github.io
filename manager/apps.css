@@ -139,3 +139,12 @@ html body[data-tab=apps] .calm-list>:is([data-for=stack],details.stk){order:1}ht
 @media (max-width:19.9em){#grid .nm h2{-webkit-line-clamp:4}}
 @media (max-width:14em){#grid{--c:1}#grid .card:nth-child(n){--i:0}}
 @media (min-width:760px) and (max-width:30em){#grid{--c:2}#grid .card:nth-child(n){--i:0}#grid .card:nth-child(2n){--i:1}}
+/* Doodle: the door in Apps, and the layer it opens in */
+.doo-door{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;min-height:5.5rem;margin:0 0 var(--s3);padding:.75rem 1.25rem;border-radius:1.75rem 1.5rem 1.9rem 1.6rem;background:#0B0E1A;color:#F5F0E4;text-decoration:none}
+.doo-door[hidden]{display:none}
+.doo-door svg{flex:none;width:5.5rem;height:4.25rem;fill:none;stroke:#FFD23F;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.doo-door circle{fill:#fff;stroke:none}.doo-door .p{fill:#0B0E1A}
+.doo-door span{flex:1 1 8rem;min-width:0;overflow-wrap:anywhere}
+.doo-door b{display:block;font-size:1.25rem}
+.doo{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0B0E1A}
+.doo iframe{display:block;width:100%;height:100%;border:0}

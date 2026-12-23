@@ -218,6 +218,8 @@ window.MGRDECIDE = (function () {
   var foot = null, rsay = "", RK = "mgr-dak-replies", RE = {}, rnow = 0, rtm = 0, rtry = 0, came = [];
   if (key) try { var re0 = JSON.parse(localStorage.getItem(RK)); if (re0 && typeof re0 === "object") Object.keys(re0).forEach(function (k) { if (+k && re0[k] && re0[k].t) RE[k] = re0[k]; }); } catch (e) {}
   function keepR() { if (!key) return; try { if (Object.keys(RE).length) localStorage.setItem(RK, JSON.stringify(RE)); else localStorage.removeItem(RK); } catch (e) {} }
+  // read by the Core (core_data.js): each letter with the one status this screen shows
+  window.MGRDAK = { ready: function () { return read; }, letters: function () { return hist.map(function (i) { var s = status(i); return { k: s.k, w: s.w, t: LE.clip(plain(mine(i)), 24, 160) || i.title || "Letter", at: i.created_at }; }); } };
   var letterOf = function (n) { return hist.filter(function (h) { return h.number === +n; })[0]; };
   var RWAIT = "Not sent yet. Your words are safe here and go by themselves when you are online.";
   function footer(n) { var mk = function (t, c, a) { var e = document.createElement(t); if (c) e.className = c; for (var k in a || {}) e.setAttribute(k, a[k]); return e; };
@@ -332,7 +334,7 @@ window.MGRDECIDE = (function () {
     delete x.no; busy = true; failed = false; if (boxed && boxed !== x && !boxed.no) boxed = null;
     var again = !!x.tried, shot = shotOf(x); x.tried = 1; keep(); if (boxed) render();
     (again ? arrived(x) : Promise.resolve(null)).then(function (hit) {
-      return hit || gh("/issues", { method: "POST", body: JSON.stringify({ title: (x.t.split("\n")[0] || "Screenshot bug report").slice(0, 70), body: body(x), labels: shot ? ["idea", "bug"] : ["idea"] }) });
+      return hit || gh("/issues", { method: "POST", body: JSON.stringify({ title: (x.t.split("\n")[0] || "Screenshot bug report").slice(0, 70), body: body(x), labels: shot && !x.doodle ? ["idea", "bug"] : ["idea"] }) });
     }).then(function (i) {
         var n = queue.indexOf(x); if (n > -1) queue.splice(n, 1); keep(); if (!hist.some(function (h) { return h.number === i.number; })) hist.unshift(i); note = snote = ""; tries = 0; busy = false;
         if (boxed === x) { boxed = null; var ta = root.querySelector("#idea"); if (ta && ta.value.trim() === x.t) ta.value = ""; draft(); } // GitHub confirmed: only now the box is cleared
@@ -345,6 +347,8 @@ window.MGRDECIDE = (function () {
   // the box after a letter that did not go: a changed wording is still that letter; other words are a new one, and the first stays in the tray
   function same(a, b) { return near(a, b) * 2 >= a.length; }
   function near(a, b) { if (emptied) return -1; var n = Math.min(a.length, b.length), i = 0, j = 0; while (i < n && a[i] === b[i]) i++; while (j < n - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++; return i + j; }
+  // Doodle's Show Claude: a picture with one line, as a letter of its own; what he is writing in the box stays as it is
+  window.MGRLETTER = function (t, img) { if (SAMPLE) return "sample"; if (!key) return "locked"; if (!IMG.test(img) || img.length > MAXB) return "big"; queue.unshift({ t: t, d: new Date().toISOString(), img: img, doodle: 1 }); keep(); render(); flush(); return "sent"; };
   function send() { pnote = "";
     var ta = root.querySelector("#idea"), v = ta.value.trim();
     if (SAMPLE) { note = "Sample: notes here are not sent anywhere. The real Dak is Shiv\u2019s own."; return render(); }

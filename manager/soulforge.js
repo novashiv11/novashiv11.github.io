@@ -274,12 +274,12 @@
   var loaded = false;
   function load() {
     if (loaded) return; loaded = true;
-    if (!OWN) { setData(SAMPLE.nodes.map(function (n) { return Object.assign({}, n); }), SAMPLE.decisions, SAMPLE.timeline); startRot(); return; }
+    if (!OWN) { setData(SAMPLE.nodes.map(function (n) { return Object.assign({}, n); }), SAMPLE.decisions, SAMPLE.timeline); S.read = "ok"; startRot(); return; }
     var get = window.MGRSOUL; if (!get) { ev.textContent = "Soul reader missing."; return; }
     ev.textContent = "Forging your soul from tijori…"; blank("Loading", true);
     Promise.all([get("soul/SOUL.md"), get("soul/decisions.jsonl").catch(function (s) { return s === 404 ? "" : null; }), get("soul/timeline.md").catch(function () { return ""; })])
-      .then(function (r) { full(); var lost = r[1] === null; S.lost = lost; setData(parseSoul(r[0]), parseDecisions(r[1] || ""), parseTimeline(r[2])); if (lost) { loaded = false; blank("Not loaded"); } ev.textContent = lost ? "Your decisions are not loaded. The beliefs are." : "Tap a star to see why Soulforge believes it."; startRot(); })
-      .catch(function (s) { blank("Not loaded", true); if (typeof s !== "number") loaded = false; // no answer at all: it asks again when the connection is back or he opens it again
+      .then(function (r) { full(); var lost = r[1] === null; S.lost = lost; setData(parseSoul(r[0]), parseDecisions(r[1] || ""), parseTimeline(r[2])); S.read = lost ? "Not loaded" : "ok"; if (lost) { loaded = false; blank("Not loaded"); } ev.textContent = lost ? "Your decisions are not loaded. The beliefs are." : "Tap a star to see why Soulforge believes it."; startRot(); })
+      .catch(function (s) { S.read = "Not loaded"; blank("Not loaded", true); if (typeof s !== "number") loaded = false; // no answer at all: it asks again when the connection is back or he opens it again
         ev.textContent = typeof s === "number" ? "Couldn't read soul/ from tijori (" + s + "). Nothing private is shown." : "Your soul is not loaded. It loads by itself when the connection is back."; kick(); });
   }
   if (window.IntersectionObserver) new IntersectionObserver(function (es) { inView = es[0].isIntersecting; if (inView) { load(); kick(); } }).observe(card);
@@ -288,7 +288,7 @@
   unpick(); goSample(); if (OWN && !loaded) blank("Loading", true);
   window.addEventListener("online", function () { if (OWN && card.offsetParent) load(); });
 
-  window.SOULFORGE = { parseSoul: parseSoul, parseDecisions: parseDecisions, parseTimeline: parseTimeline, level: level, rounds: rounds, state: S,
+  window.SOULFORGE = { load: load, read: function () { return S.read || "Loading"; }, parseSoul: parseSoul, parseDecisions: parseDecisions, parseTimeline: parseTimeline, level: level, rounds: rounds, state: S,
     at: function (i) { var n = S.nodes[i], r = cv.getBoundingClientRect(); return n && n.x != null ? { x: r.left + n.x, y: r.top + n.y } : null; },
     centre: function () { var r = cv.getBoundingClientRect(), c = coreR(); return { left: r.left + W / 2 - c, right: r.left + W / 2 + c, top: r.top + H / 2 - c, bottom: r.top + H / 2 + c }; } }; // box of the core and its name
 

@@ -214,6 +214,7 @@
   var row = function (k, v, lv) { return h("li", "ms-r" + (lv ? " lv-" + lv : ""), [h("span", "", k), h("b", "ms-n", v)]); };
   var list = function (rows) { return h("ul", "ms-rl", rows.length ? rows : [h("li", "ms-r", h("span", "ms-dim", "none"))]); };
   var goBtn = function (place) { var p = placeOf(place); return btn("btn ms-go", ["Go to " + p.n], { "data-travel": place }); };
+  M.alerts = alerts; // the Core lists the same alerts
   M.detail = function (k, a) { return detail(k, a); }; // cockpit.js opens the same sheets
   function detail(kind, arg) {
     if (kind === "site") { var si = siteInfo(); return open("Site", [cause(si.why, si.lv), list(apps().map(function (a) { var live = a.st === "up" || a.st === "down"; return row(a.n, stName(a.st) + (si.old && live ? " · " + si.age : ""), si.old && live ? "idle" : stLv(a.st)); })),

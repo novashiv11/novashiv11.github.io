@@ -321,5 +321,5 @@
   }).observe(box, { attributes: true, attributeFilter: ["hidden"] });
   addEventListener("resize", function () { if (!box.hidden && M) { if (VIEW === "web") { measure(); draw(); } if (WIDE()) sideDraw(); } });
   if (W.MGRSYNC && W.MGRSYNC.on) W.MGRSYNC.on(function () { if (loaded && OWN()) load(true); });
-  W.UMBRA = { sample: SAMPLE, model: function () { return M; } };
+  W.UMBRA = { sample: SAMPLE, model: function () { return M; }, load: function () { if (!loaded) load(false); }, state: function () { return M ? "ok" : err ? "Not loaded" : loaded ? "Not loaded" : ""; }, guard: function (o) { return GN[o.gd]; } }; // the Core asks for the rules only when he opens that place, like the Codex itself
 })();

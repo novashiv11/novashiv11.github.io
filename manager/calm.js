@@ -59,6 +59,7 @@
     ["#sinfo", "apps-info", "", null, null, "apps-sum"],
     ["#tijori-card", "tijori", "Tijori"],
     [".sf.sample", "forge-sample", "Soulforge sample"],
+    [".doo-door", "doodle", "Doodle"],
     [".tools", "find", "Find and filter"],
     ["details.stk:not(.how)", "stack", "Stack"],
     ["#grid", "apps", "Apps list", function (e) { return n(count(e, "article.card"), "apps"); }],
@@ -67,7 +68,7 @@
   var COMPOSITE = "#mission,#control,#control>.cr-x";
   // game screens (Dak post office, You character sheet) are the screen itself, like the cockpit: never folded into rows, no next-step card
   var GAME = "#ideas,#you", GAMES = { ideas: 1, you: 1 };
-  var SOLO = { path: 1, pulse: 1, plan: 1, soul: 1, apps: 1 }; // the one thing its screen is for: always open, never a closed row on an empty page
+  var SOLO = { path: 1, pulse: 1, plan: 1, soul: 1, apps: 1, doodle: 1 }; // the one thing its screen is for: always open, never a closed row on an empty page
   function partOf(el) {
     for (var i = 0; i < PARTS.length; i++) if (el.matches(PARTS[i][0])) return PARTS[i];
     var h = el.querySelector("h2,h3,summary,b"), nm = plain(h ? h.textContent : el.textContent); // a part nobody named yet: its own heading, in plain words
