@@ -278,13 +278,17 @@
     var get = window.MGRSOUL; if (!get) { ev.textContent = "Soul reader missing."; return; }
     ev.textContent = "Forging your soul from tijori…"; blank("Loading", true);
     Promise.all([get("soul/SOUL.md"), get("soul/decisions.jsonl").catch(function (s) { return s === 404 ? "" : null; }), get("soul/timeline.md").catch(function () { return ""; })])
-      .then(function (r) { full(); var lost = r[1] === null; S.lost = lost; setData(parseSoul(r[0]), parseDecisions(r[1] || ""), parseTimeline(r[2])); S.read = lost ? "Not loaded" : "ok"; if (lost) { loaded = false; blank("Not loaded"); } ev.textContent = lost ? "Your decisions are not loaded. The beliefs are." : "Tap a star to see why Soulforge believes it."; startRot(); })
+      .then(function (r) { full(); var lost = r[1] === null; S.lost = lost; S.raw = r.join("\n"); setData(parseSoul(r[0]), parseDecisions(r[1] || ""), parseTimeline(r[2])); S.read = lost ? "Not loaded" : "ok"; if (lost) { loaded = false; blank("Not loaded"); } ev.textContent = lost ? "Your decisions are not loaded. The beliefs are." : "Tap a star to see why Soulforge believes it."; startRot(); })
       .catch(function (s) { S.read = "Not loaded"; blank("Not loaded", true); if (typeof s !== "number") loaded = false; // no answer at all: it asks again when the connection is back or he opens it again
         ev.textContent = typeof s === "number" ? "Couldn't read soul/ from tijori (" + s + "). Nothing private is shown." : "Your soul is not loaded. It loads by itself when the connection is back."; kick(); });
   }
+  // new notes arrived while the card is on screen: read again and redraw only when something changed (C227)
+  function more() { var g = window.MGRSOUL && window.MGRSOUL.again; if (!OWN || !loaded || S.read !== "ok" || !g || !card.offsetParent) return;
+    Promise.all([g("soul/SOUL.md"), g("soul/decisions.jsonl"), g("soul/timeline.md")]).then(function (r) { var k = r.join("\n"); if (k === S.raw) return; S.raw = k; setData(parseSoul(r[0]), parseDecisions(r[1]), parseTimeline(r[2])); kick(); }, function () {}); }
+  if (window.MGRSYNC && MGRSYNC.on) MGRSYNC.on(more);
   if (window.IntersectionObserver) new IntersectionObserver(function (es) { inView = es[0].isIntersecting; if (inView) { load(); kick(); } }).observe(card);
   if (!OWN || card.offsetParent) load(); // the sample costs nothing; the owner's soul loads once the card is on screen
-  document.addEventListener("mgr-tab", function () { goSample(); setTimeout(function () { if (card.offsetParent) { load(); size(); } }, 30); });
+  document.addEventListener("mgr-tab", function () { goSample(); setTimeout(function () { if (card.offsetParent) { load(); more(); size(); } }, 30); });
   unpick(); goSample(); if (OWN && !loaded) blank("Loading", true);
   window.addEventListener("online", function () { if (OWN && card.offsetParent) load(); });
 

@@ -117,9 +117,12 @@
   // Soulforge's private text files (soul/ in tijori): allow-listed, read-only GET, owner key only, never a public fallback.
   window.MGRSOUL = function (name) {
     if (!key || !/^soul\/(SOUL\.md|decisions\.jsonl|timeline\.md)$/.test(name)) return Promise.reject(0);
-    return memo[name] || (memo[name] = GATE.go("contents/" + name, function () { return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" } }); })
+    return memo[name] || (memo[name] = GATE.go("contents/" + name, function () { soulAt[name] = Date.now(); return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" } }); })
       .then(function (r) { if (r.status === 401) signOut(); if (!r.ok) throw r.status; return r.text(); }).catch(function (s) { return again(name, s); }));
   };
+  // Asked again while the app stays open (C227): at most once every 5 minutes per file, and the copy on screen stays if the new read fails.
+  var soulAt = {}; window.MGRSOUL.again = function (name) { var old = memo[name]; if (old && Date.now() - (soulAt[name] || 0) < 3e5) return old; soulAt[name] = Date.now(); if (GATE.till()) return old || Promise.reject(0); delete memo[name];
+    return window.MGRSOUL(name).catch(function (s) { if (old) memo[name] = old; throw s; }); };
   // Codex: Shiv's rulebooks in tijori. Exactly these 4 files, read-only GET, owner key only, never a public fallback.
   window.MGRLAWS = function (name) {
     if (!key || !/^(CONSTITUTION|NEVER-AGAIN|SOULFORGE-LAWS|SECURITY)\.md$/.test(name)) return Promise.reject(0);
