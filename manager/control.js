@@ -195,7 +195,8 @@
     methods.push(["Money", "The sum of what each plan cost. Prices are never guessed."]);
     var o = c.opportunity || {};
     if (c.hourly_rate != null && t.hours != null) card("opp", "Your time", (c.currency || "€") + fmt(Math.round(t.hours * c.hourly_rate)), "at " + (c.currency || "€") + c.hourly_rate + " an hour");
-    else unset.push(["rate", "Your time: set an hourly rate to see what the hours are worth.", "https://github.com/novashiv11/tijori/edit/main/cost.json", "Set hourly rate"]);
+    else { if (t.hours >= 8) card("opp", "Your time", "≈ " + fmt(Math.round(t.hours / 8)) + " work days", "8 hours each, not spent elsewhere");
+      unset.push(["rate", "Your time: set an hourly rate to see what the hours are worth.", "https://github.com/novashiv11/tijori/edit/main/cost.json", "Set hourly rate"]); }
     methods.push(["Your time", o.method || "Hours times your hourly rate."]);
     var kids = [h("h3", "", "Cost to build"), h("p", "psub", "Updated " + (c.updated || "not yet")), hero, cards.length ? h("div", "cf-g" + (cards.length % 2 ? " cf-odd" : ""), cards) : null];
     if (unset.length) kids.push(keep(h("details", "cf-row", [h("summary", "", unset.length + " not set: " + unset.map(function (u) { return u[0] === "rate" ? "hourly rate" : u[0]; }).join(", ")),
