@@ -427,6 +427,7 @@
   D.addEventListener("mgr-queue", function () { if (lnch && !lnch.hidden && D.body.classList.contains("ck-more")) drawLauncher(); });
   D.addEventListener("keydown", function (e) { if (e.key !== "Escape" || !sh && W.LE.sheet.isOpen()) return; if (sh) { e.preventDefault(); closeSheet(); } else if (D.body.classList.contains("ck-more")) { e.preventDefault(); if (item && ip) back(); else close(); } }, true); // first in line: one Escape closes one thing, an item inside More goes back to More
   W.addEventListener("hashchange", function () { if (D.body.classList.contains("ck-more")) { depth = 0; more(false); } if (sh) closeSheet(); });
+  var tabWas = D.body.dataset.tab; D.addEventListener("mgr-tab", function (e) { if (sh && e.detail !== tabWas) closeSheet(); tabWas = e.detail; }); // the bar opens a job on any screen: it leaves with that screen
   D.addEventListener("mgr-tab", function (e) { if (e.detail !== "control" && D.body.classList.contains("ck-more")) { depth = 0; moreY = 0; more(false); } }); // a link inside More that opens another screen closes More
 
   // ---------- gauge sheets: full screen, a real picture each ----------
