@@ -9,13 +9,14 @@
     path: "walk", radio: "pulse", blueprint: "plan", forge: "soul", drops: "ideas", home: "hq", today: "quests" };
   // THE list of places (C186): the World, the map sheet, the title in the header and the Nearby row all read this one, so they can never disagree.
   // id = the screen, w = its building in world.js, up = the place it is a part of, near = the places that belong with it.
+  // door = one of the five doors of Home (C221: "one entry, one plan"); every other place is a room inside one of them (up). Home, the map sheet and the title draw the doors at `at`.
   var PLACES = [
-    { id: "codex", w: "codex", n: "Codex", at: [-2, -2], near: [] }, { id: "plan", w: "plan", n: "Plan", at: [-2, -1], up: "control", near: ["control", "quests", "road"] },
-    { id: "pulse", w: "pulse", n: "Pulse", at: [-1, -2], up: "control", near: ["control", "plan", "walk"] }, { id: "control", w: "hq", n: "HQ", at: [-1, -1], near: ["quests", "pulse", "plan"] },
-    { id: "ideas", w: "dak", n: "Dak", at: [-1, 0], near: ["quests", "control", "soul"] }, { id: "road", w: "map", n: "Road", at: [0, -1], near: ["walk", "plan", "apps"] },
-    { id: "quests", w: "quests", n: "Quests", at: [0, 0], near: ["control", "ideas", "road"] }, { id: "walk", w: "walk", n: "Path", at: [0, 1], up: "road", near: ["road", "pulse", "quests"] },
-    { id: "apps", w: "apps", n: "Apps", at: [1, 0], near: ["road", "pulse", "you"] }, { id: "you", w: "you", n: "Home", at: [1, 1], near: ["quests", "apps", "soul"] },
-    { id: "soul", w: "soul", n: "Soulforge", at: [1, 2], up: "you", near: ["you", "ideas", "quests"] }];
+    { id: "quests", w: "quests", n: "Plan", door: 1, at: [0, 0], near: ["road", "plan", "walk"] }, { id: "control", w: "hq", n: "HQ", door: 1, at: [-1, 0], near: ["pulse", "quests", "apps"] },
+    { id: "ideas", w: "dak", n: "Dak", door: 1, at: [0, -1], near: ["quests", "control", "you"] }, { id: "apps", w: "apps", n: "Apps", door: 1, at: [0, 1], near: ["control", "quests", "you"] },
+    { id: "you", w: "you", n: "You", door: 1, at: [1, 0], near: ["quests", "ideas", "soul"] },
+    { id: "road", w: "map", n: "Stages", up: "quests", near: ["quests", "plan", "walk"] }, { id: "plan", w: "plan", n: "Steps", up: "quests", near: ["quests", "road", "walk"] },
+    { id: "walk", w: "walk", n: "Path", up: "quests", near: ["quests", "road", "plan"] }, { id: "pulse", w: "pulse", n: "Pulse", up: "control", near: ["control", "quests", "apps"] },
+    { id: "codex", w: "codex", n: "Codex", up: "you", near: [] }, { id: "soul", w: "soul", n: "Soulforge", up: "you", near: ["you", "ideas", "quests"] }];
   function navOf(screen) { for (var k in NAV) if (NAV[k].indexOf(screen) > -1) return k; return ""; }
   // ---- slots ----
   function slot(name) { return $("le-" + name); }

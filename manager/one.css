@@ -1,0 +1,124 @@
+/* ONE THEME (C221, Shiv 23 Dec: "We need one theme / One plan / One entry / One flow"). Loaded last: whatever a room once chose for itself, this decides.
+   The night city of Home is the only place there is. Every screen stands in it: the same sky, the same skyline, the same card, the same edge.
+   Colour has one meaning everywhere: pink = you, blue = running, green = proven, amber = old or waiting, red = broken. Nothing else has a hue. */
+:root{--one-card:#141824;--one-up:#1B2030;--one-line:#2C3347;--one-r:16px}
+
+/* 1. the sky and the skyline: behind every screen, always at the same height */
+body:not([data-tab=world]){background:#0A0C12!important}
+body:not([data-tab=world])::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='190'%3E%3Cg fill='%231E263C'%3E%3Cpath d='M0 190V92h34v98zM34 190v-66h28v66zM62 190V70h26v120zM88 190v-84h40v84zM128 190V56h24v134zM152 190v-72h36v72zM188 190V84h30v106zM218 190v-58h34v58zM252 190V64h26v126zM278 190v-80h38v80zM316 190V96h28v94zM344 190v-64h34v64zM378 190V74h26v116zM404 190v-86h40v86zM444 190v-60h36v60z'/%3E%3C/g%3E%3Cg fill='%23E9B868' opacity='.3'%3E%3Cpath d='M8 104h4v5H8zM20 118h4v5h-4zM68 82h4v5h-4zM78 100h4v5h-4zM98 118h4v5h-4zM134 70h4v5h-4zM142 92h4v5h-4zM164 130h4v5h-4zM196 96h4v5h-4zM206 118h4v5h-4zM258 78h4v5h-4zM268 104h4v5h-4zM290 122h4v5h-4zM324 108h4v5h-4zM384 88h4v5h-4zM394 112h4v5h-4zM416 116h4v5h-4zM456 142h4v5h-4z'/%3E%3C/g%3E%3C/svg%3E") 50% calc(var(--le-top) + 44px)/480px 190px repeat-x,
+    radial-gradient(90% 260px at 50% 60px,#1D2A4A,transparent),#0A0C12}
+body:not([data-tab=world])::after{content:"";position:fixed;left:0;right:0;top:calc(var(--le-top) + 100px);bottom:0;z-index:-1;pointer-events:none;background:linear-gradient(transparent,#0A0C12 130px)}
+@media (max-height:480px) and (orientation:landscape){body:not([data-tab=world])::before{background-position:50% calc(var(--le-top) - 20px),0 0,0 0}body:not([data-tab=world])::after{top:calc(var(--le-top) + 40px)}}
+
+/* 2. one flow: the Next bar. The same thing, in the same place, on every screen */
+.le-next{position:fixed;z-index:var(--z-nav);bottom:calc(10px + env(safe-area-inset-bottom,0px));left:calc(max(var(--gutter),env(safe-area-inset-left),50% - 560px + var(--gutter)) + 58px);right:max(var(--gutter),env(safe-area-inset-right),calc(50% - 560px + var(--gutter)));
+  display:flex;align-items:center;gap:10px;min-height:48px;padding:5px 6px 5px 14px;border:0;border-radius:14px;background:var(--one-up);color:#F3EFE6;text-align:left;box-shadow:inset 0 0 0 1.5px var(--one-line),0 6px 24px rgba(0,0,0,.55);cursor:pointer;transition:transform var(--m-quick) var(--ease)}
+.le-next{white-space:normal}.le-next>span{flex:1;min-width:0;display:grid;gap:1px}
+.le-next small{font:600 .75rem/1.25 var(--f-ui);color:#A8A49A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.le-next b{font:700 .9375rem/1.2 var(--f-ui);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.le-next i{flex:none;display:grid;place-items:center;min-height:38px;padding:0 14px;border-radius:10px;background:#262D40;color:#F3EFE6;font:700 .9375rem/1 var(--f-ui);font-style:normal}
+.le-next[data-st=you]{box-shadow:inset 0 0 0 1.5px #FF4FA3,0 6px 24px rgba(0,0,0,.55)}.le-next[data-st=you] small{color:#FF8FC4}.le-next[data-old] small{color:#F5B041!important}.le-next[data-st=you] i{background:#FF4FA3;color:#0A0C12}
+.le-next:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}.le-next:active{transform:scale(.99)}
+.le-next.away{transform:translateY(calc(var(--le-bottom) + 24px))}
+/* Home: the way home is where he stands already, so the bar takes the whole width; it is the first thing to see */
+body[data-tab=world] .le-next{left:max(var(--gutter),env(safe-area-inset-left),calc(50% - 280px));right:max(var(--gutter),env(safe-area-inset-right),calc(50% - 280px));min-height:60px;padding:8px 10px 8px 16px}
+body[data-tab=world] .le-next b{font-size:1.0625rem}body[data-tab=world] .le-next i{min-height:44px;padding:0 18px}
+html.cx-on .le-next,html.core-on .le-next,body[data-tab=locked] .le-next{display:none}
+/* the Home button beside it: a house, its word is for the ear */
+.to-world{width:48px;padding:0;justify-content:center;background:var(--one-up);box-shadow:inset 0 0 0 1.5px var(--one-line),0 6px 24px rgba(0,0,0,.55)}
+.to-world span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tw-shelf{box-shadow:0 -1px 0 var(--one-line)}
+@media (max-height:480px) and (orientation:landscape){.le-next{bottom:calc(4px + env(safe-area-inset-bottom,0px))}body[data-tab=world] .le-next{min-height:48px;padding:5px 6px 5px 14px}}
+@media (prefers-reduced-motion:reduce){.le-next{transition:none}}
+
+/* 3. the map sheet: five doors in the picture, the rooms inside them right under it */
+.ms-mg{grid-template-rows:repeat(5,4px)!important;gap:2px 3px!important}
+.ms-mg i{border-radius:2px}
+.ms-rooms{display:grid;gap:14px;margin:0 16px 16px}.ms-rg h4{margin:0 0 6px!important}
+.ms-rr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ms-room{display:grid;gap:2px;align-content:center;justify-items:start;white-space:normal;min-height:56px;padding:8px 12px;border:1px solid var(--one-line);border-radius:12px;background:var(--one-card);color:#F3EFE6;text-align:left;cursor:pointer}
+.ms-room b{font:700 .9375rem/1.2 var(--f-ui)}.ms-room span{font:500 .8125rem/1.25 var(--f-ui);color:#A8A49A}.ms-room span:empty{display:none}
+.ms-room.here{box-shadow:inset 0 0 0 2px #F3EFE6}.ms-room:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
+.ms-city{height:clamp(300px,96vw,460px)}
+@media (max-width:22em){.ms-rr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 4. HQ: his next step stands in the bar below, so the tower starts with its floors */
+@media (min-width:600px){#cockpit:not(:has(.ck-move)){grid-template-rows:auto 1fr auto auto}}
+@media (min-width:1000px) and (orientation:landscape){#cockpit:not(:has(.ck-move)) .ck-gauges{grid-column:1/-1}}
+/* one job = one small card over the screen he is on, never a page of its own */
+.ck-sheet[data-testid=ck-sheet-move]{inset:auto 0 0;margin:0 auto;width:min(560px,100%);max-height:88%;border-radius:20px 20px 0 0;background:var(--one-card);border:1px solid var(--one-line);border-bottom:0;padding-bottom:env(safe-area-inset-bottom,0px)}
+.ck-sheet[data-testid=ck-sheet-move]::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(6,8,13,.72)}
+.ck-sheet[data-testid=ck-sheet-move]::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--one-card)}
+.ck-sheet[data-testid=ck-sheet-move] .ck-sh{border-bottom:0;padding:10px 12px 0 18px}.ck-sheet[data-testid=ck-sheet-move] .ck-sb{gap:10px;padding:4px 18px 22px}
+.ck-sheet[data-testid=ck-sheet-move] .dz-k{display:none}.dz-next{padding-block:10px!important;flex:1 0 100%!important;max-width:none!important;border-color:#FF4FA3!important}
+
+/* 5. Dak: letters on the same dark cards, no wood, no awning */
+#ideas{--wood:transparent;--wood2:transparent;--edge:var(--one-line);--paper:var(--one-up);--ink:#F3EFE6;background:none!important}
+.dk-head::before{content:none}.dk-head{min-height:0;padding-top:4px}
+.dk-wall{border:0!important;box-shadow:none}
+.dk-wall .dk-hole{padding:0;margin:0;background:none;box-shadow:none;border-radius:var(--one-r)}
+.dk-wall .dk-void{display:none!important}
+.dk-card,.dk-card.dk-w{border-radius:var(--one-r);background:var(--one-card);color:#F3EFE6;box-shadow:inset 0 0 0 1px var(--one-line)}
+.dk-card::before,.dk-card.dk-w::before{background:var(--one-up)}
+.dk-card.dk-w{box-shadow:inset 0 0 0 1.5px #FF4FA3}
+.dk-dc{border-radius:var(--one-r);background:var(--one-up);color:#F3EFE6;box-shadow:inset 0 0 0 1px var(--one-line),0 6px 16px #0008}
+.dk-dc::after{content:none}.dk-dt{padding-right:0;color:#F3EFE6}.dk-dbtn .dk-skip{color:#A8A49A}
+.dk-dbtn .dk-ans{background:#262D40;border-color:var(--one-line)}
+.dk-you{color:#FF8FC4}
+.dk-day{background:var(--one-up);border-color:var(--one-line);color:#A8A49A;border-radius:99px}
+.dk-dock,.dk-dock::after,body[data-tab=ideas] .tw-shelf{background:#0A0C12}
+.dk-dock{border-top:1px solid var(--one-line);box-shadow:none}
+
+/* 6. You: the same cards, not a room of wood and lamps */
+#you .yo{background:none;min-height:0;align-content:start}
+.yo-win,.yo-floor,.yo-plant,.yo-star svg{display:none!important}
+.yo-hw h2,.yo-role{padding-right:0!important}
+.yo-hero{padding:14px;border-radius:var(--one-r);background:var(--one-card);box-shadow:inset 0 0 0 1px var(--one-line)}
+.yo-wood{fill:#262D40;stroke:#3A4256}.yo-all{color:#5CB8FF}
+.yo-lamps{border-top:0;gap:8px}
+.yo-star{min-height:64px;justify-content:center;padding:10px 8px;border-radius:12px;background:var(--one-card);box-shadow:inset 0 0 0 1px var(--one-line)}
+.yo-books{gap:8px;padding:0;border:0;box-shadow:none}
+.yo-book{padding:8px 14px;border-radius:12px;background:var(--one-card);box-shadow:inset 0 0 0 1px var(--one-line)}
+.yo-ctl{padding:0;border:0;border-radius:0;background:none;gap:8px;margin-bottom:8px}
+.yo-tile{min-height:104px;padding:10px 4px;border-radius:var(--one-r);background:var(--one-card);box-shadow:inset 0 0 0 1px var(--one-line)}
+.yo-tile small{color:#A8A49A!important}.yo-tile svg{width:44px;height:44px;filter:none}
+.yo-det,.yo-front{background:var(--one-up);color:#F3EFE6;border-radius:var(--one-r)}.yo-in .yo-det small{color:#A8A49A}
+.yo-k{color:#A8A49A}
+@media (min-width:1000px){.yo-wall{display:flex;grid-column:1/-1}}
+
+/* 7. Apps: the same street, lit like the rest of the city: a shop keeps its colour on its sign only */
+.ap-awn{filter:saturate(.3) brightness(.62)}
+.ap-ply,.ap-hoard{filter:saturate(.3)}
+#grid [data-st=up] .go{background:#262D40;border-color:#3A4256}#grid .acts [data-k=demo]{filter:saturate(.35)}
+#grid .nm h2{border-width:1.5px;border-radius:10px;background:var(--one-card)}
+.tools .ap-find input,.tools[data-sec=apps] #refresh{border:1px solid var(--one-line);border-radius:12px;background:var(--one-card)}
+.tools .chips button.on::after{background:#F3EFE6}
+
+/* 8. one card for the rest: the same surface, edge and corner on every screen */
+body:not([data-tab=world]) :is(.journey a.nr,.journey .cx-open,.le-card,.calm-row){background:var(--one-card)!important;border:1px solid var(--one-line)!important;border-radius:var(--one-r)!important}
+.le-sheet,.ck-sheet,.dk-sh,.qst-sheet{border-color:var(--one-line)}
+
+/* 9. Soulforge: the stars keep their colours (they are the data), the room around them is the same city night as everywhere */
+body .sf{background:none!important;border:0!important;box-shadow:none!important;padding-inline:0!important}
+body .sf-t{background:none!important;color:#F3EFE6!important;font-size:1.25rem!important;letter-spacing:.02em!important;padding:0!important;animation:none!important}
+body .sf-s{font:500 .875rem/1.45 var(--f-ui)!important;color:#A8A49A!important}
+body :is(.sf-x,.sf-ev,.sf-bc,.sf-in,.sf-g,.sf-tl){background:var(--one-card)!important;border:1px solid var(--one-line)!important;color:#F3EFE6!important}
+body :is(.sf-x small,.sf-bc small,.sf-ev small,.sf-bcn2,.sf-bt0,.sf-gt,.sf-gs){font-family:var(--f-ui)!important;letter-spacing:0!important;color:#A8A49A!important}
+body .sf-x small{font-size:.75rem!important}body .sf-gh b{color:#F3EFE6!important}
+body .sf-cv{border:1px solid var(--one-line);border-radius:var(--one-r);background:radial-gradient(circle at 50% 50%,#16203A 0%,#0A0C12 75%)!important}
+body :is(.sf-bcb,.sf-play,.sf-opt:not(.ok):not(.no),.sf-door){background:#262D40!important;border:1px solid var(--one-line)!important;color:#F3EFE6!important}
+body .sf-gn{background:#262D40!important;border-color:var(--one-line)!important;color:#F3EFE6!important}
+body .sf-bar i{background:#5CB8FF!important}body .sf-rng{accent-color:#5CB8FF}
+
+/* 10. the answer buttons of a job: one row, equal; what it says after Done and the way to the next job each get a row of their own */
+body .dz-acts{display:flex!important;flex-wrap:wrap;gap:8px}
+body .dz-acts>:is(.dz-b,.qst-act):not(.dz-next){flex:1 1 4.75rem!important;width:auto!important;min-width:0!important;max-width:none!important;margin:0!important;padding-inline:6px!important;justify-content:center}
+body .dz-acts>:is(.dz-n,.dz-next){flex:1 0 100%!important;max-width:none!important;margin:0!important}body .dz-acts>.dz-n:empty{display:none}
+
+/* 11. pink means one thing: what is next for him. The bar has it, so on the screens themselves the same colour is only an outline */
+.qst .qst-lbl[data-go]{background:#0A0C12EB;border:1.5px solid #FF4FA3;color:#F3EFE6!important}.qst .qst-lbl[data-go] .qst-mt{color:#FF8FC4}
+.mp-here{background:#0A0C12EB;border:1.5px solid #FF4FA3;color:#FF8FC4;text-shadow:none}
+#ideas .isend .btn:not(.iclip){background:#F3EFE6;border-color:#F3EFE6;color:#0A0C12!important}
+/* 12. big browser text on a phone: the whole bar is the button, so the words get the room of "Do it" and are never cut */
+@media (max-width:19.9em){.le-next i{display:none}.le-next .nx-k{font-size:min(.75rem,16px);white-space:normal}.le-next .nx-t,body[data-tab=world] .le-next .nx-t{font-size:min(.9375rem,19px);display:block;-webkit-line-clamp:none;overflow:visible}body[data-tab=world] .le-next .nx-t{font-size:min(1.0625rem,21px)}}

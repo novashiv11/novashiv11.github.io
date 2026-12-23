@@ -39,7 +39,8 @@ window.MGRDECIDE = (function () {
     if (link) box.append(el("a", "btn dz-b", "Open", { target: "_blank", rel: "noopener", href: link }));
     var a = el("button", "btn dz-b dz-ans", "Answer", { type: "button", "data-dz-ans": x.id }); a.addEventListener("click", function () { answer(x.id, o.close); });
     var sent = !!(W.MGRSENT || {})[x.id], d = o.done || el("button", "btn dz-b", sent ? "Sent" : "Done", { type: "button", "data-dz-done": x.id }); if (sent) d.disabled = true;
-    if (!o.done) d.addEventListener("click", function () { d.disabled = true; d.textContent = "Sending"; said.textContent = ""; done(x.id).then(function (no) { d.disabled = !no; d.textContent = no ? "Done" : "Sent"; said.textContent = no || "Claude checks it and ticks it off."; }); });
+    if (!o.done) d.addEventListener("click", function () { d.disabled = true; d.textContent = "Sending"; said.textContent = ""; done(x.id).then(function (no) { d.disabled = !no; d.textContent = no ? "Done" : "Sent"; said.textContent = no || "Claude checks it and ticks it off.";
+      var n = !no && W.LENEXT && W.LENEXT.after(x.id); if (n) { var nb = el("button", "btn dz-b dz-next", "Next: " + W.LE.move(n), { type: "button", "data-dz-next": n.id }); nb.addEventListener("click", function () { W.LENEXT.open(n.id); }); box.append(nb); nb.focus({ preventScroll: true }); } }); }); // one flow (C221): the one after it is one tap away
     box.append(a, d, said); return box; }
   // o: title, back (a tap back to the list it came from), close (how its sheet closes), job (one of Claude's jobs: nothing to answer)
   function body(x, o) { o = o || {}; var head = o.title || title(x), why = reason(x, head), out = [el("p", "dz-k", o.job ? x.st === "~" ? "Running now" : "Waiting for Claude" : "Your move"), el("p", "dz-t", head), el("p", "dz-r", why || (o.job ? "Nothing more is written down yet." : "No reason was written down."))];
