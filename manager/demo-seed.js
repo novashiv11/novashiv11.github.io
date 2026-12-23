@@ -64,12 +64,12 @@ window.DEMO && DEMO.on && (window.MGR_DEMO = (function () {
   });
   // Real apps, with what it really took to build them, mixed in with the imagined ones (marked "Real").
   var REAL = [
-    { id: "novas-pack", name: "Nova's Pack", emoji: "🐾", color: "#0b0f0d", ink: "#b6f36a", url: "https://novashiv11.github.io/novas-pack/", repo: "novas-pack", since: "9 Oct", took: "End-to-end, accessibility (14 screens) and demo tests on every release. Pivoted once, from one city to worldwide." },
-    { id: "lifeos", name: "LifeOS", emoji: "🧠", color: "#1f4e6e", ink: "#f3f2eb", url: "https://novashiv11.github.io/lifeos/", repo: "lifeos", since: "Nov", took: "122 automated tests, CI on every change, money and papers encrypted on the phone." },
+    { id: "novas-pack", private: true, name: "Nova's Pack", emoji: "🐾", color: "#0b0f0d", ink: "#b6f36a", url: "https://novashiv11.github.io/novas-pack/", repo: "novas-pack", since: "9 Oct", took: "End-to-end, accessibility (14 screens) and demo tests on every release. Pivoted once, from one city to worldwide." },
+    { id: "lifeos", private: true, name: "LifeOS", emoji: "🧠", color: "#1f4e6e", ink: "#f3f2eb", url: "https://novashiv11.github.io/lifeos/", repo: "lifeos", since: "Nov", took: "122 automated tests, CI on every change, money and papers encrypted on the phone." },
     { id: "kissa", name: "Kissa", emoji: "📖", color: "#f6efe0", ink: "#7a1f2b", url: "https://novashiv11.github.io/kissa/", repo: "novashiv11.github.io", path: "kissa", since: "7 Dec", took: "1,000+ automated checks per release: unit 204, e2e 272, visual 132, accessibility, soak and more." },
     { id: "roadtheory", name: "RoadTheory IE", emoji: "🏍️", color: "#f59e0b", ink: "#0b0f17", url: "https://novashiv11.github.io/biketheory-ie/", repo: "novashiv11.github.io", path: "biketheory-ie", since: "7 Dec", took: "Theory test trainer, rebuilt with a framework; its demo is copied in on every build." },
     { id: "oss-one", name: "OSS ONE", emoji: "1️⃣", color: "#00a862", ink: "#0b0b10", url: "https://novashiv11.github.io/oss-one/", repo: "novashiv11.github.io", path: "oss-one", since: "16 Dec", took: "Work-hub sample: 6 modules, 3 roles, audit log, 53 checks. Fictional data, stores nothing." }
-  ].map(function (r) { return { id: r.id, name: r.name, emoji: r.emoji, desc: "Real app · building since " + r.since + ". What it took: " + r.took, url: r.url, repo: r.repo, path: r.path || "", color: r.color, ink: r.ink, demo: true, real: true }; });
+  ].map(function (r) { return { id: r.id, name: r.name, emoji: r.emoji, desc: "Real app · building since " + r.since + ". What it took: " + r.took, url: r.url, repo: r.repo, path: r.path || "", color: r.color, ink: r.ink, demo: !r.private, real: true, private: !!r.private }; }).sort(function (a, b) { return a.private - b.private; }); // private: its page is switched off, so no Open that leads to "not found"; open doors first
   var day = 864e5;
   function status(a, i) {
     var d = Math.floor(rnd() * (i < 10 ? 6 : 40));
