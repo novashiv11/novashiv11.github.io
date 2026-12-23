@@ -19,7 +19,7 @@
   function been() { try { var j = JSON.parse(localStorage.getItem(DAY) || "{}"); return j.d === day() && Array.isArray(j.p) ? j.p : []; } catch (e) { return []; } }
   function seen(id) { var l = been(); if (l.indexOf(id) < 0) try { localStorage.setItem(DAY, JSON.stringify({ d: day(), p: l.concat(id) })); } catch (e) {} }
   function sync() { // one rule for running: on the World, nothing open above it
-    var show = D.body.dataset.tab === "world" && !D.body.classList.contains("le-modal") && !root.classList.contains("cx-on");
+    var show = D.body.dataset.tab === "world" && !D.body.classList.contains("le-modal") && !root.classList.contains("cx-on") && !root.classList.contains("core-on");
     if (show) unzoom();
     if (show && !api) { D.body.dataset.wd = ""; api = W.WORLD(box, { places: PLACES, onEnter: enter, known: function (id) { return been().indexOf(id) > -1; }, top: 74, bottom: 70, head: D.querySelector("header") }); var g = D.createElement("button"); g.type = "button"; g.className = "wd-new"; g.textContent = "Reshuffle"; g.onclick = function () { api.reseed(); }; box.append(g); }
     else if (api) api[show ? "play" : "pause"]();

@@ -96,8 +96,8 @@
     if (name === "live.json" && !key) return Promise.reject(0); // Claude heartbeat: private, owner only
     if (name === "codex.json" && !key) return Promise.reject(0); // Codex Umbra: the private rulebook, owner only, no public fallback
     if (name === "projects.json" && !key) return Promise.reject(0); // projects map: private, owner only, no public fallback
-    if (/^(state|patrol|stages|forecast)\.json$/.test(name) && !key) return Promise.reject(0); // cockpit files: private, owner only, no public fallback
-    if (!key || !/^(plan|pulse|cost|live|projects|codex|state|patrol|stages|forecast)\.json$/.test(name)) return pub();
+    if (/^(state|patrol|stages|forecast|vstats)\.json$/.test(name) && !key) return Promise.reject(0); // cockpit files: private, owner only, no public fallback
+    if (!key || !/^(plan|pulse|cost|live|projects|codex|state|patrol|stages|forecast|vstats)\.json$/.test(name)) return pub();
     var hd = { Authorization: "Bearer " + key, Accept: "application/vnd.github.raw+json" }; if (tags[name] && vals[name] !== undefined) hd["If-None-Match"] = tags[name];
     return GATE.go("contents/" + name, function () { return fetch("https://api.github.com/repos/" + REPO + "/contents/" + name, { cache: "no-store", headers: hd }); })
       .then(function (r) { if (r.status === 304) { fresh(name); healed(name); note(name, "", true); return vals[name]; } if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } var et = r.headers.get("ETag");

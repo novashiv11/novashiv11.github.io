@@ -128,5 +128,5 @@
   });
   function show() { if (D.body.dataset.tab === "you") { load(); says(); } else shut(); }
   paint(); D.addEventListener("mgr-tab", show); show(); D.addEventListener("mgr-sync", says); if (W.MGRFRESH && W.MGRFRESH.on) W.MGRFRESH.on(says);
-  W.YOU = { paint: paint, state: function () { return { data: data, err: err }; } }; // test hook
+  W.YOU = { load: load, values: values, books: books, bare: bare, sync: syncWord, mode: mode, paint: paint, state: function () { return { data: data, err: err }; } }; // test hook
 })();

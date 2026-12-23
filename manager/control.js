@@ -330,6 +330,7 @@
     [].forEach.call(root.querySelectorAll("[data-resets]"), function (el) { var t = resetsIn(el.getAttribute("data-resets")); if (el.textContent !== t) el.textContent = t; });
   }
   window.MGRCLOCK = clock; // test hook
+  window.MGRCOST = function () { return { data: COST, err: costErr }; }; // the Core reads the cost figures already loaded here
   // The shared one-second timer when sync.js offers it, else one timer here (it also does the snapshot ages, in the demo too).
   if (window.MGRFRESH && typeof MGRFRESH.on === "function") MGRFRESH.on(clock); else setInterval(clock, 1e3);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) clock(); });

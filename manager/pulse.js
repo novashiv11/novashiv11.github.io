@@ -104,6 +104,7 @@
     });
     function set(li, on) { li.classList.toggle("on", on); li.querySelector("[data-pi]").setAttribute("aria-expanded", String(on)); li.querySelector("p").hidden = !on; }
     root._pulse = { filter: tune };
+    window.MGRPULSE = { kinds: KS, name: function (k) { return T[k][0]; }, count: n, list: function (k) { return k === "all" ? E : E.filter(function (e) { return e.k === k; }); }, title: ttl, day: dayOf }; // read by the Core: the same counts as the dial
     render(); if (place) place(function (tall) { while (rows.length > shown && document.scrollingElement.scrollHeight < tall) more(); });
     // Owner: the Control Room reloads pulse.json (timer + sync beacon) and shares it here, so this list is live with no second fetch.
     var live = function (q) { if (!q || q.demo || !q.ev || !q.ev.length || !document.documentElement.classList.contains("owner")) return; var n = conv(q.ev); if (JSON.stringify(n) === JSON.stringify(E)) return; E = n; render(); };
