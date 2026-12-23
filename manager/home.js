@@ -21,7 +21,10 @@
   function sync() { // one rule for running: on the World, nothing open above it
     var show = D.body.dataset.tab === "world" && !D.body.classList.contains("le-modal") && !root.classList.contains("cx-on") && !root.classList.contains("core-on");
     if (show) unzoom();
-    if (show && !api) { D.body.dataset.wd = ""; api = W.WORLD(box, { places: PLACES, onEnter: enter, known: function (id) { return been().indexOf(id) > -1; }, top: 74, bottom: 70, head: D.querySelector("header") }); var g = D.createElement("button"); g.type = "button"; g.className = "wd-new"; g.textContent = "Reshuffle"; g.onclick = function () { api.reseed(); }; box.append(g); }
+    if (show && !api) { D.body.dataset.wd = ""; api = W.WORLD(box, { places: PLACES, onEnter: enter, known: function (id) { return been().indexOf(id) > -1; }, top: 74, bottom: 70, head: D.querySelector("header") }); var g = D.createElement("button"); g.type = "button"; g.className = "wd-new"; g.textContent = "Reshuffle"; g.onclick = function () { api.reseed(); }; box.append(g);
+      // the way into the Core (C216), where every other screen has its World button. A slow line must not look like a dead tap, so it says Opening until the Core is there
+      var c = D.createElement("button"), l = D.createElement("span"), o = D.createElement("i"); c.type = "button"; c.className = "wd-core"; c.dataset.testid = "wd-core"; o.setAttribute("aria-hidden", "true"); l.textContent = "Core"; c.append(o, l);
+      c.onclick = function () { if (c.disabled) return; c.disabled = true; l.textContent = "Opening"; var on = function () { c.disabled = false; l.textContent = "Core"; }; W.LE.core().then(on, on); }; box.append(c); }
     else if (api) api[show ? "play" : "pause"]();
   }
   // World: a page zoom made on a reading screen cannot be undone here (the World takes the pinch for itself), so it is let go on the way in.
