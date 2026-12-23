@@ -69,6 +69,19 @@
       "demo": true
     },
     {
+      "id": "linework",
+      "name": "Linework",
+      "emoji": "✏️",
+      "desc": "My work as a black and white world you walk through: CV, projects, ideas and how I think. Small puzzles open the gates, or switch to reading mode.",
+      "url": "https://novashiv11.github.io/pro/",
+      "repo": "novashiv11.github.io",
+      "path": "pro",
+      "color": "#101010",
+      "ink": "#f5f5f5",
+      "hidden": false,
+      "demo": false
+    },
+    {
       "id": "parivaar",
       "name": "Parivaar",
       "emoji": "🪔",
