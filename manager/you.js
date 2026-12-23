@@ -23,15 +23,16 @@
     decisions: [{ at: "", choice: "sample" }, { at: "", choice: "sample" }],
     decoder: [["Is the kettle on?", "Sample: asks for tea, not for a status"], ["Nice hat", "Sample: it is raining, bring one too"], ["The gate again", "Sample: please oil the hinge"]] };
 
-  var data = null, err = "", asked = false, open = "", sheet = null, layer = 0;
+  var data = null, err = "", was = "", asked = false, open = "", sheet = null, layer = 0;
   function load() {
     if (!own()) { data = SAMPLE; return paint(); }
-    if (asked || !W.MGRSOUL) return; asked = true;
-    Promise.all([W.MGRSOUL("soul/SOUL.md"), W.MGRSOUL("soul/decisions.jsonl").catch(function () { return ""; })]).then(function (r) {
+    if (!W.MGRSOUL || (asked && !data)) return; var more = asked, get = more && W.MGRSOUL.again || W.MGRSOUL; asked = true; // opened again, or new notes arrived: read again, the old copy stays until the new one is here (C227)
+    Promise.all([get("soul/SOUL.md"), get("soul/decisions.jsonl").catch(function (s) { if (more) throw s; return ""; })]).then(function (r) {
+      var k = r[0] + "\n" + r[1]; if (more && k === was) return; was = k;
       var SF = W.SOULFORGE || {}, md = String(r[0] || ""), nodes = SF.parseSoul ? SF.parseSoul(md) : [], ds = SF.parseDecisions ? SF.parseDecisions(r[1]) : [];
       var nm = (md.match(/^#\s*SOUL:\s*([^(\n]+)/m) || [])[1], dg = (md.match(/Digested:\s*(\d{4}-\d{2}-\d{2})/) || [])[1], nu = (md.match(/newest utterance:\s*(\S+)/) || [])[1];
       data = { name: (nm || "").trim() || "You", digested: dg ? dg + "T12:00:00Z" : "", newest: nu || "", nodes: nodes, sections: (md.match(/^#+ +.*$/gm) || []).map(function (l) { return l.replace(/^#+ +/, "").trim(); }), decisions: ds, decoder: null }; err = ""; paint();
-    }, function (s) { err = s === 404 ? "What you have taught it is not in your private notes yet." : "Could not read what you have taught it. Check your connection, then try again."; paint(); });
+    }, function (s) { if (more) return; err = s === 404 ? "What you have taught it is not in your private notes yet." : "Could not read what you have taught it. Check your connection, then try again."; paint(); });
   }
 
   // ---------- paint ----------
@@ -134,6 +135,6 @@
     if (id === "lock") { if (!locking) { locking = true; paint(); setTimeout(function () { locking = false; paint(); }, 4000); return; } try { localStorage.removeItem("mgr-key"); } catch (x) {} location.reload(); }
   });
   function show() { if (D.body.dataset.tab === "you") { load(); says(); } else shut(); }
-  paint(); D.addEventListener("mgr-tab", show); show(); D.addEventListener("mgr-sync", says); if (W.MGRFRESH && W.MGRFRESH.on) W.MGRFRESH.on(says);
+  paint(); D.addEventListener("mgr-tab", show); show(); D.addEventListener("mgr-sync", says); if (W.MGRSYNC && W.MGRSYNC.on) W.MGRSYNC.on(function () { if (D.body.dataset.tab === "you" && own()) load(); }); if (W.MGRFRESH && W.MGRFRESH.on) W.MGRFRESH.on(says);
   W.YOU = { load: load, values: values, books: books, bare: bare, sync: syncWord, mode: mode, paint: paint, state: function () { return { data: data, err: err }; } }; // test hook
 })();
