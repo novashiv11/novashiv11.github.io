@@ -2,7 +2,7 @@
 (function (D) {
   "use strict";
   var $ = function (id) { return document.getElementById(id); }, TAU = D.TAU, KEY = "doodle-1";
-  var page = $("page"), g = page.getContext("2d", { desynchronized: true }), still = document.createElement("canvas"), sg = still.getContext("2d");
+  var page = $("page"), g = page.getContext("2d", { desynchronized: true }), still = document.createElement("canvas"), sg = still.getContext("2d"), wet = document.createElement("canvas"), wg = wet.getContext("2d"); // still = dry ink, wet = the line under the pen
   var COLOURS = [["Cream", "#F5F0E4"], ["Sun", "#FFD23F"], ["Orange", "#FF8A3D"], ["Coral", "#FF5D5D"], ["Pink", "#FF6FB5"], ["Violet", "#A98BFF"], ["Sky", "#54C1FF"], ["Leaf", "#5EE08A"]];
   var INKS = [["pen", "Pen"], ["glow", "Glow"], ["rainbow", "Rainbow"], ["chalk", "Chalk"]];
   var IDEAS = ["a grumpy cloud", "a cat made of circles", "a snail with a big house", "your breakfast, alive", "a shy ghost", "a fish that can walk", "the tallest dog", "a tired robot", "a happy sock", "a bird with a hat", "a potato king", "a worm on holiday", "a dragon as small as a bean", "a teapot with secrets", "a moon that fell down", "a very long horse", "a brave egg", "a monster who likes tea", "a bee in a hurry", "a cactus who wants a hug"];
@@ -20,13 +20,24 @@
     if (!sound || !ac) return; var o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime + (wait || 0); o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + .09);
     a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.0008, t + .22); o.connect(a); a.connect(ac.destination); o.start(t); o.stop(t + .24);
   };
+  // the sound of a pen on paper: soft noise, louder with speed, gone when the pen rests
+  var paper = null, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function scratch(v) {
+    if (!ac || !sound) { if (paper) paper.v.gain.value = 0; return; }
+    if (!paper) { var b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), q = b.getChannelData(0), o = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(); for (var i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; o.buffer = b; o.loop = true; f.type = "bandpass"; f.Q.value = .8; a.gain.value = 0; o.connect(f); f.connect(a); a.connect(ac.destination); o.start(); paper = { f: f, v: a }; }
+    paper.f.frequency.setTargetAtTime(ink === "chalk" ? 1500 : 2400 + v * 1600, ac.currentTime, .03); paper.v.gain.setTargetAtTime(Math.min(1, v) * (ink === "chalk" ? .05 : .022), ac.currentTime, .025);
+  }
+  // light that floats up out of the pen
+  function speck(x, y, wide) { if (calm || D.bits.length > 150) return; D.bits.push({ x: x + (Math.random() - .5) * wide, y: y + (Math.random() - .5) * wide, vx: (Math.random() - .5) * 26, vy: -6 - Math.random() * 20, c: ink === "rainbow" ? "hsl(" + Math.floor(Math.random() * 360) + " 92% 70%)" : colour, l: .5 + Math.random() * .5, up: 1 }); }
   function openSound() { if (!ac && sound) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ac = null; } }
   D.headline = function (label, text, hint) { if (label) $("label").textContent = label; if (text) $("idea").textContent = text; $("hint").textContent = hint || ""; $("hint").hidden = !hint; };
 
   // ---- hands: the pen draws, its button rubs out, fingers play with what is awake
+  // everybody presses differently: his own firm press counts as firm, so soft and strong both show. Learned while he draws, kept on this device
+  var firm = .6; try { firm = Math.max(.3, Math.min(1, +localStorage.getItem("doodle-hand") || .6)); } catch (_) { }
   function width(e) {
     var pen = e.pointerType === "pen", tilt = pen ? Math.max(Math.abs(e.tiltX || 0), Math.abs(e.tiltY || 0)) : 0, shade = tilt > 52 && ink === "pen";
-    return { w: (ink === "chalk" ? 7 : ink === "glow" ? 3.4 : 4) * (.35 + 1.75 * Math.pow(pen ? e.pressure || .3 : .5, 1.25)) * (shade ? 4.5 : 1), shade: shade };
+    return { w: (ink === "chalk" ? 7 : ink === "glow" ? 3.4 : 4) * (.3 + 1.7 * Math.pow(pen ? Math.min(1, e.pressure / firm || .5) : .55, 1.5)) * (shade ? 4.5 : 1), shade: shade };
   }
   var held = false, rubbing = function (e) { return rub || e.pointerType === "pen" && (held || e.buttons & 38 || e.button === 5 || e.button === 2 || e.button === 1); }, hold = function (e) { try { page.setPointerCapture(e.pointerId); } catch (_) { } };
   function rubAt(x, y) {
@@ -36,30 +47,35 @@
   page.addEventListener("pointerdown", function (e) {
     e.preventDefault(); openSound(); D.show.hush(); var pen = e.pointerType === "pen"; if (pen) penSeen = true;
     if (D.school.on) D.school.feel(e); if (D.wait.hit(e.clientX, e.clientY)) return;
+    if (D.story.on && !(e.pointerType === "touch" && D.hover && performance.now() - D.hover.t < 700) && D.story.tap(e.clientX, e.clientY)) return; // a door in the story; a resting palm opens none
     var c = D.awake && !pen && D.at(e.clientX, e.clientY);
     if (c) { grabbed = { c: c, id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, vx: 0, vy: 0, moved: 0 }; c.held = true; hold(e); return; }
     if (e.pointerType === "touch" && (penSeen || now) || e.pointerType === "mouse" && e.button > 0) return; // the palm rests, it does not draw
     hold(e); if (rubbing(e)) { now = { rub: 1, id: e.pointerId }; rubAt(e.clientX, e.clientY); return; }
-    var w = width(e); now = { c: colour, k: ink, s: Math.floor(Math.random() * 900) + 1, p: [], id: e.pointerId, len: 0, at: performance.now() }; D.add(now, e.clientX, e.clientY, w.w, w.shade);
+    var w = width(e); now = { c: colour, k: ink, s: Math.floor(Math.random() * 900) + 1, p: [], id: e.pointerId, len: 0, at: performance.now(), done: 0 }; wg.setTransform(1, 0, 0, 1, 0, 0); wg.clearRect(0, 0, wet.width, wet.height); wg.setTransform(D.dpr, 0, 0, D.dpr, 0, 0); D.add(now, e.clientX, e.clientY, w.w, w.shade);
   });
   page.addEventListener("pointermove", function (e) {
     if (e.pointerType === "pen") penSeen = true; if (D.school.on) D.school.feel(e);
-    if (e.pointerType !== "touch") D.hover = { x: e.clientX, y: e.clientY, w: width(e).w, on: e.buttons > 0, t: performance.now() };
+    if (e.pointerType !== "touch") D.hover = { x: e.clientX, y: e.clientY, w: width(e).w, on: e.buttons > 0, t: performance.now(), pen: e.pointerType === "pen" };
     if (grabbed && grabbed.id === e.pointerId) {
       var G = grabbed, dt = Math.max(8, e.timeStamp - G.t), dx = e.clientX - G.x, dy = e.clientY - G.y; G.c.x += dx; G.c.y += dy; G.vx = G.vx * .5 + dx / dt * 500; G.vy = G.vy * .5 + dy / dt * 500; G.moved += Math.hypot(dx, dy); G.x = e.clientX; G.y = e.clientY; G.t = e.timeStamp; return;
     }
     if (!now || now.id !== e.pointerId) return;
     if (now.rub || rubbing(e)) { if (!now.rub) finish(); now = { rub: 1, id: e.pointerId }; if (!D.story.on) rubAt(e.clientX, e.clientY); return; }
     var all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!all.length) all = [e]; // every point the pen reported, not only one a frame
-    all.forEach(function (q) { var w = width(q), n = now.p.length; if (D.add(now, q.clientX, q.clientY, w.w, w.shade)) now.len += Math.hypot(now.p[n] - now.p[n - 4], now.p[n + 1] - now.p[n - 3]); });
+    var before = now.len; all.forEach(function (q) { if (pressed(q)) firm = q.pressure > firm ? firm + (q.pressure - firm) * .08 : Math.max(.3, firm - .00004); var w = width(q), n = now.p.length; if (D.add(now, q.clientX, q.clientY, w.w, w.shade)) now.len += Math.hypot(now.p[n] - now.p[n - 4], now.p[n + 1] - now.p[n - 3]); });
+    var P = e.getPredictedEvents ? e.getPredictedEvents() : [], q = P[Math.min(1, P.length - 1)]; now.tips = [[e.clientX, e.clientY]]; // where the pen is, and where it will be when this frame shows
+    if (q) { var dx = q.clientX - e.clientX, dy = q.clientY - e.clientY, far = Math.hypot(dx, dy), k = far > 18 ? 18 / far : 1; now.tips.push([e.clientX + dx * k, e.clientY + dy * k]); }
+    var run = now.len - before, ms = Math.max(4, e.timeStamp - (now.t || e.timeStamp - 16)); now.t = e.timeStamp; scratch(run / ms * .7); if ((ink === "glow" || ink === "rainbow") && Math.random() < run / 26) speck(e.clientX, e.clientY, 10);
   });
+  function pressed(q) { return q.pointerType === "pen" && q.pressure > .02; }
   function smooth(p) { for (var k = 0; k < 2; k++) for (var a = p[0], b = p[1], i = 4; i < p.length - 4; i += 4) { var x = p[i], y = p[i + 1]; p[i] = +((a + 2 * x + p[i + 4]) / 4).toFixed(1); p[i + 1] = +((b + 2 * y + p[i + 5]) / 4).toFixed(1); a = x; b = y; } }
   function finish() {
-    var s = now; now = null; if (!s || s.rub || !s.p.length) { keep(); return; }
-    if (D.awake && s.len < 10) { D.crumbs.push({ x: s.p[0], y: s.p[1], vy: 0, c: s.c }); D.ping(520, .05); return; } // a dot is food
+    var s = now; now = null; scratch(0); try { localStorage.setItem("doodle-hand", firm.toFixed(3)); } catch (_) { } if (!s || s.rub || !s.p.length) { keep(); return; }
+    if (D.awake && s.len < 10) { if (s.dot) s.p[2] = s.dot; D.crumbs.push({ x: s.p[0], y: s.p[1], vy: 0, c: s.c }); D.ping(520, .05); return; } // a dot is food
     var gone = D.awake ? [] : D.scrub(s, shown());
     if (gone.length) { gone.forEach(function (o) { o.gone = 1; D.puff(o.p[0], o.p[1], o.c, 8); }); gone[0].also = gone; undone.push(gone[0]); redraw(); keep(); D.buzz(12); D.ping(260, .06); if (D.school.on) D.school.rubbed(); return; }
-    smooth(s.p);
+    smooth(s.p); D.lift(s);
     var L = [s]; if (mirror && !D.awake) { var m = { c: s.c, k: s.k, s: s.s, p: s.p.slice() }; for (var i = 0; i < m.p.length; i += 4) m.p[i] = +(D.W - m.p[i]).toFixed(1); L.push(m); s.pair = m; }
     L.forEach(function (q) { if (!D.story.on) D.strokes.push(q); if (D.awake) { fresh.push(q); freshAt = performance.now(); } else D.ink(sg, q, 0); });
     undone = []; keep(); if (D.school.on) { D.school.stroke(s); return; } if (D.strokes.length === 3 && !D.awake) D.say("Now tap Wake up");
@@ -70,7 +86,7 @@
       if (G.moved < 8) { c.vy = c.fly ? -120 : -430; c.vx += (Math.random() - .5) * 200; D.ping(c.note * 1.5, .09); D.buzz(10); } else { c.vx = Math.max(-900, Math.min(900, G.vx)); c.vy = Math.max(-1100, Math.min(700, G.vy)); }
     } else if (now && now.id === e.pointerId) finish();
   }
-  page.addEventListener("pointerup", up); page.addEventListener("pointercancel", function (e) { if (now && now.id === e.pointerId) now = null; up(e); });
+  page.addEventListener("pointerup", up); page.addEventListener("pointercancel", function (e) { if (now && now.id === e.pointerId) { now = null; scratch(0); } up(e); });
   page.addEventListener("pointerleave", function () { D.hover = null; again = true; }); page.addEventListener("contextmenu", function (e) { e.preventDefault(); if (now && !now.rub && penSeen && now.len < 12 && performance.now() - now.at < 350) { now = { rub: 1, id: now.id }; held = true; } }); // some tablets say the pen button this way
   addEventListener("pointerup", function () { held = false; });
   page.addEventListener("touchstart", function (e) { e.preventDefault(); }, { passive: false });
@@ -102,10 +118,15 @@
     if (mirror && !D.awake) { g.strokeStyle = "#3A4260"; g.lineWidth = 2; g.setLineDash([3, 12]); g.lineCap = "round"; g.beginPath(); g.moveTo(D.W / 2, 84); g.lineTo(D.W / 2, D.floor()); g.stroke(); g.setLineDash([]); }
     D.crowd.forEach(function (c) { D.live(c, dt); D.paint(g, c, t); });
     D.crumbs = D.crumbs.filter(function (m) { m.vy += 900 * dt; m.y += m.vy * dt; var f = D.floor() - 5; if (m.y > f) { m.y = f; m.vy *= -.35; } g.fillStyle = m.c; g.beginPath(); g.arc(m.x, m.y, 6, 0, TAU); g.fill(); return !m.eaten; });
-    D.bits = D.bits.filter(function (b) { b.l -= dt * 1.8; b.vy += 300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.l <= 0) return false; g.globalAlpha = b.l; g.fillStyle = b.c; var z = 3.4 * b.l + .6; g.beginPath(); if (b.shape === "hearts") { z *= 1.8; g.moveTo(b.x, b.y + z); g.bezierCurveTo(b.x - z * 1.6, b.y - z * .2, b.x - z * .7, b.y - z * 1.3, b.x, b.y - z * .4); g.bezierCurveTo(b.x + z * .7, b.y - z * 1.3, b.x + z * 1.6, b.y - z * .2, b.x, b.y + z); } else g.arc(b.x, b.y, b.shape ? z * 1.6 : z, 0, TAU); g.fill(); g.globalAlpha = 1; return true; });
+    if (H && !now && !rub && H.pen && ms - H.t < 90 && Math.random() < dt * 14) speck(H.x, H.y, 16); // the pen over the paper: a little light follows it
+    D.bits = D.bits.filter(function (b) { b.l -= dt * (b.up ? .55 : 1.8); b.vy += (b.up ? -14 : 300) * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.l <= 0) return false; g.globalAlpha = b.l; g.fillStyle = b.c; var z = 3.4 * b.l + .6; g.beginPath(); if (b.shape === "hearts") { z *= 1.8; g.moveTo(b.x, b.y + z); g.bezierCurveTo(b.x - z * 1.6, b.y - z * .2, b.x - z * .7, b.y - z * 1.3, b.x, b.y - z * .4); g.bezierCurveTo(b.x + z * .7, b.y - z * 1.3, b.x + z * 1.6, b.y - z * .2, b.x, b.y + z); } else g.arc(b.x, b.y, b.shape ? z * 1.6 : z, 0, TAU); g.fill(); g.globalAlpha = 1; return true; });
     D.wait.step(dt); var n = now && now.p && now.p.length, tip = n ? { x: now.p[n - 4], y: now.p[n - 3] } : H; if (S.on) S.before(g, t, tip, dt); D.wait.paint(g, t);
     fresh.forEach(function (s) { D.ink(g, s, 0); });
-    if (n) { D.ink(g, now, 0); if (mirror && !D.awake) { g.save(); g.translate(D.W, 0); g.scale(-1, 1); D.ink(g, now, 0); g.restore(); } }
+    if (n) { // only the new pieces are painted, so a long line is as quick as a short one
+      for (var i = now.done + 1; i < n / 4; i++) D.dab(wg, now, i, 0); now.done = Math.max(0, n / 4 - 1); if (now.t && performance.now() - now.at > 90 && ms - (H ? H.t : 0) > 90) scratch(0);
+      var line = function () { if (n <= 4) { g.fillStyle = now.c; g.beginPath(); g.arc(now.p[0], now.p[1], Math.max(1.2, now.dot * .62), 0, TAU); g.fill(); } g.drawImage(wet, 0, 0, D.W, D.H); D.tail(g, now); };
+      line(); if (mirror && !D.awake) { g.save(); g.translate(D.W, 0); g.scale(-1, 1); line(); g.restore(); }
+    }
     if (H) {
       g.strokeStyle = rub ? "#F5F0E4" : colour; g.lineWidth = 2; g.beginPath(); g.arc(H.x, H.y, rub ? 18 : Math.max(3, H.w * .7), 0, TAU); g.stroke();
       if (D.awake) { var r = $("wake").getBoundingClientRect(), a = Math.atan2(H.y - r.top - 30, H.x - r.left - r.width / 2); [["p1", 17], ["p2", 43]].forEach(function (q) { $(q[0]).setAttribute("cx", q[1] + Math.cos(a) * 5); $(q[0]).setAttribute("cy", 15 + Math.sin(a) * 5); }); }
@@ -153,6 +174,6 @@
   var inApp = false; try { inApp = window.parent !== window && !!parent.LE; } catch (_) { }
   if (inApp) { D.show.inApp(); $("home").hidden = false; $("home").onclick = function () { parent.postMessage({ doodle: "close" }, location.origin); }; }
   addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); undo(); } });
-  function size() { D.dpr = Math.min(2, devicePixelRatio || 1); D.W = innerWidth; D.H = innerHeight; [page, still].forEach(function (c) { c.width = Math.round(D.W * D.dpr); c.height = Math.round(D.H * D.dpr); }); redraw(); D.story.resize(); D.school.resize(); }
+  function size() { D.dpr = Math.min(2, devicePixelRatio || 1); D.W = innerWidth; D.H = innerHeight; [page, still, wet].forEach(function (c) { c.width = Math.round(D.W * D.dpr); c.height = Math.round(D.H * D.dpr); }); if (now) now.done = 0; redraw(); D.story.resize(); D.school.resize(); }
   addEventListener("resize", size); load(); size(); samples(); dare(); if (!D.strokes.length) D.say("Draw it high and it flies. Draw it low and it walks"); requestAnimationFrame(frame);
 })(window.DD);
