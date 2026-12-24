@@ -5,13 +5,13 @@
 [data-place=apps],body[data-tab=apps]{--pc:#45DB90;--pc1:#A6F3CB;--pc2:#1FB46B;--pc3:#128049}
 [data-place=you],body:is([data-tab=you],[data-tab=soul]){--pc:#AD90FF;--pc1:#D9CBFF;--pc2:#8562E8;--pc3:#5F40BC}
 .bk-art{display:block;overflow:visible}.bk-l{fill:var(--pc2)}.bk-r{fill:var(--pc3)}.bk-t{fill:var(--pc1)}.bk-s{fill:var(--pc3);opacity:.32}
-.bk-ink{fill:#0B0D12}.bk-w{fill:#fff}.bk-pole,.bk-wave,.bk-smile,.bk-fold{fill:none;stroke:#0B0D12;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.bk-fold{stroke:var(--pc2);stroke-width:4}
+.bk-ink{fill:var(--syahi2)}.bk-w{fill:#fff}.bk-pole,.bk-wave,.bk-smile,.bk-fold{fill:none;stroke:var(--syahi2);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.bk-fold{stroke:var(--pc2);stroke-width:4}
 
 /* Home is one still picture: the page never zooms under two fingers */
 html:not(.cx-on) body[data-tab=world]:not(.le-modal),.wd,.wd *{touch-action:pan-x pan-y}
-.wd{background:#0B0D12;overflow:hidden;user-select:none;-webkit-user-select:none}
+.wd{background:var(--raat2);overflow:hidden;user-select:none;-webkit-user-select:none}
 .bk{position:absolute;inset:64px max(12px,env(safe-area-inset-right)) calc(var(--le-bottom) + 8px) max(12px,env(safe-area-inset-left));display:grid;gap:10px;grid-template:1.18fr 1fr 1fr/1fr 1fr;max-width:1240px;margin:0 auto}
-.wd-tag{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;min-width:0;min-height:0;padding:16px 18px;border:0;border-radius:24px;background:var(--pc);color:#0B0D12;font:inherit;text-align:left;overflow:hidden;cursor:pointer;transition:transform var(--m-quick) var(--ease)}
+.wd-tag{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;min-width:0;min-height:0;padding:16px 18px;border:0;border-radius:24px;background:var(--pc);color:var(--syahi2);font:inherit;text-align:left;overflow:hidden;cursor:pointer;transition:transform var(--m-quick) var(--ease)}
 .wd-tag b{font:800 min(1.375rem,34px)/1.15 var(--f-ui);letter-spacing:-.01em}
 .bk-v{position:relative;z-index:1;max-width:58%;font:600 min(1rem,24px)/1.25 var(--f-ui);font-variant-numeric:tabular-nums}
 .bk-num strong{display:block;font:800 clamp(2.5rem,12vw,4rem)/1 var(--f-ui);letter-spacing:-.04em}
@@ -26,7 +26,7 @@ html:not(.cx-on) body[data-tab=world]:not(.le-modal),.wd,.wd *{touch-action:pan-
 .bk-spread{position:fixed;inset:0;z-index:calc(var(--z-nav) + 1);background:var(--pc);pointer-events:none}
 
 /* the top of every page: the block he tapped, now as wide as the screen */
-.pt{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-height:104px;margin:0 0 6px;padding:0 0 14px;color:#0B0D12}
+.pt{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-height:104px;margin:0 0 6px;padding:0 0 14px;color:var(--syahi2)}
 .pt[hidden]{display:none}.pt .bk-v{max-width:none;font-size:1.125rem}.pt .bk-num strong{font-size:clamp(3.5rem,16vw,6rem)}
 .pt p.bk-v{margin:0}.pt .bk-v:not(.bk-num){font:800 clamp(1.625rem,7vw,2.5rem)/1.1 var(--f-ui)!important;letter-spacing:-.02em}
 .pt .bk-art{flex:none;height:112px;margin:0 0 -8px}

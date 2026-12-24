@@ -1,5 +1,5 @@
 // The stage: what every drawn theme shares. One 2D canvas behind the app, one thing for each place, dust in the air, drag to look around, rest when nobody touches it.
-// A theme calls LETHEME.stage(id, { col, home, tall, make(id, size), back(g, S), tip, board, edge, size }) and only says what things look like. The page says where a thing stands (.bk-art[data-art]).
+// A theme calls LETHEME.stage(id, { col, home, tall, make(id, size), back(g, S), tip, board, edge, mote, size }) and only says what things look like. The page says where a thing stands (.bk-art[data-art]).
 (() => {
   const W = window, D = document, root = D.documentElement, X = .866, rgba = (c, a) => "rgba(" + c.map(Math.round) + "," + a + ")", mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), seeded = n => () => (n = (n * 16807) % 2147483647) / 2147483647;
   const iso = (x, y, z) => [(x - y) * X, (x + y) * .5 - z];
@@ -24,7 +24,7 @@
     const e = ents[0]; if (!e.home || !e.live || e.a < .05) return; const box = [...D.querySelectorAll('#world .wd-tag[data-place="quests"]>b,#world .wd-tag[data-place="quests"] .bk-v')].map(n => { const q = D.createRange(); q.selectNodeContents(n); return q.getBoundingClientRect(); }).filter(r => r.width); if (!box.length) return;
     const l = Math.min(...box.map(r => r.left)) - 22, t = Math.min(...box.map(r => r.top)) - 9, w = Math.max(...box.map(r => r.right)) + 22 - l, h = Math.max(...box.map(r => r.bottom)) + 11 - t, k = T.edge || COL.quests; g.globalAlpha = e.a; g.beginPath(); if (g.roundRect) g.roundRect(l, t, w, h, 14); else g.rect(l, t, w, h); g.fillStyle = T.board; g.fill(); g.lineWidth = 2; g.strokeStyle = rgba(k, 1); g.shadowColor = rgba(k, 1); g.shadowBlur = 18 * dpr; g.stroke(); g.shadowBlur = 0; g.globalAlpha = 1; }
   function paint() { g.setTransform(dpr, 0, 0, dpr, 0, 0); T.back(g, S());
-    for (const p of motes) { const y = ((p[1] - clock * .012 * p[2]) % 1 + 1) % 1, a = (.18 + .3 * Math.sin(clock * .8 + p[3])) * p[2]; if (a <= 0) continue; g.fillStyle = rgba(mix(tint, [255, 226, 180], .55), a); g.beginPath(); g.arc((p[0] + Math.sin(clock * .2 + p[3]) * .012) * vw, y * vh, .8 + p[2] * 1.1, 0, 7); g.fill(); }
+    for (const p of motes) { const y = ((p[1] - clock * .012 * p[2]) % 1 + 1) % 1, a = (.18 + .3 * Math.sin(clock * .8 + p[3])) * p[2]; if (a <= 0) continue; g.fillStyle = rgba(mix(tint, (T.mote || [255, 226, 180]), .55), a); g.beginPath(); g.arc((p[0] + Math.sin(clock * .2 + p[3]) * .012) * vw, y * vh, .8 + p[2] * 1.1, 0, 7); g.fill(); }
     for (const e of ents) { if (e.a < .01 || e.r < 3) continue; const t = thing(e.id, e.gr || e.r), k = e.r * dpr / t.s0 / dpr, w = t.c.width * k, h = t.c.height * k; g.globalAlpha = e.a; g.drawImage(t.c, e.x - w / 2, e.y - h / 2, w, h); if (t.tip && T.tip) T.tip(g, S(), e.x + t.tip[0] * k, e.y + t.tip[1] * k, e.r, e.a); g.globalAlpha = 1; }
     sign(); }
   function size() { vw = W.innerWidth; vh = W.innerHeight; dpr = Math.min(slow ? 1 : 2, W.devicePixelRatio || 1); cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); T.size && T.size(); }

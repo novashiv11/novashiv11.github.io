@@ -1,9 +1,9 @@
 /* CODEX shell: full-screen dark screen for the Law tree. Palette from the approved mock (design-final/umbra-game.html). */
 .cx-open{flex:none;min-height:44px;padding:0 14px;border-radius:99px;font-size:var(--t-sm);background:var(--gali);color:var(--kagaz);border:1px solid var(--rekha)}
-.cx{--pg:#0A0C12;--s1:#12151D;--s2:#1B1F2A;--ln:#2C3140;--tx:#F3EFE6;--qt:#A8A49A;--ok:#3FE08C;--run:#5CB8FF;--old:#F5B041;--bad:#FF6B5E;--own:#FF4FA3;
+.cx{--pg:var(--raat);--s1:var(--gali);--s2:var(--chhat);--ln:var(--rekha);--tx:var(--kagaz);--qt:var(--dhool);--ok:var(--taaza);--run:var(--chalu);--old:var(--baasi);--bad:var(--toota);--own:var(--rani);
   position:fixed;inset:0;z-index:var(--z-overlay,60);display:flex;flex-direction:column;
   padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));
-  background:var(--pg);color:var(--tx);color-scheme:dark;font:400 .9375rem/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;box-sizing:border-box}
+  background:var(--pg);color:var(--tx);color-scheme:var(--scheme);font:400 .9375rem/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;box-sizing:border-box}
 .cx[hidden]{display:none}
 .cx *,.cx *::before,.cx *::after{box-sizing:border-box}
 html.cx-on,html.cx-on body{overflow:hidden}
