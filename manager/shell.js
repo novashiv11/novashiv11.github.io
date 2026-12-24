@@ -30,13 +30,13 @@
   // FAST FINGERS: when a layer opens or closes, the second tap of a double tap would land on whatever is there now. So for 350 ms a tap at the SAME place
   // does nothing, and a sheet that just opened also ignores a tap outside its controls. A tap elsewhere, Escape and Back are never held.
   // settle() is called by every layer (sheets here; More, the Codex and the World on their own); settle(true) also counts when his tap was longer ago (the World walks first).
-  var WAIT = 350, tap = null, now = false, hush = null, dead = false, clock = function () { return new Event("t").timeStamp; }; // the same clock as the taps, so a tap that waited behind slow work is judged by when he made it
+  var WAIT = 350, tap = null, down = null, now = false, hush = null, dead = false, clock = function () { return new Event("t").timeStamp; }; // the same clock as the taps, so a tap that waited behind slow work is judged by when he made it
   function settle(always, opened) { var n = clock(), own = tap && (always === true || now || n - tap.t < WAIT); if (own || opened) hush = { x: own ? tap.x : -999, y: own ? tap.y : -999, t: n, open: !!opened }; }
-  function held(e) { if (!hush || e.timeStamp - hush.t > WAIT) return false; if (Math.hypot(e.clientX - hush.x, e.clientY - hush.y) < 32) return true;
+  function held(e) { if (!hush || e.timeStamp - hush.t > WAIT) return false; var at = e.type === "click" && down || { x: e.clientX, y: e.clientY }; /* a click is judged by where the finger went down: its own place is rounded, and one tap got two answers (24 Dec) */ if (Math.hypot(at.x - hush.x, at.y - hush.y) < 32) return true;
     return hush.open && !!cur && !(e.target.closest && e.target.closest("a,button,input,select,textarea,label,summary,[role=button]")); }
   ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(function (k) { W.addEventListener(k, function (e) {
     if (!e.isTrusted || k === "click" && !e.detail) return; // a key or a screen reader pressed it: never held
-    if (k === "pointerdown") dead = held(e); else if (k === "click" && !dead) dead = held(e);
+    if (k === "pointerdown") { down = { x: e.clientX, y: e.clientY }; dead = held(e); } else if (k === "click" && !dead) dead = held(e);
     if (dead) { e.stopImmediatePropagation(); if (k === "mousedown" || k === "click") e.preventDefault(); if (k === "click") dead = false; }
     else { tap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
       if (k === "click") { now = true; setTimeout(function () { now = false; }, 0); } } }, true); }); // now: what changes while this tap is being handled is its doing, however slow the phone is
