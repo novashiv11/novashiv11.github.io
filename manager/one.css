@@ -249,7 +249,7 @@ body:not([data-tab=world]):not([data-tab=locked]) header{margin-bottom:18px}body
 body[data-tab=world] header h1{gap:0!important;padding-left:0!important;margin-left:0!important}body[data-tab=world] header h1 .tag{padding:0!important;margin:0 0 4px 0!important}
 
 /* 24. themes: the picker on You, and no flash of another look while a theme's file loads */
-html.th-wait body>:not(#le-wait):not(.sp-cv){opacity:0}
+html.th-wait body>:not(#le-wait):not(.th-cv){opacity:0}
 .th h3{margin:18px 0 10px;font:700 1rem/1.3 var(--f-ui)}.th-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(9.5rem,100%),1fr));gap:10px}
 .th-c{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch!important;align-content:start;gap:2px;padding:10px 10px 14px;border:0;border-radius:var(--one-r);background:var(--one-card);color:var(--kagaz);text-align:left;font:inherit;cursor:pointer}.th-c[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--kagaz)}.th-c:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
 .th-c b{margin:8px 4px 0;font:700 1rem/1.3 var(--f-ui)}.th-c small{margin:0 4px;font-size:.8125rem;line-height:1.35;color:var(--dhool)}
@@ -259,3 +259,4 @@ html.th-wait body>:not(#le-wait):not(.sp-cv){opacity:0}
 @media (max-width:599px){.mp-node[data-state=here] .mp-lab{margin-top:calc(var(--nh)*.16 + 1.1*var(--fs) + 9px)}}
 @media (max-height:480px) and (orientation:landscape){header{margin-bottom:4px!important}#ideas .dk-tray{padding-top:2px!important}}
 @media (min-width:600px) and (max-width:30em){#cockpit .ck-gauges{grid-template:auto auto/repeat(2,minmax(0,1fr))!important}} /* a tablet at twice the text: two and two, not four thin ones */
+.th-c i[data-kind=city]{grid-template:none;display:flex;align-items:flex-end;justify-content:center;gap:5px;padding:8px 10px 0}.th-c i[data-kind=city] u{width:15%;height:58%;border-radius:2px 2px 0 0;background:radial-gradient(circle at 30% 20%,var(--d) 0 1.2px,transparent 1.6px) 0 0/7px 8px,linear-gradient(#1B2340,#111729);box-shadow:inset 0 2px 0 var(--d)}.th-c i[data-kind=city] u:first-child{order:2;height:92%;width:22%}.th-c i[data-kind=city] u:nth-child(2){height:76%}.th-c i[data-kind=city] u:nth-child(4){order:3;height:66%}.th-c i[data-kind=city] u:nth-child(5){order:4;height:46%}
