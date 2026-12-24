@@ -14,7 +14,7 @@
     { code: "KTC", name: "Kitchen", meaning: "Cooking at home more often", projects: [
       { id: "KTC-01", name: "Sunday batch", goal: "Cook for the week on Sunday", done_means: "four Sundays in a row", owner: "Shiv", state: "idle",
         items: [{ id: "K2", st: "open", t: "Get five lunch boxes" }, { id: "K3", st: "done", t: "Write a shopping list template" }] }] }
-  ], you: [{ id: "S1", st: " ", t: "Pick the paint colour for the shelf", note: "Garden: two tins to choose from, and the shelf waits for one" }, { id: "S2", st: " ", t: "Say yes or no to the weekend trip", note: "The seats are held until Thursday" }] };
+  ], you: [{ id: "S1", st: " ", t: "Pick the paint colour for the shelf", note: "Garden: two tins to choose from, and the shelf waits for one" }, { id: "S2", st: " ", t: "Say yes or no to the weekend trip", note: "The seats are held until Thursday" }], later: [{ id: "S3", st: " ", t: "Paint the shelf", note: "Two thin coats", waits: { t: "Pick the paint colour for the shelf" } }, { id: "S4", st: " ", t: "Put the herbs on the shelf", note: "Basil on the sunny side", waits: { id: "S3", t: "Paint the shelf" } }] };
   var sec = D.createElement("section"); sec.id = "qst"; sec.className = "qst"; sec.setAttribute("data-sec", "quests"); sec.setAttribute("aria-label", "Quest board");
   var foot = wrap.querySelector("footer"); wrap.insertBefore(sec, foot && foot.parentNode === wrap ? foot : null);
   var data = null, err = "", lane = "missions", reorder = false, sheet = null, more = {}, sentL = {}, shelfOpen = false;
@@ -43,7 +43,7 @@
     var run = lines.filter(function (l) { return l.st === "run" && !side(l); }), open = lines.filter(function (l) { return l.st === "open" && !side(l); });
     var ord = store(), rank = {}; ord.forEach(function (id, n) { rank[id] = n; });
     open.forEach(function (l, n) { l.n0 = n; }); open.sort(function (a, b) { var ra = a.id in rank ? rank[a.id] : 1e6 + a.n0, rb = b.id in rank ? rank[b.id] : 1e6 + b.n0; return ra - rb; });
-    return { own: own, d: d, you: you, run: run, open: open, side: lines.filter(function (l) { return side(l) && l.st !== "done"; }), done: lines.filter(function (l) { return l.st === "done"; }), projs: projs, at: at, custom: ord.length > 0 };
+    return { own: own, d: d, you: you, later: (own ? q && q.later : SAMPLE.later) || [], run: run, open: open, side: lines.filter(function (l) { return side(l) && l.st !== "done"; }), done: lines.filter(function (l) { return l.st === "done"; }), projs: projs, at: at, custom: ord.length > 0 };
   }
   // ---- pieces ----
   function lamp(st) { return mk("i", "qst-l", null, { "data-st": st, "aria-hidden": "true" }); }
@@ -128,7 +128,7 @@
     you.forEach(function (i) { y.append(card(youLine(i), "you", M)); });
     var s = mk("div", "qst-lane", null, { "data-lane": "side", role: "tabpanel", id: "qst-p-side", "aria-label": "Side quests" }); s.append(mk("h3", "qst-lh", "Side quests"), mk("p", "qst-note", "Ideas and parked lines. Not in the mission order."));
     M.side.forEach(function (l) { s.append(card(l, "side", M)); }); if (!M.side.length) s.append(mk("p", "qst-empty", failed(M) ? "Not loaded yet" : "No side quests"));
-    lanes.append(y, missions(M), s); out.push(lanes);
+    var lt = later(M); if (lt) y.append(lt); lanes.append(y, missions(M), s); out.push(lanes);
     var proven = M.done.filter(function (l) { return l.proof; }), shelf = mk("details", "qst-shelf", null, { "data-testid": "qst-shelf" });
     var sm = mk("summary"); sm.append(ic(I.cup), mk("span", "", "Trophy shelf"), mk("b", "qst-k", proven.length)); shelf.append(sm);
     shelf.append(mk("p", "qst-note", "Only lines with a proof (version or commit) count. The data has no done dates yet, so this is every done line."));
@@ -197,8 +197,12 @@
     var wrapM = mk("div", "qst-mapwrap"); if (failed(M)) wrapM.append(sorry(M)); wrapM.append(map, head);
     if (wide) { var col = mk("div", "qst-pcol"), pane = mk("aside", "qst-pane", null, { "data-testid": "qst-pane", "aria-label": "Selected quest" }), id = sel || (M.run[0] && M.run[0].id) || (you[0] && you[0].id) || "";
       var l = find(id, M); if (l) pane.append.apply(pane, body(l, M, true)); else pane.append(mk("p", "qst-note", "Tap a quest on the trail")); col.append(pane); wrapM.append(col); wrapM.classList.add("wide"); }
-    return [wrapM];
+    return [wrapM, later(M)].filter(Boolean);
   }
+  // moves that open when another one is done (C246): lights on a thread, in the order they open
+  function later(M) { var L = M.later || []; if (!L.length) return null; var box = mk("section", "qst-later", null, { "aria-label": "Opens later", "data-testid": "qst-later" }), li = [], th = [], at = {}; box.append(mk("h3", "qst-lat", "Opens later"));
+    L.forEach(function (i, n) { var b = mk("button", "fd-x", null, { type: "button", "data-later": i.id }), e = mk("i"), s = mk("span"); s.append(mk("b", "", i.say || W.LE.move(i)), mk("small", "", "After: " + (i.waits.say || W.LE.move(i.waits)))); b.append(e, s); b.addEventListener("click", function () { W.COCKPIT.decide(i); }); li.push({ e: e, r: 17, kind: "room", dim: .7 }); at[i.id] = n; if (at[i.waits.id] != null) th.push([at[i.waits.id], n]); box.append(b); });
+    if (W.STARS) setTimeout(function () { if (box.isConnected) W.STARS(box, li, th); }, 0); return box; }
   function headBar(M, v) { var head = mk("div", "qst-head"); head.append(mk("h2", "qst-h", "Quests")); if (!M.own) head.append(mk("span", "qst-stamp", "Sample", { "data-testid": "qst-sample" })); else if (W.MGRQ && W.MGRQ.you) head.append(mk("small", "qst-when", null, { "data-age-of": "queue", "data-age-word": W.MGRQSTATE && W.MGRQSTATE.dataAt ? "updated" : "checked" }));
     if (v === "list") { var b = mk("button", "qst-vb", null, { type: "button", "data-view": "map", "data-testid": "qst-view-map" }); b.append(ic(I.map, 18), mk("span", "", "Back to the trail")); head.append(b); } return head; }
   // ---- render ----

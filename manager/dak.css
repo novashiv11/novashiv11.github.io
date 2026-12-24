@@ -7,7 +7,7 @@ body[data-tab=ideas],body[data-tab=you]{background:var(--raat);color:var(--kagaz
 #ideas .psub,#ideas small{color:var(--qt)}
 /* ---- the post office: a sign, the counter with the letters that wait on him, the pigeonhole wall behind it ---- */
 body:is([data-tab=ideas],[data-tab=you]){overflow-x:clip}
-#ideas{--wood:#322B22;--wood2:#241F1A;--edge:#4D4131;--paper:var(--kagaz);--ink:var(--gali);margin:0 calc(50% - 50vw)!important;padding:0!important;max-width:none;border:0;border-radius:0;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"sign" "tray" "wall" "dock";grid-template-rows:auto auto 1fr auto;position:relative;
+#ideas{--wood:#322B22;--wood2:#241F1A;--edge:#4D4131;--paper:var(--kagaz);--ink:var(--gali);margin:0 calc(50% - 50vw)!important;padding:0!important;max-width:none;border:0;border-radius:0;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"sign" "tray" "news" "wall" "dock";grid-template-rows:auto auto 1fr auto;position:relative;
   background:radial-gradient(70% 220px at 50% 40px,#F5B0412E,transparent),linear-gradient(#2B251E,#171412)!important}
 #ideas .ibox,#ideas .dk-stream{display:contents}
 .dk-head{grid-area:sign;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px var(--gutter) 0;position:relative;min-height:18px;box-sizing:border-box}
