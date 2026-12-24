@@ -44,13 +44,6 @@ html.cx-on .le-next,html.core-on .le-next,body[data-tab=locked] .le-next{display
 /* 3. the map sheet: five doors in the picture, the rooms inside them right under it */
 .ms-mg{grid-template-rows:repeat(5,4px)!important;gap:2px 3px!important}
 .ms-mg i{border-radius:2px}
-.ms-rooms{display:grid;gap:14px;margin:0 16px 16px}.ms-rg h4{margin:0 0 6px!important}
-.ms-rr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.ms-room{display:grid;gap:2px;align-content:center;justify-items:start;white-space:normal;min-height:56px;padding:8px 12px;border:1px solid var(--one-line);border-radius:12px;background:var(--one-card);color:var(--kagaz);text-align:left;cursor:pointer}
-.ms-room b{font:700 .9375rem/1.2 var(--f-ui)}.ms-room span{font:500 .8125rem/1.25 var(--f-ui);color:var(--dhool)}.ms-room span:empty{display:none}
-.ms-room.here{box-shadow:inset 0 0 0 2px var(--kagaz)}.ms-room:focus-visible{outline:3px solid var(--chalu);outline-offset:2px}
-.ms-city{height:clamp(300px,96vw,460px)}
-@media (max-width:22em){.ms-rr{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* 4. HQ: his next step stands in the bar below, so the tower starts with its floors */
 @media (min-width:600px){#cockpit:not(:has(.ck-move)){grid-template-rows:auto 1fr auto auto}}
@@ -234,16 +227,13 @@ body:not([data-tab=world]):not([data-tab=locked]) header{margin-bottom:18px}body
 @media (min-width:1000px) and (orientation:landscape){.phs{padding-top:0}}
 
 /* 22. the map sheet: the same five blocks, smaller, then the rooms inside each */
-.ms-city.wd{height:auto!important;min-height:0!important;margin:0 16px 18px;background:none;overflow:visible}.ms-city .bk{position:relative;inset:auto!important;height:320px;gap:8px}
-.ms-city .wd-tag{padding:12px 14px;border-radius:18px;outline-offset:3px}.ms-city .wd-tag b{font-size:1.125rem}.ms-city .bk-num strong,.ms-city .wd-tag[data-place=quests] .bk-num strong{font-size:2rem}.ms-city .wd-tag.here{box-shadow:0 0 0 3px var(--raat2),0 0 0 6px var(--kagaz)}
-.ms-room{border:0}
 .sf-head h1,#soul h1{letter-spacing:-.02em}
-.wd-tag .bk-v{white-space:normal;overflow-wrap:break-word}.ms-city .wd-tag:not([data-place=quests]) .bk-art{height:62%}
+.wd-tag .bk-v{white-space:normal;overflow-wrap:break-word}
 
 /* 23. HQ on a phone: the four numbers fit the first screen. Picture beside the number */
 @media (max-width:699px){#cockpit .ck-g,#cockpit .ck-g[data-ck-g=limits]{position:relative;padding:12px 14px!important;gap:0}#cockpit .ck-g .ck-pic,#cockpit .ck-g[data-ck-g=limits] .ck-pic{position:absolute;top:12px;right:12px;height:40px}.ck-pic .ck-art{height:40px!important}.ck-tank{width:40px;height:40px;border-radius:10px}.ck-g .ck-rv .ck-n{font-size:2rem!important}.ck-gs{font-size:.8125rem!important;margin-top:2px}#cockpit .ck-hero{padding:10px 14px}}
-.ck-gh .ck-rv{line-height:1.1}.ms-city .bk-v{max-width:none}
-@media (max-width:19.9em){.ms-city .bk{height:auto;grid-template:repeat(5,auto)/minmax(0,1fr)}.ms-city .wd-tag{min-height:60px}#cockpit .ck-pic{display:none!important}.ck-tile{padding-inline:0!important}}
+.ck-gh .ck-rv{line-height:1.1}
+@media (max-width:19.9em){#cockpit .ck-pic{display:none!important}.ck-tile{padding-inline:0!important}}
 /* while Claude runs, one blue light breathes beside the version */
 .ck-hero.ck-run{position:relative}.ck-hero.ck-run::after{content:"";position:absolute;right:18px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--chalu);animation:ck-breathe 3.6s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.ck-hero.ck-run::after{animation:none}}
 
@@ -269,3 +259,24 @@ html.th-wait body>:not(#le-wait):not(.th-cv){opacity:0}
 .th-c i[data-kind=books] u{width:13%;height:70%;margin-bottom:5px;border-radius:2px 2px 0 0;background:linear-gradient(transparent 12%,#E2B86C 12% 15%,transparent 15% 80%,#E2B86C 80% 83%,transparent 83%),linear-gradient(90deg,rgba(0,0,0,.5),transparent 40%,rgba(0,0,0,.45)),var(--d)}
 .th-c i[data-kind=books] u:nth-child(2n){height:82%;width:10%}
 .yo-tho{display:flex;align-items:center;gap:14px;min-height:88px;padding:12px 18px;border-radius:var(--one-r);background:var(--one-card);color:var(--one-ink);text-decoration:none}.yo-tho svg{flex:none;width:64px;height:64px;fill:none;stroke:var(--one-you,#A98FFF);stroke-width:1.5}.yo-tho circle{fill:var(--one-you,#A98FFF);stroke:none}.yo-tho span{flex:1;min-width:0}.yo-tho b{display:block;font-size:1.25rem;line-height:1.2}.yo-tho small{display:block;font-size:.9375rem;line-height:1.35;color:var(--one-soft,inherit)}
+
+/* 25. what came from what: a thread of lights from your words to the rule it left (came.js) */
+.came,.came *{white-space:normal}.came{min-width:0;box-sizing:border-box;margin:14px 0;padding:12px 12px 14px;border-radius:var(--one-r,20px);background:rgba(120,140,220,.1);text-align:left}
+.came[hidden]{display:none}.wcard>.came{grid-column:1/-1;margin:0}
+.came-h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}.came-h h4{margin:0 4px;font:650 .9375rem/1.3 var(--f-ui)}
+.came-b{min-height:44px;padding:0 14px;border:0;border-radius:22px;background:rgba(255,255,255,.1);color:inherit;font:650 .9375rem/1 var(--f-ui)}
+.came-l{display:flex;gap:0;margin-top:2px}
+.came.came.came .came-n{--c:#8FB4FF;position:relative;flex:1 1 0;min-width:0;min-height:74px;width:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;border-radius:14px;padding:8px 2px 6px;border:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer}
+.came.came.came .came-said{--c:#B79BFF}.came.came.came .came-live{--c:#5FE0A8}.came.came.came .came-rule{--c:#FFC15C}.came.came.came .came-more{--c:#7FD6F2}
+.came-n i{width:16px;height:16px;margin:4px;border-radius:50%;background:radial-gradient(circle,#fff 0 16%,var(--c) 42%,transparent 72%);box-shadow:0 0 12px 2px color-mix(in srgb,var(--c) 45%,transparent);transition:transform .2s}
+.came-n[aria-pressed=true] i{transform:scale(1.7)}
+.came.came.came .came-n+.came-n::before{content:"";position:absolute;top:19px;right:calc(50% + 16px);width:calc(100% - 32px);height:2px;border-radius:1px;background:linear-gradient(90deg,transparent,var(--c));opacity:.7}
+.came.came.came .came-n b{display:block;margin:0;font:650 .8125rem/1.2 var(--f-ui);overflow-wrap:anywhere}.came-n small{font-size:.8125rem;line-height:1.2;opacity:.85}
+.came-n.none{cursor:default;opacity:.7}.came-n.none i{background:none;box-shadow:inset 0 0 0 2px var(--c)}
+.came.came.came .came-n[aria-pressed=true] b{color:color-mix(in srgb,var(--c) 45%,currentColor)}
+.came-p{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:6px}
+.came.came.came .came-o{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:48px;margin:0!important;padding:10px 14px;border:0;border-radius:14px;background:rgba(255,255,255,.07);color:inherit;font:inherit;text-align:left}
+button.came-o{cursor:pointer}
+.came-o b{display:block;font:600 1.0625rem/1.4 var(--f-ui);overflow-wrap:anywhere}.came-o small{display:block;margin-top:2px;font-size:.8125rem;opacity:.85}
+.came button:focus-visible{outline:2px solid var(--c,#8FB4FF);outline-offset:2px;border-radius:14px}
+@media (prefers-reduced-motion:reduce){.came-n i{transition:none}}

@@ -14,6 +14,7 @@ const day = (d) => { const [, m, dd] = d.split("-"); return +dd + " " + MON[+m -
 const roles = {
   billing: { label: "Billing analyst", name: "Alex", mods: ["chargeable", "ecalc", "access"], approve: false, hint: "Job Billing, Quote Calculator" },
   desk: { label: "Service desk", name: "Jordan", mods: ["service", "ecalc", "access"], approve: false, hint: "Service Dashboard, Quote Calculator" },
+  eng: { label: "Engineer", name: "Riley", mods: ["service", "access"], approve: false, hint: "Builds changes, can never approve their own" },
   admin: { label: "OSS admin", name: "Sam", mods: ["chargeable", "service", "ecalc", "access", "survey", "inventory"], approve: true, hint: "Every module, can approve forms" },
 };
 const mods = [
@@ -78,6 +79,8 @@ const amt = (f) => rates[f.job] * f.hrs;
 const OPEN = ["New", "In progress", "Approved", "Awaiting approval"];
 
 let user = null;
+const estate = OSSESTATE({ apps: APPS, mods, can: (id) => can(id), go: (h) => go(h), ask: (id) => { S.access = id; go("m-access"); }, esc });
+const ship = window.OSSDELIVERY ? OSSDELIVERY({ me: () => user, log: (t) => log(t), toast: (t) => toast(t), render: () => render(), esc }) : null;
 const S = { cf: { st: "All", q: "", sel: null, newf: false }, gt: { ty: "All", st: "Open", pri: "", sel: null }, q: "", access: "", scan: null };
 
 // Audit trail: every action is recorded here, in memory only (gone on reload, like everything in this sample).
@@ -93,10 +96,10 @@ function signOut() { user = null; render(); }
 
 function signin() {
   return `<section class="signin">
-  <div class="art">
+  <div class="art"><canvas aria-hidden="true"></canvas>
    <h1>OSS <span>ONE</span>. Every legacy tool, one app.</h1>
    <p>Today these are separate apps, each with its own login, look and quirks. Here they are modules of one app, with one sign-in, one search and one place to patch.</p>
-   <div class="mods">${mods.map((m) => m.live ? `<button type="button" class="mt" data-pm="${m.id}">${m.name}<small>Tap to open after sign-in</small></button>` : `<button type="button" class="mt l" disabled aria-disabled="true">${m.name}<small>Soon</small></button>`).join("")}</div>
+   <div class="mods">${mods.map((m) => m.live ? `<button type="button" class="mt" data-pm="${m.id}"><span class="kn">${estate.icon(m.name, 1)}${m.name}</span><small>Tap to open after sign-in</small></button>` : `<button type="button" class="mt l" disabled aria-disabled="true"><span class="kn">${estate.icon(m.name)}${m.name}</span><small>Soon</small></button>`).join("")}</div>
    <p style="font-size:14px">Dashed modules (soon) join in Constellation. ${APPS.length} apps in the plan.</p>
   </div>
   <form id="sso">
@@ -116,6 +119,7 @@ function shell(inner, cur) {
    <nav class="nav">
     <a href="#home" class="${cur === "home" ? "on" : ""}">Home</a>
     <a href="#apps" class="${cur === "apps" ? "on" : ""}">All apps<span class="c">${APPS.length}</span></a>
+    ${ship ? `<a href="#delivery" class="${cur === "delivery" ? "on" : ""}">Delivery${ship.count() ? `<span class="c">${ship.count()}</span>` : ""}</a>` : ""}
     <a href="#patch" class="${cur === "patch" ? "on" : ""}">Patch once</a>
     <a href="#trust" class="${cur === "trust" ? "on" : ""}">Trust &amp; audit<span class="c">${audit.length}</span></a>
     <div class="h">Modules</div>
@@ -137,20 +141,17 @@ function home() {
     ...tickets.map((t) => ({ d: t.d, h: `<a href="#" data-gt="${t.id}">${t.id}</a> ${esc(t.title)}`, m: "Service Dashboard", ok: can("service") })),
     ...ests.map((e) => ({ d: e.d, h: `<b>${e.id}</b> ${esc(e.desc)} · ${esc(e.cust)}`, m: "Quote Calculator", ok: can("ecalc") })),
   ].filter((x) => x.ok).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 7);
-  const k = [];
-  if (can("chargeable")) k.push(`<button class="kpi hot" data-go="cf:Submitted"><span>Forms waiting for approval</span><b>${sub.length}</b><span>${eur(sub.reduce((s, f) => s + amt(f), 0))} to bill</span></button>`,
-    `<button class="kpi" data-go="cf:Draft"><span>Drafts not submitted</span><b>${forms.filter((f) => f.st === "Draft").length}</b><span>Job Billing</span></button>`);
-  if (can("service")) k.push(`<button class="kpi ${can("chargeable") ? "" : "hot"}" data-go="gt:P1"><span>Open P1 incidents</span><b>${p1.length}</b><span>Service Dashboard</span></button>`,
-    `<button class="kpi" data-go="gt:Open"><span>Open tickets</span><b>${open.length}</b><span>Incidents and changes</span></button>`);
+  const k = [], tile = (n, go, num, say, hot) => k.push(`<button class="kpi${hot ? " hot" : ""}" data-go="${go}"><span class="kn">${estate.icon(n)}${n}</span><b>${num}</b><span>${say}</span></button>`), dr = forms.filter((f) => f.st === "Draft").length;
+  if (can("chargeable")) tile("Job Billing", "cf:Submitted", sub.length, `wait for approval, ${eur(sub.reduce((s, f) => s + amt(f), 0))}. ${dr} drafts`, 1);
+  if (can("service")) tile("Service Dashboard", "gt:P1", p1.length, `urgent, of ${open.length} open tickets`, !can("chargeable"));
+  if (can("ecalc")) tile("Quote Calculator", "to:m-ecalc", ests.length, "quotes. Price a new one");
+  if (can("access")) tile("Access Requests", "to:m-access", mods.filter((m) => m.live && can(m.id)).length, "apps you can open. Ask for more");
+  if (ship) k.push(`<button class="kpi" data-go="to:delivery"><span class="kn"><svg class="es-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h4M10 12h4M16 12h4M6 12a2 2 0 1 0 0 .1M12 12a2 2 0 1 0 0 .1M18 12a2 2 0 1 0 0 .1"/></svg>Delivery</span><b>${ship.count()}</b><span>changes need you</span></button>`);
   return `<div class="greet"><h1>${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}, ${esc(user.name)}</h1><p>Your work across every module you can open, in one place.</p></div>
   <div class="kpis">${k.join("")}</div>
   <div class="cols">
    <div class="box"><h3>Latest across your modules</h3><ul class="feed">${feed.map((x) => `<li><span>${x.h}</span><small>${x.m} · ${day(x.d)}</small></li>`).join("")}</ul></div>
-   <div class="box"><h3>Before and after</h3><div class="was">
-    <div><s>${APPS.length} apps</s><b>1 app</b><span class="sub">Modules, not separate apps</span></div>
-    <div><s>${APPS.length} logins</s><b>1 sign-in</b><span class="sub">Roles in one place</span></div>
-    <div><s>Days</s><b>1 check</b><span class="sub">for the next CVE, <a href="#patch">try it</a></span></div>
-   </div></div>
+   <button class="box esb" data-go="to:apps"><h3>Many apps become one</h3><canvas aria-hidden="true"></canvas><span class="sub">${APPS.length} apps, ${mods.filter((m) => m.live).length} inside already. See the whole picture.</span></button>
   </div>`;
 }
 
@@ -241,13 +242,7 @@ function lockedView(m) {
   return `<div class="box locked"><h2>${m.name} isn’t in your role</h2><p class="sub" style="margin:8px 0 14px">One sign-in doesn’t mean everyone sees everything. Roles decide which modules appear, and what you can do in them.</p><button class="pri" data-go="acc">Request access</button></div>`;
 }
 
-function appsView() {
-  const st = ["Launch", "Orbit", "Constellation"].map((s) => { const l = APPS.filter((a) => a.stage === s); return { s, n: l.length, live: l.filter((a) => mods.find((m) => m.id === a.mod && m.live)).length }; });
-  const what = { Launch: "1 week · Job Billing first", Orbit: "15 days · incidents and changes", Constellation: "3 months · every other app" };
-  return `<div class="bar"><h2>All apps, one plan</h2><span class="sub">${APPS.length} legacy apps become modules, in three stages, with a go / no-go after each.</span></div>
-  <div class="stages">${st.map((x) => `<div class="stage"><span class="sub">${what[x.s]}</span><b>${x.s}</b><div class="bar2"><i style="width:${Math.round((x.live / x.n) * 100)}%"></i></div><span class="sub">${x.live} of ${x.n} in OSS ONE</span></div>`).join("")}</div>
-  <div class="applist">${APPS.map((a) => { const m = mods.find((x) => x.id === a.mod && x.live); return `<div class="appc ${m ? "live" : ""}"><b>${esc(a.name)}</b><div class="meta">Today: ${esc(a.fw)} · ${esc(a.os)}</div>${m ? `<a href="#m-${a.mod}" class="tag">Module live →</a>` : `<span class="tag grey">${a.stage}</span>`}</div>`; }).join("")}</div>`;
-}
+const appsView = () => estate.view();
 
 // One control point: the next CVE is one check across the estate, not days of checking app by app.
 const affected = (a) => /^OldFrame [1-5]$/.test(a.fw); // made-up rule for a made-up CVE
@@ -282,7 +277,7 @@ function searchView() {
   ${fr.length ? `<div class="group"><h3>Job Billing</h3><ul class="feed box">${fr.map((f) => `<li><a href="#" data-cf="${f.id}">${f.id}</a> ${esc(f.job)} · ${esc(f.cust)} ${stTag(f.st)}<small>${eur(amt(f))}</small></li>`).join("")}</ul></div>` : ""}
   ${tr.length ? `<div class="group"><h3>Service Dashboard</h3><ul class="feed box">${tr.map((t) => `<li><a href="#" data-gt="${t.id}">${t.id}</a> ${esc(t.title)} ${priTag(t.pri)}<small>${esc(t.st)}</small></li>`).join("")}</ul></div>` : ""}
   ${er.length ? `<div class="group"><h3>Quote Calculator</h3><ul class="feed box">${er.map((e) => `<li><b>${e.id}</b> ${esc(e.desc)} · ${esc(e.cust)}<small>${eur(e.tot)}</small></li>`).join("")}</ul></div>` : ""}
-  ${ar.length ? `<div class="group"><h3>Apps</h3><ul class="feed box">${ar.map((a) => `<li><a href="#apps">${esc(a.name)}</a><small>${a.stage}</small></li>`).join("")}</ul></div>` : ""}</div>`;
+  ${ar.length ? `<div class="group"><h3>Apps</h3><ul class="feed box">${ar.map((a) => `<li><a href="#apps" data-app="${esc(a.name)}">${esc(a.name)}</a><small>${a.stage}</small></li>`).join("")}</ul></div>` : ""}</div>`;
 }
 
 // "Ask, don't hunt": plain words land on the right module with the right filter.
@@ -293,6 +288,7 @@ function route(q) {
   const cf = (st) => { if (!can("chargeable")) return deny("chargeable"); Object.assign(S.cf, { st, q: "", sel: null, newf: false }); go("m-chargeable"); };
   const gt = (o) => { if (!can("service")) return deny("service"); Object.assign(S.gt, { ty: "All", st: "Open", pri: "", sel: null }, o); go("m-service"); };
   if (/approv|waiting|pending/.test(t)) return cf("Submitted");
+  if (ship && /release|deploy|deliver|pipeline|roll ?back|\bch-\d+/.test(t)) { const m = t.match(/ch-\d+/); ship.open(m ? m[0].toUpperCase() : ""); return go("delivery"); }
   if (/draft/.test(t)) return cf("Draft");
   if (/invoiced|billed/.test(t)) return cf("Invoiced");
   if (/new form|raise|charge/.test(t)) { if (!can("chargeable")) return deny("chargeable"); Object.assign(S.cf, { st: "All", sel: null, newf: true }); return go("m-chargeable"); }
@@ -322,11 +318,12 @@ function trustView() {
 
 function render() {
   const app = $("#app");
-  if (!user) { app.innerHTML = signin(); bind(); return; }
+  if (!user) { app.innerHTML = signin(); bind(); estate.mini(app.querySelector(".art canvas")); return; }
   const h = (location.hash || "#home").slice(1);
   let inner, cur = "home";
   if (h === "search") inner = searchView();
   else if (h === "apps") { cur = "apps"; inner = appsView(); }
+  else if (h === "delivery" && ship) { cur = "delivery"; inner = ship.view(); }
   else if (h === "patch") { cur = "patch"; inner = patchView(); }
   else if (h === "trust") { cur = "trust"; inner = trustView(); }
   else if (h.startsWith("m-")) {
@@ -334,7 +331,7 @@ function render() {
     inner = !m ? home() : !can(m.id) ? lockedView(m) : m.id === "chargeable" ? cfView() : m.id === "service" ? gtView() : m.id === "ecalc" ? ecView() : m.id === "access" ? accView() : legacyView(m);
   } else inner = home();
   app.innerHTML = shell(inner, cur);
-  bind();
+  bind(); estate.mount(app); const mini = app.querySelector(".esb canvas"); if (mini) estate.mini(mini);
 }
 
 const csv = (rows, keys) => [keys.join(","), ...rows.map((r) => keys.map((k) => `"${String(r[k] ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
@@ -372,17 +369,18 @@ function bind() {
 }
 
 document.addEventListener("click", (e) => {
-  const el = e.target.closest("[data-cf],[data-gt],[data-cfst],[data-gty],[data-gst],[data-gpri],[data-go],[data-act]");
+  const el = e.target.closest("[data-app],[data-cf],[data-gt],[data-cfst],[data-gty],[data-gst],[data-gpri],[data-go],[data-act]");
   if (!el) return;
   const d = el.dataset;
   if (el.tagName === "A") e.preventDefault();
+  if (d.app) { estate.open(d.app); go("apps"); return; }
   if (d.cf) { if (!can("chargeable")) return; S.cf.sel = d.cf; if (!forms.find((f) => f.id === d.cf && (S.cf.st === "All" || f.st === S.cf.st))) S.cf.st = "All"; S.cf.q = ""; go("m-chargeable"); return; }
   if (d.gt) { if (!can("service")) return; S.gt.sel = d.gt; Object.assign(S.gt, { ty: "All", st: "All", pri: "" }); go("m-service"); return; }
   if (d.cfst) { S.cf.st = d.cfst; S.cf.sel = null; render(); return; }
   if (d.gty) { S.gt.ty = d.gty; S.gt.sel = null; render(); return; }
   if (d.gst) { S.gt.st = d.gst; S.gt.sel = null; render(); return; }
   if (d.gpri) { S.gt.pri = S.gt.pri ? "" : "P1"; S.gt.sel = null; render(); return; }
-  if (d.go) { const [w, v] = d.go.split(":"); if (w === "cf") { Object.assign(S.cf, { st: v, sel: null, q: "" }); go("m-chargeable"); } else if (w === "gt") { Object.assign(S.gt, v === "P1" ? { ty: "All", st: "Open", pri: "P1", sel: null } : { ty: "All", st: "Open", pri: "", sel: null }); go("m-service"); } else if (w === "acc") go("m-access"); return; }
+  if (d.go) { const [w, v] = d.go.split(":"); if (w === "to") { if (v === "apps") estate.open(""); go(v); } else if (w === "cf") { Object.assign(S.cf, { st: v, sel: null, q: "" }); go("m-chargeable"); } else if (w === "gt") { Object.assign(S.gt, v === "P1" ? { ty: "All", st: "Open", pri: "P1", sel: null } : { ty: "All", st: "Open", pri: "", sel: null }); go("m-service"); } else if (w === "acc") go("m-access"); return; }
   if (d.act) {
     const a = d.act;
     if (a === "close") { S.cf.sel = null; S.gt.sel = null; render(); return; }
@@ -409,6 +407,11 @@ window.OSS = {
   signIn(k) { signIn(k); S.q = ""; go("home"); },
   signOut, ask(q) { if (!user) signIn("admin"); S.q = q; route(q); },
   open(id) { if (!user) signIn("admin"); const f = forms.find((x) => x.id === id); if (f && f.st !== "Submitted") f.st = "Submitted"; S.cf.sel = id; S.cf.st = "All"; S.cf.q = ""; go("m-chargeable"); }, // replay-safe: the form is waiting again
+  change(k, id) { if (!user || user.key !== k) signIn(k); ship.open(id); go("delivery"); },
+  estate: () => estate.state(),
+  picture(n, s) { if (!user) signIn("admin"); estate.open(n, s); go("apps"); },
+  replay(k, id) { ship.reset(id); this.change(k, id); },
+  delivery: () => ship && ship.state(),
   as(k, h) { if (!user || user.key !== k) signIn(k); go(h); },
 };
 render();

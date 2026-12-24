@@ -71,7 +71,7 @@
     function sign(e, i) { var on = open === id(e), t = ttl(e), full = said(e), x = e.x == null ? "" : String(e.x).trim();
       return h("li", { "class": e.k + (on ? " on" : "") }, [h("span", { "class": "pu-blip" }, [pic(T[e.k][3], "pu-i")]), pic(T[e.k][4], "pu-w", "0 0 28 24"), h("div", { "class": "pu-sign" }, [
         h("button", { type: "button", "data-pi": i, "aria-expanded": String(on) }, [h("b", null, [t]), h("span", { "class": "pu-m" }, [h("span", { "class": "pu-k" }, [T[e.k][2]]), age(e)])]),
-        h("p", { hidden: !on }, [t !== full ? h("strong", null, [full]) : "", x || (t === full ? "Nothing more was written down for this one." : "")])])]); }
+        h("p", { hidden: !on }, [t !== full ? h("strong", null, [full]) : "", x || (t === full ? "Nothing more was written down for this one." : "")]), on && e.v && window.CAME ? CAME.strip({ v: e.v }) : ""])]); }
     function hang(a, b) { // hang rows a..b on the cable, carrying on the last day when it is the same one
       rows.slice(a, b).forEach(function (r) { var d = dayOf(r[0]), s = log.lastElementChild;
         if (!s || s.getAttribute("data-day") !== d) { s = h("section", { "class": "pu-day", "data-day": d }, [h("h3", null, [h("b", null, [dayName(d)]), h("span", null, [plural(rows.filter(function (q) { return dayOf(q[0]) === d; }).length)])]), h("ol")]); log.append(s); }
@@ -102,7 +102,7 @@
       var li = b.closest("li"), on = !li.classList.contains("on"), was = log.querySelector("li.on"); if (was && was !== li) set(was, false);
       open = on ? id(E[+b.dataset.pi]) : ""; set(li, on);
     });
-    function set(li, on) { li.classList.toggle("on", on); li.querySelector("[data-pi]").setAttribute("aria-expanded", String(on)); li.querySelector("p").hidden = !on; }
+    function set(li, on) { li.classList.toggle("on", on); li.querySelector("[data-pi]").setAttribute("aria-expanded", String(on)); li.querySelector("p").hidden = !on; var c = li.querySelector(".came"), e = E[+li.querySelector("[data-pi]").dataset.pi]; if (c) c.remove(); if (on && e && e.v && window.CAME) li.querySelector("p").after(CAME.strip({ v: e.v })); }
     root._pulse = { filter: tune };
     window.MGRPULSE = { kinds: KS, name: function (k) { return T[k][0]; }, count: n, list: function (k) { return k === "all" ? E : E.filter(function (e) { return e.k === k; }); }, title: ttl, day: dayOf }; // read by the Core: the same counts as the dial
     render(); if (place) place(function (tall) { while (rows.length > shown && document.scrollingElement.scrollHeight < tall) more(); });

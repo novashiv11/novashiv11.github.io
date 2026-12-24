@@ -238,7 +238,7 @@
     if (o.due) row("Block due", o.dueNote || "Broken often enough to become a Block.", "bad");
     row("Verdict", o.verdict); row("Decided by", o.who); row("Rejected", o.rejected); row("Lesson", o.lesson);
     row("Added", o.date);
-    wrap.appendChild(kv);
+    wrap.appendChild(kv); if (W.CAME) wrap.appendChild(W.CAME.strip({ rule: o.id }));
     var nb = o.ln.map(function (x) { return M.R[x]; }).filter(Boolean);
     if (nb.length) { wrap.appendChild(mk("h4", "lt-jh", "Linked rules" + (M.derived && !o.links ? " (derived)" : ""))); var j = mk("div", "lt-jump");
       nb.forEach(function (t) { var b = mk("button", "lt-j", null, { type: "button", "data-j": t.id }); var s = mk("span", "lt-jt"); s.append(mk("b", "", t.id), mk("span", "", t.rule)); b.append(glyph(t, 32), s); j.appendChild(b); }); wrap.appendChild(j); }

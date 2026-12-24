@@ -76,20 +76,9 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 .ms-sheet .btn:not(.go){background:var(--chhat);color:var(--kagaz-l);border-color:#2a333e}
 @keyframes ms-up{from{transform:translate(-50%,100%)}}@keyframes ms-fade{from{opacity:0}}
 /* the map: the World in one still picture (world.js), its signs are the buttons */
-.ms-sheet[data-kind=map],.ms-sheet[data-kind=ach]{background:var(--raat);border-color:var(--rekha);color:var(--kagaz)}.ms-sheet[data-kind=map]{padding-inline:0;width:min(640px,100vw);max-height:90vh;max-height:90svh}
+.ms-sheet[data-kind=map],.ms-sheet[data-kind=ach]{background:var(--raat);border-color:var(--rekha);color:var(--kagaz)}
 .ms-sheet[data-kind=map] .ms-sh{padding:0 var(--gutter,16px)}.ms-sheet:is([data-kind=map],[data-kind=ach]) .ms-sh h3{font:800 1.375rem/1.2 var(--f-ui,system-ui),sans-serif;color:var(--kagaz)}.ms-sheet:is([data-kind=map],[data-kind=ach]) .ms-x{background:var(--chhat);color:var(--kagaz)}
-.ms-city{height:max(calc(586px + 6*var(--fs)),min(calc(158vw + 80px),1000px,calc(90vh - 110px)));margin:0 0 12px}
-.ms-city .wd-tag.wd-near{background:var(--kagaz);color:var(--raat);box-shadow:0 0 0 3px var(--raat),0 0 0 5px var(--kagaz)}.ms-city .wd-tag.wd-near span{color:#3A3F4C} /* you are here: one look, whatever the place says */
-.ms-city .wd-cv{touch-action:pan-y;cursor:default}.ms-city .wd-tag{touch-action:pan-y;transition:none}
-.ms-badge{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:56px;margin:0 var(--gutter,16px) 16px;padding:8px 14px;border-radius:14px;background:var(--gali);border:1px solid var(--rekha)}
-.ms-badge span,.ms-d span{display:grid;min-width:0}.ms-badge b{font-size:1rem;color:var(--kagaz)}.ms-badge small{font-size:.8125rem;color:var(--dhool)}
 .ms-md{flex:none;width:calc(24px + .5*var(--fs));height:auto;fill:none;stroke:#5A6072;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.ms-md .m{fill:var(--chhat)}.ms-md.on{stroke:var(--baasi)}.ms-md.on .m{fill:#3A2D18}.ms-md .t{stroke-width:2.4}
-.ms-dh{margin:0 var(--gutter,16px) 8px;font:700 1rem/1.3 var(--f-ui,system-ui),sans-serif;color:var(--kagaz)}
-.ms-dist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(140px + 5*var(--fs))),1fr));gap:2px 8px;padding:0 var(--gutter,16px)}
-.ms-d{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:center;min-height:60px;padding:6px 0;border-bottom:1px solid var(--chhat)}
-.ms-d b{font-size:.9375rem;color:var(--kagaz);overflow-wrap:anywhere}.ms-d small{font-size:.8125rem;color:var(--dhool)}
-.ms-hs{flex:none;width:44px;height:40px}.ms-hs .l{fill:color-mix(in srgb,var(--dc) 72%,var(--syahi))}.ms-hs .d{fill:color-mix(in srgb,var(--dc) 46%,var(--syahi))}.ms-hs .a{fill:var(--dc)}.ms-hs .b{fill:color-mix(in srgb,var(--dc) 80%,var(--syahi))}.ms-hs .w{fill:#FFD48A}
-.ms-d:not(.st-up) .ms-hs .w{fill:var(--chhat)}.ms-d.st-down small{color:var(--toota)}
 .ms-sheet :is(.ms-badge,.ms-d):focus-visible{outline:3px solid var(--chalu);outline-offset:2px;border-radius:12px}
 .ms-ach{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .ms-ach li{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--chhat)}
@@ -113,3 +102,22 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 @media (prefers-reduced-motion:reduce){.ms *,.ms-sheet,.ms-back,.ms-hud *,.ms-sheet *,.wrap.ms-zoom{animation:none!important;transition:none!important}
   ::view-transition-old(root),::view-transition-new(root){animation:none!important}.ms-tt{flex-wrap:nowrap}.ms-tw{overflow-x:auto;mask-image:none}}
 .ms-p.stale[data-age][data-lv] b,.ms-a.stale[data-age][data-lv]{color:var(--baasi)}
+/* the Map (C235): one dark space with lights and threads, whatever the look; atlas.js draws behind these words */
+.ms-sheet[data-kind=map]{inset:0;left:0;transform:none;width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;padding:0 0 env(safe-area-inset-bottom);border:0;border-radius:0;overflow:hidden auto;background:radial-gradient(120% 60% at 20% 0,#171a33 0,#07080D 60%) #07080D;color:#F4F1EA;animation:ms-fade .25s ease}
+.ms-sheet[data-kind=map] .ms-grab{display:none}.ms-sheet[data-kind=map] .ms-sh{position:sticky;top:0;z-index:3;margin:0;padding:max(8px,env(safe-area-inset-top)) var(--gutter,16px) 8px;background:linear-gradient(#0b0d18 55%,#0b0d1800);pointer-events:none}.ms-sheet[data-kind=map] .ms-x{pointer-events:auto;background:#1c2032;color:#F4F1EA}
+.ms-sheet[data-kind=map] .ms-sh h3{font-size:1.5rem;color:#F4F1EA}.ms-sheet[data-kind=map] .ms-sb{position:static}
+.at-sky{position:sticky;top:0;height:0;z-index:0;pointer-events:none}.at-sky canvas{position:absolute;left:0;top:0;display:block}
+.at-space{position:relative;z-index:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 4px;max-width:1180px;margin:0 auto;padding:4px 10px 40px}
+.at-k{display:flex;flex-direction:column;align-items:center;min-width:0}.at-quests,.at-apps,.at-you{grid-column:1/-1}
+.at-space button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:44px;min-height:44px;padding:2px 4px 6px;border-radius:22px;max-width:100%}
+.at-space button b{font:700 .9375rem/1.2 var(--f-ui,system-ui),sans-serif;color:#F4F1EA;overflow-wrap:anywhere}.at-space button :is(b,small,.at-v){text-shadow:0 0 6px #07080D,0 0 12px #07080D}
+.at-space button :is(small,.at-v){font:600 .875rem/1.25 var(--f-ui,system-ui),sans-serif;color:var(--at-c,#C9CFE0);overflow-wrap:anywhere}.at-space .at-v:empty{display:none}
+.at-space .at-d b{font-size:1.25rem}.at-space .at-d .at-v{font-size:1rem}.at-l{display:block;flex:none;width:52px;height:52px}.at-d .at-l{width:116px;height:116px}.at-quests .at-d .at-l,.at-apps .at-d .at-l{width:140px;height:140px}
+.at-m{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 2px;width:100%;margin-top:4px}.at-m>*{flex:0 1 auto;width:calc((100% - 6px)/3)}.at-hq .at-m>*,.at-dak .at-m>*{width:auto}.at-m>:nth-child(3n+2){margin-top:20px}
+.at-space .ms-d:not(.st-up) b{color:#B9BFCE}.at-space .ms-d small{color:#C9CFE0}.at-space .ms-d.st-up small{color:#8FF0CF}.at-space .ms-d.st-down small{color:#FF9C92}.at-space .ms-badge small{color:#FFD48A}
+.at-space button.here .at-v::after{content:" · you are here";color:#F4F1EA}.at-space button.here .at-v:empty{display:block}.at-space button.here .at-v:empty::after{content:"You are here"}
+.at-space button:active{transform:scale(.96)}.at-space button:focus-visible{outline:3px solid #F4F1EA;outline-offset:2px}
+@media (min-width:44em){.at-space{grid-template-columns:repeat(6,minmax(0,1fr));gap:26px 8px;padding-inline:24px}.at-quests,.at-hq,.at-dak{grid-column:span 2}.at-apps{grid-column:span 4}.at-you{grid-column:span 2}.at-dak{order:-1}.at-l{width:60px;height:60px}.at-d .at-l{width:132px;height:132px}.at-apps .at-m>*{width:calc((100% - 12px)/5)}.at-apps .at-m>:nth-child(n){margin-top:0}.at-apps .at-m>:nth-child(even){margin-top:22px}}
+@media (min-width:60em){.at-d .at-l,.at-quests .at-d .at-l,.at-apps .at-d .at-l{width:min(150px,20vh);height:min(150px,20vh)}}
+@media (max-width:19.9em){.at-space{grid-template-columns:minmax(0,1fr)}.at-m>*{width:calc((100% - 2px)/2)}}
+@media (max-width:12em){.at-m>*{width:100%}}
