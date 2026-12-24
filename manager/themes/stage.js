@@ -28,7 +28,7 @@
     for (const e of ents) { if (e.a < .01 || e.r < 3) continue; const t = thing(e.id, e.gr || e.r), k = e.r * dpr / t.s0 / dpr, w = t.c.width * k, h = t.c.height * k; g.globalAlpha = e.a; g.drawImage(t.c, e.x - w / 2, e.y - h / 2, w, h); if (t.tip && T.tip) T.tip(g, S(), e.x + t.tip[0] * k, e.y + t.tip[1] * k, e.r, e.a); g.globalAlpha = 1; }
     sign(); }
   function size() { vw = W.innerWidth; vh = W.innerHeight; dpr = Math.min(slow ? 1 : 2, W.devicePixelRatio || 1); cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); T.size && T.size(); }
-  const covered = () => root.classList.contains("cx-on") || root.classList.contains("core-on");
+  const covered = () => root.classList.contains("cx-on") || root.classList.contains("core-on") || root.classList.contains("tho-on");
   function kick() { quiet = performance.now(); if (on && !raf && !D.hidden) raf = requestAnimationFrame(frame); }
   function frame(t) { raf = 0; if (!on || D.hidden) { last = 0; return; } const idle = t - quiet, real = last ? (t - last) / 1000 : 0, dt = Math.min(.05, real); pace = idle > 28000 ? Math.max(0, pace - dt * .5) : Math.min(1, pace + dt * 2);
     if (still || covered() || pace <= 0) { last = 0; if (covered()) return; } else raf = requestAnimationFrame(frame); if (!still && idle > 4000 && (skip = !skip)) return; last = still || pace <= 0 ? 0 : t; // half the pictures when nobody touches it, none after half a minute

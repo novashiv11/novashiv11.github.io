@@ -144,5 +144,13 @@
     if (e.data.doodle === "close") leaveDoo(); else if (e.data.doodle === "show") { var r = W.MGRLETTER ? W.MGRLETTER("Doodle for Claude" + (e.data.idea ? ": " + clip(String(e.data.idea), 60) : ""), String(e.data.img || "")) : "off"; e.source.postMessage({ doodle: "shown", say: { sent: "On its way to Claude. The answer comes to Dak", sample: "Sample: nothing is sent from here", big: "That picture is too big. Draw a smaller one" }[r] || "Open ShivOps with your key first" }, location.origin); } else if (e.data.doodle === "open") { var j = W.MGRLIVE && W.MGRLIVE.data; if (j) dooDone = clip(String(j.step || j.task || "").split(":").pop().trim() || "a job", 40); leaveDoo(); if (W.CALM) setTimeout(function () { W.CALM.open("ships"); }, 60); } });
   W.addEventListener("hashchange", function (e) { if (location.hash === "#doodle") { e.stopImmediatePropagation(); openDoo(); } else if (doo) shutDoo(); });
   if (location.hash === "#doodle") W.addEventListener("load", function () { setTimeout(openDoo, 0); });
+  // ---- Thought map (thoughts.js + thoughts.css): a full-screen layer (#thoughts), its files are asked for only when it is opened
+  var tho = null, thoIn = false;
+  function openTho() { var hop = thoIn; thoIn = false;
+    if (!tho) tho = new Promise(function (ok, no) { var css = D.createElement("link"); css.rel = "stylesheet"; css.href = "thoughts.css" + V; css.onerror = no; D.head.append(css); css.onload = function () { var s = D.createElement("script"); s.src = "thoughts.js" + V; s.onerror = no; s.onload = ok; D.body.append(s); }; });
+    return tho.then(function () { if (location.hash === "#thoughts") W.THOUGHTS.open(hop); }, function () { tho = null; toast("The thought map did not load. Check your connection."); if (location.hash === "#thoughts") location.hash = "#you"; }); }
+  D.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest('a[href="#thoughts"]'); if (a) thoIn = location.hash !== "#thoughts"; }, true);
+  W.addEventListener("hashchange", function (e) { if (location.hash === "#thoughts") { e.stopImmediatePropagation(); openTho(); } else if (W.THOUGHTS) W.THOUGHTS.close(); });
+  if (location.hash === "#thoughts") W.addEventListener("load", function () { setTimeout(openTho, 0); });
   W.LE = { core: openCore, doodle: openDoo, PLACES: PLACES, NAV: NAV, ALIAS: ALIAS, navOf: navOf, slot: slot, sheet: sheet, settle: settle, toast: toast, short: short, clip: clip, name: name, jobs: jobs, move: move };
 })();

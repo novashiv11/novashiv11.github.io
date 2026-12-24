@@ -1,0 +1,53 @@
+/* Thought map (thoughts.js): a full-screen layer of floating lights. Its ground stays dark in every look, because light only shows on dark. */
+@property --g1{syntax:"<color>";inherits:true;initial-value:#3B3A78}
+@property --g2{syntax:"<color>";inherits:true;initial-value:#3B3A78}
+html.tho-on,html.tho-on body{overflow:hidden}
+.tho{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#07080D;color:#F4F5FA;font-family:var(--f-ui,system-ui);overflow:hidden;transition:--g1 .9s,--g2 .9s}
+.tho[open]{display:flex;flex-direction:column}
+.tho-sky{position:absolute;inset:0;background:radial-gradient(90% 60% at 18% 8%,color-mix(in srgb,var(--g1) 30%,transparent),transparent 70%),radial-gradient(90% 60% at 88% 96%,color-mix(in srgb,var(--g2) 24%,transparent),transparent 70%)}
+.tho-cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tho header{position:relative;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 16px 8px 8px}
+.tho header>div{flex:1;min-width:0}
+.tho-back{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:none;color:inherit;font:400 2.25rem/1 system-ui;padding:0 0 6px;cursor:pointer}
+.tho h2{margin:0;font-size:1.5rem;line-height:1.15;font-weight:750;outline:0;overflow-wrap:anywhere}
+.tho-s{margin:2px 0 0;font-size:.9375rem;color:#B9BED0}
+.tho-tag{flex:none;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.1);font-size:.875rem;font-weight:650}
+.tho-tag[hidden],.tho-bar[hidden]{display:none}
+.tho-st{position:relative;flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:4px 16px calc(28px + env(safe-area-inset-bottom));scrollbar-width:none}
+.tho-st::-webkit-scrollbar{display:none}
+.tho button{height:auto;white-space:normal;font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tho button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.tho-l{display:block;flex:none;border-radius:50%}
+.tho-all{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;min-height:100%;align-content:space-evenly;max-width:1100px;margin:auto}
+.tho-r{flex:0 0 calc((100% - 8px * (var(--n,2) - 1)) / var(--n,2));display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 4px 8px;border:0;border-radius:24px;background:none;text-align:center;min-width:0}
+.tho-r .tho-l{width:clamp(76px,11.5vh,150px);aspect-ratio:1}
+.tho-r b{font-size:1.0625rem;line-height:1.25;font-weight:650;overflow-wrap:anywhere;text-shadow:0 0 10px #07080D}
+.tho-r small,.tho-n small{color:var(--c);font-size:.9375rem;font-weight:600;line-height:1.3}
+.tho-r:active,.tho-n:active{transform:scale(.97)}
+.tho-way{display:flex;flex-direction:column;gap:4px;max-width:640px;margin:0 auto}
+.tho-n{display:flex;align-items:center;gap:12px;width:min(88%,460px);min-height:76px;padding:6px 10px 6px 2px;border:0;border-radius:38px;background:none;text-align:left}
+.tho-n .tho-l{width:72px;height:72px}
+.tho-n span{flex:1;min-width:0}
+.tho-n b{display:block;font-size:1.0625rem;line-height:1.25;font-weight:600;overflow-wrap:anywhere;text-shadow:0 0 10px #07080D}
+.tho-n:nth-child(4n+2),.tho-n:nth-child(4n){margin-left:6%}
+.tho-n:nth-child(4n+3){margin-left:12%}
+.tho-one{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:640px;margin:0 auto 20px;text-align:center}
+.tho-l.big{width:min(46vw,28vh,260px);aspect-ratio:1}
+.tho .tho-w{margin:0;font-size:1.375rem!important;line-height:1.4;font-weight:600;overflow-wrap:anywhere;text-wrap:pretty}
+.tho-x{margin:0 auto;max-width:640px;text-align:center;font-size:1.0625rem;line-height:1.4;overflow-wrap:anywhere}
+.tho-x small{display:block;color:#B9BED0;font-size:.875rem}
+.tho h3{max-width:640px;margin:4px auto 6px;font-size:1.0625rem;color:#B9BED0;font-weight:600;text-align:center}
+.tho-b{display:block;min-height:48px;margin:8px auto;padding:10px 22px;border:0;border-radius:24px;background:rgba(255,255,255,.12);font-size:1.0625rem;font-weight:650}
+.tho-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr));gap:8px;width:100%}
+.tho-h{display:block;padding:12px 16px;border:0;border-radius:20px;background:rgba(255,255,255,.07);box-shadow:inset 3px 0 0 var(--c);text-align:left}
+.tho-h small{display:block;color:var(--c);font-size:.875rem;font-weight:650}
+.tho .tho-v{margin:0;font-size:1.0625rem!important;line-height:1.45;font-weight:500;text-wrap:pretty}
+.tho-h b{display:block;font-size:1.25rem;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
+.tho-bar{position:relative;display:flex;align-items:center;gap:12px;padding:8px 8px calc(8px + env(safe-area-inset-bottom)) 20px;background:rgba(28,31,46,.96);font-size:1rem;line-height:1.3}
+.tho-bar span{flex:1;min-width:0;overflow-wrap:anywhere}
+.tho-bar button{flex:none;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:rgba(255,255,255,.14);font-weight:650;font-size:1rem}
+.tho-dim .tho-l{background:radial-gradient(circle,var(--c,#A98FFF),transparent 68%);opacity:.8}
+@media(max-height:480px){.tho header{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:0}.tho h2{font-size:1.25rem}}
+@media(min-width:700px) and (min-height:481px){.tho .tho-w{font-size:1.625rem!important}.tho h2{font-size:1.75rem}.tho-n{min-height:88px}.tho-n .tho-l{width:84px;height:84px}.tho-n b,.tho-r b{font-size:1.1875rem}.tho-r .tho-l{width:clamp(110px,15vh,170px)}.tho-way{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;max-width:860px}.tho-n{width:100%}.tho-n:nth-child(n){margin-left:0}.tho-n:nth-child(even){transform:translateY(34px)}.tho-n:nth-child(even):active{transform:translateY(34px) scale(.97)}.tho-way{padding-bottom:40px}}
+@media(min-width:1100px){.tho-one{max-width:760px}}
+@media(prefers-reduced-motion:reduce){.tho{transition:none}.tho-r:active,.tho-n:active{transform:none}}

@@ -103,7 +103,7 @@ window.LETHEME.lights = function (id, O) {
     for (const e of ents) cloud(e);
   }
   function size() { vw = W.innerWidth; vh = W.innerHeight; dpr = Math.min(quality < .4 ? 1 : 2, W.devicePixelRatio || 1); canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr); }
-  const covered = () => root.classList.contains("cx-on") || root.classList.contains("core-on");
+  const covered = () => root.classList.contains("cx-on") || root.classList.contains("core-on") || root.classList.contains("tho-on");
   function kick() { quiet = performance.now(); if (on && gl && !raf && !D.hidden) raf = requestAnimationFrame(frame); }
   function frame(t) {
     raf = 0; if (!on || !gl || D.hidden) { last = 0; return; } const idle = t - quiet, real = last ? (t - last) / 1000 : 0, dt = Math.min(.05, real);
