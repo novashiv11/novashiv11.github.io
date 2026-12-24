@@ -44,7 +44,7 @@ window.MGRDECIDE = (function () {
     box.append(a, d, said); return box; }
   // o: title, back (a tap back to the list it came from), close (how its sheet closes), job (one of Claude's jobs: nothing to answer)
   function body(x, o) { o = o || {}; var head = o.title || title(x), why = reason(x, head), out = [el("p", "dz-k", o.job ? x.st === "~" ? "Running now" : "Waiting for Claude" : "Your move"), el("p", "dz-t", head), el("p", "dz-r", why || (o.job ? "Nothing more is written down yet." : "No reason was written down."))];
-    if (!o.job) out.push(acts(x, o));
+    if (!o.job) out.push(acts(x, o)); if (window.CAME) out.push(CAME.strip({ job: x.id }));
     var all = el("div", "dz-all"), list = function (n, t) { var l = bits(t); if (!l.length) return; var u = el("ul"); l.forEach(function (b) { u.append(el("li", "", b)); }); all.append(el("h4", "", n), u); }; list(o.job ? "The whole line" : "What it asks", x.t); list("Notes", x.note); all.hidden = true;
     out.push(all); if (flat(x.t + " " + (x.note || "")).length > flat(head + " " + why).length + 8) { var m = el("button", "btn dz-b dz-more", "Read all of it", { type: "button", "aria-expanded": "false" }); m.addEventListener("click", function () { all.hidden = !all.hidden; m.textContent = all.hidden ? "Read all of it" : "Show less"; m.setAttribute("aria-expanded", String(!all.hidden)); }); out.push(m); }
     if (o.back) { var b = el("button", "btn dz-b dz-back", "Back to the list", { type: "button" }); b.addEventListener("click", o.back); out.push(b); }
@@ -210,6 +210,7 @@ window.MGRDECIDE = (function () {
         rs.map(function (c, k) { var d = dayName(day(c.created_at)); return his(c) ? bubble(true, words(c), "You · " + d) : '<div class="ib cl"><div class="dk-rx" data-rx="' + k + '">' + pics(split(words(c)).shots) + "</div><small>Claude · " + d + "</small></div>"; }).join("") : ""));
     put(foot.part[3], '<h4>Status history</h4><ol class="dk-hist">' + H.map(function (h) { return "<li><b>" + esc(h[1]) + "</b><small>" + (h[0] ? esc(dayName(day(h[0]))) : "in Claude's queue") + "</small></li>"; }).join("") + "</ol>" +
       (SAMPLE ? "" : '<a class="btn dk-gh" target="_blank" rel="noopener" href="https://github.com/' + REPO + "/issues/" + (+i.number) + '">Open on GitHub</a>')); // a made-up letter has no page to open
+    var now = q && window.CAME && sheet.querySelector(".dk-now"); if (now) now.after(CAME.strip({ job: q.id }));
     [].forEach.call(sheet.querySelectorAll("[data-rx]"), function (e) { e.prepend(rich(split(words(rs[+e.dataset.rx])).text)); }); foot.draw();
     var x = sheet.querySelector(".dk-x"); if (x && document.activeElement !== x && !foot.el.contains(document.activeElement)) x.focus({ preventScroll: true });
     if (sb) { sb = sheet.querySelector(".dk-sb"); sb.scrollTop = y + (grew ? sb.scrollHeight - yh : 0); } grew = false; // a repaint keeps his place; older replies open above what he reads

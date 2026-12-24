@@ -221,6 +221,7 @@
     if (!M.own) top.append(mk("span", "qst-stamp", "Sample"));
     out.push(mk("h3", "qst-sh", SAY(l, 80)), top);
     if (l.you) out.push(mk("p", "dz-r", W.MGRDECIDE.reason(l, SAY(l, 80)) || "No reason was written down."), W.MGRDECIDE.acts(l, { close: inPane ? null : closeSheet, done: doneBtn(l.id) })); // the same decision as in Dak and HQ
+    if (W.CAME) out.push(W.CAME.strip({ job: l.id }));
     var w = mk("ul", "qst-what"); bullets(l.t).forEach(function (b) { w.append(mk("li", "", b)); }); out.push(section("What", [w]));
     var notes = []; String(l.note || "").split(" · ").forEach(function (n) { notes = notes.concat(bullets(n)); });
     if (notes.length) { var tl = mk("ol", "qst-tl"); notes.forEach(function (n) { tl.append(mk("li", "", n)); }); out.push(section("History", [tl])); }

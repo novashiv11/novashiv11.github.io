@@ -64,10 +64,10 @@
 #pulse .pu-blip{position:relative;display:grid;place-items:center;width:44px;height:44px;margin-top:6px;border-radius:50%;background:var(--pu-bg);border:2px solid var(--k);color:var(--k);box-shadow:0 0 0 4px var(--pu-bg)}
 #pulse .pu-w{display:block;width:24px;height:24px;margin-top:16px;overflow:visible}#pulse .pu-w path{fill:none;stroke:var(--k);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #pulse .pu-sign{min-width:0;background:var(--pu-s2);border:1px solid var(--pu-line);border-radius:12px;box-shadow:0 4px 0 var(--gali),0 4px 0 1px #232938}
-#pulse .pl li button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:5px;width:100%;min-height:56px;padding:9px 12px 10px;cursor:pointer;border-radius:11px;-webkit-tap-highlight-color:transparent}
-#pulse .pl li button:focus-visible{outline:3px solid var(--chalu);outline-offset:2px}
-#pulse .pl li button b{font-size:.96875rem;line-height:1.28;font-weight:650;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-#pulse .pl li.on button b{display:block;overflow:visible}
+#pulse .pl li [data-pi]{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:5px;width:100%;min-height:56px;padding:9px 12px 10px;cursor:pointer;border-radius:11px;-webkit-tap-highlight-color:transparent}
+#pulse .pl li [data-pi]:focus-visible{outline:3px solid var(--chalu);outline-offset:2px}
+#pulse .pl li [data-pi] b{font-size:.96875rem;line-height:1.28;font-weight:650;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#pulse .pl li.on [data-pi] b{display:block;overflow:visible}
 #pulse .pu-m{display:flex;flex-wrap:wrap;gap:0 8px;font-size:.78125rem;line-height:1.2;color:var(--pu-q);font-variant-numeric:tabular-nums}
 #pulse .pu-k{color:var(--k);font-weight:700}
 #pulse .pu-m small{font-size:.78125rem;color:var(--pu-q)}
@@ -105,5 +105,5 @@
 }
 @media (prefers-reduced-motion:reduce){#pulse .pu-top :is(.pu-glow,.pu-sig path){animation:none!important}#pulse .pu-dial i{transition:none}}
 /* bigger browser text (em in a media query is the reader's own text size: none of this fires at the default) . The stations take two rows, so the one-row dial steps aside */
-@media (max-width:19.9em),(min-width:1000px) and (max-width:57em){#pulse .pu-st{grid-template-columns:repeat(4,minmax(0,1fr))}#pulse .pu-dial{display:none}#pulse .pl li button b,#pulse .pu-line{display:block;overflow:visible}}
+@media (max-width:19.9em),(min-width:1000px) and (max-width:57em){#pulse .pu-st{grid-template-columns:repeat(4,minmax(0,1fr))}#pulse .pu-dial{display:none}#pulse .pl li [data-pi] b,#pulse .pu-line{display:block;overflow:visible}}
 #pulse .pu-retry{justify-self:start;min-height:48px;margin-top:6px;padding:0 24px;border-radius:14px;border:1px solid var(--rekha3);background:var(--chhat);color:var(--kagaz);font-size:1rem;font-weight:700}

@@ -132,14 +132,14 @@
     cur = i; trail.scrollTo({ left: Math.max(0, PAD + i * GAP - trail.clientWidth / 2), behavior: quiet ? "instant" : "smooth" });
     root.querySelectorAll(".st").forEach(function (b, j) { b.classList.toggle("cur", j === i); });
     var w = root.querySelector(".wcard"), t = document.createElement("div"), m = place(N[i], i); w.innerHTML = card(N[i]); ISO.fill(w); // the card stands next to the place it talks about
-    m.setAttribute("viewBox", "0 14 60 84"); t.append.apply(t, [].slice.call(w.childNodes)); w.append(m, t);
+    m.setAttribute("viewBox", "0 14 60 84"); t.append.apply(t, [].slice.call(w.childNodes)); w.append(m, t); if (N[i].v && window.CAME) w.append(CAME.strip({ v: N[i].v }));
   }
   root.addEventListener("click", function (e) {
     if (e.target.closest("[data-winfo]")) { info = !info; var p = root.querySelector(".wsub"); p.hidden = !info; e.target.closest("[data-winfo]").setAttribute("aria-expanded", info); return; }
     var b = e.target.closest("[data-i]"); if (b) return go(+b.dataset.i);
     var w = e.target.closest("[data-w]"); if (w) go(w.dataset.w === "today" ? T : cur + (w.dataset.w === "next" ? 1 : -1));
   });
-  var toShips = function (ev) { return (ev || []).filter(function (e) { return e && e.k === "ship" && e.t && e.d; }).slice(-5).map(function (e) { return { k: "ship", d: dm(e.d), t: window.MGRNEWS ? window.MGRNEWS(e) : e.t, s: e.x }; }); };
+  var toShips = function (ev) { return (ev || []).filter(function (e) { return e && e.k === "ship" && e.t && e.d; }).slice(-5).map(function (e) { return { k: "ship", d: dm(e.d), t: window.MGRNEWS ? window.MGRNEWS(e) : e.t, s: e.x, v: e.v }; }); };
   var WK = window.WALK = { renders: 0, read: function () { return W ? { stops: N, past: T, gone: gone(), left: left, when: dm, word: LBL } : null; } }; // test hook: how many times the path was rebuilt
   // C63d: the owner's queue event also carries the pulse events the Control Room just reloaded (timer + sync beacon), so the
   // latest ships land on the path in the same single rebuild, with no request from this file.

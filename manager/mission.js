@@ -41,7 +41,6 @@
   function draw(cls, box, parts) { var N = "http://www.w3.org/2000/svg", g = D.createElementNS(N, "svg"); g.setAttribute("viewBox", box); g.setAttribute("class", cls); g.setAttribute("aria-hidden", "true"); parts.forEach(function (q) { var e = D.createElementNS(N, "path"); e.setAttribute("d", q[0]); e.setAttribute("class", q[1]); g.append(e); }); return g; }
   var dayOf = function (d) { var m = String(d).split("-"); return +m[2] + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m[1] - 1]; };
   var medal = function (on) { return draw("ms-md" + (on ? " on" : ""), "0 0 32 38", [["M9 2h14l-3 12h-8z", "r"], ["M16 12l10 6v11l-10 6-10-6V18z", "m"], [on ? "M11 24l4 4 7-8" : "M12 23.5h8", "t"]]); };
-  var house = function () { return draw("ms-hs", "0 0 48 44", [["M4 20l20 10v13L4 33z", "l"], ["M44 20L24 30v13l20-10z", "d"], ["M24 3L1 20l23 11z", "a"], ["M24 3l23 17-23 11z", "b"], ["M10 28l5 2.5v5L10 33z", "w"], ["M31 32.500l5-2.500v5l-5 2.500z", "w"]]); };
   var got = get("mgr-ach", {});
   function unlock(id) {
     if (got[id]) return; var a = ACH.filter(function (x) { return x[0] === id; })[0]; if (!a) return;
@@ -237,32 +236,25 @@
       return h("li", on ? "on" : "", [medal(on), h("span", "", [h("b", "", a[1]), h("small", "", a[2])]), h("small", "ms-n", on ? dayOf(got[a[0]]) : "")], { "data-ach": a[0] }); }))], "ach");
     if (kind === "tile") return open(arg.n, [h("p", "ms-big ms-n", arg.v), arg.body || ""], "tile");
   }
-  // The map: the World itself in one still picture (world.js draws it), the same buildings on the same spots, and the signs carry the numbers the World shows.
+  // The map (C235): every place and every app is a light in one space (atlas.js draws it), with the numbers Home shows. A tap goes there.
   function mapSheet() {
     unlock("map");
-    var at = here(), A = apps(), W0 = {}, live = A.filter(function (x) { return x.st === "up"; }).length, box = h("div", "ms-city wd", null, { "data-testid": "ms-city" });
+    var at = here(), A = apps(), W0 = {}, box = h("div", "ms-city", null, { "data-testid": "ms-city" }), P = places(), now = placeOf(at), n = Object.keys(got).length;
     ((W.LEWORLD && W.LEWORLD.places) ? W.LEWORLD.places() : []).forEach(function (p) { W0[p.id] = p; });
-    var P = places(), now = placeOf(at), n = Object.keys(got).length;
-    var marks = h("div", "ms-dist", A.slice(0, 24).map(function (a) { var d = district(a.n), st = stWord(a.st);
-      var b = btn("ms-d st-" + (a.st || "x"), [house(), h("span", "", [h("b", "", a.n), h("small", "", d[0] + (st ? " · " + st : ""))])], { "data-app": a.i, "aria-label": a.n + ", " + d[0] + (st ? ", " + st : "") }); b.style.setProperty("--dc", d[1]); return b; }));
-    open("Map", [box, btn("ms-badge", [medal(n > 0), h("span", "", [h("b", "", priv() ? "Level " + level() : "Badges"), h("small", "", n + " of " + ACH.length + " badges")])], { "data-ach-open": "" }), A.length ? h("h4", "ms-dh", "Life Engine districts") : "", A.length ? marks : ""], "map");
-    if (!W.WORLD) return;
-    var w = P.filter(function (p) { return p.id === at; })[0], wd = w && w.up ? placeOf(w.up) : w, S = W.LEWORLD && W.LEWORLD.state ? W.LEWORLD.state() : {};
-    var map = W.WORLD(box, { still: true, seed: S.seed || 0, here: wd ? wd.w : "", top: 8, bottom: 8, onEnter: function () {}, // a tap on a sign is [data-travel]: one way to go for the whole app
-      places: P.filter(function (p) { return p.door; }).map(function (p) { var q = W0[p.w] || {}; return { id: p.w, name: p.n, at: p.at, value: q.value || "", n: q.n || 0, of: q.of || 0, tone: q.tone || (p.id === "soul" ? "blue" : "quiet") }; }) });
-    // the rooms inside a door: under the picture, by the door they belong to, with the same numbers
-    var rooms = h("div", "ms-rooms"); box.after(rooms);
-    P.filter(function (d) { return d.door; }).forEach(function (d) { var l = P.filter(function (p) { return p.up === d.id; }); if (!l.length) return;
-      rooms.append(h("div", "ms-rg", [h("h4", "ms-dh", "Inside " + d.n), h("div", "ms-rr", l.map(function (p) { var v = (W0[p.w] || {}).value || ""; return btn("ms-room", [h("b", "", p.n), h("span", "", v)], { "data-place": p.w }); }))])); });
-    P.forEach(function (p) { var b = (p.door ? box : rooms).querySelector('[data-place="' + p.w + '"]'), me = p === w; if (!b) return; b.classList.add("ms-place"); b.setAttribute("data-travel", p.id); if (me) { b.classList.add("here"); b.setAttribute("aria-current", "true"); } });
-    var names = function () { [].forEach.call(box.parentNode.querySelectorAll(".ms-place"), function (b) { var v = (b.querySelector(".bk-v") || b.lastChild).textContent; b.setAttribute("aria-label", "Go to " + b.firstChild.textContent + (v ? ", " + v : "") + (b.classList.contains("here") ? " (you are here)" : "")); }); }; names();
-    // a number that changes in the World changes on the open map too; the ear goes with the sheet
-    var live1 = function (e) { if (!box.isConnected) return W.removeEventListener("mgr-world", live1); map.set(e.detail.id, e.detail.v); var r = rooms.querySelector('[data-place="' + e.detail.id + '"]'); if (r) r.lastChild.textContent = e.detail.v.value || ""; names(); }; W.addEventListener("mgr-world", live1);
-    sheet.setAttribute("aria-label", "World map" + (w ? ", you are at " + now.n : ""));
+    var badge = btn("ms-badge", [h("b", "", priv() ? "Level " + level() : "Badges"), h("small", "", n + " of " + ACH.length + " badges")], { "data-ach-open": "" });
+    open("Map", box, "map"); if (!W.ATLAS) return;
+    var w = P.filter(function (p) { return p.id === at; })[0], sign = function (p) { return { id: p.w, name: p.n, value: (W0[p.w] || {}).value || "" }; };
+    var map = W.ATLAS(box, { badge: badge, doors: P.filter(function (p) { return p.door; }).map(function (d) { var q = sign(d); q.rooms = P.filter(function (p) { return p.up === d.id; }).map(sign); return q; }),
+      more: function () { travel("apps"); }, apps: A.map(function (a) { var d = district(a.n); return { i: a.i, name: a.n, kind: d[0], st: a.st, word: stWord(a.st), col: d[1] }; }) });
+    P.forEach(function (p) { var b = box.querySelector('[data-place="' + p.w + '"]'); if (!b) return; b.classList.add("ms-place"); b.setAttribute("data-travel", p.id); if (p === w) { b.classList.add("here"); b.setAttribute("aria-current", "true"); map.here(p.w); } });
+    var names = function () { [].forEach.call(box.querySelectorAll(".ms-place"), function (b) { var v = b.lastChild.textContent; b.setAttribute("aria-label", "Go to " + b.querySelector("b").textContent + (v ? ", " + v : "") + (b.classList.contains("here") ? " (you are here)" : "")); }); }; names();
+    // a number that changes on Home changes on the open map too; the ear goes with the sheet
+    var live1 = function (e) { if (!box.isConnected) { map.stop(); return W.removeEventListener("mgr-world", live1); } map.set(e.detail.id, e.detail.v.value); names(); }; W.addEventListener("mgr-world", live1);
+    sheet.setAttribute("aria-label", "Map" + (w ? ", you are at " + now.n : "")); M.atlas = map;
   }
-  var DIST = [[/lifeos|munshi/i, "Money", "#4F8F72"], [/nova/i, "Pack", "#A9743F"], [/parivaar/i, "Family", "#A8627A"], [/linework|oss/i, "Work", "#4E7CAB"],
-    [/road|bike/i, "Learn", "#7A68AE"], [/kissa/i, "Stories", "#A08C4A"], [/soul/i, "Mind", "#6C62B8"]];
-  function district(name) { var d = DIST.filter(function (x) { return x[0].test(name); })[0]; return d ? [d[1], d[2]] : ["Outskirts", "#66708A"]; }
+  var DIST = [[/lifeos|munshi/i, "Money", "#6FE0A8"], [/nova/i, "Pack", "#FFB066"], [/parivaar/i, "Family", "#FF94B8"], [/linework|oss/i, "Work", "#76B9FF"],
+    [/road|bike/i, "Learn", "#B79CFF"], [/kissa/i, "Stories", "#F0D26A"], [/soul/i, "Mind", "#A79BFF"]];
+  function district(name) { var d = DIST.filter(function (x) { return x[0].test(name); })[0]; return d ? [d[1], d[2]] : ["Outskirts", "#A9B6D6"]; }
   function stWord(st) { return { up: "live", down: "down", soon: "being built", private: "private" }[st] || ""; }
   function travel(id) {
     if (!W.TAB) return close();
