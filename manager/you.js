@@ -121,6 +121,7 @@
     if (d && d.sample) kids.push(h("span", "yo-smp", "Sample", { "data-testid": "yo-sample" }));
     kids.push(h("div", "yo-wall", [hero(d), view()]));
     if (err) kids.push(h("div", "yo-err", [h("p", "", err, { style: "margin:0 0 12px;color:var(--tx)" }), h("button", "btn", "Retry", { type: "button", "data-yo-retry": "", style: "min-height:48px;padding:0 24px" })], { role: "status" }));
+    if (d) kids.push(h("a", "yo-tho", [svg("0 0 64 64", [["path", { d: "M14 44L30 18M30 18L50 28M50 28L40 50M14 44L40 50M30 18L40 50" }], ["circle", { cx: 14, cy: 44, r: 6 }], ["circle", { cx: 30, cy: 18, r: 8 }], ["circle", { cx: 50, cy: 28, r: 5 }], ["circle", { cx: 40, cy: 50, r: 7 }]]), h("span", "", [h("b", "", "Thought map"), h("small", "", "Fly through what it knows, join two thoughts")])], { href: "#thoughts", "data-testid": "yo-thoughts" }));
     if (d) [lamps(d), shelf(d)].forEach(function (b) { if (b) kids.push(b); });
     if (W.LETHEME) kids.push(W.LETHEME.picker());
     kids.push(cabinet(), h("div", "yo-floor", dog(), { "aria-hidden": "true" }));
