@@ -1,29 +1,29 @@
 /* Pulse = the Radio Tower (pulse.js): the mast at night, a radio to tune, and the log on one cable running down through time. All under #pulse. */
-#pulse{--pu-bg:#0A0C12;--pu-s1:#12151D;--pu-s2:#1B1F2A;--pu-line:#2C3140;--pu-tx:#F3EFE6;--pu-q:#A8A49A;--pu-cab:#4A5268;--pu-x:22px;color:var(--pu-tx);margin:0 0 var(--s5);min-width:0;overflow-wrap:anywhere}
+#pulse{--pu-bg:var(--raat);--pu-s1:var(--gali);--pu-s2:var(--chhat);--pu-line:var(--rekha);--pu-tx:var(--kagaz);--pu-q:var(--dhool);--pu-cab:var(--rekha3);--pu-x:22px;color:var(--pu-tx);margin:0 0 var(--s5);min-width:0;overflow-wrap:anywhere}
 #pulse *{box-sizing:border-box}
 #pulse :is(p,h2,h3,ol){margin:0;padding:0}
 #pulse button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#pulse button:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
+#pulse button:focus-visible{outline:3px solid var(--chalu);outline-offset:2px}
 /* what each kind looks like on the air: pink only for what needs him, green only for passed */
-#pulse :is(li.idea,[data-k=idea],[data-pk=idea]){--k:#F5B041}#pulse :is(li.ask,[data-k=ask],[data-pk=ask]){--k:#F3EFE6}#pulse :is(li.ship,[data-k=ship],[data-pk=ship]){--k:#5CB8FF}
-#pulse :is(li.pass,[data-k=pass],[data-pk=pass]){--k:#3FE08C}#pulse :is(li.fail,[data-k=fail],[data-pk=fail]){--k:#FF6B5E}#pulse :is(li.block,[data-k=block],[data-pk=block]){--k:#FF4FA3}
+#pulse :is(li.idea,[data-k=idea],[data-pk=idea]){--k:var(--baasi)}#pulse :is(li.ask,[data-k=ask],[data-pk=ask]){--k:var(--kagaz)}#pulse :is(li.ship,[data-k=ship],[data-pk=ship]){--k:var(--chalu)}
+#pulse :is(li.pass,[data-k=pass],[data-pk=pass]){--k:var(--taaza)}#pulse :is(li.fail,[data-k=fail],[data-pk=fail]){--k:var(--toota)}#pulse :is(li.block,[data-k=block],[data-pk=block]){--k:var(--rani)}
 #pulse .pu-i{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---- the mast */
 #pulse .pu-top{position:relative;display:flex;align-items:flex-end;gap:4px;min-height:214px;margin:0 calc(-1*var(--gutter,16px));padding:12px 16px 20px 4px;overflow:hidden;isolation:isolate}
 #pulse .pu-top::before{content:"";position:absolute;inset:0;z-index:-2;background:
-  radial-gradient(1.5px 1.5px at 42% 14%,#F3EFE6,transparent),radial-gradient(1px 1px at 58% 8%,#A8A49A,transparent),radial-gradient(1.5px 1.5px at 73% 20%,#A8A49A,transparent),radial-gradient(1px 1px at 88% 11%,#F3EFE6,transparent),radial-gradient(1px 1px at 95% 30%,#A8A49A,transparent),radial-gradient(1px 1px at 6% 22%,#F3EFE6,transparent),radial-gradient(1px 1px at 31% 28%,#A8A49A,transparent),
-  radial-gradient(70% 90% at 18% 30%,#24304A,transparent 75%),linear-gradient(#0A0C12,#141B2A 70%,#10141D);-webkit-mask-image:linear-gradient(transparent,#000 14%);mask-image:linear-gradient(transparent,#000 14%)}
+  radial-gradient(1.5px 1.5px at 42% 14%,var(--kagaz),transparent),radial-gradient(1px 1px at 58% 8%,var(--dhool),transparent),radial-gradient(1.5px 1.5px at 73% 20%,var(--dhool),transparent),radial-gradient(1px 1px at 88% 11%,var(--kagaz),transparent),radial-gradient(1px 1px at 95% 30%,var(--dhool),transparent),radial-gradient(1px 1px at 6% 22%,var(--kagaz),transparent),radial-gradient(1px 1px at 31% 28%,var(--dhool),transparent),
+  radial-gradient(70% 90% at 18% 30%,#24304A,transparent 75%),linear-gradient(var(--raat),#141B2A 70%,#10141D);-webkit-mask-image:linear-gradient(transparent,#000 14%);mask-image:linear-gradient(transparent,#000 14%)}
 #pulse .pu-hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:84px;z-index:-1}
-#pulse .pu-h1{fill:#1A2233}#pulse .pu-h2{fill:#0F131C}#pulse .pu-hw{fill:#5CB8FF;opacity:.45}
+#pulse .pu-h1{fill:#1A2233}#pulse .pu-h2{fill:#0F131C}#pulse .pu-hw{fill:var(--chalu);opacity:.45}
 #pulse .pu-mast{flex:none;width:118px;height:196px;margin-bottom:-12px;overflow:visible}
 #pulse .pu-f1{fill:#323C55}#pulse .pu-f2{fill:#222A3D}#pulse .pu-f3{fill:#465271}
-#pulse .pu-br{fill:none;stroke:#59627C;stroke-width:1.4;stroke-linejoin:round}
+#pulse .pu-br{fill:none;stroke:var(--rekha4);stroke-width:1.4;stroke-linejoin:round}
 #pulse .pu-leg{fill:none;stroke:#8E9ABB;stroke-width:2.6;stroke-linecap:round}
 #pulse .pu-dish{fill:#6B7899;stroke:#A8B2CC;stroke-width:1.4;stroke-linecap:round}
-#pulse .pu-win{fill:#F3EFE6}
-#pulse .pu-lamp{fill:var(--k,#59627C)}#pulse .pu-glow{fill:var(--k,transparent);opacity:.28}
-#pulse .pu-sig{fill:none;stroke:var(--k,#3A4154);stroke-width:2;stroke-linecap:round;opacity:.75}
+#pulse .pu-win{fill:var(--kagaz)}
+#pulse .pu-lamp{fill:var(--k,var(--rekha4))}#pulse .pu-glow{fill:var(--k,transparent);opacity:.28}
+#pulse .pu-sig{fill:none;stroke:var(--k,var(--rekha2));stroke-width:2;stroke-linecap:round;opacity:.75}
 #pulse .pu-top:not(.pu-off) .pu-glow{animation:pu-beacon 4s ease-in-out infinite}
 #pulse .pu-top:not(.pu-off) .pu-sig path{animation:pu-wave 4s ease-out infinite}#pulse .pu-sig path+path{animation-delay:.5s!important}
 @keyframes pu-beacon{0%,100%{opacity:.12}50%{opacity:.5}}
@@ -35,50 +35,50 @@
 #pulse .pu-line{font-size:1.25rem;line-height:1.22;font-weight:750;margin:4px 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 #pulse .pu-ago small{color:var(--pu-tx);font-size:.875rem;font-variant-numeric:tabular-nums}
 #pulse .fresh{margin:0;color:var(--pu-q);font-size:.78125rem;font-variant-numeric:tabular-nums}
-#pulse .fresh[data-age-lv=amber]{color:#F5B041}#pulse .fresh[data-age-lv=stale]{color:#FF6B5E}
-#pulse .pu-off .inote{font-size:.9375rem;line-height:1.4;color:#FF6B5E}
+#pulse .fresh[data-age-lv=amber]{color:var(--baasi)}#pulse .fresh[data-age-lv=stale]{color:var(--toota)}
+#pulse .pu-off .inote{font-size:.9375rem;line-height:1.4;color:var(--toota)}
 
 /* ---- the radio: tap a station, the needle goes there. Seven stations, never a sideways scroll */
-#pulse .pu-set{position:relative;margin:0 -12px;padding:8px 0 4px;background:var(--pu-s2);border:1px solid #3A4154;border-radius:16px;box-shadow:0 5px 0 #12151D,0 5px 0 1px #2C3140}
+#pulse .pu-set{position:relative;margin:0 -12px;padding:8px 0 4px;background:var(--pu-s2);border:1px solid var(--rekha2);border-radius:16px;box-shadow:0 5px 0 var(--gali),0 5px 0 1px var(--rekha)}
 #pulse .pu-lcd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0 14px 6px;font-size:.8125rem;color:var(--pu-q);font-variant-numeric:tabular-nums}
 #pulse .pu-lcd b{color:var(--pu-tx);font-size:1rem;font-weight:750}
-#pulse .pu-dial{position:relative;height:22px;background:repeating-linear-gradient(90deg,#59627C 0 1px,transparent 1px calc(100%/35)) 0 100%/100% 8px no-repeat,#0A0C12;border-block:1px solid var(--pu-line)}
-#pulse .pu-dial i{position:absolute;top:0;bottom:0;left:calc((var(--pu-at,0) + .5)*100%/7);width:3px;margin-left:-1.5px;border-radius:2px;background:#F3EFE6;box-shadow:0 0 10px #F3EFE6;transition:left .26s cubic-bezier(.2,0,0,1)}
+#pulse .pu-dial{position:relative;height:22px;background:repeating-linear-gradient(90deg,var(--rekha4) 0 1px,transparent 1px calc(100%/35)) 0 100%/100% 8px no-repeat,var(--raat);border-block:1px solid var(--pu-line)}
+#pulse .pu-dial i{position:absolute;top:0;bottom:0;left:calc((var(--pu-at,0) + .5)*100%/7);width:3px;margin-left:-1.5px;border-radius:2px;background:var(--kagaz);box-shadow:0 0 10px var(--kagaz);transition:left .26s cubic-bezier(.2,0,0,1)}
 #pulse .pu-st{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 #pulse .pu-st button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:72px;padding:6px 0;background:none;border:0;border-radius:12px;color:var(--pu-q);overflow-wrap:normal}
 #pulse .pu-st button:focus-visible{outline-offset:-3px}
-#pulse .pu-st .pu-i{color:var(--k,#F3EFE6);width:22px;height:22px}
+#pulse .pu-st .pu-i{color:var(--k,var(--kagaz));width:22px;height:22px}
 #pulse .pu-st b{font-size:.9375rem;line-height:1;font-weight:750;color:var(--pu-tx);font-variant-numeric:tabular-nums}
 #pulse .pu-st span{font-size:.75rem;line-height:1.1;font-weight:500;letter-spacing:-.02em;white-space:nowrap}
-#pulse .pu-st button[aria-pressed=true]{background:#2C3140}#pulse .pu-st button[aria-pressed=true] span{color:var(--pu-tx);font-weight:700}
+#pulse .pu-st button[aria-pressed=true]{background:var(--rekha)}#pulse .pu-st button[aria-pressed=true] span{color:var(--pu-tx);font-weight:700}
 
 /* ---- the log: one cable, a plate per day, a blip + its wave + a hung sign per event */
 #pulse .pu-log{position:relative;padding-top:22px}
-#pulse .pu-log::before{content:"";position:absolute;left:calc(var(--pu-x) - 1.5px);top:0;bottom:22px;width:3px;background:linear-gradient(90deg,#59627C,#2C3140)}
+#pulse .pu-log::before{content:"";position:absolute;left:calc(var(--pu-x) - 1.5px);top:0;bottom:22px;width:3px;background:linear-gradient(90deg,var(--rekha4),var(--rekha))}
 #pulse .pl{display:block;position:relative}
 #pulse .pu-day{margin:0 0 14px}
-#pulse .pu-day h3{position:relative;display:flex;align-items:baseline;gap:10px;width:max-content;max-width:100%;margin:0 0 14px;padding:7px 14px;background:#2C3140;border-radius:9px;box-shadow:0 4px 0 #171C28;font-size:.9375rem;line-height:1.2}
-#pulse .pu-day h3 b{font-weight:800}#pulse .pu-day h3 b::first-letter{text-transform:uppercase}#pulse .pu-day h3 span{color:#C6C2B8;font-size:.78125rem;font-weight:500;font-variant-numeric:tabular-nums}
+#pulse .pu-day h3{position:relative;display:flex;align-items:baseline;gap:10px;width:max-content;max-width:100%;margin:0 0 14px;padding:7px 14px;background:var(--rekha);border-radius:9px;box-shadow:0 4px 0 #171C28;font-size:.9375rem;line-height:1.2}
+#pulse .pu-day h3 b{font-weight:800}#pulse .pu-day h3 b::first-letter{text-transform:uppercase}#pulse .pu-day h3 span{color:var(--dhool-l);font-size:.78125rem;font-weight:500;font-variant-numeric:tabular-nums}
 #pulse .pu-day ol{list-style:none;display:grid;gap:14px}
 #pulse .pl li{display:grid;grid-template-columns:44px 24px minmax(0,1fr);align-items:start;gap:0;min-width:0;margin:0;padding:0;overflow:visible;width:auto;max-width:none;justify-self:stretch;box-shadow:none} /* li.ask also meets ask.css .ask */
 #pulse .pu-blip{position:relative;display:grid;place-items:center;width:44px;height:44px;margin-top:6px;border-radius:50%;background:var(--pu-bg);border:2px solid var(--k);color:var(--k);box-shadow:0 0 0 4px var(--pu-bg)}
 #pulse .pu-w{display:block;width:24px;height:24px;margin-top:16px;overflow:visible}#pulse .pu-w path{fill:none;stroke:var(--k);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-#pulse .pu-sign{min-width:0;background:var(--pu-s2);border:1px solid var(--pu-line);border-radius:12px;box-shadow:0 4px 0 #12151D,0 4px 0 1px #232938}
+#pulse .pu-sign{min-width:0;background:var(--pu-s2);border:1px solid var(--pu-line);border-radius:12px;box-shadow:0 4px 0 var(--gali),0 4px 0 1px #232938}
 #pulse .pl li button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:5px;width:100%;min-height:56px;padding:9px 12px 10px;cursor:pointer;border-radius:11px;-webkit-tap-highlight-color:transparent}
-#pulse .pl li button:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
+#pulse .pl li button:focus-visible{outline:3px solid var(--chalu);outline-offset:2px}
 #pulse .pl li button b{font-size:.96875rem;line-height:1.28;font-weight:650;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #pulse .pl li.on button b{display:block;overflow:visible}
 #pulse .pu-m{display:flex;flex-wrap:wrap;gap:0 8px;font-size:.78125rem;line-height:1.2;color:var(--pu-q);font-variant-numeric:tabular-nums}
 #pulse .pu-k{color:var(--k);font-weight:700}
 #pulse .pu-m small{font-size:.78125rem;color:var(--pu-q)}
-#pulse .pl li p{display:block;margin:0 12px;padding:10px 0 12px;border-top:1px solid #3A4154;font-size:.9375rem;line-height:1.45;color:var(--pu-tx);white-space:pre-line}#pulse .pl li p[hidden]{display:none}
+#pulse .pl li p{display:block;margin:0 12px;padding:10px 0 12px;border-top:1px solid var(--rekha2);font-size:.9375rem;line-height:1.45;color:var(--pu-tx);white-space:pre-line}#pulse .pl li p[hidden]{display:none}
 #pulse .pl li p strong{display:block;margin-bottom:6px;font-weight:650}
-#pulse .pl li.on .pu-sign{border-color:var(--k)}#pulse .pl li.on .pu-blip{background:color-mix(in srgb,var(--k) 22%,#0A0C12)}
+#pulse .pl li.on .pu-sign{border-color:var(--k)}#pulse .pl li.on .pu-blip{background:color-mix(in srgb,var(--k) 22%,var(--raat))}
 #pulse .pu-end{position:relative}
-#pulse .pu-end .pall{width:100%;min-height:52px;margin:0;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#2C3140;border:1px solid #3A4154;border-radius:12px;font-size:.9375rem;font-weight:700}
-#pulse .pall span{color:#C6C2B8;font-weight:500;font-size:.8125rem}
+#pulse .pu-end .pall{width:100%;min-height:52px;margin:0;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:var(--rekha);border:1px solid var(--rekha2);border-radius:12px;font-size:.9375rem;font-weight:700}
+#pulse .pall span{color:var(--dhool-l);font-weight:500;font-size:.8125rem}
 #pulse .pu-end p{display:flex;align-items:center;gap:14px;min-height:44px;padding-left:calc(var(--pu-x) - 7px);color:var(--pu-q);font-size:.875rem}
-#pulse .pu-end p::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;background:#0A0C12;border:3px solid #59627C}
+#pulse .pu-end p::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;background:var(--raat);border:3px solid var(--rekha4)}
 
 /* tablet: the cable runs down the middle, signs hang left and right */
 @media (min-width:700px){
@@ -106,4 +106,4 @@
 @media (prefers-reduced-motion:reduce){#pulse .pu-top :is(.pu-glow,.pu-sig path){animation:none!important}#pulse .pu-dial i{transition:none}}
 /* bigger browser text (em in a media query is the reader's own text size: none of this fires at the default) . The stations take two rows, so the one-row dial steps aside */
 @media (max-width:19.9em),(min-width:1000px) and (max-width:57em){#pulse .pu-st{grid-template-columns:repeat(4,minmax(0,1fr))}#pulse .pu-dial{display:none}#pulse .pl li button b,#pulse .pu-line{display:block;overflow:visible}}
-#pulse .pu-retry{justify-self:start;min-height:48px;margin-top:6px;padding:0 24px;border-radius:14px;border:1px solid #4A5268;background:#1B1F2A;color:#F3EFE6;font-size:1rem;font-weight:700}
+#pulse .pu-retry{justify-self:start;min-height:48px;margin-top:6px;padding:0 24px;border-radius:14px;border:1px solid var(--rekha3);background:var(--chhat);color:var(--kagaz);font-size:1rem;font-weight:700}

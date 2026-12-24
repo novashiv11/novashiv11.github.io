@@ -30,11 +30,11 @@ header .ms-hud .ms-lvb{position:static;margin-left:2px;padding:3px 6px;font-size
 .journey>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(6rem,100%),1fr));gap:var(--s2)}
 .journey a{flex:none;display:inline-flex;gap:6px;align-items:center;justify-content:center;min-height:var(--tap);min-width:var(--tap);padding:0 var(--s4);border-radius:var(--r-pill);background:var(--bg);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;font-size:var(--t-sm)}
 .journey a i{font-style:normal}
-.journey a[data-g]{display:none}.journey a.nr{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-width:0;padding:12px;border-radius:12px;background:#12151D}.journey a.nr i{color:#5CB8FF}
-.journey a.nr small{color:#A8A49A;font-size:.8125rem;font-weight:500}.journey a.nr small:empty{display:none}
+.journey a[data-g]{display:none}.journey a.nr{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-width:0;padding:12px;border-radius:12px;background:var(--gali)}.journey a.nr i{color:var(--chalu)}
+.journey a.nr small{color:var(--dhool);font-size:.8125rem;font-weight:500}.journey a.nr small:empty{display:none}
 body:not([data-tab=you]) .journey :is(.cx-open,a[href="?demo"]){display:none!important}
 /* on Home the Codex and the demo are doors like the others: same card, after them */
-.journey :is(.cx-open,a[href="?demo"]){order:9;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#12151D;color:var(--ink);font:600 var(--t-sm)/1.5 var(--f-ui);cursor:pointer}.journey a[href="?demo"] i{color:#5CB8FF}
+.journey :is(.cx-open,a[href="?demo"]){order:9;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--gali);color:var(--ink);font:600 var(--t-sm)/1.5 var(--f-ui);cursor:pointer}.journey a[href="?demo"] i{color:var(--chalu)}
 html.owner .journey a[href="?demo"]{display:none}
 .journey.le-one{display:none}
 /* owner-only screens stay owner-only */
@@ -56,23 +56,23 @@ body[data-tab=world] #world{display:block}
 body[data-tab=world] .wrap>:not(header),body[data-tab=world] .hchips{display:none!important}
 body[data-tab=world] header{position:relative;z-index:1;pointer-events:none}
 body[data-tab=world] header :is(button,a){pointer-events:auto}
-.wd-new{position:absolute;right:var(--gutter);bottom:calc(12px + env(safe-area-inset-bottom,0px));min-height:var(--tap);padding:0 var(--s4);border:0;border-radius:12px;background:rgba(10,12,18,.84);color:#F3EFE6;font:600 .875rem/1 var(--f-ui);box-shadow:0 0 0 1px #2C3140;cursor:pointer}
-.to-world{position:fixed;left:max(var(--gutter),env(safe-area-inset-left),calc(50% - 560px + var(--gutter)));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:var(--z-nav);display:inline-flex;align-items:center;gap:var(--s2);min-height:48px;padding:0 18px 0 14px;border:0;border-radius:14px;background:#1B1F2A;color:#F3EFE6;font:700 .9375rem/1 var(--f-ui);box-shadow:inset 0 0 0 1.5px #A8A49A,0 6px 24px rgba(0,0,0,.55);cursor:pointer}
+.wd-new{position:absolute;right:var(--gutter);bottom:calc(12px + env(safe-area-inset-bottom,0px));min-height:var(--tap);padding:0 var(--s4);border:0;border-radius:12px;background:color-mix(in srgb,var(--raat) 84%,transparent);color:var(--kagaz);font:600 .875rem/1 var(--f-ui);box-shadow:0 0 0 1px var(--rekha);cursor:pointer}
+.to-world{position:fixed;left:max(var(--gutter),env(safe-area-inset-left),calc(50% - 560px + var(--gutter)));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:var(--z-nav);display:inline-flex;align-items:center;gap:var(--s2);min-height:48px;padding:0 18px 0 14px;border:0;border-radius:14px;background:var(--chhat);color:var(--kagaz);font:700 .9375rem/1 var(--f-ui);box-shadow:inset 0 0 0 1.5px var(--dhool),0 6px 24px rgba(0,0,0,.55);cursor:pointer}
 .to-world svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .to-world:active{transform:scale(.97)}
 /* It never lies on words. It stands on a shelf in the page's own colour: that is where the page ends. Both slide away together while he scrolls down (home.js)
    and are back when he scrolls up, stops, reaches the end or tabs to it. Less movement: they stay where they are. In Dak the desk front is the shelf */
-.tw-shelf{position:fixed;left:0;right:0;bottom:0;height:var(--le-bottom);z-index:calc(var(--z-nav) - 1);background:var(--bg);box-shadow:0 -1px 0 #1B1F2A}
+.tw-shelf{position:fixed;left:0;right:0;bottom:0;height:var(--le-bottom);z-index:calc(var(--z-nav) - 1);background:var(--bg);box-shadow:0 -1px 0 var(--chhat)}
 .to-world,.tw-shelf{transition:transform var(--m-quick) var(--ease)}
 .to-world.away,.to-world.away+.tw-shelf{transform:translateY(calc(var(--le-bottom) + 24px))}
 body[data-tab=world] .tw-shelf{display:none}
 body[data-tab=ideas] .tw-shelf{z-index:4;background:#241F1A;box-shadow:none} /* the front of the desk; the doors below it never show through */
-.to-world:focus-visible,.wd-new:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
+.to-world:focus-visible,.wd-new:focus-visible{outline:3px solid var(--chalu);outline-offset:2px}
 body[data-tab=world] .to-world{display:none}
 /* the way into the Core: the World button's place, size and shape, with a small lit sphere */
-.wd-core{position:fixed;left:max(var(--gutter),env(safe-area-inset-left),calc(50% - 560px + var(--gutter)));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:var(--z-nav);display:inline-flex;align-items:center;gap:var(--s2);min-height:48px;min-width:104px;padding:0 18px 0 14px;border:0;border-radius:14px;background:#1B1F2A;color:#F3EFE6;font:700 .9375rem/1 var(--f-ui);box-shadow:inset 0 0 0 1.5px #5CB8FF;cursor:pointer}
-.wd-core i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#EAF6FF 0 12%,#5CB8FF 38%,#1C4E86 72%,#0F2747)}
-.wd-core:active{transform:scale(.97)}.wd-core:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}.wd-core:disabled{color:#C9CEDA;cursor:default}
+.wd-core{position:fixed;left:max(var(--gutter),env(safe-area-inset-left),calc(50% - 560px + var(--gutter)));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:var(--z-nav);display:inline-flex;align-items:center;gap:var(--s2);min-height:48px;min-width:104px;padding:0 18px 0 14px;border:0;border-radius:14px;background:var(--chhat);color:var(--kagaz);font:700 .9375rem/1 var(--f-ui);box-shadow:inset 0 0 0 1.5px var(--chalu);cursor:pointer}
+.wd-core i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#EAF6FF 0 12%,var(--chalu-b) 38%,#1C4E86 72%,#0F2747)}
+.wd-core:active{transform:scale(.97)}.wd-core:focus-visible{outline:3px solid var(--chalu);outline-offset:2px}.wd-core:disabled{color:var(--dhool-m);cursor:default}
 /* doors to the nearby screens, at the end of a screen */
 .journey{margin:var(--s5,24px) 0 var(--s3)}
 .journey::before{content:"Nearby";display:block;margin-bottom:var(--s2);color:var(--mut);font:600 var(--t-sm)/1.2 var(--f-ui)}
@@ -81,8 +81,8 @@ body[data-tab=world] .to-world{display:none}
 .le-layers{position:static}
 .le-modal{overflow:hidden}
 /* toasts: one queue (shell.js), one at a time, on their own line right under the live strip (shell.js measures where it ends), so both can be read */
-#toast{position:fixed;left:0;right:0;top:var(--toast-y,calc(var(--le-top) + var(--le-strip)));box-sizing:border-box;min-height:var(--tap);padding:0 var(--gutter);display:flex;align-items:center;justify-content:center;background:#1B1F2A;color:#F3EFE6;border-bottom:1px solid #2C3140;font:600 .75rem/1.3 var(--f-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(-100%);transition:transform var(--m-quick) var(--ease),opacity var(--m-quick) var(--ease);opacity:0;visibility:hidden;z-index:var(--z-toast);pointer-events:none}
-#toast.low{top:auto;bottom:0;padding-bottom:env(safe-area-inset-bottom);border-bottom:0;border-top:1px solid #2C3140;transform:translateY(100%)}
+#toast{position:fixed;left:0;right:0;top:var(--toast-y,calc(var(--le-top) + var(--le-strip)));box-sizing:border-box;min-height:var(--tap);padding:0 var(--gutter);display:flex;align-items:center;justify-content:center;background:var(--chhat);color:var(--kagaz);border-bottom:1px solid var(--rekha);font:600 .75rem/1.3 var(--f-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(-100%);transition:transform var(--m-quick) var(--ease),opacity var(--m-quick) var(--ease);opacity:0;visibility:hidden;z-index:var(--z-toast);pointer-events:none}
+#toast.low{top:auto;bottom:0;padding-bottom:env(safe-area-inset-bottom);border-bottom:0;border-top:1px solid var(--rekha);transform:translateY(100%)}
 #toast.on{transform:none;opacity:1;visibility:visible}
 /* anything that sticks to the bottom of the content stops at the bar, not under it */
 .isend{bottom:var(--le-bottom)!important}
@@ -94,27 +94,27 @@ body[data-tab=world] .to-world{display:none}
 header h1{display:flex;align-items:center;gap:var(--s2);flex-wrap:nowrap;overflow:visible}
 html.le-sample .ck-stamp,html.le-sample .mp-stamp,html.le-sample .pj-demo{display:none!important}/* one Sample chip, in the header */
 .le-chips{grid-area:s;justify-self:end;display:inline-flex;gap:6px;flex:none}.le-chips:empty{display:none}
-header .le-chip{min-height:var(--tap);min-width:var(--tap);display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 10px;border-radius:99px;background:#12151D;border:1px solid #2C3140;color:#A8A49A;font:600 .75rem/1 var(--f-ui);letter-spacing:.02em;cursor:pointer;position:relative}
-header .le-chip.le-stamp-demo{border-color:#FF4FA3;color:#F3EFE6}
-.le-mk{width:18px!important;height:18px!important;flex:none;color:#A8A49A;vertical-align:-3px}.le-mk.k-ship{color:#5CB8FF}.le-mk.k-pass{color:#3FE08C}.le-mk.k-fail{color:#FF6B5E}.le-mk.k-block{color:#FF4FA3}
+header .le-chip{min-height:var(--tap);min-width:var(--tap);display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 10px;border-radius:99px;background:var(--gali);border:1px solid var(--rekha);color:var(--dhool);font:600 .75rem/1 var(--f-ui);letter-spacing:.02em;cursor:pointer;position:relative}
+header .le-chip.le-stamp-demo{border-color:var(--rani);color:var(--kagaz)}
+.le-mk{width:18px!important;height:18px!important;flex:none;color:var(--dhool);vertical-align:-3px}.le-mk.k-ship{color:var(--chalu)}.le-mk.k-pass{color:var(--taaza)}.le-mk.k-fail{color:var(--toota)}.le-mk.k-block{color:var(--rani)}
 .le-ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.le-tour .le-ic{fill:currentColor;stroke:none}
-#own{display:inline-flex;align-items:center;gap:6px}#own .le-ic{width:16px;height:16px}#own[data-bad]::after{content:"";width:8px;height:8px;border-radius:50%;background:#F5B041}
+#own{display:inline-flex;align-items:center;gap:6px}#own .le-ic{width:16px;height:16px}#own[data-bad]::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--baasi-b)}
 html.le-sample header{border-bottom:0}html.owner header{border-bottom:0}
-.le-sheet-bg{position:fixed;inset:0;background:rgba(10,12,18,.66);z-index:calc(var(--z-toast) - 2)}
-.le-sheet{position:fixed;left:50%;bottom:calc(var(--le-bottom) + var(--s3));transform:translateX(-50%);width:min(420px,calc(100vw - 2*var(--gutter)));box-sizing:border-box;z-index:calc(var(--z-toast) - 1);background:#12151D;color:#F3EFE6;border:1px solid #2C3140;border-radius:16px;padding:16px;display:grid;gap:10px;max-height:calc(100vh - var(--le-bottom) - 40px);overflow:auto;overscroll-behavior:contain}
-.le-sheet h2{margin:0;font-size:1.0625rem}.le-sheet p{margin:0;color:#A8A49A;font-size:.875rem;line-height:1.45}.le-sheet-acts{display:flex;flex-wrap:wrap;gap:8px}.le-sheet-acts .btn{min-height:44px}
+.le-sheet-bg{position:fixed;inset:0;background:color-mix(in srgb,var(--raat) 66%,transparent);z-index:calc(var(--z-toast) - 2)}
+.le-sheet{position:fixed;left:50%;bottom:calc(var(--le-bottom) + var(--s3));transform:translateX(-50%);width:min(420px,calc(100vw - 2*var(--gutter)));box-sizing:border-box;z-index:calc(var(--z-toast) - 1);background:var(--gali);color:var(--kagaz);border:1px solid var(--rekha);border-radius:16px;padding:16px;display:grid;gap:10px;max-height:calc(100vh - var(--le-bottom) - 40px);overflow:auto;overscroll-behavior:contain}
+.le-sheet h2{margin:0;font-size:1.0625rem}.le-sheet p{margin:0;color:var(--dhool);font-size:.875rem;line-height:1.45}.le-sheet-acts{display:flex;flex-wrap:wrap;gap:8px}.le-sheet-acts .btn{min-height:44px}
 #le-soon .le-card{justify-items:start}
 html:not(.owner) #ideas:not([data-sample]),html.le-demo #ideas:not([data-sample]){display:none!important}
 html.owner:not(.le-demo) #le-soon,#ideas[data-sample]~#le-soon{display:none!important}
 /* the demo engine (shared demo.js) in this app: no gold pill (Sample chip + Tour chip instead); the tour is a compact dark card at the bottom */
 #demo-pill{display:none!important}
-html .demo-ring{box-shadow:0 0 0 3px #5CB8FF,0 0 0 9999px rgba(10,12,18,.6);border-radius:14px}html .demo-ring::after{border-color:#5CB8FF}
-html .demo-tip{background:#12151D;color:#F3EFE6;border:1px solid #2C3140;border-radius:14px;padding:12px 14px 10px;box-shadow:0 12px 36px rgba(0,0,0,.5);font:.875rem/1.4 var(--f-ui)}
+html .demo-ring{box-shadow:0 0 0 3px var(--chalu),0 0 0 9999px color-mix(in srgb,var(--raat) 60%,transparent);border-radius:14px}html .demo-ring::after{border-color:var(--chalu)}
+html .demo-tip{background:var(--gali);color:var(--kagaz);border:1px solid var(--rekha);border-radius:14px;padding:12px 14px 10px;box-shadow:0 12px 36px rgba(0,0,0,.5);font:.875rem/1.4 var(--f-ui)}
 html .demo-tip.dt-top,html .demo-tip.dt-bot{top:auto;bottom:calc(var(--le-bottom) + var(--s2))}
-html .demo-tip .n{color:#A8A49A;font-size:.6875rem}html .demo-tip h3{font-size:1rem;margin:0 0 4px}html .demo-tip p{margin:0 0 10px;color:#F3EFE6}
-html .demo-tip .pb{background:#2C3140;height:3px}html .demo-tip .pb i{background:#5CB8FF}
-html .demo-tip button{background:#1B1F2A;color:#F3EFE6;border:1px solid #2C3140;min-height:44px}html .demo-tip button.y{background:#F3EFE6;color:#0A0C12;border-color:#F3EFE6}html .demo-tip button.q{background:none;border:0;color:#A8A49A}
-html .demo-tip .r,html .demo-tip.dt-mini .r{background:#5CB8FF;color:#0A0C12;animation:none}html .demo-tip button:focus-visible{outline:3px solid #5CB8FF}
+html .demo-tip .n{color:var(--dhool);font-size:.6875rem}html .demo-tip h3{font-size:1rem;margin:0 0 4px}html .demo-tip p{margin:0 0 10px;color:var(--kagaz)}
+html .demo-tip .pb{background:var(--rekha);height:3px}html .demo-tip .pb i{background:var(--chalu-b)}
+html .demo-tip button{background:var(--chhat);color:var(--kagaz);border:1px solid var(--rekha);min-height:44px}html .demo-tip button.y{background:var(--kagaz);color:var(--raat);border-color:var(--kagaz)}html .demo-tip button.q{background:none;border:0;color:var(--dhool)}
+html .demo-tip .r,html .demo-tip.dt-mini .r{background:var(--chalu-b);color:var(--syahi);animation:none}html .demo-tip button:focus-visible{outline:3px solid var(--chalu)}
 /* 8. phones: no double-tap zoom or 300ms wait on controls */
 a,button,summary,label,input,select,textarea,[role=button],[role=tab]{touch-action:manipulation}
 
@@ -125,18 +125,18 @@ body:has(header .ms-mini) :is(.dk-head>h2,.mp-top>.mp-h,.pu-air>h2:first-of-type
 header:has(.ms-mini) h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* a visitor reads here what this is: one quiet line under the title, on the World only. The signs start under the header (world.js measures it), so it covers none. The owner knows */
 html:not(.owner) body[data-tab=world] header:has(.ms-mini) h1{grid-area:c;position:static;width:auto;height:auto;overflow:visible;clip-path:none;font-size:0;line-height:0}
-html:not(.owner) body[data-tab=world] header h1 .tag{display:block!important;margin:0 0 4px;font-size:.8125rem;line-height:1.3;white-space:normal;color:#A8A49A}
+html:not(.owner) body[data-tab=world] header h1 .tag{display:block!important;margin:0 0 4px;font-size:.8125rem;line-height:1.3;white-space:normal;color:var(--dhool)}
 header .le-hud .ms-hud{display:block;max-width:100%}
-header .le-hud .ms-mini{display:flex;align-items:center;gap:12px;width:auto;max-width:100%;min-height:48px;padding:4px 14px 4px 10px;border:0;border-radius:14px;background:#12151D;box-shadow:inset 0 0 0 1px #2C3140}
+header .le-hud .ms-mini{display:flex;align-items:center;gap:12px;width:auto;max-width:100%;min-height:48px;padding:4px 14px 4px 10px;border:0;border-radius:14px;background:var(--gali);box-shadow:inset 0 0 0 1px var(--rekha)}
 header .ms-mini .ms-mg{flex:none}.ms-at{display:grid;gap:1px;min-width:0;text-align:left}
-header .ms-mini small{font:500 .75rem/1.2 var(--f-ui);letter-spacing:0;text-transform:none;color:#A8A49A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ms-at b{font:800 1.25rem/1.1 var(--f-ui);color:#F3EFE6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ms-chev{flex:none;width:8px;height:8px;margin:-4px 0 0 2px;border:solid #A8A49A;border-width:0 2px 2px 0;transform:rotate(45deg)}
+header .ms-mini small{font:500 .75rem/1.2 var(--f-ui);letter-spacing:0;text-transform:none;color:var(--dhool);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-at b{font:800 1.25rem/1.1 var(--f-ui);color:var(--kagaz);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-chev{flex:none;width:8px;height:8px;margin:-4px 0 0 2px;border:solid var(--dhool);border-width:0 2px 2px 0;transform:rotate(45deg)}
 header .hchips{flex-wrap:nowrap;overflow:hidden}header .hchips .chip{white-space:nowrap;min-height:32px;padding:0 10px;font-size:.75rem}
 /* live strip: one line, one age (the heartbeat's); the sync state shows only as the dot's colour, its words are in the strip's sheet */
 .le-strip .cl-live .cl-s{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .le-strip .cl-live .cl-d{flex:none;width:8px;height:8px;border-radius:50%}
-.le-strip .cl-live:not(.idle):not(.late):not(.sample) .cl-d{background:#5CB8FF}.le-strip .cl-live.late .cl-d{background:#F5B041}
+.le-strip .cl-live:not(.idle):not(.late):not(.sample) .cl-d{background:var(--chalu-b)}.le-strip .cl-live.late .cl-d{background:var(--baasi-b)}
 /* audit v73: the old bottom rows (Pipeline, Who is viewing, Something could not load, How ShivOps is built) live only as More tiles;
    no floating "Close all" pill anywhere (sheets have their own close/back); no NEXT STEP card on any tab (Control's YOUR MOVE is the one next step) */
 body:not(.ck-item) .calm-list .calm-row:is([data-for=pipeline],[data-for=mode],[data-for=warn],[data-for=built]),body:not(.ck-item) .calm-list>:is(.engine,.mode,#ownwarn,#how-built){display:none!important}

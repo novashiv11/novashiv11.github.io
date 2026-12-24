@@ -1,16 +1,18 @@
 /* Life Engine design tokens (phase 1). The one place for colour, type, spacing, size, radius, elevation, motion and layers.
    Every other stylesheet reads these; nothing else may invent a z-index or guess where the strip, nav or toast sit. */
-:root{color-scheme:dark;
+:root{--scheme:dark;color-scheme:var(--scheme);
   /* colour: DIRECTORS-BIBLE 1.1 palette, dark only. Six colours carry meaning; nothing else has a hue */
   --raat:#0A0C12;--gali:#12151D;--chhat:#1B1F2A;--rekha:#2C3140;--kagaz:#F3EFE6;--dhool:#A8A49A;
   --taaza:#3FE08C;--chalu:#5CB8FF;--baasi:#F5B041;--toota:#FF6B5E;--rani:#FF4FA3;
+  /* the same five as a filled patch (dark words on it), the ink for those words, and the quieter lines. A light look (theme.js, wear) changes the first eleven and keeps these bright */
+  --taaza-b:#3FE08C;--chalu-b:#5CB8FF;--baasi-b:#F5B041;--toota-b:#FF6B5E;--rani-b:#FF4FA3;--syahi:#0A0C12;--syahi2:#0B0D12;--raat2:#0B0D12;--rekha2:#3A4154;--rekha3:#4A5268;--rekha4:#59627C;--pane:#171A22;--chip:#262D40;--toota-d:#2A0F12;--baasi-d:#2A1D08;--halo:#161B28;--halo2:#16203A;--orb:#3A4256;--pane2:#0F131C;--dhool-o:#C9C4B8;--dhool-p:#BDB8AC;--rani-l:#FF8FC4;--taaza-l:#45DB90;--chalu-l:#57B2FF;--kagaz-l:#E8ECF1;--dhool-l:#C6C2B8;--dhool-m:#C9CEDA;--dhool-n:#B9BFD6;--baasi-l:#FFD894;--toota-l:#FFB3B3;--toota-m:#FF6B6B;--jamun-l:#8A7DFF;
   /* tints: 14% of the colour over Gali, for chip and card backgrounds */
   --rani-t:#331D30;--taaza-t:#18312D;--chalu-t:#1C2C3D;--baasi-t:#322B22;--toota-t:#332126;
   /* the older names still work: each points at a palette colour */
   --bg:var(--raat);--ink:var(--kagaz);--mut:var(--dhool);--line:var(--rekha);--soft:var(--gali);
   --e1:var(--gali);--e2:var(--chhat);--e3:var(--rekha);--scrim:#000000b3;
   /* Rani means Shiv (one filled Rani element per screen); status always comes with a glyph, never colour alone */
-  --hot:var(--rani);--a:var(--rani);--a-on:var(--raat);--a-tint:var(--rani-t);
+  --hot:var(--rani);--a:var(--rani);--a-on:var(--syahi);--a-tint:var(--rani-t);
   --ok:var(--taaza);--okt:var(--taaza);--amb:var(--baasi);--ambt:var(--baasi);--bad:var(--toota);--badt:var(--toota);
   /* type */
   --f-ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--f-title:var(--f-ui);--f-mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
