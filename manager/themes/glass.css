@@ -1,4 +1,4 @@
-/* Dark glass: the style that Space, Night city and Library share. A scene (space.js, or one drawn on stage.js) moves behind every screen; the words lie on dark glass. Laid over the shared style, which keeps every place and size. */
+/* Dark glass: the style that every theme with a scene shares. The scene (floating lights on lights.js, or one drawn on stage.js) moves behind every screen; the words lie on dark glass. Laid over the shared style, which keeps every place and size. */
 html[data-look=glass]{background:var(--bg);--bg:#07080D;--one-bar:rgba(20,23,36,.94);--one-ink:#F4F6FF;--one-card:rgba(17,20,31,.78);--one-up:rgba(33,38,56,.86);--one-line:rgba(190,205,255,.13);--glow:0 0 0 1px var(--one-line)}
 .th-cv{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
 [data-look=glass] body{background:none!important}[data-look=glass] .wd{background:none}

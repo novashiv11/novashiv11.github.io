@@ -3,6 +3,8 @@
    Inside the pages colour still has one meaning: pink = you, blue = running, green = proven, amber = old or waiting, red = broken. */
 :root{--bg:var(--raat2);--one-card:var(--pane);--one-up:#20242F;--one-line:transparent;--one-r:20px}
 html{background:var(--raat2)}
+/* a tap belongs to the whole button: when the words in it change while the finger is down, the browser would throw the tap away (measured 24 Dec: 71 of 76 lost, now none) */
+button *,a[href] *{pointer-events:none}
 
 /* 1. the top of the page in the colour of its place, from the edge of the glass down to its number */
 body{background:var(--raat2)!important;overflow-x:clip}
@@ -259,6 +261,7 @@ html.th-wait body>:not(#le-wait):not(.th-cv){opacity:0}
 @media (max-width:599px){.mp-node[data-state=here] .mp-lab{margin-top:calc(var(--nh)*.16 + 1.1*var(--fs) + 9px)}}
 @media (max-height:480px) and (orientation:landscape){header{margin-bottom:4px!important}#ideas .dk-tray{padding-top:2px!important}}
 @media (min-width:600px) and (max-width:30em){#cockpit .ck-gauges{grid-template:auto auto/repeat(2,minmax(0,1fr))!important}} /* a tablet at twice the text: two and two, not four thin ones */
+.th-c i[data-kind=sea]{place-items:center;background-image:linear-gradient(200deg,#0E4A5E,transparent 60%)}.th-c i[data-kind=sea] u{width:18px;height:20px;border-radius:10px 10px 3px 3px;background:radial-gradient(100% 90% at 50% 100%,transparent 60%,var(--d) 64%) 0 0/100% 44% no-repeat,repeating-linear-gradient(90deg,var(--d) 0 1px,transparent 1px 5px) 50% 100%/70% 60% no-repeat;opacity:.9}.th-c i[data-kind=sea] u:first-child{width:30px;height:32px;border-radius:16px 16px 4px 4px}
 .th-c i[data-kind=city]{grid-template:none;display:flex;align-items:flex-end;justify-content:center;gap:5px;padding:8px 10px 0}.th-c i[data-kind=city] u{width:15%;height:58%;border-radius:2px 2px 0 0;background:radial-gradient(circle at 30% 20%,var(--d) 0 1.2px,transparent 1.6px) 0 0/7px 8px,linear-gradient(#1B2340,#111729);box-shadow:inset 0 2px 0 var(--d)}.th-c i[data-kind=city] u:first-child{order:2;height:92%;width:22%}.th-c i[data-kind=city] u:nth-child(2){height:76%}.th-c i[data-kind=city] u:nth-child(4){order:3;height:66%}.th-c i[data-kind=city] u:nth-child(5){order:4;height:46%}
 .th-c[data-theme-pick=day] i{box-shadow:inset 0 0 0 1px #C6D0DF}.th-c[data-theme-pick=day] i u{background:radial-gradient(circle at 30% 20%,var(--d) 0 1.2px,transparent 1.6px) 0 0/7px 8px,linear-gradient(#fff,#DCE4EF)}
 .th-c i[data-kind=books]{grid-template:none;display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:8px 10px 0;box-shadow:inset 0 -5px 0 #3A2417}

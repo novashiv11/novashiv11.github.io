@@ -130,13 +130,17 @@
   function measure() { DW = disc.clientWidth || 360; DH = disc.clientHeight || 400; svg.setAttribute("viewBox", "0 0 " + DW + " " + DH); LAY = null; }
   function on() { return M && VIEW === "web" && !box.hidden && !document.hidden && full.hidden && srch.hidden; }
   function kick() { if (!RAF && on()) RAF = requestAnimationFrame(frame); }
+  var MOST = 45;
+  function stale() { return !LAY || LAY.g !== PG || !LAY.all && F && M.R[F] && M.R[F].g === PG && LAY.f !== F && [F].concat(M.R[F].ln).some(function (x) { return M.R[x] && M.R[x].g === PG && !LAY.by[x]; }); } // what he looks at, and its neighbours, are always on the wheel
   function layout() { // sunflower: the most important rules in the middle; every node smaller than its nearest gap (no overlaps)
-    var G = grp(PG), ns = G.ns.slice().sort(function (a, b) { return imp(b) - imp(a); }), n = ns.length, R = Math.max(40, Math.min(DW, DH) / 2 - 16);
+    var G = grp(PG), ns = G.ns.slice().sort(function (a, b) { return imp(b) - imp(a); });
+    if (ns.length > MOST) { var f = M.R[F], must = f && f.g === PG ? [f.id].concat(f.ln) : []; ns = ns.filter(function (o) { return must.indexOf(o.id) > -1; }).concat(ns.filter(function (o) { return must.indexOf(o.id) < 0; })).slice(0, MOST).sort(function (a, b) { return imp(b) - imp(a); }); } // a branch only grows: the wheel keeps the most important ones and whatever he looks at, Path and Search have them all
+    var n = ns.length, R = Math.max(40, Math.min(DW, DH) / 2 - 16);
     var pts = ns.map(function (o, i) { return { o: o, r: R * Math.sqrt((i + 0.5) / n), a: i * 2.39996 }; });
     pts.forEach(function (p) { p.x0 = p.r * Math.cos(p.a); p.y0 = p.r * Math.sin(p.a); });
     pts.forEach(function (p) { var nn = 1e9; pts.forEach(function (q) { if (q !== p) nn = Math.min(nn, Math.hypot(p.x0 - q.x0, p.y0 - q.y0)); });
       var want = 20 + Math.min(imp(p.o), 8) * 2.5; p.d = Math.max(8, Math.min(want, nn - 6, 46)); });
-    LAY = { g: PG, R: R, pts: pts, by: {} }; pts.forEach(function (p) { LAY.by[p.o.id] = p; });
+    LAY = { g: PG, R: R, pts: pts, by: {}, f: F, all: n === G.ns.length }; pts.forEach(function (p) { LAY.by[p.o.id] = p; });
   }
   function frame() {
     RAF = 0; var moving = false;
@@ -146,11 +150,11 @@
   }
   function goalFor(id) { var p = LAY && LAY.by[id]; if (!p || p.r < 1) return ROT; return -Math.PI / 2 - p.a; } // turn the focus to the top
   function draw() {
-    if (!M) return; if (disc.clientWidth && (disc.clientWidth !== DW || disc.clientHeight !== DH)) measure(); if (!LAY || LAY.g !== PG) layout(); var cx = DW / 2, cy = DH / 2, c = Math.cos(ROT), s = Math.sin(ROT);
+    if (!M) return; if (disc.clientWidth && (disc.clientWidth !== DW || disc.clientHeight !== DH)) measure(); if (stale()) layout(); var cx = DW / 2, cy = DH / 2, c = Math.cos(ROT), s = Math.sin(ROT);
     Object.keys(nodes).forEach(function (id) { var g = nodes[id], p = LAY.by[id]; if (!p) { g.style.display = "none"; return; } g.style.display = "";
       var o = p.o; o.sx = cx + p.x0 * c - p.y0 * s; o.sy = cy + p.x0 * s + p.y0 * c; o.wr = p.d / 2;
       g.setAttribute("transform", "translate(" + o.sx.toFixed(1) + " " + o.sy.toFixed(1) + ") scale(" + (p.d / 44).toFixed(3) + ")"); g.classList.toggle("f", id === F); });
-    links.forEach(function (L) { if (L.a.g !== PG) { L.el.style.display = "none"; return; } L.el.style.display = ""; var hi = L.a.id === F || L.b.id === F;
+    links.forEach(function (L) { if (L.a.g !== PG || !LAY.by[L.a.id] || !LAY.by[L.b.id]) { L.el.style.display = "none"; return; } L.el.style.display = ""; var hi = L.a.id === F || L.b.id === F;
       var mx = (L.a.sx + L.b.sx) / 2, my = (L.a.sy + L.b.sy) / 2, qx = cx + (mx - cx) * 1.25, qy = cy + (my - cy) * 1.25;
       L.el.setAttribute("d", "M" + L.a.sx.toFixed(1) + " " + L.a.sy.toFixed(1) + "Q" + qx.toFixed(1) + " " + qy.toFixed(1) + " " + L.b.sx.toFixed(1) + " " + L.b.sy.toFixed(1)); L.el.classList.toggle("hi", hi); });
     labels();
@@ -189,7 +193,7 @@
     var o = M && M.R[id]; if (!o) return; if (F && F !== id && !noHist) { H.push(F); if (H.length > 20) H.shift(); }
     var moved = o.g !== PG; F = id; mark(o.g); if (moved) { LAY = null; ports(); measure(); }
     stripDraw(); if (WIDE()) sideDraw();
-    if (VIEW === "web") { if (!LAY) layout(); GOAL = goalFor(id); VR = 0; if (RM() || !on() || moved) { ROT = GOAL; GOAL = null; draw(); } kick(); }
+    if (VIEW === "web") { if (stale()) layout(); GOAL = goalFor(id); VR = 0; if (RM() || !on() || moved) { ROT = GOAL; GOAL = null; draw(); } kick(); }
   }
   function mark(gi) { PG = gi; [].forEach.call(chips.children, function (c) { var s = +c.dataset.g === gi; c.classList.toggle("on", s); c.setAttribute("aria-selected", String(s)); }); }
   function stripDraw() {
@@ -282,7 +286,7 @@
       mk("p", "", "Red crack and number = times broken. Amber ring = Block due."),
       mk("p", "", M && M.derived ? "Lines: your rulebook has no links yet, so neighbours are derived: the next rule in the same branch, plus any rule whose id is named in the text." : "Lines come from the links in your rulebook."),
       mk("p", "", M ? "All rules: " + M.L.length + " · " + M.c.M + " machine · " + M.c.B + " block · " + M.c.H + " honour · " + M.c.D + " decisions · " + M.c.br + " broken." : ""),
-      mk("p", "", "Web shows one branch at a time as a wheel: the most important rules (broken, guarded, most linked) sit in the middle and are drawn bigger. The other branches are the orbs at the edge: tap one to travel."),
+      mk("p", "", "Web shows one branch at a time as a wheel: the most important rules (broken, guarded, most linked) sit in the middle and are drawn bigger. The other branches are the orbs at the edge: tap one to travel. A big branch shows its 45 most important rules; Path and Search have them all."),
       mk("p", "", "Starting rule: a Block-due rule, else the most broken rule, else Never again." + (M && M.day ? " Rule of the day: " + M.day.id + " (in search and the Path)." : "")));
     var c = mk("button", "lt-hx", "Close", { type: "button" }); c.onclick = function () { hw.hidden = true; how.focus(); }; b.appendChild(c); hw.appendChild(b); hw.hidden = false; c.focus(); };
 
