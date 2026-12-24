@@ -1,0 +1,29 @@
+// Themes (C230). One app, one set of screens; a theme only says how it looks. To add one: a line here and a file in themes/. Nothing else changes.
+// css = its colours and shapes, laid over the shared style (every rule starts with [data-theme=<id>]); js = what moves behind the screens, if anything does: it hands itself over with LETHEME.scene(id, { on, state }). dot = the five colours of the little picture he picks it by.
+(function () {
+  var W = window, D = document, root = D.documentElement, KEY = "mgr-theme", V = (D.querySelector("script[src*='theme.js']").src.match(/\?.*$/) || [""])[0];
+  var LIST = [
+    { id: "space", name: "Space", say: "Shapes of light in the dark", css: 1, js: 1, ground: "#07080D", dot: ["#FF6BB3", "#5CB8FF", "#FFB45C", "#45E0B8", "#A98FFF"] },
+    { id: "blocks", name: "Blocks", say: "Five solid colours", ground: "#0B0D12", dot: ["#FF6BAE", "#57B2FF", "#FFC23D", "#45DB90", "#AD90FF"] }
+  ];
+  var by = function (id) { return LIST.filter(function (t) { return t.id === id; })[0]; }, now = "", done = {}, scenes = {};
+  function kept() { try { return by(localStorage.getItem(KEY)) || LIST[0]; } catch (e) { return LIST[0]; } }
+  // a theme's file is fetched quietly first and only used once it is here: one that never comes must not count as "the app did not load" (index.html)
+  function get(f, as, yes, no) { var l = D.createElement("link"); l.rel = "preload"; l.as = as; l.href = f; l.onload = function () { l.onload = l.onerror = null; l.remove(); yes(); }; l.onerror = function () { l.remove(); no(); }; D.head.append(l); }
+  function put(t) { // the look of the page changes in one step: first its file, then the name on <html>
+    now = t.id; root.dataset.theme = t.id; var f = "themes/" + t.id, go = function () { root.classList.remove("th-wait"); };
+    if (t.css && !done[t.id]) { done[t.id] = 1; root.classList.add("th-wait"); setTimeout(go, 1500);
+      get(f + ".css" + V, "style", function () { var l = D.createElement("link"); l.rel = "stylesheet"; l.href = f + ".css" + V; l.onload = go; D.head.append(l); }, function () { delete done[t.id]; if (now === t.id) root.dataset.theme = "blocks"; go(); }); } // no file: the plain shared look, never a half-dressed page
+    Object.keys(scenes).forEach(function (k) { if (k !== t.id) scenes[k].on(false); }); W.LESCENE = scenes[t.id] || null;
+    if (scenes[t.id]) scenes[t.id].on(true); else if (t.js && !done[f]) { done[f] = 1; get(f + ".js" + V, "script", function () { var s = D.createElement("script"); s.src = f + ".js" + V; D.body.append(s); }, function () { delete done[f]; root.classList.add("sp-dim"); }); }
+    var m = D.querySelector("meta[name=theme-color]"); if (m) m.content = t.ground; [].forEach.call(D.querySelectorAll("[data-theme-pick]"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.themePick === t.id)); }); }
+  function set(id) { var t = by(id); if (!t || id === now) return; try { localStorage.setItem(KEY, id); } catch (e) {} put(t); D.dispatchEvent(new CustomEvent("mgr-theme", { detail: id })); }
+  // the picker: one card for each theme, on You
+  function picker() { var s = D.createElement("section"), h = D.createElement("h3"), r = D.createElement("div"); s.className = "th"; s.dataset.testid = "themes"; h.textContent = "Theme"; r.className = "th-row"; s.append(h, r);
+    LIST.forEach(function (t) { var b = D.createElement("button"), p = D.createElement("i"), n = D.createElement("b"), w = D.createElement("small"); b.type = "button"; b.className = "th-c"; b.dataset.themePick = t.id; b.setAttribute("aria-pressed", String(t.id === now)); p.setAttribute("aria-hidden", "true"); p.style.background = t.ground; t.dot.forEach(function (c) { var d = D.createElement("u"); d.style.setProperty("--d", c); p.append(d); }); p.dataset.kind = t.js ? "light" : "flat";
+      n.textContent = t.name; w.textContent = t.say; b.append(p, n, w); b.onclick = function () { set(t.id); }; r.append(b); }); return s; }
+  // a theme's own script calls this once it is ready; it may have been switched away from in the meantime
+  function scene(id, s) { scenes[id] = s; if (id === now) W.LESCENE = s; else s.on(false); }
+  W.LETHEME = { scene: scene, list: LIST, set: set, now: function () { return now; }, picker: picker };
+  put(kept());
+})();

@@ -93,9 +93,8 @@
   function crates(open, run) { var n = Math.max(0, Math.min(10, +open || 0)), lit = run > 0 ? Math.max(1, Math.round(n * Math.min(1, run / Math.max(1, open)))) : 0;
     var at = [[24, 66], [50, 66], [76, 66], [37, 73], [63, 73], [37, 46], [63, 46], [50, 53], [50, 80], [50, 33]].slice(0, n), order = [0, 1, 2, 3, 4, 8, 5, 6, 7, 9].filter(function (i) { return i < n; });
     return art("ck-crates", "8 0 84 84", [P("ck-shade", "M8 68L50 47L92 68L50 89z"), P("ck-pal", "M10 63L50 43L90 63L50 83z"), order.map(function (i) { return h("g", null, crate(at[i][0], at[i][1], 13, i >= n - lit)); })].reduce(function (a, b) { return a.concat(b); }, [])); }
-  // the road marker: the walked part of the road is lit up to the stage's percent
-  function roadArt(p, tone) { var d = "M14 80C64 76 72 58 46 50S22 30 58 18", v = Math.max(0, Math.min(100, +p || 0));
-    return art("ck-rd." + tone, "0 0 84 84", [P("ck-asph", d), P("ck-lane", d), v ? P("ck-fg", d, { pathLength: 100, "stroke-dasharray": v + " 100" }) : null, P("ck-pole", "M58 20V2"), P("ck-flag", "M58 2h20l-5 6 5 6H58z")]); }
+  // the stage as a stair: a step is lit once its quarter of the stage is walked
+  function roadArt(p, tone) { var v = Math.max(0, Math.min(100, +p || 0)), k = []; for (var i = 3; i > -1; i--) k = k.concat(crate(17 + i * 17, 84 - i * 14, 16, tone !== "stale" && v >= (i + 1) * 25 || tone !== "stale" && v > i * 25)); return art("ck-rd." + tone, "0 4 86 84", k); }
   function shield(tone) { return art("ck-shd.ck-" + tone, "0 0 84 84", [P("ck-shade", "M12 72L42 58L72 72L42 86z"), P("ck-sh1", "M42 4l28 10v22c0 20-12 32-28 40-16-8-28-20-28-40V14z"), P("ck-sh2", "M42 4v72c-16-8-28-20-28-40V14z"), P("ck-sh3", tone === "ok" ? "M29 40l9 9 18-20" : tone === "none" ? "M30 40h24" : "M42 24v20M42 54v3")]); }
   // the tank: a glass cylinder, filled to the tightest limit
   function tank(p, tone) { var v = Math.max(0, Math.min(100, +p || 0)); return h("span.ck-tank." + tone, { "aria-hidden": "true" }, [v ? h("i.ck-fg", { style: "height:" + v + "%", "data-fill": v }) : null, h("i.ck-marks")]); }

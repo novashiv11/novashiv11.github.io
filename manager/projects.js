@@ -83,7 +83,7 @@
     r.append(mk("b", "qst-n", "#" + (i + 1)), u, dn); return r; }
   function hero(M) {
     var h = mk("section", "qst-hero", null, { "data-testid": "qst-main" }), r = M.run[0];
-    var tag = mk("p", "qst-tag"); tag.append(ic(I.flag, 16), "MAIN QUEST"); h.append(tag);
+    var tag = mk("p", "qst-tag"); tag.append(ic(I.flag, 16), "Main quest"); h.append(tag);
     if (!r) { h.append(mk("p", "qst-ht", M.own && !M.d ? "Loading your quests" : "Nothing running right now")); return h; }
     var b = mk("button", "qst-open qst-hb", null, { type: "button", "data-sheet": r.id }); b.append(mk("span", "qst-ht", SAY(r, 60, true)));
     var m = mk("span", "qst-hm"); m.append(lamp("run"), mk("span", "qst-chip", r.pname), mk("span", "", "running" + (M.at ? " · " + ago(M.at) : "") + (M.run.length > 1 ? " · +" + (M.run.length - 1) + " running" : "")));
@@ -138,39 +138,26 @@
     return out;
   }
   // ---- the trail (default view): an isometric night road, top = now. Every bend is a place; side quests are small paths that leave the road ----
-  var LIT = "#FFD48A", WALL = { run: ["#3B6E99", "#294F70", "#1A3650"], open: ["#4A5677", "#343E5A", "#232B40"], you: ["#A8417A", "#7C3D6B", "#4F2546"], sign: ["#58648A", "#3D4867", "#293149"], far: [["#3C4866", "#28324A", "#1B2335"], ["#4B4666", "#332F4A", "#231F35"], ["#364A5E", "#243547", "#182533"]] };
+  var WALL = { run: ["#AEDBFF", "#57B2FF", "#1B66AB"], open: ["#C9CEDC", "#8890A5", "#5B6377"], you: ["#FFB0D3", "#FF6BAE", "#B92C6C"], sign: ["#C9CEDC", "#8890A5", "#5B6377"], side: ["#FFE29B", "#FFC23D", "#B07204"] };
   function el(p, t, at) { var e = D.createElementNS(NS, t); for (var k in at) e.setAttribute(k, at[k]); p.appendChild(e); return e; }
-  function rnd(n) { var h = Math.imul(n + 11, 374761393); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-  // an isometric box standing on (x, y = centre of its base): half width a, height z, colours [top, left, right], lit = windows
-  function cube(p, x, y, a, z, c, lit, v) { var b = a / 2, P = function (pts, f) { el(p, "path", { d: "M" + pts.map(function (q) { return q.join(" "); }).join("L") + "Z", fill: f }); };
-    P([[x - a, y], [x, y + b], [x, y + b - z], [x - a, y - z]], c[1]); P([[x + a, y], [x, y + b], [x, y + b - z], [x + a, y - z]], c[2]); P([[x, y - b - z], [x + a, y - z], [x, y + b - z], [x - a, y - z]], c[0]);
-    if (!lit) return; var d = ""; for (var f = 0; f * 12 + 16 < z; f++) for (var s = 0; s < 4; s++) { if ((f * 5 + s * 3 + (v || 0) * 7) % 5 > 1) continue; var u = (s % 2 + .55) / 2.3, side = s < 2 ? -1 : 1, px = x + side * a * (1 - u), py = y + b * u - 8 - f * 12; d += "M" + px + " " + py + "l" + -side * 4 + " 2v-5l" + side * 4 + " -2z"; }
-    if (d) el(p, "path", { d: d, fill: LIT, opacity: .85 }); }
+  // a block standing on (x, y = centre of its base): half width a, height z, colours [top, left, right]
+  function cube(p, x, y, a, z, c) { var b = a / 2, P = function (pts, f) { el(p, "path", { d: "M" + pts.map(function (q) { return q.join(" "); }).join("L") + "Z", fill: f, class: "gl", stroke: f, "stroke-width": 0 }); };
+    P([[x - a, y], [x, y + b], [x, y + b - z], [x - a, y - z]], c[1]); P([[x + a, y], [x, y + b], [x, y + b - z], [x + a, y - z]], c[2]); P([[x, y - b - z], [x + a, y - z], [x, y + b - z], [x - a, y - z]], c[0]); }
+  function flag(p, x, y, f) { el(p, "path", { d: "M" + x + " " + y + "v-26", fill: "none", stroke: "#F3EFE6", "stroke-width": 3, "stroke-linecap": "round" }); el(p, "path", { d: "M" + (x + 1) + " " + (y - 26) + "l15 5-15 6z", fill: f, class: "gl", stroke: f, "stroke-width": 0 }); }
   // the place at a bend, by kind; base centre at (32, 56) of a 64 x 72 box
   function place(k, st) { var big = k === "main", s = D.createElementNS(NS, "svg"); s.setAttribute("viewBox", big ? "0 0 84 112" : "0 0 64 72"); s.setAttribute("width", big ? 84 : 64); s.setAttribute("height", big ? 112 : 72); s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "qst-pl");
-    if (big) { cube(s, 42, 88, 30, 12, WALL.run, 1, 1); cube(s, 42, 76, 17, 50, WALL.run, 1, 2); cube(s, 42, 26, 21, 6, WALL.run); el(s, "ellipse", { cx: 42, cy: 12, rx: 15, ry: 6, fill: "none", stroke: "#5CB8FF", "stroke-width": 3 }); return s; }
-    if (k === "you") { cube(s, 17, 49, 8, 34, WALL.you); cube(s, 47, 64, 8, 34, WALL.you); el(s, "path", { d: "M9 7l46 23v10L9 17z", fill: "#7C3D6B" }); el(s, "path", { d: "M9 7l46 23l-5 2.5L4 9.5z", fill: "#A8417A" }); [16, 30, 44].forEach(function (x, i) { el(s, "path", { d: "M" + x + " " + (11 + i * 7) + "v-11l8 4l-8 3", fill: "#FF4FA3", stroke: "#FF4FA3" }); }); return s; }
-    if (k === "side") { el(s, "path", { d: "M12 56L32 26L40 60z", fill: "#7A5A24" }); el(s, "path", { d: "M32 26L54 50L40 60z", fill: "#4F3B1B" }); el(s, "path", { d: "M27 58l4-14l4 15z", fill: "#0A0C12" }); el(s, "path", { d: "M32 26v-10l7 3l-7 3", fill: "#F5B041", stroke: "#F5B041" }); return s; }
-    if (k === "region") { cube(s, 32, 52, 20, 12, WALL.sign, 1, 1); cube(s, 32, 41, 12, 30, WALL.sign, 1, 3); return s; }
+    if (big) { cube(s, 42, 88, 34, 20, WALL.run); cube(s, 42, 66, 22, 36, WALL.run); el(s, "circle", { cx: 42, cy: 12, r: 6, fill: "#F3EFE6" }); el(s, "path", { d: "M42 30V14", stroke: "#F3EFE6", "stroke-width": 3 }); return s; }
+    if (k === "you") { cube(s, 32, 54, 22, 20, WALL.you); flag(s, 32, 34, "#FF6BAE"); return s; }
+    if (k === "side") { cube(s, 32, 56, 15, 13, WALL.side); return s; }
+    if (k === "region") { cube(s, 32, 54, 24, 10, WALL.sign); cube(s, 32, 44, 14, 24, WALL.sign); return s; }
     if (k === "more") { cube(s, 32, 52, 22, 20, WALL[st === "you" ? "you" : "open"]); return s; }
-    var c = st === "run" ? WALL.run : WALL.open; cube(s, 32, 54, 18, 17, c); el(s, "path", { d: "M10 36L32 47L54 36L32 14z", fill: c[1] }); el(s, "path", { d: "M10 36L32 14V47z", fill: c[0] }); el(s, "path", { d: "M36 60l8-4v-10l-8 4z", fill: st === "run" ? "#5CB8FF" : LIT, opacity: .9 }); return s; }
-  function scene(W1, H, pts, side, Y0, dy) { // the ground, the city around the road, then the road itself. Nothing here is data
-    var s = D.createElementNS(NS, "svg"), n = 0; [["class", "qst-trail"], ["width", W1], ["height", H], ["viewBox", "0 0 " + W1 + " " + H], ["aria-hidden", "true"]].forEach(function (a) { s.setAttribute(a[0], a[1]); });
-    var df = el(s, "defs", {}), pt = el(df, "pattern", { id: "qst-tile", width: 64, height: 32, patternUnits: "userSpaceOnUse" }); el(pt, "path", { d: "M0 16L32 0L64 16L32 32Z", fill: "#131823", stroke: "#1B2230", "stroke-width": 1 });
-    WALL.far.forEach(function (c, i) { [20, 38, 62, 90].forEach(function (z, j) { var b = el(df, "g", { id: "qst-b" + i + j }); cube(b, 0, 0, 25, z, c, 1, i + j); if (j > 2) el(b, "path", { d: "M-1 " + (-z - 8) + "h2v7h-2z", fill: "#FF6B5E" }); }); });
-    [0, 1].forEach(function (i) { var t = el(df, "g", { id: "qst-t" + i }); el(t, "path", { d: "M-1.5 4v-9h3v9z", fill: "#3A2D28" }); el(t, "path", { d: "M0 " + (-36 - i * 6) + "L8 -18H4L12 -4H-12L-4 -18H-8z", fill: i ? "#245A3E" : "#2C6B4A" }); });
-    el(s, "rect", { width: W1, height: H, fill: "#0F131C" }); el(s, "rect", { width: W1, height: H, fill: "url(#qst-tile)" });
-    var segs = []; for (var i = 1; i < pts.length; i++) segs.push([pts[i - 1], pts[i]]); segs = segs.concat(side);
+    cube(s, 32, 54, 20, 22, st === "run" ? WALL.run : WALL.open); return s; }
+  function scene(W1, H, pts, side) { // only the path itself. Nothing here is data
+    var s = D.createElementNS(NS, "svg"); [["class", "qst-trail"], ["width", W1], ["height", H], ["viewBox", "0 0 " + W1 + " " + H], ["aria-hidden", "true"]].forEach(function (a) { s.setAttribute(a[0], a[1]); });
     var road = function (d, w, cls) { el(s, "path", { d: d, class: cls, "stroke-width": w }); }, line = function (a) { return "M" + a.map(function (q) { return q[0] + " " + q[1]; }).join("L"); };
     side.forEach(function (g) { road(line(g), 16, "qst-road dash"); road(line(g), 2, "qst-road-in dash"); });
     road(line(pts), 38, "qst-edge"); road(line(pts), 32, "qst-road"); road(line(pts), 2.5, "qst-road-in");
     pts.forEach(function (p) { el(s, "path", { d: "M" + (p[0] - 46) + " " + p[1] + "L" + p[0] + " " + (p[1] - 23) + "L" + (p[0] + 46) + " " + p[1] + "L" + p[0] + " " + (p[1] + 23) + "Z", class: "qst-plaza" }); });
-    var hit = function (x, y, up) { for (var k = 0; k < segs.length; k++) { var a = segs[k][0], b = segs[k][1], lo = Math.min(a[1], b[1]), hi = Math.max(a[1], b[1]); if (y + 34 < lo || y - up - 30 > hi) continue;
-        for (var q = -26; q <= 26; q += 13) { var px = x + q; if (px < Math.min(a[0], b[0]) - 30 || px > Math.max(a[0], b[0]) + 30) continue; var ry = a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (px - a[0]) / (b[0] - a[0]))); if (ry > y - up - 26 && ry < y + 38) return true; } }
-      return side.some(function (g) { return Math.abs(g[1][0] - x) < 56 && y > g[1][1] - 50 && y - up < g[1][1] + 26; }) || pts.some(function (p, k) { return Math.abs(p[0] - x) < 62 && y > p[1] - (k ? 62 : 100) && y - up < p[1] + 30; }); };
-    for (var r = 0; r * 16 < H + 60; r++) for (var c = r % 2 ? 0 : 32; c <= W1 + 32; c += 64) { n++; var a = rnd(n), b = rnd(n + 5e4), y = r * 16;
-      if (a < .3) { var j = Math.floor(b * b * 4), z = [20, 38, 62, 90][j]; while (j >= 0 && (hit(c, y, z) || y - z < 64)) { j--; z = [20, 38, 62, 90][j]; } if (j >= 0) el(s, "use", { href: "#qst-b" + Math.floor(a * 10) + j, x: c, y: y }); }
-      else if (a < .46 && !hit(c, y, 30)) el(s, "use", { href: "#qst-t" + (b > .5 ? 1 : 0), x: c, y: y }); }
     return s; }
   function mapView(M) {
     var W1 = Math.max(300, sec.clientWidth || root.clientWidth || innerWidth), wide = isWide(), A = Math.min(300, Math.min(W1, 1e3) - 152), dy = A / 2, cx = wide ? (W1 - 420) / 2 : W1 / 2, Y0 = 176, slots = [], you = M.you || [], groups = groupsOf(M), left = M.side.slice(), shown = 0;
@@ -188,7 +175,7 @@
     slots.forEach(function (s, n) { s.dir = n % 2 ? -1 : 1; s.x = cx - s.dir * A / 2; s.y = Y0 + n * dy; pts.push([s.x, s.y]);
       if (s.k === "side") { var xo = cx + s.dir * A / 2, d = -s.dir; s.cx = xo - d * 24; side.push([[xo + d * (dy - 12), s.y - dy / 2 - 6], [s.cx, s.y]]); } });
     var last = slots[slots.length - 1], H = last.y + dy / 2 + 130; pts.push([cx, last.y + dy / 2]);
-    map.style.height = H + "px"; map.append(scene(W1, H, pts, side, Y0, dy));
+    map.style.height = H + "px"; map.append(scene(W1, H, pts, side));
     slots.forEach(function (s) {
       var isSide = s.k === "side", x = isSide ? s.cx : s.x, dir = isSide ? -s.dir : s.dir, big = s.k === "main", at = function (e, gap, w) { e.style.top = s.y - 14 + "px"; e.style[dir > 0 ? "left" : "right"] = (dir > 0 ? x : W1 - x) + gap + "px"; e.style.maxWidth = w + "px"; e.setAttribute("data-dir", dir > 0 ? "r" : "l"); map.append(e); };
       var room = A + (isSide ? 24 : 68) - 34;
@@ -202,7 +189,7 @@
       map.append(nd);
       var lb = mk("button", "qst-lbl" + (big ? " big" : ""), null, { type: "button", "data-st": st, tabindex: "-1", "aria-hidden": "true" }); lb.setAttribute(s.k === "more" ? "data-list" : "data-sheet", s.k === "more" ? s.list : s.l.id);
       if (s.first) lb.setAttribute("data-go", ""); if (isSide) lb.setAttribute("data-side", "");
-      if (big) lb.append(mk("span", "qst-mt", "MAIN QUEST")); if (s.first) lb.append(mk("span", "qst-mt", "ONLY YOU"));
+      if (big) lb.append(mk("span", "qst-mt", "Main quest")); if (s.first) lb.append(mk("span", "qst-mt", "Only you"));
       lb.append(mk("span", "qst-lt", s.k === "more" ? s.lbl : SAY(s.l, big ? 60 : isSide ? 28 : 44, big))); at(lb, big ? 44 : 34, isSide ? A - 62 : big ? room - 14 : room);
     });
     var all = mk("button", "qst-vb qst-all", null, { type: "button", "data-view": "list", "data-testid": "qst-view-list" }); all.append(ic(I.list, 18), mk("span", "", "All quests as a list")); all.style.left = cx + "px"; map.append(all);
