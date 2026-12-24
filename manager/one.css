@@ -280,3 +280,10 @@ button.came-o{cursor:pointer}
 .came-o b{display:block;font:600 1.0625rem/1.4 var(--f-ui);overflow-wrap:anywhere}.came-o small{display:block;margin-top:2px;font-size:.8125rem;opacity:.85}
 .came button:focus-visible{outline:2px solid var(--c,#8FB4FF);outline-offset:2px;border-radius:14px}
 @media (prefers-reduced-motion:reduce){.came-n i{transition:none}}
+/* You: is it learning (C234), the same thread of lights as What came from what */
+.lrn{border-radius:var(--one-r);background:var(--one-card);padding:16px 18px}.lrn .came-o small{display:block}
+.lrn-q>b{font-size:1.125rem;line-height:1.35}.lrn-a{display:flex;gap:8px;margin:12px 0 4px}.lrn-a button{flex:1;min-width:0;min-height:48px;border:1px solid var(--one-line);border-radius:14px;background:var(--one-up);color:var(--one-ink);font:inherit;font-weight:600;cursor:pointer}.lrn-a button:disabled{opacity:.6}.lrn-a button:focus-visible{outline:3px solid var(--chalu);outline-offset:2px}.lrn-s{margin:6px 0 0;color:var(--dhool);font-size:.875rem}
+
+.yo-tho,.lrn{grid-column:1/-1}
+/* Linework: its card in the picker is a lamp in the fog */
+.th-c i[data-kind=fog]{grid-template:1fr/repeat(5,1fr);align-items:end;box-shadow:inset 0 0 0 1px #C4C3BC;background-image:radial-gradient(circle at 50% 45%,#FFFDF6,transparent 60%),linear-gradient(transparent 88%,#121211 88%)}.th-c i[data-kind=fog] u{grid-column:auto;justify-self:center;width:9px;height:46px;border-radius:0;margin-bottom:4px}.th-c i[data-kind=fog] u:nth-child(even){width:16px;height:26px}.th-c i[data-kind=fog] u:nth-child(3){width:14px;height:14px;border-radius:50%;margin-bottom:44px;box-shadow:0 0 14px 5px #FFBE5C}
