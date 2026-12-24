@@ -44,6 +44,8 @@
     if (place === "sea") for (i = 0; i < 6; i++) { x.globalAlpha = .07; x.fillStyle = "#fff"; x.beginPath(); x.moveTo(D.W * i / 5 - 40, 0); x.lineTo(D.W * i / 5 + 30, 0); x.lineTo(D.W * i / 5 + 190, f); x.lineTo(D.W * i / 5 + 20, f); x.fill(); x.globalAlpha = 1; }
     base = c[0]; far = layer(0); near = layer(1); W.gap = gap || null; flakes = []; for (i = 0; i < Math.min(46, D.W / 22); i++) flakes.push({ x: rnd(i * 5 + seed) * D.W, y: rnd(i * 9 + 1) * f, s: .4 + rnd(i * 3), n: i });
   };
+  // a small look into another place, for a door
+  W.peek = function (g, place, X, f, w, n) { var p = P[place], H = D.H, x = X - 20; D.H = w * 1.5; try { for (var i = 0; x < X + w && i < 40; i++) { g.fillStyle = p.near; x += DRAW[place](g, p, x, f, 0, n * 13 + i); } } finally { D.H = H; } g.globalAlpha = 1; g.fillStyle = p.land; g.fillRect(X, f, w, w); g.fillStyle = p.lit; g.fillRect(X, f - 1, w, 4); };
   function drift(g, t, dt) {
     var p = P[W.place], f = D.floor(); g.fillStyle = p.lit;
     flakes.forEach(function (o) {
