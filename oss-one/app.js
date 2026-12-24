@@ -80,7 +80,9 @@ const OPEN = ["New", "In progress", "Approved", "Awaiting approval"];
 
 let user = null;
 const estate = OSSESTATE({ apps: APPS, mods, can: (id) => can(id), go: (h) => go(h), ask: (id) => { S.access = id; go("m-access"); }, esc });
-const ship = window.OSSDELIVERY ? OSSDELIVERY({ me: () => user, log: (t) => log(t), toast: (t) => toast(t), render: () => render(), esc }) : null;
+const ship = OSSDELIVERY({ me: () => user, log: (t) => log(t), toast: (t) => toast(t), render: () => render(), esc });
+const inbox = OSSINBOX({ me: () => user, roles, mods, can: (id) => can(id), ship, forms, tickets, go: (h) => go(h), log: (t) => log(t), toast: (t) => toast(t), render: () => render(), esc,
+  openTicket: (id) => { S.gt.sel = id; Object.assign(S.gt, { ty: "All", st: "All", pri: "" }); go("m-service"); }, openForm: (id) => { Object.assign(S.cf, { sel: id, st: "All", q: "", newf: false }); go("m-chargeable"); } });
 const S = { cf: { st: "All", q: "", sel: null, newf: false }, gt: { ty: "All", st: "Open", pri: "", sel: null }, q: "", access: "", scan: null };
 
 // Audit trail: every action is recorded here, in memory only (gone on reload, like everything in this sample).
@@ -108,6 +110,7 @@ function signin() {
    <div class="roles">${Object.entries(roles).map(([k, r]) => `<label><input type="radio" name="role" value="${k}" ${k === "admin" ? "checked" : ""}><span><b>${r.name} · ${r.label}</b><small>${r.hint}</small></span></label>`).join("")}</div>
    <p class="sub" id="pm" role="status"></p>
    <button class="pri" type="submit">Sign in once</button>
+   ${window.DEMO && DEMO.on ? "" : '<a class="story" href="?demo">Or watch the story, under 2 minutes</a>'}
    <p class="sub" style="font-size:14px">In a real setup this is your normal work login (single sign-on), once, for every module.</p>
   </form></section>`;
 }
@@ -120,6 +123,7 @@ function shell(inner, cur) {
     <a href="#home" class="${cur === "home" ? "on" : ""}">Home</a>
     <a href="#apps" class="${cur === "apps" ? "on" : ""}">All apps<span class="c">${APPS.length}</span></a>
     ${ship ? `<a href="#delivery" class="${cur === "delivery" ? "on" : ""}">Delivery${ship.count() ? `<span class="c">${ship.count()}</span>` : ""}</a>` : ""}
+    <a href="#ideas" class="${cur === "ideas" ? "on" : ""}">Ideas${inbox.count() ? `<span class="c">${inbox.count()}</span>` : ""}</a>
     <a href="#patch" class="${cur === "patch" ? "on" : ""}">Patch once</a>
     <a href="#trust" class="${cur === "trust" ? "on" : ""}">Trust &amp; audit<span class="c">${audit.length}</span></a>
     <div class="h">Modules</div>
@@ -145,9 +149,10 @@ function home() {
   if (can("chargeable")) tile("Job Billing", "cf:Submitted", sub.length, `wait for approval, ${eur(sub.reduce((s, f) => s + amt(f), 0))}. ${dr} drafts`, 1);
   if (can("service")) tile("Service Dashboard", "gt:P1", p1.length, `urgent, of ${open.length} open tickets`, !can("chargeable"));
   if (can("ecalc")) tile("Quote Calculator", "to:m-ecalc", ests.length, "quotes. Price a new one");
-  if (can("access")) tile("Access Requests", "to:m-access", mods.filter((m) => m.live && can(m.id)).length, "apps you can open. Ask for more");
+  if (can("access")) inbox.asks() ? tile("Access Requests", "to:m-access", inbox.asks(), "wait for your answer") : tile("Access Requests", "to:m-access", mods.filter((m) => m.live && can(m.id)).length, "apps you can open. Ask for more");
   if (ship) k.push(`<button class="kpi" data-go="to:delivery"><span class="kn"><svg class="es-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h4M10 12h4M16 12h4M6 12a2 2 0 1 0 0 .1M12 12a2 2 0 1 0 0 .1M18 12a2 2 0 1 0 0 .1"/></svg>Delivery</span><b>${ship.count()}</b><span>changes need you</span></button>`);
-  return `<div class="greet"><h1>${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}, ${esc(user.name)}</h1><p>Your work across every module you can open, in one place.</p></div>
+  return `<div class="greet"><h1>${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}, ${esc(user.name)}</h1></div>
+  ${inbox.next()}
   <div class="kpis">${k.join("")}</div>
   <div class="cols">
    <div class="box"><h3>Latest across your modules</h3><ul class="feed">${feed.map((x) => `<li><span>${x.h}</span><small>${x.m} · ${day(x.d)}</small></li>`).join("")}</ul></div>
@@ -227,7 +232,7 @@ function accView() {
   return `<div class="bar"><h2>Access Requests</h2></div>
   <form class="panel" id="ar"><label>Module<select id="ar-m">${mods.filter((m) => m.id !== "access").map((m) => `<option value="${m.id}" ${m.id === S.access ? "selected" : ""}>${m.name}</option>`).join("")}</select></label>
   <label>Reason<input id="ar-w" required placeholder="Why you need it"></label><div class="act"><button class="pri" type="submit">Send request</button></div></form>
-  <p class="sub">One request form for every module, because roles live in one place. Today each app keeps its own user table.</p>`;
+  <p class="sub">One request form for every module, because roles live in one place. Today each app keeps its own user table.</p>${inbox.access()}`;
 }
 function legacyView(m) {
   const a = APPS.find((x) => x.name === m.name);
@@ -289,6 +294,7 @@ function route(q) {
   const gt = (o) => { if (!can("service")) return deny("service"); Object.assign(S.gt, { ty: "All", st: "Open", pri: "", sel: null }, o); go("m-service"); };
   if (/approv|waiting|pending/.test(t)) return cf("Submitted");
   if (ship && /release|deploy|deliver|pipeline|roll ?back|\bch-\d+/.test(t)) { const m = t.match(/ch-\d+/); ship.open(m ? m[0].toUpperCase() : ""); return go("delivery"); }
+  if (/\bideas?\b|suggest/.test(t)) return go("ideas");
   if (/draft/.test(t)) return cf("Draft");
   if (/invoiced|billed/.test(t)) return cf("Invoiced");
   if (/new form|raise|charge/.test(t)) { if (!can("chargeable")) return deny("chargeable"); Object.assign(S.cf, { st: "All", sel: null, newf: true }); return go("m-chargeable"); }
@@ -324,6 +330,7 @@ function render() {
   if (h === "search") inner = searchView();
   else if (h === "apps") { cur = "apps"; inner = appsView(); }
   else if (h === "delivery" && ship) { cur = "delivery"; inner = ship.view(); }
+  else if (h === "ideas") { cur = "ideas"; inner = inbox.ideas(); }
   else if (h === "patch") { cur = "patch"; inner = patchView(); }
   else if (h === "trust") { cur = "trust"; inner = trustView(); }
   else if (h.startsWith("m-")) {
@@ -365,7 +372,7 @@ function bind() {
     $("#e-save").addEventListener("click", () => { const id = "EST-" + (1 + Math.max(...ests.map((e) => +e.id.slice(4)))); ests.unshift({ id, cust: $("#e-c").value, desc: $("#e-j").value, tot: calc().tot, d: iso(new Date()) }); save(); toast(`${id} saved`); render(); });
     const ecf = $("#e-cf"); if (ecf) ecf.addEventListener("click", () => { const id = nextCf(); forms.push({ id, cust: $("#e-c").value, job: $("#e-j").value, hrs: +$("#e-h").value || 1, st: "Draft", d: iso(new Date()), by: user.name, t: "" }); save(); Object.assign(S.cf, { st: "All", q: "", sel: id, newf: false }); toast(`Estimate became ${id} in Job Billing`); go("m-chargeable"); });
   }
-  const ar = $("#ar"); if (ar) ar.addEventListener("submit", (e) => { e.preventDefault(); toast(`Request for ${mods.find((m) => m.id === $("#ar-m").value).name} sent (sample)`); ar.reset(); });
+  const ar = $("#ar"); if (ar) ar.addEventListener("submit", (e) => { e.preventDefault(); inbox.ask($("#ar-m").value, $("#ar-w").value); });
 }
 
 document.addEventListener("click", (e) => {
@@ -409,6 +416,8 @@ window.OSS = {
   open(id) { if (!user) signIn("admin"); const f = forms.find((x) => x.id === id); if (f && f.st !== "Submitted") f.st = "Submitted"; S.cf.sel = id; S.cf.st = "All"; S.cf.q = ""; go("m-chargeable"); }, // replay-safe: the form is waiting again
   change(k, id) { if (!user || user.key !== k) signIn(k); ship.open(id); go("delivery"); },
   estate: () => estate.state(),
+  inbox: () => inbox.state(),
+  story(k, h) { inbox.reset(); this.as(k, h); if (location.hash === "#" + h) render(); },
   picture(n, s) { if (!user) signIn("admin"); estate.open(n, s); go("apps"); },
   replay(k, id) { ship.reset(id); this.change(k, id); },
   delivery: () => ship && ship.state(),
