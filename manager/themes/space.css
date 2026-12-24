@@ -1,0 +1,65 @@
+/* Theme: Space. Shapes of light float behind every screen (space.js); the words lie on dark glass. Laid over the shared style, which keeps every place and size. */
+html[data-theme=space]{background:#07080D;--bg:#07080D;--one-card:rgba(17,20,31,.78);--one-up:rgba(33,38,56,.86);--one-line:rgba(190,205,255,.13);--glow:0 0 0 1px var(--one-line)}
+.sp-cv{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+[data-theme=space] body{background:none!important}[data-theme=space] .wd{background:none}
+/* the light of each place */
+[data-theme=space] :is([data-place=quests],body:is([data-tab=quests],[data-tab=road],[data-tab=plan],[data-tab=walk])),[data-theme=space] body:is([data-tab=quests],[data-tab=road],[data-tab=plan],[data-tab=walk]){--pc:#FF8CC6}
+[data-theme=space] [data-place=hq],[data-theme=space] body:is([data-tab=control],[data-tab=pulse]){--pc:#7CC6FF}
+[data-theme=space] [data-place=dak],[data-theme=space] body[data-tab=ideas]{--pc:#FFC27A}
+[data-theme=space] [data-place=apps],[data-theme=space] body[data-tab=apps]{--pc:#5FE6C4}
+[data-theme=space] [data-place=you],[data-theme=space] body:is([data-tab=you],[data-tab=soul]){--pc:#BBA6FF}
+
+/* Home: Plan in the middle, the four others float around it. The name and the number stand under each shape */
+[data-theme=space] #world .bk-art{position:static;order:-1;flex:1 1 0;min-height:0;width:100%;height:auto!important;max-width:none;opacity:0}
+[data-theme=space] #world .bk{gap:0;grid-template:1fr 1.75fr 1fr/1fr 1fr}
+[data-theme=space] #world .wd-tag{align-items:center;gap:1px;padding:4px 6px 8px;background:none;border-radius:28px;color:#F4F6FF;text-align:center;overflow:visible}
+[data-theme=space] #world .wd-tag b{font-weight:650;font-size:min(1.125rem,30px);letter-spacing:0}
+[data-theme=space] #world .bk-v{max-width:none;color:var(--pc);font-size:min(1rem,24px);text-align:center;text-shadow:0 0 6px #07080D,0 0 2px #07080D}
+[data-theme=space] #world .bk-num strong{display:inline;margin-right:.1em;font:inherit;font-weight:750;font-size:1.125rem;letter-spacing:0;color:inherit}
+[data-theme=space] #world .wd-tag[data-place=hq]{grid-area:1/1}[data-theme=space] #world .wd-tag[data-place=dak]{grid-area:1/2}[data-theme=space] #world .wd-tag[data-place=apps]{grid-area:3/1}[data-theme=space] #world .wd-tag[data-place=you]{grid-area:3/2}
+[data-theme=space] #world .wd-tag[data-place=quests]{grid-area:2/1/3/3;justify-content:center;gap:0}
+[data-theme=space] #world .wd-tag[data-place=quests] .bk-art{position:absolute;inset:0;width:100%;height:100%!important}
+[data-theme=space] #world .wd-tag[data-place=quests] .bk-num{color:#F4F6FF;font-size:min(1.0625rem,26px);font-weight:600}
+[data-theme=space] #world .wd-tag[data-place=quests] .bk-num strong{display:block;margin:0;font:800 clamp(3.5rem,17vw,5.5rem)/1 var(--f-ui);letter-spacing:-.04em}
+[data-theme=space] #world .wd-tag[data-place=quests] b{color:var(--pc)}
+[data-theme=space] .wd-tag:focus-visible{outline:2px solid #fff;outline-offset:-2px}[data-theme=space] #world .wd-tag:active{transform:scale(.96)}
+@media (orientation:landscape){[data-theme=space] #world .bk{grid-template:1fr 1fr/1fr 1.5fr 1fr}[data-theme=space] #world .wd-tag[data-place=dak]{grid-area:1/3}[data-theme=space] #world .wd-tag[data-place=apps]{grid-area:2/1}[data-theme=space] #world .wd-tag[data-place=you]{grid-area:2/3}[data-theme=space] #world .wd-tag[data-place=quests]{grid-area:1/2/3/3}}
+@media (min-width:700px) and (min-height:481px){[data-theme=space] #world .wd-tag b{font-size:1.375rem}[data-theme=space] #world .bk-v{font-size:1.125rem}[data-theme=space] #world .bk-num strong{font-size:1.375rem}[data-theme=space] #world .wd-tag[data-place=quests] .bk-num strong{font-size:7rem}}
+@media (max-height:480px) and (orientation:landscape){[data-theme=space] #world .wd-tag[data-place=quests] .bk-num strong{font-size:3rem}[data-theme=space] #world .wd-tag{padding:0 6px 2px}}
+@media (max-width:19.9em){[data-theme=space] #world .bk{grid-template:repeat(5,minmax(0,1fr))/minmax(0,1fr)}[data-theme=space] #world .wd-tag.wd-tag.wd-tag{grid-area:auto;justify-content:space-between;padding:4px 16px;background:var(--one-card);box-shadow:var(--glow);text-align:left}[data-theme=space] #world .bk-art{display:none}[data-theme=space] #world .wd-tag[data-place=quests] .bk-num strong{font-size:min(2.6rem,64px)}}
+
+/* the top of a page: no colour block. The shape he tapped stands there, its number beside it, on the open sky */
+[data-theme=space] body:not([data-tab=world]):not([data-tab=locked]) header{background:none;border-radius:0}[data-theme=space] body:not([data-tab=world]):not([data-tab=locked]) header::before{content:none}
+[data-theme=space] body:not([data-tab=world]):not([data-tab=locked]) header :is(.ms-at b){color:#F4F6FF}[data-theme=space] body:not([data-tab=world]):not([data-tab=locked]) header :is(.ms-at small){color:#B9BFD6}[data-theme=space] body:not([data-tab=world]):not([data-tab=locked]) header .ms-chev{border-color:#F4F6FF}
+[data-theme=space] header :is(.le-chip,#own),[data-theme=space] body:is([data-tab=world],[data-tab=locked]) header :is(.le-chip,#own),[data-theme=space] header .hchips .chip.chip{background:var(--one-card)!important;color:#F4F6FF!important;box-shadow:var(--glow)!important}
+[data-theme=space] .pt{color:#F4F6FF;min-height:136px}[data-theme=space] .pt .bk-num{color:var(--pc)}[data-theme=space] .pt .bk-num strong{color:#F4F6FF}
+[data-theme=space] .pt .bk-art{width:150px;height:140px;margin:-6px -4px -8px 0;opacity:0}
+@media (min-width:1000px) and (orientation:landscape){[data-theme=space] .pt{min-height:120px}[data-theme=space] .pt .bk-art{width:150px;height:130px}}
+@media (max-height:480px) and (orientation:landscape){[data-theme=space] .pt{min-height:48px}[data-theme=space] .pt .bk-art{width:70px;height:60px}}
+[data-theme=space] .le-strip{background:rgba(7,8,13,.82)!important}
+
+/* the glass: one hairline of light round every card */
+[data-theme=space] :is(.ck-hero,.ck-g,.ck-on,.ck-tile,.ck-ships,.yo-hero,.yo-tile,.yo-book,.yo-star,.dk-card:not(.dk-w),.mp-tile,.mp-pane,.qst-rt,#grid .card,.doo-door,.th-c:not([aria-pressed=true]),.wcard,.journey a){box-shadow:var(--glow)!important}
+[data-theme=space] .qst .qst-lbl:not([data-go]){box-shadow:var(--glow)}
+[data-theme=space] :is(.le-next,.to-world){background:rgba(20,23,36,.94)}
+
+/* the drawings inside the pages are drawings of light: the edges glow, the sides are glass (.gl = a solid side, .sh = its shade) */
+[data-theme=space] .gl{fill-opacity:.12;stroke-width:1.4;stroke-linejoin:round}[data-theme=space] .sh{display:none}
+[data-theme=space] .ico .gl{stroke-width:2.2}[data-theme=space] .ico text{fill:#F4F6FF}
+[data-theme=space] :is(.mp-f1,.mp-f2,.mp-f3){--k:#8C93AD;fill:var(--k)!important;fill-opacity:.1;stroke:var(--k);stroke-width:1.1;stroke-linejoin:round}
+[data-theme=space] .mp-node[data-state=done] :is(.mp-f1,.mp-f2,.mp-f3){--k:#5BE79E}[data-theme=space] .mp-node[data-state=here] :is(.mp-f1,.mp-f2,.mp-f3){--k:#FF8CC6}[data-theme=space] .mp-node[data-state=locked] :is(.mp-f1,.mp-f2,.mp-f3){--k:#5F6884}[data-theme=space] .mp-block :is(.mp-f1,.mp-f2,.mp-f3){--k:#7CC6FF}
+[data-theme=space] :is(.ck-f1,.ck-f2,.ck-f3){--k:#5F6884;fill:var(--k)!important;fill-opacity:.12;stroke:var(--k);stroke-width:1.1;stroke-linejoin:round}[data-theme=space] :is(.ck-f1,.ck-f2,.ck-f3).on{--k:#7CC6FF}[data-theme=space] .ck-tape{display:none}
+[data-theme=space] .ck-tank{background:none;box-shadow:inset 0 0 0 1.5px #5F6884}[data-theme=space] .ck-tank .ck-fg{opacity:.55}
+[data-theme=space] #cockpit .ck-chip>.ck-win{background:rgba(92,184,255,.12);box-shadow:inset 0 0 0 1.3px #7CC6FF}[data-theme=space] .ck-scr{fill:#7CC6FF;fill-opacity:.35;stroke:#AEDBFF;stroke-width:1.4}[data-theme=space] .ck-dk{stroke:#7CC6FF;stroke-width:2}[data-theme=space] .ck-man{fill:#7CC6FF}
+[data-theme=space] :is(.pl-top,.pl-w1,.pl-w2){fill:#FF8CC6!important;fill-opacity:.07;stroke:#FF8CC6;stroke-width:1;vector-effect:non-scaling-stroke}[data-theme=space] :is(.pl-s1,.pl-s2){fill:#FF8CC6!important;fill-opacity:.28}[data-theme=space] .pl-on{fill:#FFD9EC!important}[data-theme=space] .pl-off{fill:none!important;stroke:#FF8CC6;stroke-opacity:.4;stroke-width:.8}[data-theme=space] .pl-lot{fill:rgba(140,155,215,.08)!important}
+[data-theme=space] .ck-sh1{fill-opacity:.12;stroke:var(--sh);stroke-width:4}[data-theme=space] .ck-sh2{display:none}[data-theme=space] .ck-sh3{stroke:var(--sh)}
+/* the ways between the places: thin lines of light instead of a road */
+[data-theme=space] .qst-road,[data-theme=space] :is(.mp-edge,.mp-asphalt){stroke:rgba(140,155,215,.1)!important}[data-theme=space] .qst-road-in,[data-theme=space] .mp-dash{stroke:rgba(190,205,255,.5)!important;stroke-width:1.6!important}
+[data-theme=space] :is(.qst-plaza,.mp-halo,.mp-lot){fill:rgba(140,155,215,.08)!important}
+[data-theme=space] .qst-mapwrap .qst-head{background:none}
+[data-theme=space] .tw-shelf,[data-theme=space] body[data-tab=ideas] .tw-shelf{background:linear-gradient(transparent,#07080D 45%);box-shadow:none}[data-theme=space] .dk-dock{background:rgba(7,8,13,.94)}[data-theme=space] .dk-dock::after{background:none}
+/* the map sheet lies over everything: no shapes there, the names in their colour */
+[data-theme=space] .ms-city .bk-art{display:none}[data-theme=space] .ms-city .wd-tag{background:rgba(24,28,43,.9);color:#F4F6FF;box-shadow:inset 0 0 0 1px var(--one-line)}[data-theme=space] .ms-city .wd-tag .bk-v{color:var(--pc)}[data-theme=space] .ms-city .wd-tag.here{box-shadow:inset 0 0 0 2px #F4F6FF}
+
+/* without WebGL there are no shapes: the plain colours carry the places */
+.sp-dim[data-theme=space] .sp-cv{display:none}.sp-dim[data-theme=space] #world .wd-tag{box-shadow:inset 0 0 0 1.5px var(--pc)}

@@ -6,7 +6,7 @@
   var W = window, D = document, root = D.documentElement, box = D.getElementById("world"), back = D.getElementById("to-world"); if (!box || !W.WORLD || !W.TAB) return;
   var own = function () { return root.classList.contains("owner") && !(W.DEMO || {}).on; };
   // every place of the one list (shell.js); Soulforge stands here for its owner only
-  var PLACES = W.LE.PLACES.filter(function (p) { return p.id !== "soul" || own(); }).map(function (p) { return { id: p.w, screen: p.id, name: p.n, door: p.door, at: p.at, tone: { you: "amber", codex: "blue", soul: "blue" }[p.w] }; });
+  var PLACES = W.LE.PLACES.filter(function (p) { return p.id !== "soul" || own(); }).map(function (p) { return { id: p.w, screen: p.id, name: p.n, door: p.door, at: p.at, value: p.w === "you" ? "About you" : "", tone: { you: "amber", codex: "blue", soul: "blue" }[p.w] }; });
   // the number keys 1 to 5 open the five doors of Home; the rooms inside them (C221) have no sign out here
   var KEYS = ["quests", "hq", "dak", "apps", "you"], rank = function (p) { var i = KEYS.indexOf(p.id); return i < 0 ? 9 : i; }; PLACES.sort(function (a, b) { return rank(a) - rank(b); });
   var SILENT = /^(you|codex|plan|pulse|walk|soul|apps)$/; // signs that carry no number, or get one only once it is known
@@ -56,7 +56,7 @@
   map(); if (W.MGRSYNC && W.MGRSYNC.on) W.MGRSYNC.on(function () { setTimeout(map, 0); });
   if (!ready) D.addEventListener("DOMContentLoaded", function () { ready = true; hq(); quests(); map(); dak({ detail: W.LE_LETTERS }); if (later) { var id = later; later = ""; if (D.body.dataset.tab === "world") enter(id); } });
   // Apps = the pages the list itself shows as live
-  var grid = D.getElementById("grid"), wait = 0; function apps() { var n = grid.querySelectorAll(".pill.up").length; put("apps", { value: n ? n + " live" : "", n: n, tone: "quiet" }); }
+  var grid = D.getElementById("grid"), wait = 0; function apps() { var n = grid.querySelectorAll(".pill.up").length; put("apps", { value: n ? n + " live" : "Your apps", n: n, tone: "quiet" }); }
   if (grid) { new MutationObserver(function () { clearTimeout(wait); wait = setTimeout(apps, 60); }).observe(grid, { childList: true, subtree: true }); apps(); }
   // ---- Nearby: at the end of every screen the places that belong with it, with the number they carry in the World ----
   var row = D.querySelector(".journey"), all = W.LE.PLACES;
@@ -75,6 +75,10 @@
     if (d < 0 || y <= 0 || end || calm.matches || D.body.dataset.tab === "ideas" || D.activeElement === back || D.activeElement === bar) return away(false);
     if (d > 2) away(true); rest = setTimeout(function () { away(false); }, 250); }, { passive: true });
   [back, bar].forEach(function (b) { b.addEventListener("focus", function () { away(false); }); }); D.addEventListener("mgr-tab", function () { away(false); });
+  // ---- the top of every page (C229): the same number and the same toy as the block on Home, so both always agree. A room inside a door says its own number ----
+  var top = D.createElement("div"), tv = D.createElement("p"), hd = D.querySelector("header"), WORD = { plan: "Every step", walk: "How it was built", pulse: "What just happened", soul: "What it knows", you: "About you", apps: "Your apps", road: "The road" }; top.className = "pt"; top.dataset.testid = "pt"; tv.className = "bk-v"; hd.append(top);
+  function crown() { var t = D.body.dataset.tab, pl = all.filter(function (x) { return x.id === t; })[0]; top.hidden = t === "world" || !pl; if (top.hidden) return; var me = PLACES.filter(function (p) { return p.screen === t; })[0], v = me && me.value || WORD[t] || "", up = all.filter(function (x) { return x.id === (pl.up || t); })[0], k = up.w + "|" + v; if (top.dataset.k === k) return; top.dataset.k = k; W.WORLDSAY(tv, v); top.replaceChildren(tv, W.WORLDART(up.w) || ""); }
+  D.addEventListener("mgr-tab", crown); W.addEventListener("mgr-world", crown); crown();
   D.addEventListener("mgr-tab", sync); new MutationObserver(sync).observe(D.body, { attributes: true, attributeFilter: ["class"] }); new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["class"] });
   W.LEWORLD = { places: function () { return PLACES.map(function (p) { return Object.assign({}, p); }); }, // the map sheet shows the same places with the same numbers
      state: function () { return api ? api.state() : { on: false }; }, go: function (id) { if (api) api.go(id); } };

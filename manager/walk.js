@@ -1,8 +1,8 @@
 // The little shapes of the World as drawings (SVG nodes, never an HTML string): ISO("car") gives one picture; ISO.fill(el) puts a picture
 // in the place of every <i data-ic="car">. This file, engine.js, nudge.js and stack.js draw with it (index.html loads this one first). Light falls from the left, like in world.js.
 (function () {
-  var NS = "http://www.w3.org/2000/svg", LIT = "#FFD48A", INK = "#F3EFE6", GOLD = "#C9A15A", DIM = "#8C97B8", PINK = "#FF4FA3", BLUE = "#5CB8FF";
-  var WALL = [[78, 94, 138], [72, 84, 124], [100, 88, 132], [120, 100, 78], [140, 68, 58], [124, 66, 108], [60, 68, 92]]; // blue, slate, violet, wood, brick, plum, dark
+  var NS = "http://www.w3.org/2000/svg", LIT = "#FFFFFF", INK = "#F3EFE6", GOLD = "#C9A15A", DIM = "#8C97B8", PINK = "#FF4FA3", BLUE = "#5CB8FF";
+  var WALL = [[87, 178, 255], [150, 158, 178], [173, 144, 255], [255, 194, 61], [255, 107, 94], [255, 107, 174], [91, 99, 119]]; // blue, grey, violet, amber, red, pink, dark: the colours of the places
   var rgb = function (c, k) { return "rgb(" + c.map(function (v) { return Math.min(255, Math.round(v * k)); }) + ")"; };
   var R = function (n) { return Math.round(n * 10) / 10; };
   // a box standing on (x, y = the middle of its base), half width r, height z. lit: how many floors have light on, 0 = none, null = no windows
@@ -59,7 +59,7 @@
   };
   function svg(parts, vb, cls) {
     var g = document.createElementNS(NS, "svg"); g.setAttribute("viewBox", vb || "0 0 48 48"); g.setAttribute("class", "iso" + (cls ? " " + cls : "")); g.setAttribute("aria-hidden", "true");
-    parts.forEach(function (q) { var e = document.createElementNS(NS, "path"); e.setAttribute("d", q[0]); if (q[2]) { e.setAttribute("fill", "none"); e.setAttribute("stroke", q[1]); e.setAttribute("stroke-width", q[2]); e.setAttribute("stroke-linecap", "round"); e.setAttribute("stroke-linejoin", "round"); } else e.setAttribute("fill", q[1]); if (q[3]) e.setAttribute("class", q[3]); g.append(e); });
+    parts.forEach(function (q) { var e = document.createElementNS(NS, "path"); e.setAttribute("d", q[0]); if (q[2]) { e.setAttribute("fill", "none"); e.setAttribute("stroke", q[1]); e.setAttribute("stroke-width", q[2]); e.setAttribute("stroke-linecap", "round"); e.setAttribute("stroke-linejoin", "round"); } else { e.setAttribute("fill", q[1]); e.setAttribute("stroke", q[1]); e.setAttribute("stroke-width", 0); } if (q[3] || !q[2]) e.setAttribute("class", (q[3] || "") + (q[2] ? "" : " gl")); g.append(e); });
     return g;
   }
   var ISO = window.ISO = function (name, cls) { return svg((PIC[name] || PIC.flag)(), "", cls); };
@@ -85,7 +85,7 @@
   var TILE = "M30 65L60 80L30 95L0 80z";
   function place(s, i) {
     var B = ISO.box, t = i % 4;
-    var o = [[TILE, "#2A3144", 0, "tl"]];
+    var o = [[TILE, "#2E3442", 0, "tl"]];
     if (s.k === "climb") o = o.concat(B(30, 78, 20, [30, 48, 38, 58][t], i % 3, [2, 4, 3, 5][t]));
     else if (s.k === "ship") o = o.concat(B(30, 79, 15, 14, 3, 1), ISO.roof(30, 66, 19, 15));
     else if (s.k === "retreat") o = o.concat(B(24, 77, 16, 14, 6, 0), [["M50 84V56", "#8A6248", 3], ["M56 60H45a5 5 0 0 0 0 10h4M49 55l-5 5 5 5", "#F5B041", 3]]);
@@ -94,13 +94,6 @@
     else if (s.k === "today") o = o.concat([["M28.5 34h3v44h-3z", "#8A6248"], ["M27 38h15l6 5-6 5H27z", "#B98558"], ["M33 51H18l-6 5 6 5h15z", "#8A6248"]]);
     else o = o.concat(ISO.parts(s.i).map(function (q) { return [q[0], q[1], q[2], "mv"]; })); // a deadline: its own thing, moved onto the tile (ui.css .mv)
     return ISO.svg(o, "0 0 60 110", "pl pl-" + s.k);
-  }
-  // the ground under it all: tiles in rows, the road in the middle, dim houses behind. Drawn once per build, wider than any screen
-  function ground(w) {
-    var d = ["", ""], far = [], col, r, x, y, n = Math.ceil(Math.max(w, 2700) / GAP) + 1;
-    for (r = 1; r < 9; r++) for (col = -1; col < n; col++) { x = PAD + col * GAP + (r % 2 ? 0 : 30); y = 63 + r * 15; if (r === 3) continue; d[(col * 5 + r * 3 + 60) % 7 === 0 ? 1 : 0] += "M" + x + " " + (y - 15) + "l30 15-30 15-30-15z"; }
-    for (col = -1; col < n; col++) { x = PAD + col * GAP + 30; r = (col * 7 + 14) % 5; if (r < 4) far = far.concat(ISO.box(x, 93, 17, 14 + r * 11, [38, 45, 64], (col + 2) % 3 ? 1 : 0)); }
-    var g = ISO.svg([[d[0], "#181E2B"], [d[1], "#14271F"]].concat(far), "", "gd"); g.removeAttribute("viewBox"); return g; // one unit is one pixel, like the stops
   }
   function person() { return ISO.svg([["M3 41a11 4 0 1 0 22 0a11 4 0 1 0-22 0z", "#0A0C12"], ["M11 30v10M17 30v10", "#0A0C12", 4], ["M7 19a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v13H7z", "#FF4FA3"], ["M8 9a6 6 0 1 0 12 0a6 6 0 1 0-12 0z", "#C98F68"], ["M8 8a6 6 0 0 1 12 0z", "#4A382E"]], "0 0 28 46"); }
   function pup() { return ISO.svg([["M3 24a11 3.5 0 1 0 22 0a11 3.5 0 1 0-22 0z", "#0A0C12"], ["M8 16v8M19 16v8M5 12L1 6", "#D9A25F", 3], ["M4 11h17v8H4z", "#E3B06E"], ["M18 3h7l5 4v4H18z", "#E3B06E"], ["M18 2l4 1-1 7-4-1z", "#9A6E4C"], ["M25 6h1.5v1.5H25z", "#0A0C12"]], "0 0 32 28"); }
@@ -122,7 +115,7 @@
       N.map(function (s, i) { return '<button type="button" class="st ' + s.k + '" data-i="' + i + '" style="left:' + (PAD + i * GAP) + 'px" aria-label="' + esc(s.k === "today" ? "Today" : (s.k === "due" ? left(s.n) + " left: " : (s.d || "") + ": ") + s.t) + '">' + (s.k === "due" ? "<em>" + left(s.n) + "</em>" : "") + "</button>"; }).join("") +
       '<div class="who" aria-hidden="true"><i><span class="me"></span></i><i><span class="dog"></span></i></div></div></div><div class="wcard" aria-live="polite"></div>' +
       '<div class="ctl"><button class="btn" type="button" data-w="back">← Back</button><button class="btn" type="button" data-w="today">Today</button><button class="btn hot" type="button" data-w="next">Walk on →</button></div>';
-    ISO.fill(root); root.querySelector(".road").prepend(ground(N.length * GAP + PAD)); root.querySelectorAll(".st").forEach(function (b, i) { b.prepend(place(N[i], i)); });
+    ISO.fill(root); root.querySelectorAll(".st").forEach(function (b, i) { b.prepend(place(N[i], i)); });
     root.querySelector(".me").append(person()); root.querySelector(".dog").append(pup());
     cur = -1; go(T, true);
   }

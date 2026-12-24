@@ -1,19 +1,26 @@
-/* ONE THEME (C221, Shiv 23 Dec: "We need one theme / One plan / One entry / One flow"). Loaded last: whatever a room once chose for itself, this decides.
-   The night city of Home is the only place there is. Every screen stands in it: the same sky, the same skyline, the same card, the same edge.
-   Colour has one meaning everywhere: pink = you, blue = running, green = proven, amber = old or waiting, red = broken. Nothing else has a hue. */
-:root{--one-card:#141824;--one-up:#1B2030;--one-line:#2C3347;--one-r:16px}
+/* ONE THEME (C229, Shiv 23 Dec: "I wanna full send redo", "just do better job"). Loaded last: whatever a screen once chose for itself, this decides.
+   Home is five solid blocks. Each page keeps the colour of its block as its top; under it one dark ground and one kind of card, the same everywhere.
+   Inside the pages colour still has one meaning: pink = you, blue = running, green = proven, amber = old or waiting, red = broken. */
+:root{--bg:#0B0D12;--one-card:#171A22;--one-up:#20242F;--one-line:transparent;--one-r:20px}
+html{background:#0B0D12}
 
-/* 1. the sky and the skyline: behind every screen, always at the same height */
-body:not([data-tab=world]){background:#0A0C12!important}
-body:not([data-tab=world])::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='190'%3E%3Cg fill='%231E263C'%3E%3Cpath d='M0 190V92h34v98zM34 190v-66h28v66zM62 190V70h26v120zM88 190v-84h40v84zM128 190V56h24v134zM152 190v-72h36v72zM188 190V84h30v106zM218 190v-58h34v58zM252 190V64h26v126zM278 190v-80h38v80zM316 190V96h28v94zM344 190v-64h34v64zM378 190V74h26v116zM404 190v-86h40v86zM444 190v-60h36v60z'/%3E%3C/g%3E%3Cg fill='%23E9B868' opacity='.3'%3E%3Cpath d='M8 104h4v5H8zM20 118h4v5h-4zM68 82h4v5h-4zM78 100h4v5h-4zM98 118h4v5h-4zM134 70h4v5h-4zM142 92h4v5h-4zM164 130h4v5h-4zM196 96h4v5h-4zM206 118h4v5h-4zM258 78h4v5h-4zM268 104h4v5h-4zM290 122h4v5h-4zM324 108h4v5h-4zM384 88h4v5h-4zM394 112h4v5h-4zM416 116h4v5h-4zM456 142h4v5h-4z'/%3E%3C/g%3E%3C/svg%3E") 50% calc(var(--le-top) + 44px)/480px 190px repeat-x,
-    radial-gradient(90% 260px at 50% 60px,#1D2A4A,transparent),#0A0C12}
-body:not([data-tab=world])::after{content:"";position:fixed;left:0;right:0;top:calc(var(--le-top) + 100px);bottom:0;z-index:-1;pointer-events:none;background:linear-gradient(transparent,#0A0C12 130px)}
-@media (max-height:480px) and (orientation:landscape){body:not([data-tab=world])::before{background-position:50% calc(var(--le-top) - 20px),0 0,0 0}body:not([data-tab=world])::after{top:calc(var(--le-top) + 40px)}}
+/* 1. the top of the page in the colour of its place, from the edge of the glass down to its number */
+body{background:#0B0D12!important;overflow-x:clip}
+header{position:relative;z-index:1}body:not([data-tab=world]):not([data-tab=locked]) header{background:var(--pc);border-radius:0 0 20px 20px}body:not([data-tab=world]):not([data-tab=locked]) header::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;margin-left:-50vw;top:-12px;bottom:0;background:var(--pc);border-radius:0 0 28px 28px}
+/* the status line keeps the dark ground on every page: its colours mean something (blue runs, amber is old) */
+.le-strip{background:var(--bg)!important}
+.le-strip .cl-live{border-color:transparent!important}
+/* the name of the place is the title of the page, and the way to every other place */
+header .le-hud .ms-mini{padding:4px 10px 4px 0;background:none;box-shadow:none;gap:0}header .ms-mini .ms-mg{display:none}
+header .ms-mini .ms-at b{font:800 1.625rem/1.1 var(--f-ui);letter-spacing:-.02em}header .ms-chev{margin:-5px 0 0 10px;width:9px;height:9px}
+body:not([data-tab=world]):not([data-tab=locked]) header :is(.ms-at b,.ms-at small){color:#0B0D12}body:not([data-tab=world]):not([data-tab=locked]) header .ms-chev{border-color:#0B0D12}
+header .le-chip,header #own{background:rgba(11,13,18,.12)!important;border-color:transparent!important;color:#0B0D12!important}
+body:is([data-tab=world],[data-tab=locked]) header :is(.le-chip,#own){background:#20242F!important;color:#F3EFE6!important}
+header .le-ic{color:inherit}body:not([data-tab=you]) header .hchips{display:none!important}body[data-tab=you] header .hchips{margin:0 0 4px}header .hchips .chip.chip{border:0!important;border-radius:14px;background:#0B0D1226!important;background-clip:border-box!important;color:#0B0D12!important;box-shadow:none!important}header .hchips .chip *{color:inherit!important}
 
 /* 2. one flow: the Next bar. The same thing, in the same place, on every screen */
 .le-next{position:fixed;z-index:var(--z-nav);bottom:calc(10px + env(safe-area-inset-bottom,0px));left:calc(max(var(--gutter),env(safe-area-inset-left),50% - 560px + var(--gutter)) + 58px);right:max(var(--gutter),env(safe-area-inset-right),calc(50% - 560px + var(--gutter)));
-  display:flex;align-items:center;gap:10px;min-height:48px;padding:5px 6px 5px 14px;border:0;border-radius:14px;background:var(--one-up);color:#F3EFE6;text-align:left;box-shadow:inset 0 0 0 1.5px var(--one-line),0 6px 24px rgba(0,0,0,.55);cursor:pointer;transition:transform var(--m-quick) var(--ease)}
+  display:flex;align-items:center;gap:10px;min-height:48px;padding:5px 6px 5px 14px;border:0;border-radius:14px;background:var(--one-up);color:#F3EFE6;text-align:left;box-shadow:0 6px 24px rgba(0,0,0,.55);cursor:pointer;transition:transform var(--m-quick) var(--ease)}
 .le-next{white-space:normal}.le-next>span{flex:1;min-width:0;display:grid;gap:1px}
 .le-next small{font:600 .75rem/1.25 var(--f-ui);color:#A8A49A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .le-next b{font:700 .9375rem/1.2 var(--f-ui);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
@@ -26,7 +33,7 @@ body[data-tab=world] .le-next{left:max(var(--gutter),env(safe-area-inset-left),c
 body[data-tab=world] .le-next b{font-size:1.0625rem}body[data-tab=world] .le-next i{min-height:44px;padding:0 18px}
 html.cx-on .le-next,html.core-on .le-next,body[data-tab=locked] .le-next{display:none}
 /* the Home button beside it: a house, its word is for the ear */
-.to-world{width:48px;padding:0;justify-content:center;background:var(--one-up);box-shadow:inset 0 0 0 1.5px var(--one-line),0 6px 24px rgba(0,0,0,.55)}
+.to-world{width:48px;padding:0;justify-content:center;background:var(--one-up);box-shadow:0 6px 24px rgba(0,0,0,.55)}
 .to-world span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .tw-shelf{box-shadow:0 -1px 0 var(--one-line)}
 @media (max-height:480px) and (orientation:landscape){.le-next{bottom:calc(4px + env(safe-area-inset-bottom,0px))}body[data-tab=world] .le-next{min-height:48px;padding:5px 6px 5px 14px}}
@@ -119,3 +126,136 @@ body .dz-acts>:is(.dz-n,.dz-next){flex:1 0 100%!important;max-width:none!importa
 #ideas .isend .btn:not(.iclip){background:#F3EFE6;border-color:#F3EFE6;color:#0A0C12!important}
 /* 12. big browser text on a phone: the whole bar is the button, so the words get the room of "Do it" and are never cut */
 @media (max-width:19.9em){.le-next i{display:none}.le-next .nx-k{font-size:min(.75rem,16px);white-space:normal}.le-next .nx-t,body[data-tab=world] .le-next .nx-t{font-size:min(.9375rem,19px);display:block;-webkit-line-clamp:none;overflow:visible}body[data-tab=world] .le-next .nx-t{font-size:min(1.0625rem,21px)}}
+
+/* 13. HQ (C229): cards on the dark ground, the number first. No tower, no slabs, no sky */
+#cockpit{--ck-s1:var(--one-card);--ck-s2:var(--one-up);--ck-line:#2E3442;margin:0!important;gap:10px;min-height:0!important;grid-template-rows:none!important}
+.ck-sky,.ck-roof,.ck-orb,.ck-stamp{display:none!important}
+#cockpit .ck-hero,#cockpit .ck-g,.ck-on,.ck-film,#cockpit .ck-tile{border:0!important;border-radius:var(--one-r)!important;background:var(--one-card)!important}
+#cockpit .ck-hero{min-height:0;padding:16px 18px;align-items:center}.ck-ht{column-gap:14px}
+.ck-gauges,.ck-strips,.ck-dock{border:0!important;background:none!important;gap:10px}
+#cockpit .ck-gauges{grid-template:auto auto/repeat(2,minmax(0,1fr))!important}
+#cockpit .ck-g,#cockpit .ck-g[data-ck-g=limits]{grid-row:auto;grid-column:auto;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;padding:16px!important}
+#cockpit .ck-g .ck-pic,#cockpit .ck-g[data-ck-g=limits] .ck-pic{flex:none;display:block;min-height:0;height:64px}.ck-pic .ck-art{width:auto!important;height:64px!important;margin:0}
+.ck-g .ck-rv .ck-n{font-size:2.25rem!important;letter-spacing:-.03em}.ck-gh{display:block!important}.ck-gh .ck-rv,.ck-gl{display:block}.ck-gl{font-size:1rem!important}.ck-gs{font-size:.875rem!important;margin-top:4px}
+.ck-tank{display:block;width:64px;height:64px;margin:0!important;border:0;border-radius:14px;background:#2E3442}.ck-tank .ck-fg{border:0;background-image:none;border-radius:0}.ck-marks{display:none}
+.ck-shade{opacity:0}.ck-f1,.ck-f2,.ck-f3{stroke:none}.ck-f3{fill:#5B6377}.ck-f1{fill:#3D4456}.ck-f2{fill:#2C3240}.ck-f3.on{fill:#AEDBFF}.ck-f1.on{fill:#57B2FF}.ck-f2.on{fill:#1B66AB}.ck-tape{fill:#8890A5}.ck-tape.on{fill:#fff}
+.ck-sh1{fill:var(--sh);stroke:none}.ck-sh2{fill:#fff;opacity:.28}.ck-sh3{stroke:#0B0D12;stroke-width:6}
+.ck-on,.ck-film{padding:16px!important}.ck-k{font-size:1rem!important;color:#F3EFE6!important}.ck-on .ck-k .ck-age{color:#A8A49A;font-size:.875rem}
+.ck-chips{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))!important;gap:8px!important;margin-top:12px}
+#cockpit .ck-chip:not(.ck-heard,.ck-dark){flex-direction:row;align-items:center;gap:12px;padding:8px;border-radius:14px;background:var(--one-up);text-align:left}.ck-cn{font-size:1rem!important}
+#cockpit .ck-chip>.ck-win{flex:none;width:76px;height:44px;border-radius:10px;background:#57B2FF;box-shadow:none}.ck-win.off{border-radius:10px;background:var(--one-up);box-shadow:none}.ck-scr{fill:#fff}.ck-win.off .ck-dk{stroke:#3D4456}
+.ck-film ol{margin-top:12px}.ck-film ol::before{display:none}.ck-frame .ck-box{height:56px!important;margin-bottom:4px}
+#cockpit .ck-tile{min-height:80px}
+@media (min-width:700px){#cockpit .ck-gauges{grid-template:auto/repeat(4,minmax(0,1fr))!important}#cockpit .ck-pic,#cockpit .ck-g[data-ck-g=limits] .ck-pic{height:88px}.ck-pic .ck-art{height:88px!important}.ck-tank{width:88px;height:88px}.ck-g .ck-rv .ck-n{font-size:3rem!important}#cockpit .ck-hero{padding:22px 26px}}
+@media (min-width:1000px) and (orientation:landscape){body[data-tab=control] #cockpit{display:grid!important;grid-template-columns:minmax(0,1fr)!important}#cockpit>*{grid-column:1/-1!important;grid-row:auto!important}#cockpit .ck-strips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 14. Apps: one block in the app's own colour on each card. A tap anywhere on the card opens it */
+#grid{--c:2;gap:10px;margin:0}
+#grid .card{border-radius:var(--one-r);background:var(--one-card);overflow:hidden}
+#grid .card .top{grid-template:auto auto auto/minmax(0,1fr) 48px;padding:12px 6px 6px 16px;background:none}
+#grid .top::before,#grid .nm::before,#grid .nm::after{display:none}#grid .top::after{content:none}
+#grid .ico{grid-area:1/1/2/3;width:112px;height:auto;margin:0 0 4px -8px}#grid .nm{grid-area:2/1/3/3;margin:0;padding-right:10px}
+#grid .nm h2{padding:0;border:0;border-radius:0;background:none;text-align:left;font-size:1.125rem;font-weight:800;color:#F3EFE6}
+#grid .top .ap-st{grid-area:3/1/4/2;padding:2px 0 8px;min-height:48px;justify-content:flex-start}#grid .top .more{grid-area:3/2/4/3;align-self:end;margin:0}
+/* the whole card is the way in */
+#grid .top :is(.more,.acts [data-k=demo]){z-index:2}#grid .acts .go{grid-area:auto;place-self:stretch;z-index:1;position:absolute;inset:0;width:auto;height:auto;margin:0;border:0!important;border-radius:var(--one-r);background:none!important}#grid .acts .go span{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+#grid .top .go::after{content:none}#grid .top .go:focus-visible{outline:3px solid #5CB8FF;outline-offset:-3px}#grid .top .pv{display:none}
+#grid .acts [data-k=demo]{grid-area:1/2/2/3;place-self:start end;width:auto;min-width:52px!important;height:auto;min-height:44px;margin:0 6px 0 0;padding:0 10px;border:0;border-radius:12px;background:var(--one-up);filter:none!important}#grid .acts [data-k=demo]::after{content:none}
+.ap-park{display:none!important}.ap-c0,.ap-c1,.ap-c2{transition:transform .25s}
+@media (min-width:700px){#grid{--c:3;gap:14px}}@media (min-width:1000px){#grid{--c:4}}
+@media (max-width:20.5em){#grid{--c:1}}
+.doo-door{border-radius:var(--one-r)!important;background:var(--one-card)!important;margin:0 0 10px!important}
+#apphead .sub b.g{color:#45DB90}
+
+/* 15. Plan: the path of blocks. Same toys as on Home, on the plain ground */
+.qst-head .qst-stamp{display:none}
+.qst .qst-lbl,.qst-rt{border:0!important;border-radius:16px;background:var(--one-card)!important;padding:10px 14px!important}
+.qst .qst-lbl[data-go]{border:2px solid #FF4FA3!important}.qst .qst-lbl[data-go] .qst-mt{color:#FF8FC4!important}
+.qst-mt{letter-spacing:0!important;text-transform:none;font-size:.8125rem!important}
+.qst-edge{display:none}.qst-road{stroke:#20242F!important}.qst-road-in{stroke:#3D4456!important}.qst-plaza{fill:#20242F!important;stroke:none!important}
+.qst-node::before{display:none!important}
+.qst .qst-proven{border:0!important;background:var(--one-card)!important;color:#45DB90!important}.qst .qst-vb{border:0;background:var(--one-up)}
+
+/* 16. You and Dak: the same card */
+.yo-hero{position:relative;padding:18px 44px 18px 18px!important}.yo-hero .yo-frame{position:absolute;inset:0;width:auto;height:auto;min-height:0;margin:0;padding:0;border:0;border-radius:var(--one-r);background:none;box-shadow:none}.yo-frame svg{display:none}
+.yo-frame::after{content:"";position:absolute;right:20px;top:50%;width:9px;height:9px;margin-top:-6px;border:solid #A8A49A;border-width:2px 2px 0 0;transform:rotate(45deg)}[data-testid=yo-sample]{display:none}
+.yo-star,.yo-book,.yo-tile{border-radius:16px!important;background:var(--one-card)!important;box-shadow:none!important}
+.dk-card,.dk-card.dk-w{box-shadow:none!important}.dk-card.dk-w{box-shadow:inset 0 0 0 2px #FF6BAE!important}
+.dk-dock{border-top:0!important}
+
+/* 17. spacing under the coloured top; the quiet line about the app stands beside the title, never on a block */
+body:not([data-tab=world]):not([data-tab=locked]) header{margin-bottom:18px}body[data-tab=quests] header{margin-bottom:0}
+.qst,.qst-mapwrap,.qst-map{background:none!important}
+
+/* 18. Stages: a stage is a stack, one block higher each time. Behind you green, here pink, ahead grey */
+.mp-road::before{display:none}.mp-path{-webkit-mask-image:none;mask-image:none}
+.mp-edge{stroke:#20242F;stroke-width:30}.mp-asphalt{stroke:#20242F}.mp-dash{stroke:#3D4456}.mp-walked{stroke:#45DB90;stroke-width:8;opacity:1}
+.mp-halo{fill:#20242F}.mp-ring-bg{stroke:#2E3442}.mp-ring-arc{stroke:var(--taaza)}
+.mp-node .mp-f1{fill:#8890A5}.mp-node .mp-f2{fill:#5B6377}.mp-node .mp-f3{fill:#C9CEDC}
+.mp-node[data-state=done] .mp-f1{fill:#45DB90}.mp-node[data-state=done] .mp-f2{fill:#138048}.mp-node[data-state=done] .mp-f3{fill:#A8F5CB}
+.mp-node[data-state=here] .mp-f1{fill:#FF6BAE}.mp-node[data-state=here] .mp-f2{fill:#B92C6C}.mp-node[data-state=here] .mp-f3{fill:#FFB0D3}.mp-node[data-state=here] .mp-halo{fill:#4A2036;filter:none}
+.mp-node[data-state=locked] .mp-f1{fill:#4A5166}.mp-node[data-state=locked] .mp-f2{fill:#343A4B}.mp-node[data-state=locked] .mp-f3{fill:#6B7389}
+.mp-lab{text-shadow:0 0 5px #0B0D12,0 0 5px #0B0D12,0 0 3px #0B0D12}
+.mp-block .mp-f1{fill:#57B2FF}.mp-block .mp-f2{fill:#1B66AB}.mp-block .mp-f3{fill:#AEDBFF}.mp-block .mp-w{display:none}.mp-lot{fill:#20242F;stroke:none}
+.mp-tile{background:var(--one-card);border-radius:var(--one-r);padding:12px 6px}.mp-dist{gap:10px}.mp-tile{flex-basis:calc(33.33% - 7px)}
+.mp-pane{border:0!important;border-radius:var(--one-r)!important;background:var(--one-card)!important}
+
+/* 19. Steps: one stack, a floor for each part. Lit windows are finished steps */
+.pl-sky,.pl-mast,.pl-ground,.phs::before{display:none!important}
+.phs{padding-top:calc(24px*var(--k,1))}
+.plan .pl-sign{border:0!important;border-radius:var(--one-r)!important;background:var(--one-card)!important;box-shadow:none!important}
+.pl-signs{border:0!important;gap:8px;overflow-x:auto;scrollbar-width:none}.plan .pl-signs button{margin:0!important;border:0!important;border-radius:14px!important;background:var(--one-card)!important;min-height:54px}.plan .pl-signs button::before{display:none}
+.plan .pl-signs button[aria-pressed=true]{background:#F3EFE6!important;color:#0B0D12!important}
+.pl-top{fill:#FFB0D3}.pl-w1{fill:#FF6BAE}.pl-w2{fill:#B92C6C}.pl-s1{fill:#E0508F}.pl-s2{fill:#96205A}.pl-on{fill:#fff}.pl-off{fill:#7A1A48}.pl-sc{stroke:#0B0D12}
+[data-kind=done] .pl-top{fill:#A8F5CB}[data-kind=done] .pl-w1{fill:#45DB90}[data-kind=done] .pl-w2{fill:#138048}[data-kind=done] .pl-s1{fill:#2FBE76}[data-kind=done] .pl-s2{fill:#0E6538}[data-kind=done] .pl-off{fill:#0E6538}
+[data-kind=later] :is(.pl-top,.pl-w1,.pl-w2){stroke:none!important}[data-kind=later] .pl-top{fill:#FFB0D3!important}[data-kind=later] .pl-w1{fill:#FF6BAE!important}[data-kind=later] .pl-w2{fill:#B92C6C!important}[data-kind=later] .pl-s1{fill:#E0508F!important}[data-kind=later] .pl-s2{fill:#96205A!important}[data-kind=later] .pl-art .pl-off{fill:#7A1A48!important;stroke:none!important}
+.pl-win .pl-on{fill:#45DB90}
+.pl-in li,.pl-in li.later:not(.mine){border:0!important;border-radius:16px;background:var(--one-card)}.pl-in li.mine{box-shadow:inset 0 0 0 2px #FF6BAE}
+.plan .pl-door{border:0!important;border-radius:16px;background:var(--one-card)!important}.plan .pl-more{border:0!important;border-radius:14px;background:var(--one-up)!important}
+
+/* 20. Path */
+.walk .trail{border:0!important;border-radius:var(--one-r);background:var(--one-card)!important}.walk .wcard{border:0!important;border-radius:var(--one-r);background:var(--one-card)!important}
+.walk .hud .chip{border:0!important;background:var(--one-card)!important}.walk .hud .chip.due b{color:#FF8FC4!important}.walk .hud{gap:8px}
+.walk .st.due em{background:#171A22;color:#FF8FC4;border:0;box-shadow:inset 0 0 0 1.5px #FF4FA3}.walk .ctl .btn{border:0;border-radius:14px;background:var(--one-up)}.walk .ctl .btn.hot{background:#F3EFE6;color:#0B0D12}
+
+/* 21. Pulse: the last thing that happened, seven kinds, then the days */
+#pulse :is(.pu-hills,.pu-mast,.pu-dial),#pulse .pu-top::before{display:none!important}
+#pulse .pu-top{min-height:0;margin:0 0 10px;padding:18px;border-radius:var(--one-r);background:var(--one-card)}
+#pulse .pu-line{font-size:1.5rem;font-weight:800;margin:2px 0}#pulse .pu-on{font-size:.9375rem;color:#57B2FF}
+#pulse .pu-set{margin:0;padding:14px 6px 8px;border:0;border-radius:var(--one-r);background:var(--one-card);box-shadow:none}#pulse .pu-st button[aria-pressed=true]{background:#F3EFE6}#pulse .pu-st button[aria-pressed=true] :is(b,span,.pu-i){color:#0B0D12}
+#pulse .pu-log::before,#pulse .pu-w{display:none!important}#pulse .pu-day h3{padding:0;background:none;box-shadow:none;font-size:1.0625rem}
+#pulse .pu-sign{border:0!important;border-radius:16px!important;background:var(--one-card)!important;box-shadow:none!important;margin-left:0!important}
+#pulse .pu-blip{border:0!important;background:color-mix(in srgb,var(--k,#5B6377) 24%,#171A22)!important;color:var(--k,#C9CEDC)!important;box-shadow:none!important;border-radius:12px!important}
+#pulse .pu-day ol{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}#pulse .pl li{grid-column:1!important;grid-template-columns:44px minmax(0,1fr)!important;gap:10px!important;align-items:center!important;margin:0!important}
+#pulse .pl li .pu-sign{order:0!important}#pulse .pl li .pu-blip{order:0!important;margin:0!important}#pulse .pu-day h3{margin-inline:0!important}#pulse .pu-end p{padding-left:0!important}
+#cockpit .ck-g .ck-pic{height:64px}@media (min-width:700px){#cockpit .ck-g .ck-pic,#cockpit .ck-g[data-ck-g=limits] .ck-pic{height:88px!important}}
+@media (min-width:1000px) and (orientation:landscape){.phs{padding-top:0}}
+
+/* 22. the map sheet: the same five blocks, smaller, then the rooms inside each */
+.ms-city.wd{height:auto!important;min-height:0!important;margin:0 16px 18px;background:none;overflow:visible}.ms-city .bk{position:relative;inset:auto!important;height:320px;gap:8px}
+.ms-city .wd-tag{padding:12px 14px;border-radius:18px;outline-offset:3px}.ms-city .wd-tag b{font-size:1.125rem}.ms-city .bk-num strong,.ms-city .wd-tag[data-place=quests] .bk-num strong{font-size:2rem}.ms-city .wd-tag.here{box-shadow:0 0 0 3px #0B0D12,0 0 0 6px #F3EFE6}
+.ms-room{border:0}
+.sf-head h1,#soul h1{letter-spacing:-.02em}
+.wd-tag .bk-v{white-space:normal;overflow-wrap:break-word}.ms-city .wd-tag:not([data-place=quests]) .bk-art{height:62%}
+
+/* 23. HQ on a phone: the four numbers fit the first screen. Picture beside the number */
+@media (max-width:699px){#cockpit .ck-g,#cockpit .ck-g[data-ck-g=limits]{position:relative;padding:12px 14px!important;gap:0}#cockpit .ck-g .ck-pic,#cockpit .ck-g[data-ck-g=limits] .ck-pic{position:absolute;top:12px;right:12px;height:40px}.ck-pic .ck-art{height:40px!important}.ck-tank{width:40px;height:40px;border-radius:10px}.ck-g .ck-rv .ck-n{font-size:2rem!important}.ck-gs{font-size:.8125rem!important;margin-top:2px}#cockpit .ck-hero{padding:10px 14px}}
+.ck-gh .ck-rv{line-height:1.1}.ms-city .bk-v{max-width:none}
+@media (max-width:19.9em){.ms-city .bk{height:auto;grid-template:repeat(5,auto)/minmax(0,1fr)}.ms-city .wd-tag{min-height:60px}#cockpit .ck-pic{display:none!important}.ck-tile{padding-inline:0!important}}
+/* while Claude runs, one blue light breathes beside the version */
+.ck-hero.ck-run{position:relative}.ck-hero.ck-run::after{content:"";position:absolute;right:18px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--chalu);animation:ck-breathe 3.6s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.ck-hero.ck-run::after{animation:none}}
+
+/* the line about the app starts where the title starts */
+body[data-tab=world] header h1{gap:0!important;padding-left:0!important;margin-left:0!important}body[data-tab=world] header h1 .tag{padding:0!important;margin:0 0 4px 0!important}
+
+/* 24. themes: the picker on You, and no flash of another look while a theme's file loads */
+html.th-wait body>:not(#le-wait):not(.sp-cv){opacity:0}
+.th h3{margin:18px 0 10px;font:700 1rem/1.3 var(--f-ui)}.th-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(9.5rem,100%),1fr));gap:10px}
+.th-c{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch!important;align-content:start;gap:2px;padding:10px 10px 14px;border:0;border-radius:var(--one-r);background:var(--one-card);color:var(--kagaz);text-align:left;font:inherit;cursor:pointer}.th-c[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--kagaz)}.th-c:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
+.th-c b{margin:8px 4px 0;font:700 1rem/1.3 var(--f-ui)}.th-c small{margin:0 4px;font-size:.8125rem;line-height:1.35;color:var(--dhool)}
+.th-c i{display:grid;grid-template:1fr 1fr 1fr/1fr 1fr;gap:4px;height:92px;padding:6px;border-radius:12px;box-shadow:inset 0 0 0 1px #ffffff14}.th-c u{border-radius:6px;background:var(--d)}.th-c u:first-child{grid-column:1/-1}
+.th-c i[data-kind=light]{place-items:center}.th-c i[data-kind=light] u{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,#fff 0 8%,var(--d) 12% 22%,transparent 70%)}.th-c i[data-kind=light] u:first-child{width:34px;height:34px}
+@media (max-width:19.9em){#cockpit .ck-tile{font-size:.78rem!important}#cockpit .ck-tile .ck-badge{left:auto;right:0}#pulse [data-pk] span{letter-spacing:-.05em!important}.ck-tile span{font-size:inherit!important}#pulse .pu-f button,#pulse [data-pu-f]{letter-spacing:-.03em}}
+@media (max-width:599px){.mp-node[data-state=here] .mp-lab{margin-top:calc(var(--nh)*.16 + 1.1*var(--fs) + 9px)}}
+@media (max-height:480px) and (orientation:landscape){header{margin-bottom:4px!important}#ideas .dk-tray{padding-top:2px!important}}
+@media (min-width:600px) and (max-width:30em){#cockpit .ck-gauges{grid-template:auto auto/repeat(2,minmax(0,1fr))!important}} /* a tablet at twice the text: two and two, not four thin ones */

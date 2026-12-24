@@ -122,6 +122,7 @@
     kids.push(h("div", "yo-wall", [hero(d), view()]));
     if (err) kids.push(h("div", "yo-err", [h("p", "", err, { style: "margin:0 0 12px;color:var(--tx)" }), h("button", "btn", "Retry", { type: "button", "data-yo-retry": "", style: "min-height:48px;padding:0 24px" })], { role: "status" }));
     if (d) [lamps(d), shelf(d)].forEach(function (b) { if (b) kids.push(b); });
+    if (W.LETHEME) kids.push(W.LETHEME.picker());
     kids.push(cabinet(), h("div", "yo-floor", dog(), { "aria-hidden": "true" }));
     box.replaceChildren.apply(box, kids); if (sheet) show1(open);
   }
