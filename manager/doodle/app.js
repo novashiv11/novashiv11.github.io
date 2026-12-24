@@ -14,7 +14,10 @@
 
   // ---- words, touch, sound
   var st = 0, ac = null;
-  D.say = function (t, ms) { $("say").textContent = t; $("say").classList.add("on"); clearTimeout(st); st = setTimeout(function () { $("say").classList.remove("on"); }, ms || 3600); };
+  // the spoken line always sits under the title and its buttons, however many lines they take; in the pen school the style sheet places it at the bottom
+  function under() { var b = $("lead").getBoundingClientRect().bottom; $("say").style.top = document.body.classList.contains("school") ? "" : Math.round(b + 10) + "px"; }
+  if (window.ResizeObserver) new ResizeObserver(under).observe($("lead")); addEventListener("resize", under);
+  D.say = function (t, ms) { $("say").textContent = t; under(); $("say").classList.add("on"); clearTimeout(st); st = setTimeout(function () { $("say").classList.remove("on"); }, ms || 3600); };
   D.buzz = function (n) { try { if (navigator.vibrate) navigator.vibrate(n); } catch (_) { } };
   D.ping = function (f, v, wait) {
     if (!sound || !ac) return; var o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime + (wait || 0); o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + .09);
