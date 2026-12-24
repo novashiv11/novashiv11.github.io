@@ -310,13 +310,14 @@
   });
   root.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-dec],[data-job]")) { e.preventDefault(); e.target.click(); } });
   // The one Done of the app (this room, the decision sheet of Dak and HQ, Quests). Once per move, however often it is tapped. Answers "" when it went, else plain words that say why not.
-  function done(id) {
+  // o: another short letter than Done ({ title, body, toast }), e.g. his yes, almost or no to a thought (learn.js, C234)
+  function done(id, o) {
     if (sent[id]) return Promise.resolve(""); if (going[id]) return going[id];
     if (DEMO) { sent[id] = 1; tell(last[0], last[1]); draw(last[0], last[1]); return Promise.resolve(""); }
-    return going[id] = MGRGATE.go("", function () { return fetch(API + "/issues", { method: "POST", cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ title: "done " + id, body: "Shiv tapped Done on " + id + " in the Control Room. Claude: verify, then tick it in QUEUE.md.", labels: ["idea"] }) }); }, true)
-      .then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } sent[id] = 1; note = ""; if (last) tell(last[0], last[1]); if (window.TOAST) TOAST("Sent. Claude checks it and ticks it off."); return ""; })
+    return going[id] = MGRGATE.go("", function () { return fetch(API + "/issues", { method: "POST", cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ title: o ? o.title : "done " + id, body: o ? o.body : "Shiv tapped Done on " + id + " in the Control Room. Claude: verify, then tick it in QUEUE.md.", labels: ["idea"] }) }); }, true)
+      .then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } sent[id] = 1; note = ""; if (last) tell(last[0], last[1]); if (window.TOAST) TOAST(o ? o.toast : "Sent. Claude checks it and ticks it off."); return ""; })
       .catch(function (s) { note = s && s.rl ? esc(s.msg) + ". Not sent: tap Done again after that." : s === 403 || s === 404 ? 'Your key can\'t post yet: give it Issues → Read and write. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Couldn't send, try again.";
-        var say = s && s.rl ? "Not sent. " + s.msg + ". Tap Done again after that." : s === 403 || s === 404 ? "Not sent. Your key can read but not post." : "Not sent. Check your connection and tap Done again."; if (window.TOAST) TOAST(say); return say; })
+        var say = s && s.rl ? "Not sent. " + s.msg + ". Tap Done again after that." : s === 403 || s === 404 ? "Not sent. Your key can read but not post." : "Not sent. Check your connection and tap Done again."; if (o) say = say.replace("tap Done", "tap").replace("Tap Done", "Tap"); if (window.TOAST) TOAST(say); return say; })
       .then(function (no) { delete going[id]; if (last) draw(last[0], last[1]); return no; });
   }
   window.MGRDONE = done;

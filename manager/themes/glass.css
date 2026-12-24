@@ -64,5 +64,5 @@ html[data-look=glass]{background:var(--bg);--bg:#07080D;--one-bar:rgba(20,23,36,
 .th-dim[data-look=glass] .th-cv{display:none}.th-dim[data-look=glass] #world .wd-tag{box-shadow:inset 0 0 0 1.5px var(--pc)}
 [data-look=glass] .doo-door{color:var(--one-ink)}
 /* by day the pale cubes of the apps need a darker line */
-[data-look=glass][data-theme=day] .ico :is(.gl,.sh){filter:brightness(.78) saturate(1.3)}
-[data-look=glass][data-theme=day] body :is(.sf-x b,.sf-bt){color:var(--one-ink)}
+[data-look=glass]:is([data-theme=day],[data-theme=linework]) .ico :is(.gl,.sh){filter:brightness(.78) saturate(1.3)}
+[data-look=glass]:is([data-theme=day],[data-theme=linework]) body :is(.sf-x b,.sf-bt){color:var(--one-ink)}
