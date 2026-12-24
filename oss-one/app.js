@@ -117,17 +117,19 @@ function signin() {
 
 function shell(inner, cur) {
   const counts = { chargeable: forms.filter((f) => f.st === "Submitted").length, service: tickets.filter((t) => OPEN.includes(t.st)).length };
+  const PL = { home: "Home", apps: "All apps", delivery: "Delivery", ideas: "Ideas", patch: "Patch once", trust: "Trust & audit" }, at = mods.find((m) => m.id === cur), here = at ? at.name : PL[cur] || "Home";
+  const door = (m) => { const ok = can(m.id); return `<a href="#m-${m.id}" class="${cur === m.id ? "on" : ""} ${ok ? "" : "lock"}">${m.name}${!ok ? '<span class="c">locked</span>' : !m.live ? '<span class="c">soon</span>' : counts[m.id] ? `<span class="c">${counts[m.id]}</span>` : ""}</a>`; };
+  const set = (t, l) => l.length ? `<div class="h">${t}</div>${l.map(door).join("")}` : "";
   return `<div class="shell"><aside class="side">
-   <a class="brand" href="#home"><i>1</i>OSS ONE</a>
-   <nav class="nav">
+   <div class="bar"><a class="brand" href="#home" aria-label="OSS ONE, home"><i>1</i><span>OSS ONE</span></a><button type="button" class="menu" id="menu" aria-expanded="false" aria-controls="nav"><span>${here}</span></button></div>
+   <nav class="nav" id="nav">
     <a href="#home" class="${cur === "home" ? "on" : ""}">Home</a>
     <a href="#apps" class="${cur === "apps" ? "on" : ""}">All apps<span class="c">${APPS.length}</span></a>
     ${ship ? `<a href="#delivery" class="${cur === "delivery" ? "on" : ""}">Delivery${ship.count() ? `<span class="c">${ship.count()}</span>` : ""}</a>` : ""}
     <a href="#ideas" class="${cur === "ideas" ? "on" : ""}">Ideas${inbox.count() ? `<span class="c">${inbox.count()}</span>` : ""}</a>
     <a href="#patch" class="${cur === "patch" ? "on" : ""}">Patch once</a>
     <a href="#trust" class="${cur === "trust" ? "on" : ""}">Trust &amp; audit<span class="c">${audit.length}</span></a>
-    <div class="h">Modules</div>
-    ${mods.map((m) => { const ok = can(m.id); return `<a href="#m-${m.id}" class="${cur === m.id ? "on" : ""} ${ok ? "" : "lock"}">${m.name}${!ok ? '<span class="c">locked</span>' : !m.live ? '<span class="c">soon</span>' : counts[m.id] ? `<span class="c">${counts[m.id]}</span>` : ""}</a>`; }).join("")}
+    ${set("Your apps", mods.filter((m) => can(m.id) && m.live))}${set("Coming soon", mods.filter((m) => can(m.id) && !m.live))}${set("Not in your role", mods.filter((m) => !can(m.id)))}
    </nav>
    <div class="me"><b>${esc(user.name)}</b>${esc(user.label)}<button id="switch">Switch role</button><button id="restart">Start over</button></div>
   </aside>
@@ -242,9 +244,10 @@ function legacyView(m) {
    <li>In Constellation it gets mapped, rebuilt on the shared platform and added here as a module.</li>
    <li>After that: same sign-in, same search, same look as Job Billing.</li></ul></div>`;
 }
+function yours() { const l = mods.filter((x) => x.live && can(x.id)); return l.length ? `<p class="sub" style="margin:22px 0 8px">Open now in your role</p><div class="yours">${l.map((x) => `<a href="#m-${x.id}">${estate.icon(x.name, 1)}${x.name}</a>`).join("")}</div>` : ""; }
 function lockedView(m) {
   S.access = m.id;
-  return `<div class="box locked"><h2>${m.name} isn’t in your role</h2><p class="sub" style="margin:8px 0 14px">One sign-in doesn’t mean everyone sees everything. Roles decide which modules appear, and what you can do in them.</p><button class="pri" data-go="acc">Request access</button></div>`;
+  return `<div class="box locked"><h2>${m.name} isn’t in your role</h2><p class="sub" style="margin:8px 0 14px">One sign-in doesn’t mean everyone sees everything. Roles decide which modules appear, and what you can do in them.</p><button class="pri" data-go="acc">Request access</button>${yours()}</div>`;
 }
 
 const appsView = () => estate.view();
@@ -407,7 +410,11 @@ document.addEventListener("click", (e) => {
 });
 // Small screens: each table cell carries its column name, so rows read as cards.
 new MutationObserver(() => { for (const c of document.querySelectorAll(".stack td:not([data-l])")) { let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan; c.dataset.l = c.closest("table").rows[0].cells[i]?.textContent || ""; } }).observe(document.body, { childList: true, subtree: true });
-addEventListener("hashchange", render);
+// phone: one button says where you are and opens every place at once, so nothing has to be slid back and forth (C254)
+function menu(on) { const s = document.querySelector("aside.side"), b = $("#menu"); if (!s || !b) return; s.classList.toggle("open", on); b.setAttribute("aria-expanded", String(on)); }
+document.addEventListener("click", (e) => { const s = document.querySelector("aside.side"); if (!s) return; if (e.target.closest("#menu")) return menu(!s.classList.contains("open")); if (s.classList.contains("open") && (e.target.closest(".nav a") || !e.target.closest("aside.side"))) menu(false); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector("aside.side.open")) { menu(false); $("#menu").focus(); } });
+addEventListener("hashchange", () => { render(); if (innerWidth <= 800) scrollTo(0, 0); });
 
 // Hooks for the demo tour (demo-tour.js).
 window.OSS = {

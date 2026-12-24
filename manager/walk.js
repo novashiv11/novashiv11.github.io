@@ -72,31 +72,28 @@
 (function () {
   var root = document.querySelector("[data-walk]"); if (!root) return;
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var GAP = 60, PAD = 40, LBL = { climb: "Climb", retreat: "Turned back", detour: "Side path", ahead: "Up ahead", ship: "Shipped", due: "Deadline" };
+  var LBL = { climb: "Climb", retreat: "Turned back", detour: "Side path", ahead: "Up ahead", ship: "Shipped", due: "Deadline" };
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var today = function () { var d = new Date(), two = function (n) { return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); }, built = ""; // asked every time: the page stays open past midnight
-  var W = null, ships = [], dl = [], demo = false, N = [], T = 0, cur = -1, info = false;
+  var W = null, ships = [], dl = [], demo = false, N = [], T = 0, cur = -1;
   var days = function (d) { return Math.round((new Date(d) - new Date(today())) / 864e5); };
   var dm = function (d) { var x = new Date(d); return x.getDate() + " " + MON[x.getMonth()]; };
   var left = function (n) { return n === 0 ? "today" : n + "d"; };
   function ico(t) { return /bike|motor/i.test(t) ? "bike" : /driv|\bcar\b/i.test(t) ? "car" : /tax|refund|revenue/i.test(t) ? "tax" : /exam|test|theory/i.test(t) ? "exam" : /flight|trip|travel/i.test(t) ? "plane" : "flag"; } // a drawing by its name, above
   var ic = function (n) { return '<i data-ic="' + n + '"></i>'; }, ISO = window.ISO; // the pictures go in as nodes after the words (ISO.fill)
-  // ---- the street: every stop is a little place of the World on its own piece of road. Behind you built and lit, a turn back dark, ahead only drawn
-  var TILE = "M30 65L60 80L30 95L0 80z";
-  function place(s, i) {
-    var B = ISO.box, t = i % 4;
-    var o = [[TILE, "#2E3442", 0, "tl"]];
-    if (s.k === "climb") o = o.concat(B(30, 78, 20, [30, 48, 38, 58][t], i % 3, [2, 4, 3, 5][t]));
-    else if (s.k === "ship") o = o.concat(B(30, 79, 15, 14, 3, 1), ISO.roof(30, 66, 19, 15));
-    else if (s.k === "retreat") o = o.concat(B(24, 77, 16, 14, 6, 0), [["M50 84V56", "#8A6248", 3], ["M56 60H45a5 5 0 0 0 0 10h4M49 55l-5 5 5 5", "#F5B041", 3]]);
-    else if (s.k === "detour") o = o.concat([["M18 82v-8M44 76v-8", "#6B4B38", 4], ["M18 46l10 17H8zM18 56l12 20H6zM44 42l9 15H35zM44 51l11 18H33z", "#2C6B4A"], ["M31 90V66", "#8A6248", 3], ["M24 62h14l6 5-6 5H24z", "#5CB8FF"]]);
-    else if (s.k === "ahead") o = o.concat([["M12 78l18 9 18-9V46l-18-9-18 9zM12 46l18 9 18-9M30 55v32", "#7A8296", 1.6, "wire"]]);
-    else if (s.k === "today") o = o.concat([["M28.5 34h3v44h-3z", "#8A6248"], ["M27 38h15l6 5-6 5H27z", "#B98558"], ["M33 51H18l-6 5 6 5h15z", "#8A6248"]]);
-    else o = o.concat(ISO.parts(s.i).map(function (q) { return [q[0], q[1], q[2], "mv"]; })); // a deadline: its own thing, moved onto the tile (ui.css .mv)
-    return ISO.svg(o, "0 0 60 110", "pl pl-" + s.k);
-  }
-  function person() { return ISO.svg([["M3 41a11 4 0 1 0 22 0a11 4 0 1 0-22 0z", "#0A0C12"], ["M11 30v10M17 30v10", "#0A0C12", 4], ["M7 19a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v13H7z", "#FF4FA3"], ["M8 9a6 6 0 1 0 12 0a6 6 0 1 0-12 0z", "#C98F68"], ["M8 8a6 6 0 0 1 12 0z", "#4A382E"]], "0 0 28 46"); }
-  function pup() { return ISO.svg([["M3 24a11 3.5 0 1 0 22 0a11 3.5 0 1 0-22 0z", "#0A0C12"], ["M8 16v8M19 16v8M5 12L1 6", "#D9A25F", 3], ["M4 11h17v8H4z", "#E3B06E"], ["M18 3h7l5 4v4H18z", "#E3B06E"], ["M18 2l4 1-1 7-4-1z", "#9A6E4C"], ["M25 6h1.5v1.5H25z", "#0A0C12"]], "0 0 32 28"); }
+  // ---- the thread: you stand on one light, what is behind falls away below, what comes rises above, both into the fog. Walk on moves you along it
+  var COL = { climb: "#5FE6C4", ship: "#7CC6FF", retreat: "#FFB45C", detour: "#BBA6FF", ahead: "#A9B6D6", due: "#FF8CC6", today: "#FFE3B0" }, INK = { climb: "#0B7A5E", ship: "#1F5FA8", retreat: "#A85A00", detour: "#6A4BC4", ahead: "#6B7484", due: "#C2185B", today: "#7A4A12" }, KIND = { due: "quests", today: "nova" }, cam = 0, raf = 0, last = 0, clock = 0, awake = 0, still = matchMedia("(prefers-reduced-motion: reduce)");
+  var bend = function (i) { return Math.sin(i * 1.05) + .35 * Math.sin(i * .43); };
+  function spot(i, w, h) { var d = i - cam, a = Math.abs(d), e = 1 - Math.exp(-a * .52), x = w / 2 + (bend(i) - bend(cam)) * Math.min(w * .25, 210) * (1 - e * .35); return { x: Math.max(26, Math.min(w - 26, x)), y: h * .55 - (d > 0 ? h * .56 : -h * .46) * e, a: a, r: a < 1 ? 46 - 26 * a : 20 / (1 + (a - 1) * .28), dim: Math.max(0, 1 - a / 7.5) }; }
+  function draw() { var t = root.querySelector(".trail"), cv = t && t.querySelector("canvas"), g = cv && cv.getContext && cv.getContext("2d"), K = window.STARKIT; if (!g || !K || !t.clientWidth) return; var w = t.clientWidth, h = t.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), ink = getComputedStyle(document.documentElement).colorScheme === "light"; if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.globalCompositeOperation = ink ? "source-over" : "lighter"; var i0 = Math.max(0, Math.floor(cam - 7)), i1 = Math.min(N.length - 1, Math.ceil(cam + 7)), S = [], i, C = ink ? INK : COL; for (i = i0; i <= i1; i++) S[i] = spot(i, w, h);
+    for (i = i0; i < i1; i++) { var mid = function (u) { return spot(i + u, w, h); }, im = K.dot(C[N[i].k], ink); g.strokeStyle = C[N[i].k]; g.lineWidth = 1.3; for (var j = 0; j < 8; j++) { var p = mid(j / 8), q = mid((j + 1) / 8); g.globalAlpha = .5 * Math.min(p.dim, q.dim); if (Math.hypot(p.x - S[i].x, p.y - S[i].y) < S[i].r * .9 || Math.hypot(q.x - S[i + 1].x, q.y - S[i + 1].y) < S[i + 1].r * .9) continue; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); }
+      var z = mid((clock * .22 + i * .37) % 1); g.globalAlpha = z.dim; g.drawImage(im, z.x - 3.5, z.y - 3.5, 7, 7); }
+    for (i = i1; i >= i0; i--) { var k = N[i].k; K.put(g, KIND[k] || "room", S[i].x, S[i].y, k === "ahead" ? S[i].r * .8 : S[i].r, C[k], clock + i, S[i].dim * (k === "ahead" ? .55 : 1), ink, k === "today" || k === "due"); } g.globalAlpha = 1;
+    var up = []; S.map(function (o, n) { return { o: o, n: n }; }).filter(function (x) { return x && x.o.a < 3.4; }).sort(function (x, y) { return x.o.a - y.o.a; }).forEach(function (x) { if (!up.some(function (n) { var q = S[n], m = 26 + (q.a < .5 ? 28 : 0); return Math.abs(q.x - x.o.x) < m && Math.abs(q.y - x.o.y) < m; })) up.push(x.n); }); // far lights crowd in the fog: only the nearer one takes the tap
+    root.querySelectorAll(".st").forEach(function (b, n) { var o = S[n], on = up.indexOf(n) > -1; b.hidden = !on; if (on) { b.style.left = o.x + "px"; b.style.top = o.y + "px"; b.style.zIndex = 9 - Math.round(o.a); } }); }
+  function frame(t) { raf = 0; if (!root.clientWidth || document.hidden) { last = 0; return; } var dt = last ? Math.min(.06, (t - last) / 1000) : .016, far = Math.abs(cur - cam) > .004; if (!far && last && t - last < 30) { raf = requestAnimationFrame(frame); return; } last = t; clock += still.matches ? 0 : dt; cam = still.matches || !far ? cur : cam + (cur - cam) * (1 - Math.exp(-dt * 5)); draw(); if (still.matches || !far && t - awake > 3e4) last = 0; else raf = requestAnimationFrame(frame); }
+  function kick() { awake = performance.now(); if (!raf && cur > -1) raf = requestAnimationFrame(frame); }
   // the owner's path has parts that come from GitHub: one that did not load is named, or the smaller number would read as the whole path
   var evAt = false, evBad = false, dlAt = false, own = function () { return document.documentElement.classList.contains("owner") && !demo && !(window.DEMO || {}).on; };
   function noDue() { var q = window.MGRQSTATE || {}; return own() && !dlAt && !q.ok && !!q.why && q.why !== "not loaded yet"; }
@@ -107,39 +104,36 @@
     var due = dl.filter(function (x) { return days(x.d) >= 0; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (x) { return { k: "due", d: x.d, t: x.t, next: x.next, link: x.link, n: days(x.d), i: ico(x.t) }; });
     N = past.concat(ships, [{ k: "today" }], due, ahead); T = past.length + ships.length;
     var lessons = N.filter(function (s) { return s.l; }).length;
-    root.innerHTML = '<p class="wsub"' + (info ? "" : " hidden") + ">Behind you: every ship and what it taught. Ahead: your deadlines, with days left. Tap any stop.</p>" +
-      '<div class="hud"><button class="info chip" type="button" data-winfo aria-label="What this is" aria-expanded="' + info + '">' + ic("info") + '</button><span class="chip">' + ic("steps") + ' <b>' + T + '</b> behind</span><span class="chip">' + ic("book") + ' <b>' + lessons + "</b> lessons</span>" +
-      due.map(function (x, j) { return '<button type="button" class="chip due" data-i="' + (T + 1 + j) + '">' + ic(x.i) + " <b>" + left(x.n) + "</b> " + esc(x.t) + "</button>"; }).join("") + "</div>" +
+    root.innerHTML = '<p class="wsub">Each light is one step. Walk back.</p>' +
+      '<div class="hud"><span class="chip"><b>' + T + '</b> behind</span><span class="chip"><b>' + lessons + "</b> lessons</span>" +
+      due.map(function (x, j) { return '<button type="button" class="chip due" data-i="' + (T + 1 + j) + '"><b>' + left(x.n) + "</b> " + esc(x.t) + "</button>"; }).join("") + "</div>" +
       (gone() ? '<p class="wsub wgone" role="status">' + gone() + "</p>" : "") +
-      '<div class="trail"><div class="road" style="width:' + ((N.length - 1) * GAP + PAD * 2) + 'px">' +
-      N.map(function (s, i) { return '<button type="button" class="st ' + s.k + '" data-i="' + i + '" style="left:' + (PAD + i * GAP) + 'px" aria-label="' + esc(s.k === "today" ? "Today" : (s.k === "due" ? left(s.n) + " left: " : (s.d || "") + ": ") + s.t) + '">' + (s.k === "due" ? "<em>" + left(s.n) + "</em>" : "") + "</button>"; }).join("") +
-      '<div class="who" aria-hidden="true"><i><span class="me"></span></i><i><span class="dog"></span></i></div></div></div><div class="wcard" aria-live="polite"></div>' +
-      '<div class="ctl"><button class="btn" type="button" data-w="back">← Back</button><button class="btn" type="button" data-w="today">Today</button><button class="btn hot" type="button" data-w="next">Walk on →</button></div>';
-    ISO.fill(root); root.querySelectorAll(".st").forEach(function (b, i) { b.prepend(place(N[i], i)); });
-    root.querySelector(".me").append(person()); root.querySelector(".dog").append(pup());
-    cur = -1; go(T, true);
+      '<div class="trail"><canvas aria-hidden="true"></canvas>' +
+      N.map(function (s, i) { return '<button type="button" class="st ' + s.k + '" data-i="' + i + '" hidden aria-label="' + esc(s.k === "today" ? "Today" : (s.k === "due" ? left(s.n) + " left: " : (s.d || "") + ": ") + s.t) + '"></button>'; }).join("") +
+      '</div><div class="wcard" aria-live="polite"></div>' +
+      '<div class="ctl"><button class="btn" type="button" data-w="back">\u2190 Back</button><button class="btn" type="button" data-w="today">Today</button><button class="btn hot" type="button" data-w="next">Walk on \u2192</button></div>';
+    cur = -1; cam = T; go(T, true);
   }
   function card(s) {
     if (s.k === "today") { var nx = N[T + 1] && N[T + 1].k === "due" ? N[T + 1] : null, d = new Date();
-      return "<small>Today · " + DAY[d.getDay()] + " " + d.getDate() + " " + MON[d.getMonth()] + "</small><b>You and Nova are here</b><p>" + (nx ? "Next up: " + ic(nx.i) + " " + esc(nx.t) + '<em class="dleft">' + left(nx.n) + (nx.n ? " left" : "") + "</em>" : noDue() ? "Your deadlines are not loaded." : "Nothing due. Walk on.") + "</p>"; }
-    if (s.k === "due") return "<small>" + dm(s.d) + " · Deadline</small><b>" + esc(s.t) + '<em class="dleft">' + left(s.n) + (s.n ? " left" : "") + "</em></b><p>" + ic("flag") + " " + esc(s.next) + '</p><div class="row">' + (s.link && !demo ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(SAFEURL(s.link)) + '">Go ' + ic("out") + '</a>' : "") + '<a class="btn" href="#control" data-tab="control">Tick it off in HQ ›</a></div>';
-    return "<small>" + esc(s.d || "") + " · " + LBL[s.k] + "</small><b>" + esc(s.t) + "</b><p>" + esc(s.s || "") + "</p>" + (s.l ? '<p class="lesson">' + ic("book") + ' ' + esc(s.l) + "</p>" : "");
+      return "<small>Today · " + DAY[d.getDay()] + " " + d.getDate() + " " + MON[d.getMonth()] + "</small><b>You and Nova are here</b><p>" + (nx ? "Next up: " + esc(nx.t) + '<em class="dleft">' + left(nx.n) + (nx.n ? " left" : "") + "</em>" : noDue() ? "Your deadlines are not loaded." : "Nothing due. Walk on.") + "</p>"; }
+    if (s.k === "due") return "<small>" + dm(s.d) + " · Deadline</small><b>" + esc(s.t) + '<em class="dleft">' + left(s.n) + (s.n ? " left" : "") + "</em></b><p>" + esc(s.next) + '</p><div class="row">' + (s.link && !demo ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(SAFEURL(s.link)) + '">Go</a>' : "") + '<a class="btn" href="#control" data-tab="control">Tick it off in HQ ›</a></div>';
+    return "<small>" + esc(s.d || "") + " · " + LBL[s.k] + "</small><b>" + esc(s.t) + "</b><p>" + esc(s.k === "ship" ? String(s.s || "").split(/(?<=[.!?])\s+/).filter(function (x) { return !/suite|gate|checks|train/i.test(x); }).join(" ") : s.s || "") + "</p>" + (s.l ? '<p class="lesson"><small>What it taught</small>' + esc(s.l) + "</p>" : "");
   }
   function go(i, quiet) {
-    i = Math.max(0, Math.min(N.length - 1, i)); var who = root.querySelector(".who"), trail = root.querySelector(".trail"); if (!who) return;
-    who.classList.toggle("back", i < cur); who.style.left = (PAD + i * GAP) + "px";
-    if (!quiet) { who.classList.add("go"); setTimeout(function () { who.classList.remove("go"); }, 900); }
-    cur = i; trail.scrollTo({ left: Math.max(0, PAD + i * GAP - trail.clientWidth / 2), behavior: quiet ? "instant" : "smooth" });
+    i = Math.max(0, Math.min(N.length - 1, i)); var w = root.querySelector(".wcard"); if (!w) return; cur = i; if (quiet) cam = i;
     root.querySelectorAll(".st").forEach(function (b, j) { b.classList.toggle("cur", j === i); });
-    var w = root.querySelector(".wcard"), t = document.createElement("div"), m = place(N[i], i); w.innerHTML = card(N[i]); ISO.fill(w); // the card stands next to the place it talks about
-    m.setAttribute("viewBox", "0 14 60 84"); t.append.apply(t, [].slice.call(w.childNodes)); w.append(m, t); if (N[i].v && window.CAME) w.append(CAME.strip({ v: N[i].v }));
+    var ends = { back: i < 1, next: i > N.length - 2, today: i === T }; root.querySelectorAll("[data-w]").forEach(function (b) { b.toggleAttribute("disabled", !!ends[b.dataset.w]); });
+    w.innerHTML = card(N[i]); w.dataset.k = N[i].k; var v = N[i].v; if (v && window.CAME) { w.append(CAME.strip({ v: v }));
+      // a release is named by what he asked for, not by its number
+      CAME.load().then(function (t) { var x = CAME.trace(t, { v: v }), j = x.job.filter(function (o) { return x.said.some(function (q) { return q.job === o.job; }); })[0] || x.job[0], b = w.querySelector("b"), p = w.querySelector("p"); if (cur !== i || !j || !b) return; b.textContent = j.t; if (p) p.textContent = "Went live as " + String(v).replace(/^mgr-/, "") + (x.job.length > 1 ? ", with " + (x.job.length - 1) + " more." : "."); }).catch(function () {}); }
+    draw(); kick();
   }
   root.addEventListener("click", function (e) {
-    if (e.target.closest("[data-winfo]")) { info = !info; var p = root.querySelector(".wsub"); p.hidden = !info; e.target.closest("[data-winfo]").setAttribute("aria-expanded", info); return; }
     var b = e.target.closest("[data-i]"); if (b) return go(+b.dataset.i);
     var w = e.target.closest("[data-w]"); if (w) go(w.dataset.w === "today" ? T : cur + (w.dataset.w === "next" ? 1 : -1));
   });
-  var toShips = function (ev) { return (ev || []).filter(function (e) { return e && e.k === "ship" && e.t && e.d; }).slice(-5).map(function (e) { return { k: "ship", d: dm(e.d), t: window.MGRNEWS ? window.MGRNEWS(e) : e.t, s: e.x, v: e.v }; }); };
+  var toShips = function (ev) { return (ev || []).filter(function (e) { return e && e.k === "ship" && e.t && e.d; }).slice(-12).map(function (e) { return { k: "ship", d: dm(e.d), t: window.MGRNEWS ? window.MGRNEWS(e) : e.t, s: e.x, v: e.v }; }); };
   var WK = window.WALK = { renders: 0, read: function () { return W ? { stops: N, past: T, gone: gone(), left: left, when: dm, word: LBL } : null; } }; // test hook: how many times the path was rebuilt
   // C63d: the owner's queue event also carries the pulse events the Control Room just reloaded (timer + sync beacon), so the
   // latest ships land on the path in the same single rebuild, with no request from this file.
@@ -149,8 +143,11 @@
   var say = ""; document.addEventListener("mgr-queue-state", function () { if (W && gone() !== say) build(); });
   document.addEventListener("mgr-data", function (e) { if (e.detail.name !== "pulse.json" || e.detail.err || !W || !evBad) return; MGRDATA("pulse.json").then(function (j) { evAt = true; evBad = false; ships = toShips(j.events); build(); }, function () {}); });
   document.addEventListener("mgr-day", function () { if (W && built !== today()) build(); });
+  // a finger drawn sideways over the thread walks too; up and down stays the page's
+  var x0 = null, y0 = 0; root.addEventListener("touchstart", function (e) { x0 = e.target.closest(".trail") && e.touches.length === 1 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true }); root.addEventListener("touchend", function (e) { if (x0 == null) return; var t = e.changedTouches[0], dx = t.clientX - x0; x0 = null; if (Math.abs(dx) > 44 && Math.abs(dx) > 1.5 * Math.abs(t.clientY - y0)) go(cur + (dx < 0 ? 1 : -1)); }, { passive: true });
+  root.addEventListener("pointermove", kick, { passive: true }); document.addEventListener("visibilitychange", kick); new MutationObserver(function () { draw(); kick(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   // the tab may be hidden while this draws: centre again when it is opened (tabs.js says when)
-  var recentre = function () { if (cur > -1 && root.querySelector(".trail").clientWidth) go(cur, true); };
+  var recentre = function () { if (cur > -1 && root.querySelector(".trail").clientWidth) { cam = cur; draw(); kick(); } };
   addEventListener("resize", recentre);
   // however it comes into view (a direct link, a door, a fold that opens), the moment it has a width it is centred
   var had = 0; new ResizeObserver(function () { var w = root.clientWidth; if (w && !had) recentre(); had = w; }).observe(root);
