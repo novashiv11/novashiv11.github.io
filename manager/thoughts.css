@@ -12,7 +12,7 @@ html.tho-on,html.tho-on body{overflow:hidden}
 .tho h2{margin:0;font-size:1.5rem;line-height:1.15;font-weight:750;outline:0;overflow-wrap:anywhere}
 .tho-s{margin:2px 0 0;font-size:.9375rem;color:#B9BED0}
 .tho-tag{flex:none;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.1);font-size:.875rem;font-weight:650}
-.tho-tag[hidden],.tho-bar[hidden]{display:none}
+.tho-tag[hidden],.tho-bar[hidden],.tho-when[hidden]{display:none}
 .tho-st{position:relative;flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:4px 16px calc(28px + env(safe-area-inset-bottom));scrollbar-width:none}
 .tho-st::-webkit-scrollbar{display:none}
 .tho button{height:auto;white-space:normal;font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -21,7 +21,8 @@ html.tho-on,html.tho-on body{overflow:hidden}
 .tho-all{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;min-height:100%;align-content:space-evenly;max-width:1100px;margin:auto}
 .tho-r{flex:0 0 calc((100% - 8px * (var(--n,2) - 1)) / var(--n,2));display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 4px 8px;border:0;border-radius:24px;background:none;text-align:center;min-width:0}
 .tho-r .tho-l{width:clamp(76px,11.5vh,150px);aspect-ratio:1}
-.tho-r b{font-size:1.0625rem;line-height:1.25;font-weight:650;overflow-wrap:anywhere;text-shadow:0 0 10px #07080D}
+.tho-r b,.tho-r small{position:relative;background:rgba(7,8,13,.82);box-shadow:0 0 8px 5px rgba(7,8,13,.82);border-radius:8px}
+.tho-r b{z-index:1;font-size:1.0625rem;line-height:1.25;font-weight:650;overflow-wrap:anywhere;text-shadow:0 0 10px #07080D}
 .tho-r small,.tho-n small{color:var(--c);font-size:.9375rem;font-weight:600;line-height:1.3}
 .tho-r:active,.tho-n:active{transform:scale(.97)}
 .tho-way{display:flex;flex-direction:column;gap:4px;max-width:640px;margin:0 auto}
@@ -43,6 +44,17 @@ html.tho-on,html.tho-on body{overflow:hidden}
 .tho-h small{display:block;color:var(--c);font-size:.875rem;font-weight:650}
 .tho .tho-v{margin:0;font-size:1.0625rem!important;line-height:1.45;font-weight:500;text-wrap:pretty}
 .tho-h b{display:block;font-size:1.25rem;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
+.tho-when{position:relative;display:flex;align-items:center;gap:10px;padding:14px max(16px,(100% - 740px)/2) calc(8px + env(safe-area-inset-bottom)) max(8px,(100% - 760px)/2);margin-top:-10px;background:linear-gradient(transparent,#0B0C16 14px)}
+.tho-play{flex:none;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.tho-play::before{content:"";width:16px;height:18px;background:#fff;clip-path:polygon(12% 0,100% 50%,12% 100%)}.tho-play.on::before{width:14px;height:14px;clip-path:none;border-radius:2px}
+.tho-track{position:relative;flex:1;min-width:0;height:52px}
+.tho-bars{position:absolute;inset:4px 14px 25px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}.tho-bars i{width:4px;margin:0 -2px;border-radius:2px;background:rgba(255,255,255,.2);transition:background .25s}.tho-bars i.on{background:#FF6BB3}
+.tho-track input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:pan-y}
+.tho-track input::-webkit-slider-runnable-track{height:4px;margin-top:26px;border-radius:2px;background:rgba(255,255,255,.24)}.tho-track input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-12px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 6px rgba(255,107,179,.35)}
+.tho-track input::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.24)}.tho-track input::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff}
+.tho-track input:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:14px}
+.tho-when span{flex:none;min-width:3.6em;font-size:1rem;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.tho-r:disabled{opacity:.5}
 .tho-bar{position:relative;display:flex;align-items:center;gap:12px;padding:8px 8px calc(8px + env(safe-area-inset-bottom)) 20px;background:rgba(28,31,46,.96);font-size:1rem;line-height:1.3}
 .tho-bar span{flex:1;min-width:0;overflow-wrap:anywhere}
 .tho-bar button{flex:none;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:rgba(255,255,255,.14);font-weight:650;font-size:1rem}
@@ -51,3 +63,4 @@ html.tho-on,html.tho-on body{overflow:hidden}
 @media(min-width:700px) and (min-height:481px){.tho .tho-w{font-size:1.625rem!important}.tho h2{font-size:1.75rem}.tho-n{min-height:88px}.tho-n .tho-l{width:84px;height:84px}.tho-n b,.tho-r b{font-size:1.1875rem}.tho-r .tho-l{width:clamp(110px,15vh,170px)}.tho-way{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;max-width:860px}.tho-n{width:100%}.tho-n:nth-child(n){margin-left:0}.tho-n:nth-child(even){transform:translateY(34px)}.tho-n:nth-child(even):active{transform:translateY(34px) scale(.97)}.tho-way{padding-bottom:40px}}
 @media(min-width:1100px){.tho-one{max-width:760px}}
 @media(prefers-reduced-motion:reduce){.tho{transition:none}.tho-r:active,.tho-n:active{transform:none}}
+@media(max-height:481px){.tho-r .tho-l{width:58px}.tho-when{padding-top:10px;padding-bottom:calc(2px + env(safe-area-inset-bottom))}.tho-st{padding-bottom:12px}}
