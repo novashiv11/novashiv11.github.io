@@ -26,7 +26,7 @@ body[data-tab=soul] #ownwarn,body[data-tab=ideas] #ownwarn{display:none} /* thos
 #le-wait button:focus-visible{outline:3px solid #5CB8FF;outline-offset:2px}
 body[data-tab=world][data-wd]:not([data-cut])>#le-wait,body[data-tab][data-up]:not([data-cut])>#le-wait,body:not([data-tab])>:not(#le-wait),body[data-cut]>:not(#le-wait){display:none!important}
 </style>
-<script id="first" data-v="?v=109">
+<script id="first" data-v="?v=110">
 { // ask for every part at once, the World's own first. The browser finds them one by one otherwise (the policy above stops it from reading ahead). Only names from this list, only this site. Its text and that of the script below are fixed by their fingerprint in the policy above: change one, change the other (tests/sec.cjs).
   const v=document.currentScript.dataset.v,want=(l,low)=>l.split(' ').forEach(n=>{const e=document.createElement('link');e.rel='preload';e.as=/css$/.test(n)?'style':'script';if(low)e.fetchPriority='low';e.href=n+v;document.head.append(e)});
   want('tokens.css ui.css pulse.css apps.css world.css plan.css mission.css ask.css shell.css calm.css projects.css umbra.css cockpit.css dak.css map.css one.css');want('safeurl.js shell.js demo.js demo-seed.js owner.js sync.js tabs.js mode.js world.js home.js update.js');
@@ -36,7 +36,7 @@ body[data-tab=world][data-wd]:not([data-cut])>#le-wait,body[data-tab][data-up]:n
 </head>
 <body>
 <div id="le-wait"><p id="le-wait-t" role="status">Loading</p><button id="le-wait-b" type="button" hidden>Try again</button></div>
-<script src="safeurl.js?v=109"></script>
+<script src="safeurl.js?v=110"></script>
 <script>
 { // a part of the app that never arrives is said in plain words, with a way on. It asks only this site.
   const w=document.getElementById('le-wait-t'),b=document.getElementById('le-wait-b'),say=t=>{w.textContent=t;b.hidden=false};let cut=0;
@@ -51,8 +51,8 @@ body[data-tab=world][data-wd]:not([data-cut])>#le-wait,body[data-tab][data-up]:n
 }
 </script>
 <!-- The styles and scripts stand here, after the first words, so "Loading" is on screen as soon as this file is. Their order is the order they had. -->
-<link rel="preload" as="style" href="themes/glass.css?v=109"><link rel="stylesheet" href="tokens.css?v=109"><link rel="stylesheet" href="ui.css?v=109"><link rel="stylesheet" href="pulse.css?v=109"><link rel="stylesheet" href="apps.css?v=109"><link rel="stylesheet" href="world.css?v=109"><link rel="stylesheet" href="plan.css?v=109"><link rel="stylesheet" href="mission.css?v=109"><link rel="stylesheet" href="ask.css?v=109"><link rel="stylesheet" href="shell.css?v=109"><link rel="stylesheet" href="calm.css?v=109"><link rel="stylesheet" href="projects.css?v=109"><link rel="stylesheet" href="umbra.css?v=109"><link rel="stylesheet" href="cockpit.css?v=109"><link rel="stylesheet" href="dak.css?v=109"><link rel="stylesheet" href="map.css?v=109"><link rel="stylesheet" href="one.css?v=109">
-<script src="shell.js?v=109"></script><script src="demo.js?v=109"></script><script src="demo-seed.js?v=109"></script><script src="soulforge.js?v=109" defer></script><script src="stack.js?v=109" defer></script><script src="demo-tour.js?v=109" defer></script>
+<link rel="preload" as="style" href="themes/glass.css?v=110"><link rel="stylesheet" href="tokens.css?v=110"><link rel="stylesheet" href="ui.css?v=110"><link rel="stylesheet" href="pulse.css?v=110"><link rel="stylesheet" href="apps.css?v=110"><link rel="stylesheet" href="world.css?v=110"><link rel="stylesheet" href="plan.css?v=110"><link rel="stylesheet" href="mission.css?v=110"><link rel="stylesheet" href="ask.css?v=110"><link rel="stylesheet" href="shell.css?v=110"><link rel="stylesheet" href="calm.css?v=110"><link rel="stylesheet" href="projects.css?v=110"><link rel="stylesheet" href="umbra.css?v=110"><link rel="stylesheet" href="cockpit.css?v=110"><link rel="stylesheet" href="dak.css?v=110"><link rel="stylesheet" href="map.css?v=110"><link rel="stylesheet" href="one.css?v=110">
+<script src="shell.js?v=110"></script><script src="demo.js?v=110"></script><script src="demo-seed.js?v=110"></script><script src="soulforge.js?v=110" defer></script><script src="stack.js?v=110" defer></script><script src="demo-tour.js?v=110" defer></script>
 <div class="le-strip" id="le-strip"></div>
 <div class="wrap">
   <header>
@@ -98,9 +98,9 @@ body[data-tab=world][data-wd]:not([data-cut])>#le-wait,body[data-tab][data-up]:n
 <button id="to-world" class="to-world" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg><span>Home</span></button><div class="tw-shelf" aria-hidden="true"></div>
 <div class="le-layers" id="le-layers"><div id="toast" role="status" aria-live="polite"></div></div>
 
-<script src="apps.js?v=109"></script>
+<script src="apps.js?v=110"></script>
 <!-- first what the World needs, then every other screen -->
-<script src="owner.js?v=109"></script><script src="sync.js?v=109"></script><script src="tabs.js?v=109"></script><script src="mode.js?v=109"></script><script src="theme.js?v=109"></script><script src="world.js?v=109"></script><script src="home.js?v=109"></script><script src="update.js?v=109"></script>
-<script src="came.js?v=109"></script><script src="learn.js?v=109"></script><script src="atlas.js?v=109"></script><script src="plan.js?v=109"></script><script src="say.js?v=109"></script><script src="walk.js?v=109"></script><script src="pulse.js?v=109"></script><script src="engine.js?v=109"></script><script src="nudge.js?v=109"></script><script src="ideas.js?v=109"></script><script src="control.js?v=109"></script><script src="cockpit.js?v=109"></script><script src="codex.js?v=109"></script><script src="umbra.js?v=109"></script><script src="mission.js?v=109"></script><script src="ask.js?v=109"></script><script src="projects.js?v=109"></script><script src="map.js?v=109"></script><script src="calm.js?v=109" defer></script><script src="you.js?v=109" defer></script>
+<script src="owner.js?v=110"></script><script src="sync.js?v=110"></script><script src="tabs.js?v=110"></script><script src="mode.js?v=110"></script><script src="theme.js?v=110"></script><script src="world.js?v=110"></script><script src="home.js?v=110"></script><script src="update.js?v=110"></script>
+<script src="came.js?v=110"></script><script src="learn.js?v=110"></script><script src="atlas.js?v=110"></script><script src="plan.js?v=110"></script><script src="say.js?v=110"></script><script src="walk.js?v=110"></script><script src="pulse.js?v=110"></script><script src="engine.js?v=110"></script><script src="nudge.js?v=110"></script><script src="ideas.js?v=110"></script><script src="control.js?v=110"></script><script src="cockpit.js?v=110"></script><script src="codex.js?v=110"></script><script src="umbra.js?v=110"></script><script src="mission.js?v=110"></script><script src="ask.js?v=110"></script><script src="projects.js?v=110"></script><script src="map.js?v=110"></script><script src="calm.js?v=110" defer></script><script src="you.js?v=110" defer></script>
 </body>
 </html>
