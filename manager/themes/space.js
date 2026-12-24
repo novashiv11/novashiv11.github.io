@@ -45,7 +45,7 @@
   // the colour of a door, and the shape of every screen (a room inside a door has its own shape: the points rearrange)
   const COL = { quests: "#FF6BB3", hq: "#5CB8FF", dak: "#FFB45C", apps: "#45E0B8", you: "#A98FFF" };
   const SHAPE = { quests: "ico", hq: "tower", dak: "globe", apps: "ring", you: "knot", road: "floors", plan: "octa", walk: "strand", pulse: "radar", soul: "book" };
-  const canvas = D.createElement("canvas"); canvas.className = "sp-cv"; canvas.setAttribute("aria-hidden", "true"); D.body.prepend(canvas);
+  const canvas = D.createElement("canvas"); canvas.className = "th-cv"; canvas.setAttribute("aria-hidden", "true"); D.body.prepend(canvas);
 
   let gl = null, prog, sky, blit, U = {}, K = {}, buf = {}, skyTex, skyFb, skySize = "", quality = 1, frames = 0, spent = 0, dpr = 1, vw = 360, vh = 740;
   const VS_CLOUD = `attribute vec3 a,b;attribute float s;uniform mat3 M;uniform vec2 c,z;uniform vec4 w3;uniform float r,m,sp,al,ps,ho,t;varying float v,w;
@@ -65,16 +65,16 @@
     attrs.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("no light"); return p;
   }
   function light() {
-    gl = canvas.getContext("webgl", { alpha: false, antialias: true, powerPreference: "low-power" }); root.classList.toggle("sp-dim", !gl); if (!gl) return;
+    gl = canvas.getContext("webgl", { alpha: false, antialias: true, powerPreference: "low-power" }); root.classList.toggle("th-dim", !gl); if (!gl) return;
     try {
       prog = program(VS_CLOUD, FS_CLOUD, ["a", "b", "s"]); sky = program(VS_FLAT, FS_SKY, ["a"]); blit = program(VS_FLAT, FS_BLIT, ["a"]); U = {}; K = {}; buf = {};
       "M c z r m sp al ps ho t k L w3".split(" ").forEach(u => { U[u] = gl.getUniformLocation(prog, u); }); "z px tl t a b f w3".split(" ").forEach(u => { K[u] = gl.getUniformLocation(sky, u); });
       buf.s = store(new Float32Array(NP).map(() => rnd())); buf.q = store(new Float32Array([-1, -1, 3, -1, -1, 3]));
       const dust = new Float32Array(1800); for (let i = 0; i < 600; i++) { const y = 1 - 2 * (i + .5) / 600, q = Math.sqrt(1 - y * y), a = i * 2.39996, d = .5 + rnd() * 1.9; dust.set([Math.cos(a) * q * d, y * d, Math.sin(a) * q * d], i * 3); } buf.d = store(dust);
       skyTex = gl.createTexture(); skyFb = gl.createFramebuffer(); skySize = ""; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
-    } catch (e) { gl = null; root.classList.add("sp-dim"); }
+    } catch (e) { gl = null; root.classList.add("th-dim"); }
   }
-  canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); gl = null; root.classList.add("sp-dim"); }); canvas.addEventListener("webglcontextrestored", () => { light(); size(); kick(); });
+  canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); gl = null; root.classList.add("th-dim"); }); canvas.addEventListener("webglcontextrestored", () => { light(); size(); kick(); });
   const shapeBuf = k => { if (!buf[k]) { const [v, e] = wire(k), l = new Float32Array(e.flatMap(([a, b]) => [...v[a], ...v[b]])); buf[k] = [store(pointsOf(k)), store(l), l.length / 3]; } return buf[k]; };
   const turnBy = (ax, ay) => { const c = Math.cos(ay), s = Math.sin(ay), C = Math.cos(ax), Z = Math.sin(ax); return [c, s * Z, -s * C, 0, C, Z, s, -c * Z, c * C]; };
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
