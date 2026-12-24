@@ -23,7 +23,7 @@
     for (var a in attrs || {}) e.setAttribute(a, attrs[a]); return e;
   }
   var btn = function (cls, kids, attrs) { attrs = attrs || {}; attrs.type = "button"; return h("button", cls, kids, attrs); };
-  var M = W.MISSION = { last: "" }; // test hook: how the last travel animated (vt | fallback | instant)
+  var M = W.MISSION = { last: "", map: function () { mapSheet(); }, close: function () { close(); } }; // test hook: how the last travel animated (vt | fallback | instant)
 
   // ---------- places: every screen is a building of the World. Same names, same spots and same shapes as there (world.js); the five screens inside a place get their own spot around them ----------
   var PL = W.LE.PLACES; // Soulforge is there exactly when its screen is (owner, never visitors or the demo)
@@ -250,6 +250,7 @@
     var names = function () { [].forEach.call(box.querySelectorAll(".ms-place"), function (b) { var v = b.lastChild.textContent; b.setAttribute("aria-label", "Go to " + b.querySelector("b").textContent + (v ? ", " + v : "") + (b.classList.contains("here") ? " (you are here)" : "")); }); }; names();
     // a number that changes on Home changes on the open map too; the ear goes with the sheet
     var live1 = function (e) { if (!box.isConnected) { map.stop(); return W.removeEventListener("mgr-world", live1); } map.set(e.detail.id, e.detail.v.value); names(); }; W.addEventListener("mgr-world", live1);
+    if (W.FIND) W.FIND.into(box, P, A.map(function (a) { return { i: a.i, n: a.n, kind: district(a.n)[0] }; }));
     sheet.setAttribute("aria-label", "Map" + (w ? ", you are at " + now.n : "")); M.atlas = map;
   }
   var DIST = [[/lifeos|munshi/i, "Money", "#6FE0A8"], [/nova/i, "Pack", "#FFB066"], [/parivaar/i, "Family", "#FF94B8"], [/linework|oss/i, "Work", "#76B9FF"],

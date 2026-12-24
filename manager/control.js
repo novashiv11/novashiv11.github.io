@@ -43,7 +43,8 @@
       if (dm) { q.dl.push({ d: dm[1], t: dm[2], next: dm[3], link: dm[4], id: "D-" + dm[1] }); return; }
       var m = l.match(/^\[( |x|~)\]\s*([A-Z]\d+[a-z]?)\s*\|\s*(?:(Shiv|Claude|idea)\s*\|\s*)?(.*)$/i); if (!m || m[1] === "x") return;
       var rest = m[4].split(" | "), link = (rest[0].match(/->\s*(https:\/\/\S+)/) || [])[1];
-      var it = { st: m[1], id: m[2], t: rest[0].replace(/\s*->\s*https:\/\/\S+/, ""), note: rest.slice(1).join(" · "), link: link };
+      var it = { st: m[1], id: m[2], t: rest[0].replace(/\s*->\s*https:\/\/\S+/, ""), link: link }; // "after S20, S21" = it opens when those are done; "due 2026-12-31" = the last day (C246)
+      it.note = rest.slice(1).filter(function (x) { var a = x.match(/^\s*after ([A-Z]\d+[a-z]?(?:, ?[A-Z]\d+[a-z]?)*)\s*$/), d = x.match(/^\s*due (\d{4}-\d{2}-\d{2})\s*$/); if (a) it.after = a[1].split(/, ?/); if (d) it.by = d[1]; return !a && !d; }).join(" · ");
       var tap = /^I/i.test(m[2]) && it.t.match(/^done ((?:[A-Z]\d+[a-z]?)|(?:D-\d{4}-\d{2}-\d{2})) - Shiv tapped Done on \1 /); if (tap) { q.tapped[tap[1]] = it; it.t = "Check what you marked done"; it.note = ""; }
       ((m[3] ? m[3].toLowerCase() === "shiv" : m[2][0] === "S") ? q.you : q.claude).push(it); // idea lines (I<n>) are Claude's to answer
     });
@@ -141,7 +142,7 @@
       '<div class="cr-bot"><div><h3>Only you (' + left + ")</h3>" + (note ? '<p class="inote" role="alert">' + note + "</p>" : "") + (q.you.length ? '<ol class="cr-l cr-you">' + q.you.map(function (i, n) {
         return (n === 3 ? '</ol><details class="cr-more"' + (allYou ? " open" : "") + "><summary>" + moreWord(q.you.length - 3, allYou) + '</summary><ol class="cr-l cr-you">' : "") + '<li title="' + esc(i.id) + '"><span role="button" tabindex="0" data-dec="' + esc(i.id) + '">' + esc(LE.move(i)) + (i.note && LE.short(i.note, 14, 90) ? "<small>" + esc(LE.short(i.note, 14, 90)) + "</small>" : "") + '</span><span class="row">' +
           (i.link && !DEMO ? '<a class="btn go" target="_blank" rel="noopener" href="' + esc(i.link) + '" aria-label="Open">Open ↗</a>' : "") +
-          '<button class="btn" data-done="' + esc(i.id) + '"' + (sent[i.id] || going[i.id] ? " disabled" : "") + ">" + (sent[i.id] ? "Sent ✓" : going[i.id] ? "Sending" : "Done ✓") + "</button></span></li>";
+          (shut(q, i) ? "<small>After: " + esc(LE.move(shut(q, i))) + "</small></span></li>" : '<button class="btn" data-done="' + esc(i.id) + '"' + (sent[i.id] || going[i.id] ? " disabled" : "") + ">" + (sent[i.id] ? "Sent ✓" : going[i.id] ? "Sending" : "Done ✓") + "</button></span></li>");
       }).join("") + "</ol>" + (q.you.length > 3 ? "</details>" : "") : '<p class="psub">Nothing waiting on you </p>') + "</div>" +
       "<div><h3>Claude is on (" + run.length + ")</h3>" + (run.length ? '<ol class="cr-l cr-on">' + run.slice(0, 6).map(li).join("") + "</ol>" + (run.length > 6 ? '<details class="cr-more cr-on-more"' + (allOn ? " open" : "") + "><summary>" + moreWord(run.length - 6, allOn) + '</summary><ol class="cr-l cr-on">' + run.slice(6).map(li).join("") + "</ol></details>" : "") :
         '<p class="psub cr-idle">Nothing running. <small data-age-of="queue" data-age-word="Checked">' + esc(ago().replace(/^updated/, "Checked")) + "</small></p>") +
@@ -269,8 +270,13 @@
   function stamp() { var e = root.querySelector(".cr-up"); if (e) { e.removeAttribute("data-age-pre"); e.textContent = ago(); } if (window.MGRFRESH) MGRFRESH.tick(); }
   // Everything that shows "needs you" or deadlines (Do next, Plan, Path) listens to this, so they all agree with this room.
   // `you` there = his moves he has not tapped Done on (one count on every screen); `youAll` keeps the sent ones for the list that shows "Sent".
-  function unsent(q) { return q.you.filter(function (i) { return !sent[i.id]; }); }
-  function tell(q, ev) { if (q) { q.ev = ev || []; q = Object.assign({}, q, { you: unsent(q), youAll: q.you }); if (DEMO && window.MGRPROJ) MGRPROJ.SAMPLE.you = q.you; } // a move ticked off in the demo leaves the quest board too
+  // A move that waits for another one is not his move yet: it stands in `later` and opens by itself. What has a last day within ten days comes first.
+  function shut(q, i) { return (i.after || []).map(function (a) { return q.you.filter(function (x) { return x.id === a && !sent[a]; })[0]; }).filter(Boolean)[0]; }
+  function unsent(q) { var soon = function (i) { return i.by && new Date(i.by + "T00:00") - Date.now() < 864e6 ? i.by : "9"; }; return q.you.filter(function (i) { return !sent[i.id] && !shut(q, i); }).map(function (i, n) { return [soon(i), n, i]; }).sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]; }).map(function (r) { return r[2]; }); }
+  function later(q) { return q.you.filter(function (i) { return !sent[i.id] && shut(q, i); }).map(function (i) { return Object.assign({}, i, { waits: shut(q, i) }); }); }
+  // his Done opened something, or it was the last one of its road: that gets a moment
+  function won(q, id) { var x = q.you.filter(function (i) { return i.id === id; })[0], next = q.you.filter(function (i) { return (i.after || []).indexOf(id) > -1; }), open = next.filter(function (i) { return !sent[i.id] && !shut(q, i); })[0]; if (!x || !window.STARWIN || !next.length && !x.after) return; if (open) STARWIN("Unlocked", LE.move(open)); else if (!next.length) STARWIN("Road finished", LE.move(x)); }
+  function tell(q, ev) { if (q) { q.ev = ev || []; q = Object.assign({}, q, { you: unsent(q), later: later(q), youAll: q.you }); if (DEMO && window.MGRPROJ) MGRPROJ.SAMPLE.you = q.you; } // a move ticked off in the demo leaves the quest board too
     window.MGRQ = q; document.dispatchEvent(new CustomEvent("mgr-queue", { detail: q })); }
   var rlTill = 0, rlTimer = 0;
   function load(force) {
@@ -313,9 +319,9 @@
   // o: another short letter than Done ({ title, body, toast }), e.g. his yes, almost or no to a thought (learn.js, C234)
   function done(id, o) {
     if (sent[id]) return Promise.resolve(""); if (going[id]) return going[id];
-    if (DEMO) { sent[id] = 1; tell(last[0], last[1]); draw(last[0], last[1]); return Promise.resolve(""); }
+    if (DEMO) { sent[id] = 1; tell(last[0], last[1]); won(last[0], id); draw(last[0], last[1]); return Promise.resolve(""); }
     return going[id] = MGRGATE.go("", function () { return fetch(API + "/issues", { method: "POST", cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ title: o ? o.title : "done " + id, body: o ? o.body : "Shiv tapped Done on " + id + " in the Control Room. Claude: verify, then tick it in QUEUE.md.", labels: ["idea"] }) }); }, true)
-      .then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } sent[id] = 1; note = ""; if (last) tell(last[0], last[1]); if (window.TOAST) TOAST(o ? o.toast : "Sent. Claude checks it and ticks it off."); return ""; })
+      .then(function (r) { if (!r.ok) { if (window.MGRFAIL) return MGRFAIL(r); throw r.status; } sent[id] = 1; note = ""; if (last) { tell(last[0], last[1]); won(last[0], id); } if (window.TOAST) TOAST(o ? o.toast : "Sent. Claude checks it and ticks it off."); return ""; })
       .catch(function (s) { note = s && s.rl ? esc(s.msg) + ". Not sent: tap Done again after that." : s === 403 || s === 404 ? 'Your key can\'t post yet: give it Issues → Read and write. <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">Edit key ↗</a>' : "Couldn't send, try again.";
         var say = s && s.rl ? "Not sent. " + s.msg + ". Tap Done again after that." : s === 403 || s === 404 ? "Not sent. Your key can read but not post." : "Not sent. Check your connection and tap Done again."; if (o) say = say.replace("tap Done", "tap").replace("Tap Done", "Tap"); if (window.TOAST) TOAST(say); return say; })
       .then(function (no) { delete going[id]; if (last) draw(last[0], last[1]); return no; });

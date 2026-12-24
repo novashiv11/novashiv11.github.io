@@ -501,7 +501,7 @@
     shId = W.LE.sheet.open([sh], closeSheet); D.body.classList.add("ck-lock"); tickIn(sh); var x = sh.querySelector(".ck-x"); if (x) x.focus();
   }
   function tickIn(el) { var keep = root; root = el; tick(); root = keep; }
-  W.COCKPIT = { paint: paint, tick: tick, data: data, more: more, back: back, sheet: sheet, close: closeSheet, decide: decide, job: function (id) { jobSheet(id, true); },
+  W.COCKPIT = { paint: paint, tick: tick, data: data, more: more, back: back, sheet: sheet, close: closeSheet, decide: decide, job: function (id) { jobSheet(id, true); }, parts: function () { return tiles().map(function (t) { return { k: t.k, n: t.nm }; }); },
     // read by the Core (core_data.js): the same sources, the same counts, the same names as this screen
     src: src, fresh: FRESH, miss: qMiss, name: jobName, version: shortV, lastShip: lastShip, now: function () { return runners; }, sampleAlerts: function () { return sampleAlerts(W.MGRSAMPLE); } };
   load(); paint(); if (!own() && W.MGRSAMPLE) W.MGRSAMPLE.when(paint);
