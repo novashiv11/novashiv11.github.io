@@ -70,5 +70,8 @@ window.OSSDELIVERY = (api) => {
   document.addEventListener("change", (ev) => { const k = ev.target.dataset && ev.target.dataset.dlr, u = api.me(); if (!k || !u || u.key !== "admin") return; rules[k] = ev.target.checked; api.log("Guard rail " + (k === "two" ? "two people for high risk" : "pause all releases") + (rules[k] ? " on" : " off")); api.render(); });
   // the guided demo can play again: one change goes back to how it was, the audit log keeps what happened
   const reset = (id) => { const c = by(id), f = first.find((x) => x.id === id); if (c && f) { for (const k of Object.keys(c)) delete c[k]; Object.assign(c, JSON.parse(JSON.stringify(f))); } };
-  return { view, act, reset, open: (id) => { sel = id || ""; part = ""; }, count: () => { const u = api.me(); return u ? C.filter((c) => mine(c, u)).length : 0; }, state: () => C.map((c) => ({ id: c.id, st: c.st, ok: c.ok.slice(), pct: c.pct || 0, ev: c.ev.length })) };
+  // an idea becomes a change: a new line that starts at its checks, with the idea as its request
+  const add = (x) => { const id = "CH-" + (1 + Math.max(...C.map((c) => +c.id.slice(3)))), c = { id, title: x.title, mod: x.mod, risk: "Low", from: x.from, why: x.why, by: "Riley", st: "run", ck: all("wait"), ok: [], v: "4." + (id.slice(3) - 202), err: .2, plan: "Take it back, no data changes", ai: { say: "Small, and it touches one app.", note: "" }, ev: [["Request", x.from], ["Change", "Riley built it"]] }; C.unshift(c); check(c); return id; };
+  const needs = () => { const u = api.me(); return u ? C.filter((c) => mine(c, u)).map((c) => ({ id: c.id, title: c.title, mod: c.mod, st: c.st })) : []; };
+  return { view, act, add, needs, reset, open: (id) => { sel = id || ""; part = ""; }, count: () => { const u = api.me(); return u ? C.filter((c) => mine(c, u)).length : 0; }, state: () => C.map((c) => ({ id: c.id, st: c.st, ok: c.ok.slice(), pct: c.pct || 0, ev: c.ev.length })) };
 };
