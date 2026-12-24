@@ -1,5 +1,5 @@
-/* Dark glass: the style that Space and Night city share. A scene (space.js, night.js) moves behind every screen; the words lie on dark glass. Laid over the shared style, which keeps every place and size. */
-html[data-look=glass]{background:#07080D;--bg:#07080D;--one-card:rgba(17,20,31,.78);--one-up:rgba(33,38,56,.86);--one-line:rgba(190,205,255,.13);--glow:0 0 0 1px var(--one-line)}
+/* Dark glass: the style that Space, Night city and Library share. A scene (space.js, or one drawn on stage.js) moves behind every screen; the words lie on dark glass. Laid over the shared style, which keeps every place and size. */
+html[data-look=glass]{background:var(--bg);--bg:#07080D;--one-bar:rgba(20,23,36,.94);--one-card:rgba(17,20,31,.78);--one-up:rgba(33,38,56,.86);--one-line:rgba(190,205,255,.13);--glow:0 0 0 1px var(--one-line)}
 .th-cv{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
 [data-look=glass] body{background:none!important}[data-look=glass] .wd{background:none}
 /* the light of each place */
@@ -36,12 +36,12 @@ html[data-look=glass]{background:#07080D;--bg:#07080D;--one-card:rgba(17,20,31,.
 [data-look=glass] .pt .bk-art{width:150px;height:140px;margin:-6px -4px -8px 0;opacity:0}
 @media (min-width:1000px) and (orientation:landscape){[data-look=glass] .pt{min-height:120px}[data-look=glass] .pt .bk-art{width:150px;height:130px}}
 @media (max-height:480px) and (orientation:landscape){[data-look=glass] .pt{min-height:48px}[data-look=glass] .pt .bk-art{width:70px;height:60px}}
-[data-look=glass] .le-strip{background:rgba(7,8,13,.82)!important}
+[data-look=glass] .le-strip{background:color-mix(in srgb,var(--bg) 82%,transparent)!important}
 
 /* the glass: one hairline of light round every card */
 [data-look=glass] :is(.ck-hero,.ck-g,.ck-on,.ck-tile,.ck-ships,.yo-hero,.yo-tile,.yo-book,.yo-star,.dk-card:not(.dk-w),.mp-tile,.mp-pane,.qst-rt,#grid .card,.doo-door,.th-c:not([aria-pressed=true]),.wcard,.journey a){box-shadow:var(--glow)!important}
 [data-look=glass] .qst .qst-lbl:not([data-go]){box-shadow:var(--glow)}
-[data-look=glass] :is(.le-next,.to-world){background:rgba(20,23,36,.94)}
+[data-look=glass] :is(.le-next,.to-world,.qst-pane){background:var(--one-bar)}
 
 /* the drawings inside the pages are drawings of light: the edges glow, the sides are glass (.gl = a solid side, .sh = its shade) */
 [data-look=glass] .gl{fill-opacity:.12;stroke-width:1.4;stroke-linejoin:round}[data-look=glass] .sh{display:none}
@@ -57,9 +57,9 @@ html[data-look=glass]{background:#07080D;--bg:#07080D;--one-card:rgba(17,20,31,.
 [data-look=glass] .qst-road,[data-look=glass] :is(.mp-edge,.mp-asphalt){stroke:rgba(140,155,215,.1)!important}[data-look=glass] .qst-road-in,[data-look=glass] .mp-dash{stroke:rgba(190,205,255,.5)!important;stroke-width:1.6!important}
 [data-look=glass] :is(.qst-plaza,.mp-halo,.mp-lot){fill:rgba(140,155,215,.08)!important}
 [data-look=glass] .qst-mapwrap .qst-head{background:none}
-[data-look=glass] .tw-shelf,[data-look=glass] body[data-tab=ideas] .tw-shelf{background:linear-gradient(transparent,#07080D 45%);box-shadow:none}[data-look=glass] .dk-dock{background:rgba(7,8,13,.94)}[data-look=glass] .dk-dock::after{background:none}
+[data-look=glass] .tw-shelf,[data-look=glass] body[data-tab=ideas] .tw-shelf{background:linear-gradient(transparent,var(--bg) 45%);box-shadow:none}[data-look=glass] .dk-dock{background:color-mix(in srgb,var(--bg) 94%,transparent)}[data-look=glass] .dk-dock::after{background:none}
 /* the map sheet lies over everything: no shapes there, the names in their colour */
-[data-look=glass] .ms-city .bk-art{display:none}[data-look=glass] .ms-city .wd-tag{background:rgba(24,28,43,.9);color:#F4F6FF;box-shadow:inset 0 0 0 1px var(--one-line)}[data-look=glass] .ms-city .wd-tag .bk-v{color:var(--pc)}[data-look=glass] .ms-city .wd-tag.here{box-shadow:inset 0 0 0 2px #F4F6FF}
+[data-look=glass] .ms-city .bk-art{display:none}[data-look=glass] .ms-city .wd-tag{background:var(--one-up);color:#F4F6FF;box-shadow:inset 0 0 0 1px var(--one-line)}[data-look=glass] .ms-city .wd-tag .bk-v{color:var(--pc)}[data-look=glass] .ms-city .wd-tag.here{box-shadow:inset 0 0 0 2px #F4F6FF}
 
 /* without WebGL there are no shapes: the plain colours carry the places */
 .th-dim[data-look=glass] .th-cv{display:none}.th-dim[data-look=glass] #world .wd-tag{box-shadow:inset 0 0 0 1.5px var(--pc)}
