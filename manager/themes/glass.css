@@ -39,7 +39,7 @@ html[data-look=glass]{background:var(--bg);--bg:#07080D;--one-bar:rgba(20,23,36,
 [data-look=glass] .le-strip{background:color-mix(in srgb,var(--bg) 82%,transparent)!important}
 
 /* the glass: one hairline of light round every card */
-[data-look=glass] :is(.ck-hero,.ck-g,.ck-on,.ck-tile,.ck-ships,.yo-hero,.yo-tile,.yo-book,.yo-star,.dk-card:not(.dk-w),.mp-tile,.mp-pane,.qst-rt,#grid .card,.doo-door,.th-c:not([aria-pressed=true]),.wcard,.journey a){box-shadow:var(--glow)!important}
+[data-look=glass] :is(.ck-hero,.ck-g,.ck-on,.ck-tile,.ck-ships,.yo-tile,.dk-card:not(.dk-w),.mp-tile,.mp-pane,.qst-rt,.th-c:not([aria-pressed=true]),.wcard,.journey a){box-shadow:var(--glow)!important}
 [data-look=glass] .qst .qst-lbl:not([data-go]){box-shadow:var(--glow)}
 [data-look=glass] :is(.le-next,.to-world,.qst-pane){background:var(--one-bar)}
 
