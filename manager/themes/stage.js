@@ -40,5 +40,8 @@
   new MutationObserver(kick).observe(root, { attributes: true, attributeFilter: ["class"] });
   W.LETHEME.scene(name, { on: v => { on = v; cv.hidden = !v; if (v) { at = ""; size(); kick(); } }, state: () => ({ on, running: !!raf, pace, shapes: ents.filter(e => e.live).map(e => ({ id: e.id, x: Math.round(e.x), y: Math.round(e.y), r: Math.round(e.r), a: +e.a.toFixed(2) })) }) });
   size(); kick(); }
-  Object.assign(W.LETHEME, { stage, draw: { rgba, mix, seeded, iso, room, X } });
+  // new things on every refresh (C260): a form is a way to build one, with other sizes each time. The next form in the list comes on each visit, and every other place skips one after three, so the same five do not come back together; the very first visit keeps the one drawn in the look's own file
+  // R.u(a, b) = a number between, R.n(a, b) = a whole one, R.yes() = half the time
+  const fresh = (plan, forms) => { const turn = W.LETHEME.turn || 0; if (turn) Object.keys(forms).forEach((d, i) => { const r = seeded(turn * 7919 + i * 104729 + 13), R = { u: (a, b) => a + (b - a) * r(), n: (a, b) => a + Math.floor(r() * (b - a + 1)), yes: () => r() < .5 }; r(); r(); r(); plan[d] = forms[d][(turn - 1 + i % 2 * (1 + Math.floor((turn - 1) / 3))) % forms[d].length](R); }); return plan; };
+  Object.assign(W.LETHEME, { stage, draw: { rgba, mix, seeded, iso, room, X, fresh } });
 })();

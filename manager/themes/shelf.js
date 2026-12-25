@@ -1,6 +1,6 @@
 // Theme: Library. A quiet reading room at night: a wall of old books in lamp light, and five things made of books, one for each place. What moves is in stage.js.
 (() => {
-  const { rgba, mix, seeded, iso, room, X } = LETHEME.draw, D = document, GOLD = [226, 184, 108], PAGE = [226, 211, 180]; let wall = null;
+  const { rgba, mix, seeded, iso, room, X, fresh } = LETHEME.draw, D = document, GOLD = [226, 184, 108], PAGE = [226, 211, 180]; let wall = null;
   const COL = { quests: [240, 138, 160], hq: [122, 182, 232], dak: [240, 184, 104], apps: [116, 208, 164], you: [188, 160, 240] };
   // leather of each place, dark and worn; a book is [x, y, width, depth, floor, height, leather 0-2, standing]
   const SKIN = { quests: [[112, 34, 52], [74, 26, 44], [134, 52, 58]], hq: [[34, 66, 100], [24, 46, 76], [52, 86, 116]], dak: [[122, 78, 30], [88, 54, 24], [146, 100, 46]], apps: [[28, 86, 66], [22, 62, 52], [52, 108, 82]], you: [[74, 52, 118], [52, 38, 88], [96, 72, 138]] };
@@ -8,6 +8,15 @@
     hq: [[0, 0, .72, 2, 0, 2.9, 0, 1], [.76, 0, .5, 2, 0, 2.5, 2, 1], [1.3, 0, .82, 2, 0, 3.2, 1, 1], [2.16, 0, .56, 2, 0, 2.7, 0, 1]], dak: [[0, 0, 2.9, 2.1, 0, .66, 1], [.15, .15, 2.6, 1.9, .66, .5, 0], [.35, .3, 2.1, 1.45, 1.16, .16, 9], [.5, .2, 2.1, 1.45, 1.32, .16, 9]],
     apps: [[0, 0, 1.5, 1.2, 0, .5, 0], [.05, .05, 1.4, 1.1, .5, .42, 2], [0, .05, 1.4, 1.1, .92, .5, 1], [.1, 0, 1.3, 1.1, 1.42, .4, 0], [1.8, .1, 1.5, 1.2, 0, .46, 1], [1.85, .15, 1.4, 1.1, .46, .5, 0], [.2, 1.6, 1.5, 1.2, 0, .5, 2], [.25, 1.65, 1.4, 1.1, .5, .4, 1], [.2, 1.6, 1.4, 1.1, .9, .46, 0], [1.9, 1.7, 1.4, 1.1, 0, .5, 0]],
     you: [[0, 0, 2.7, 2.1, 0, .5, 1], [.1, .1, 2.5, 1.9, .5, 1.15, 0], [.35, .3, 1.7, 1.3, 1.65, .4, 2]] };
+  // other piles for the next visits: a list for each place. pile = books lying on each other, row = books standing
+  const pile = (R, x, y, w, d, n, t = [.42, .75]) => { const b = []; let z = 0, l = -1; for (let i = 0; i < n; i++) { const h = R.u(...t), k = 1 - i * .05, c = (l + R.n(1, 2)) % 3; l = c; b.push([x + R.u(0, .22), y + R.u(0, .2), w * k * R.u(.9, 1), d * k * R.u(.9, 1), z, h, c]); z += h; } b.top = z; return b; };
+  const row = (R, x, n, h, d = 2) => { const b = []; for (let i = 0; i < n; i++) { const w = R.u(.46, .86); b.push([x, 0, w, d, 0, h * R.u(.76, 1.08), (i + R.n(0, 1)) % 3, 1]); x += w + .04; } b.end = x; return b; };
+  fresh(PLAN, {
+    quests: [R => pile(R, 0, 0, 2.8, 2.2, R.n(6, 9), [.44, .7]), R => [4, 3, 2, 1].flatMap((n, i) => pile(R, i * 1.42, 0, 1.3, 1.8, n + 1, [.5, .62])), R => { const b = pile(R, 0, 0, 3, 2.4, 3, [.6, .8]); return b.concat(pile(R, .5, .4, 1.9, 1.5, R.n(3, 5), [.42, .6]).map(q => (q[4] += b.top, q))); }], // one high pile, a stair of piles, a pile on a wide foot
+    hq: [R => row(R, 0, R.n(5, 6), 3), R => { const b = row(R, 0, 3, 3.1); return b.concat(pile(R, b.end + .1, .1, 1.7, 1.6, R.n(2, 3))); }, R => row(R, 0, 4, 3.4, 1.6)],
+    dak: [R => { const b = pile(R, 0, 0, 2.9, 2.1, 1), n = R.n(3, 5); for (let i = 0; i < n; i++) b.push([.3 + R.u(0, .3), .25 + R.u(0, .25), 2.1, 1.45, b.top + i * .15, .15, 9]); return b; }, R => { const b = pile(R, 0, 0, 1.7, 1.9, R.n(2, 3)); for (let i = 0; i < R.n(2, 3); i++) b.push([2 + R.u(0, .15), .2 + R.u(0, .2), 1.8, 1.3, i * .16, .16, 9]); return b; }, R => { const b = pile(R, 0, 0, 2.6, 2, R.n(3, 4)); b.push([.4, .35, 1.9, 1.3, b.top, .16, 9]); return b; }],
+    apps: [R => [[0, 0], [1.75, 0], [0, 1.55], [1.75, 1.55]].flatMap(([x, y], i) => pile(R, x, y, 1.45, 1.2, R.n(1, 5 - i), [.4, .52])), R => [0, 1, 2].flatMap(i => pile(R, i * 1.6, 0, 1.4, 1.7, R.n(2, 5), [.4, .55])), R => { const b = row(R, 0, 3, 2, 1.2); return b.concat(pile(R, 0, 1.5, 1.4, 1.2, R.n(1, 2)), pile(R, 1.7, 1.5, 1.4, 1.2, R.n(1, 2))); }],
+    you: [R => [[0, 0, 2.8, 2.2, 0, R.u(1, 1.5), 0], [.4, .35, 1.8, 1.4, 1.5, .4, 2]].map((q, i, a) => (i && (q[4] = a[0][5]), q)), R => { const b = pile(R, 0, 0, 2.6, 2, 2, [.8, 1.1]); return b; }, R => { const b = row(R, 0, 2, 2.3, 1.8); return b.concat(pile(R, b.end + .1, 0, 1.6, 1.7, R.n(1, 2), [.5, .8])); }] });
   function side(c, m, w, h, o, s, draw) { c.save(); c.transform(m[0] * s, m[1] * s, 0, -s, o[0], o[1]); c.beginPath(); c.rect(0, 0, w, h); c.clip(); draw(w, h); c.restore(); }
   function books(id, s0) { const B = PLAN[id], k = COL[id], rnd = seeded(id.length * 6133 + id.charCodeAt(0) * 97), { c2, c, s, put } = room(B, [], s0, mix(k, GOLD, .45)), px = 1 / s;
     const leather = (base, dim) => (w, h) => { const f = c.createLinearGradient(0, 0, 0, h), b = mix(base, [0, 0, 0], dim); f.addColorStop(0, rgba(mix(b, [0, 0, 0], .35), 1)); f.addColorStop(.6, rgba(b, 1)); f.addColorStop(1, rgba(mix(b, [255, 214, 160], .16), 1)); c.fillStyle = f; c.fillRect(0, 0, w, h); };
