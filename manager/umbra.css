@@ -23,15 +23,15 @@
 .lt-svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
 .lt .lk{fill:none;stroke:var(--qt);stroke-width:1;opacity:.25}.lt .lk.hi{stroke:var(--own);stroke-width:2.6;opacity:.95}
 .lt .nd{cursor:pointer}.lt .nd .core{fill:transparent;stroke:none}
-.lt .s-m{fill:#1C2C3D;stroke:var(--run);stroke-width:4}.lt .s-md{fill:var(--run)}
-.lt .s-b{fill:var(--tx)}.lt .s-bl{fill:var(--pg)}.lt .s-bs{fill:none;stroke:var(--pg);stroke-width:2.5}
-.lt .s-h{fill:#151923;stroke:var(--qt);stroke-opacity:.45;stroke-width:2}.lt .s-hd{fill:var(--qt);opacity:.45}
-.lt .s-d{fill:var(--s1);stroke:var(--tx);stroke-width:2}.lt .s-d.maha{stroke:var(--old);stroke-width:3}
-.lt .s-due{fill:none;stroke:var(--bad);stroke-width:3}
-@media (prefers-reduced-motion:no-preference){.lt .s-due{animation:lt-pulse 1.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}}
+.cx .s-m{fill:#1C2C3D;stroke:var(--run);stroke-width:4}.cx .s-md{fill:var(--run)}
+.cx .s-b{fill:var(--tx)}.cx .s-bl{fill:var(--pg)}.cx .s-bs{fill:none;stroke:var(--pg);stroke-width:2.5}
+.cx .s-h{fill:#151923;stroke:var(--qt);stroke-opacity:.45;stroke-width:2}.cx .s-hd{fill:var(--qt);opacity:.45}
+.cx .s-d{fill:var(--s1);stroke:var(--tx);stroke-width:2}.cx .s-d.maha{stroke:var(--old);stroke-width:3}
+.cx .s-due{fill:none;stroke:var(--bad);stroke-width:3}
+@media (prefers-reduced-motion:no-preference){.cx .s-due{animation:lt-pulse 1.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}}
 @keyframes lt-pulse{0%,100%{opacity:1}50%{opacity:.25}}
-.lt .s-cr{fill:none;stroke:var(--bad);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.lt .s-bc{fill:var(--bad)}
-.lt .s-bt{fill:var(--pg);font:700 .875rem ui-monospace,Consolas,monospace}
+.cx .s-cr{fill:none;stroke:var(--bad);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.cx .s-bc{fill:var(--bad)}
+.cx .s-bt{fill:var(--pg);font:700 .875rem ui-monospace,Consolas,monospace}
 .lt .foc{fill:none;stroke:none}.lt .nd.f .foc{stroke:var(--own);stroke-width:3.5}
 .lt-labs{position:absolute;inset:0;pointer-events:none}
 .cx .lt-l{position:absolute;pointer-events:auto;min-height:44px;height:calc(46px + 1.6*var(--fs));padding:0 10px;display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;white-space:nowrap;line-height:1.1;
@@ -106,6 +106,12 @@
 @media (max-width:19.9em){
   .cx .cx-top .cx-h{flex:1 0 auto;font-size:min(1.25rem,30px)}.cx .cx-top .cx-mode{flex:0 1 auto;font-size:min(.875rem,20px);border:0;padding:0;text-align:right}
   .lt[data-view=web]{overflow-y:auto;overscroll-behavior:contain}.lt[data-view=web]>*{flex:none}
-  .lt[data-view=web] .lt-stage,.lt[data-view=web] .lt-web{display:block;overflow:visible}.lt[data-view=web] .lt-disc{height:calc(100vw - 16px);margin:6px 0}
+  .lt[data-view=web] .lt-stage,.lt[data-view=web] .lt-web{display:block;overflow:visible}.lt[data-view=web] .lt-disc{height:max(190px,54vw);margin:6px 0}
   .cx .lt-l{font-size:min(.875rem,20px);height:auto;max-width:calc(100% - 4px);white-space:normal;text-align:left}.lt-lid{font-size:min(.875rem,20px)}
 }
+/* the sky of laws (C252) */
+.lt-disc{background:none;cursor:grab;overflow:hidden}.lt-disc canvas{position:absolute;inset:0;width:100%;height:100%}.lt-stars{position:absolute;inset:0}
+.cx .lt-star{position:absolute;width:56px;height:56px;min-height:0;margin:-28px 0 0 -28px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none}.cx .lt-star[aria-current=true]{width:76px;height:76px;margin:-38px 0 0 -38px}.cx .lt-star:focus-visible{outline:2px solid var(--own)}
+.cx .lt-stat{font:500 1rem/1.4 var(--f-ui,system-ui),sans-serif;color:var(--tx)}.cx .lt-card{background:none;border:0;box-shadow:none;padding:4px 2px;min-height:112px;align-items:flex-start}.lt-ct{gap:6px}.cx .lt-card .lt-cr{font:700 1.1875rem/1.32 var(--f-ui,system-ui),sans-serif;color:var(--tx);white-space:normal}.cx .lt-card .lt-ct b,.lt-pt b{font:600 .9375rem/1.35 var(--f-ui,system-ui),sans-serif;color:var(--qt)}.cx .lt b.bad{color:var(--bad)}
+.cx .lt-back{background:none;border:0;align-self:flex-start}.cx .lt-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.cx .lt-howb{width:44px;padding:0;border-radius:50%;font-weight:700;font-size:1.0625rem}

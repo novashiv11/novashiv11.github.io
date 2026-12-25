@@ -29,7 +29,10 @@ window.LETHEME.lights = function (id, O) {
   }
 
   // the colour of a door, and the shape of every screen (a room inside a door has its own shape: the points rearrange)
-  const COL = O.col, SHAPE = O.shape, DUST = O.dust || { c: [.55, .7, .85] };
+  const COL = O.col, SHAPE = Object.assign({}, O.shape), DUST = O.dust || { c: [.55, .7, .85] };
+  // every refresh grows a new shape for each door (grow.js): the count goes up by one, so the next form in the list comes, with its own sizes. The first visit shows the ones drawn in the look's own file
+  const turn = W.LETHEME.turn || 0, POOL = turn && W.LETHEME.grow && W.LETHEME.grow(KIT)[id], tallOne = {}, swingOne = {};
+  if (POOL) Object.keys(COL).forEach((d, i) => { const p = POOL[d]; if (!p) return; const f = p[(turn - 1 + i) % p.length], k = d + "-" + turn; MAKE[k] = () => W.LETHEME.grown(f, turn * 7919 + i * 104729); SHAPE[d] = k; tallOne[k] = f.tall; swingOne[k] = f.swing; });
   const canvas = D.createElement("canvas"); canvas.className = "th-cv"; canvas.setAttribute("aria-hidden", "true"); D.body.prepend(canvas);
 
   let gl = null, prog, sky, blit, U = {}, K = {}, buf = {}, skyTex, skyFb, skySize = "", quality = 1, frames = 0, spent = 0, dpr = 1, vw = 360, vh = 740;
@@ -75,17 +78,17 @@ window.LETHEME.lights = function (id, O) {
     for (const e of ents) {
       const s = home ? D.querySelector('#world .wd-tag[data-place="' + e.id + '"] .bk-art') : pt && pt.dataset.art === e.id ? pt : null, r = s && s.getBoundingClientRect(), live = r && r.width > 4 && r.bottom > -60;
       const want = live && !home && SHAPE[tab] || SHAPE[e.id]; if (live && want !== e.shape) { e.from = e.shape; e.shape = want; e.m = still ? 1 : 0; }
-      if (live) { const tall = !home && O.tall.test(e.shape) ? .84 : 1, nr = Math.min(r.width, r.height) * .46 * tall, cy = r.top + r.height / 2 + (1 - tall) * r.height * .4; /* the tall ones stay clear of the buttons above */ if (e.a < .02 && !e.live) { e.x = r.left + r.width / 2; e.y = cy; e.r = nr * .7; } e.gx = r.left + r.width / 2; e.gy = cy; e.gr = nr; e.ga = 1; e.gs = 0; e.gh = home && e.id === "quests" ? 1 : 0; if (!home && e.live && at === tab) { e.y += e.gy - (e.py === undefined ? e.gy : e.py); } e.py = e.gy; }
+      if (live) { const tall = !home && (tallOne[e.shape] || O.tall.test(e.shape)) ? .84 : 1, nr = Math.min(r.width, r.height) * .46 * tall, cy = r.top + r.height / 2 + (1 - tall) * r.height * .4; /* the tall ones stay clear of the buttons above */ if (e.a < .02 && !e.live) { e.x = r.left + r.width / 2; e.y = cy; e.r = nr * .7; } e.gx = r.left + r.width / 2; e.gy = cy; e.gr = nr; e.ga = 1; e.gs = 0; e.gh = home && e.id === "quests" ? 1 : 0; if (!home && e.live && at === tab) { e.y += e.gy - (e.py === undefined ? e.gy : e.py); } e.py = e.gy; }
       else { e.ga = 0; e.gs = 1.6; e.py = undefined; }
       e.live = !!live;
     }
     if (at !== tab) { at = tab; const p = pt && pt.dataset.art; floodTo(home ? HOME : COL[p] || HOME); }
   }
   // a flat body (O.swing) only rocks: turned all the way round it would be a thin line half the time
-  const turned = (k, r) => O.swing && O.swing.test(k) ? Math.sin(r) * .7 : Math.atan2(Math.sin(r), Math.cos(r)), glow = O.glow || 1;
+  const turned = (k, r) => (swingOne[k] || O.swing && O.swing.test(k)) ? Math.sin(r) * .7 : Math.atan2(Math.sin(r), Math.cos(r)), glow = O.glow || 1;
   function cloud(e) {
     if (e.a < .01 || e.r < 2) return; const B = shapeBuf(e.shape), A = shapeBuf(e.from), big = e.r > 90;
-    gl.uniformMatrix3fv(U.M, false, turnBy(tilt.x + .12, tilt.y + (O.swing ? turned(e.from, e.rot) * (1 - e.m) + turned(e.shape, e.rot) * e.m : e.rot))); gl.uniform2f(U.c, e.x, e.y + (still ? 0 : Math.sin(clock * .7 + e.rot * 3) * Math.min(7, e.r * .06))); gl.uniform1f(U.r, e.r); gl.uniform1f(U.m, e.m); gl.uniform1f(U.sp, e.sp); gl.uniform1f(U.ho, e.ho); gl.uniform3f(U.k, ...e.c);
+    gl.uniformMatrix3fv(U.M, false, turnBy(tilt.x + .12, tilt.y + (O.swing || POOL ? turned(e.from, e.rot) * (1 - e.m) + turned(e.shape, e.rot) * e.m : e.rot))); gl.uniform2f(U.c, e.x, e.y + (still ? 0 : Math.sin(clock * .7 + e.rot * 3) * Math.min(7, e.r * .06))); gl.uniform1f(U.r, e.r); gl.uniform1f(U.m, e.m); gl.uniform1f(U.sp, e.sp); gl.uniform1f(U.ho, e.ho); gl.uniform3f(U.k, ...e.c);
     if (e.m > .98 && e.sp < .05) { gl.uniform1f(U.L, 1); gl.uniform1f(U.al, e.a * .34 * glow); gl.uniform1f(U.ps, 1); feed(0, B[1], 3); feed(1, B[1], 3); gl.disableVertexAttribArray(2); gl.vertexAttrib1f(2, .3); gl.drawArrays(gl.LINES, 0, B[2]); }
     gl.uniform1f(U.L, 0); gl.uniform1f(U.al, e.a * (big ? .8 : .92 * glow)); gl.uniform1f(U.ps, dpr * (e.r > 50 ? 3.4 : 2.5) * 1.3); feed(0, A[0], 3); feed(1, B[0], 3); feed(2, buf.s, 1);
     gl.drawArrays(gl.POINTS, 0, Math.min(NP, Math.round(Math.max(500, Math.min(4200, e.r * e.r * .55)) * quality)));
