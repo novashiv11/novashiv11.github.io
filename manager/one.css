@@ -282,7 +282,7 @@ button.came-o{cursor:pointer}
 @media (prefers-reduced-motion:reduce){.came-n i{transition:none}}
 /* You: is it learning (C234), the same thread of lights as What came from what */
 .lrn{border-radius:var(--one-r);background:var(--one-card);padding:16px 18px}.lrn .came-o small{display:block}
-.lrn-q>b{font-size:1.125rem;line-height:1.35}.lrn-a{display:flex;gap:8px;margin:12px 0 4px}.lrn-a button{flex:1;min-width:0;min-height:48px;border:1px solid var(--one-line);border-radius:14px;background:var(--one-up);color:var(--one-ink);font:inherit;font-weight:600;cursor:pointer}.lrn-a button:disabled{opacity:.6}.lrn-a button:focus-visible{outline:3px solid var(--chalu);outline-offset:2px}.lrn-s{margin:6px 0 0;color:var(--dhool);font-size:.875rem}
+.lrn-q>b{font-size:1.125rem;line-height:1.35}.lrn-a{display:flex;gap:8px;margin:12px 0 4px}.lrn-a button{flex:1;min-width:0;min-height:48px;border:1px solid var(--one-line);border-radius:14px;background:var(--one-up);color:var(--one-ink);font:inherit;font-weight:600;cursor:pointer}.lrn-a button:disabled{opacity:.6}.lrn-a button:focus-visible{outline:3px solid var(--chalu);outline-offset:2px}.lrn-s{margin:6px 0 0;color:var(--dhool);font-size:.875rem}.lrn-go{display:inline-flex;align-items:center;min-height:44px;color:var(--one-ink);font-weight:600;text-underline-offset:4px}
 
 .yo-tho,.lrn{grid-column:1/-1}
 /* Linework: its card in the picker is a lamp in the fog */

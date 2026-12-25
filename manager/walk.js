@@ -75,7 +75,7 @@
   var LBL = { climb: "Climb", retreat: "Turned back", detour: "Side path", ahead: "Up ahead", ship: "Shipped", due: "Deadline" };
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var today = function () { var d = new Date(), two = function (n) { return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); }, built = ""; // asked every time: the page stays open past midnight
-  var base = document.currentScript ? document.currentScript.src : location.href, W = null, ships = [], dl = [], demo = false, N = [], T = 0, cur = -1;
+  var base = document.currentScript ? document.currentScript.src : location.href, W = null, ships = [], dl = [], work = [], demo = false, N = [], T = 0, cur = -1;
   var days = function (d) { return Math.round((new Date(d) - new Date(today())) / 864e5); };
   var dm = function (d) { var x = new Date(d); return x.getDate() + " " + MON[x.getMonth()]; };
   var left = function (n) { return n === 0 ? "today" : n + "d"; };
@@ -98,19 +98,22 @@
   function noDue() { var q = window.MGRQSTATE || {}; return own() && !dlAt && !q.ok && !!q.why && q.why !== "not loaded yet"; }
   function gone() { if (!own()) return ""; var a = evBad && !evAt, b = noDue();
     return a || b ? (a && b ? "Your latest ships and your deadlines are" : a ? "Your latest ships are" : "Your deadlines are") + " not loaded. Only part of the path is here." : ""; }
+  var was = "", name = function (s) { return s.k + "|" + (s.v || "") + "|" + (s.d || "") + "|" + (s.t || ""); };
   function build() {
-    WK.renders++; built = today(); say = gone(); var past = W.stops.filter(function (s) { return s.k !== "ahead"; }), ahead = W.stops.filter(function (s) { return s.k === "ahead"; });
+    var past = W.stops.filter(function (s) { return s.k !== "ahead"; }), ahead = work.length ? work : W.stops.filter(function (s) { return s.k === "ahead"; });
     var due = dl.filter(function (x) { return days(x.d) >= 0; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (x) { return { k: "due", d: x.d, t: x.t, next: x.next, link: x.link, n: days(x.d), i: ico(x.t) }; });
-    N = past.concat(ships, [{ k: "today" }], due, ahead); T = past.length + ships.length;
-    var lessons = N.filter(function (s) { return s.l; }).length;
-    root.innerHTML = '<p class="wsub"><b>' + T + "</b> behind you, <b>" + lessons + "</b> lessons. Hold to walk.</p>" +
+    // the same path again: leave him where he stands. A new one keeps the step he is on, unless he stood on Today (C261: every refresh threw him back to Today)
+    var L = past.concat(ships, [{ k: "today" }], due, ahead), sig = JSON.stringify([L, gone(), today(), demo]); if (sig === was) return; was = sig; WK.renders++; built = today(); say = gone();
+    var on = N[cur], at = on && on.k !== "today" ? L.map(name).indexOf(name(on)) : -1; N = L; T = past.length + ships.length;
+    var now = ships.filter(function (s) { return s.day === built; }).length;
+    root.innerHTML = '<p class="wsub"><b>' + T + "</b> behind you" + (now ? ", <b>" + now + "</b> of them today" : "") + ". Hold to walk.</p>" +
       '<div class="hud">' +
       due.map(function (x, j) { return '<button type="button" class="chip due" data-i="' + (T + 1 + j) + '"><b>' + left(x.n) + "</b> " + esc(x.t) + "</button>"; }).join("") + "</div>" +
       (gone() ? '<p class="wsub wgone" role="status">' + gone() + "</p>" : "") +
       '<div class="trail"><canvas aria-hidden="true"></canvas>' +
       N.map(function (s, i) { return '<button type="button" class="st ' + s.k + '" data-i="' + i + '" hidden aria-label="' + esc(s.k === "today" ? "Today" : (s.k === "due" ? left(s.n) + " left: " : (s.d || "") + ": ") + s.t) + '"></button>'; }).join("") +
       '</div><div class="ctl"><button class="btn" type="button" data-w="back">\u2190 Back</button><button class="btn" type="button" data-w="today">Today</button><button class="btn hot" type="button" data-w="next">Walk on \u2192</button></div><div class="wcard" aria-live="polite"></div>';
-    cur = -1; cam = T; go(T, true);
+    cur = -1; go(at < 0 ? T : at, true);
   }
   function card(s) {
     if (s.k === "today") { var nx = N[T + 1] && N[T + 1].k === "due" ? N[T + 1] : null, d = new Date();
@@ -136,11 +139,13 @@
     var b = e.target.closest("[data-i]"); if (b) return go(+b.dataset.i);
     var w = e.target.closest("[data-w]"); if (w) go(w.dataset.w === "today" ? T : cur + (w.dataset.w === "next" ? 1 : -1));
   });
-  var toShips = function (ev) { return (ev || []).filter(function (e) { return e && e.k === "ship" && e.t && e.d; }).slice(-12).map(function (e) { return { k: "ship", d: dm(e.d), t: window.MGRNEWS ? window.MGRNEWS(e) : e.t, s: e.x, v: e.v }; }); };
+  var toShips = function (ev) { return (ev || []).filter(function (e) { return e && e.k === "ship" && e.t && e.d; }).map(function (e) { return { k: "ship", day: e.d, d: dm(e.d), t: window.MGRNEWS ? window.MGRNEWS(e) : e.t, s: e.x, v: e.v }; }); };
   var WK = window.WALK = { renders: 0, read: function () { return W ? { stops: N, past: T, gone: gone(), left: left, when: dm, word: LBL } : null; } }; // test hook: how many times the path was rebuilt
   // C63d: the owner's queue event also carries the pulse events the Control Room just reloaded (timer + sync beacon), so the
   // latest ships land on the path in the same single rebuild, with no request from this file.
   function queue(q) { if (!q || !q.dl) return; var own = document.documentElement.classList.contains("owner"); if (!q.demo && !own) return; dl = q.dl; dlAt = true; demo = !!q.demo;
+    // up ahead is what is really being built and what comes next, so it changes when the list does
+    var C = q.claude || [], run = C.filter(function (j) { return j.st === "~"; }); work = run.slice(0, 3).concat(C.filter(function (j) { return j.st === " " && !/^I/.test(j.id); }).slice(0, 3)).map(function (j) { return { k: "ahead", d: j.st === "~" ? "Now" : "Next", t: window.LE && LE.move ? LE.move(j) : j.t, s: j.st === "~" ? "Claude is building this." : "Claude takes this after what is running." }; });
     if (own && !q.demo && q.ev && q.ev.length) { ships = toShips(q.ev); evAt = true; } if (W) build(); }
   document.addEventListener("mgr-queue", function (e) { queue(e.detail); });
   var say = ""; document.addEventListener("mgr-queue-state", function () { if (W && gone() !== say) build(); });
