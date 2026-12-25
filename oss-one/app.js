@@ -121,7 +121,7 @@ function shell(inner, cur) {
   const door = (m) => { const ok = can(m.id); return `<a href="#m-${m.id}" class="${cur === m.id ? "on" : ""} ${ok ? "" : "lock"}">${m.name}${!ok ? '<span class="c">locked</span>' : !m.live ? '<span class="c">soon</span>' : counts[m.id] ? `<span class="c">${counts[m.id]}</span>` : ""}</a>`; };
   const set = (t, l) => l.length ? `<div class="h">${t}</div>${l.map(door).join("")}` : "";
   return `<div class="shell"><aside class="side">
-   <div class="bar"><a class="brand" href="#home" aria-label="OSS ONE, home"><i>1</i><span>OSS ONE</span></a><button type="button" class="menu" id="menu" aria-expanded="false" aria-controls="nav"><span>${here}</span></button></div>
+   <div class="bar"><a class="brand" href="#home" aria-label="OSS ONE, home"><i>1</i><span>OSS ONE</span></a><button type="button" class="menu" id="menu" aria-expanded="false" aria-controls="nav"><span>${here}</span></button><button type="button" class="find" id="find" aria-expanded="${!!S.find}" aria-label="Search or ask"><svg class="es-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13M15.500 15.500L20 20"/></svg></button></div>
    <nav class="nav" id="nav">
     <a href="#home" class="${cur === "home" ? "on" : ""}">Home</a>
     <a href="#apps" class="${cur === "apps" ? "on" : ""}">All apps<span class="c">${APPS.length}</span></a>
@@ -134,7 +134,7 @@ function shell(inner, cur) {
    <div class="me"><b>${esc(user.name)}</b>${esc(user.label)}<button id="switch">Switch role</button><button id="restart">Start over</button></div>
   </aside>
   <main>
-   <div class="top"><form id="ask"><input id="q" value="${esc(S.q)}" placeholder="Search everything, or ask: forms waiting for approval" aria-label="Search or ask" autocomplete="off"><button class="pri" type="submit">Go</button></form><button class="mob" id="switch2" aria-label="Switch role">Role</button></div>
+   <div class="top${S.find || cur === "search" ? " on" : ""}"><form id="ask"><input id="q" value="${esc(S.q)}" placeholder="Search everything, or ask: forms waiting for approval" aria-label="Search or ask" autocomplete="off"><button class="pri" type="submit">Go</button></form></div>
    <div class="pad">${inner}</div>
   </main></div>`;
 }
@@ -146,19 +146,21 @@ function home() {
     ...forms.map((f) => ({ d: f.d, h: `<a href="#" data-cf="${f.id}">${f.id}</a> ${esc(f.job)} · ${esc(f.cust)}`, m: "Job Billing", ok: can("chargeable") })),
     ...tickets.map((t) => ({ d: t.d, h: `<a href="#" data-gt="${t.id}">${t.id}</a> ${esc(t.title)}`, m: "Service Dashboard", ok: can("service") })),
     ...ests.map((e) => ({ d: e.d, h: `<b>${e.id}</b> ${esc(e.desc)} · ${esc(e.cust)}`, m: "Quote Calculator", ok: can("ecalc") })),
-  ].filter((x) => x.ok).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 7);
-  const k = [], tile = (n, go, num, say, hot) => k.push(`<button class="kpi${hot ? " hot" : ""}" data-go="${go}"><span class="kn">${estate.icon(n)}${n}</span><b>${num}</b><span>${say}</span></button>`), dr = forms.filter((f) => f.st === "Draft").length;
-  if (can("chargeable")) tile("Job Billing", "cf:Submitted", sub.length, `wait for approval, ${eur(sub.reduce((s, f) => s + amt(f), 0))}. ${dr} drafts`, 1);
-  if (can("service")) tile("Service Dashboard", "gt:P1", p1.length, `urgent, of ${open.length} open tickets`, !can("chargeable"));
-  if (can("ecalc")) tile("Quote Calculator", "to:m-ecalc", ests.length, "quotes. Price a new one");
-  if (can("access")) inbox.asks() ? tile("Access Requests", "to:m-access", inbox.asks(), "wait for your answer") : tile("Access Requests", "to:m-access", mods.filter((m) => m.live && can(m.id)).length, "apps you can open. Ask for more");
-  if (ship) k.push(`<button class="kpi" data-go="to:delivery"><span class="kn"><svg class="es-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h4M10 12h4M16 12h4M6 12a2 2 0 1 0 0 .1M12 12a2 2 0 1 0 0 .1M18 12a2 2 0 1 0 0 .1"/></svg>Delivery</span><b>${ship.count()}</b><span>changes need you</span></button>`);
+  ].filter((x) => x.ok).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 5);
+  const k = [], tile = (n, go, num, say) => k.push(`<button class="kpi" data-go="${go}" style="--c:${estate.colour(n)}"><span class="kn">${estate.icon(n)}${n}</span><b>${num}</b><span>${say}</span></button>`);
+  if (can("chargeable")) tile("Job Billing", "cf:Submitted", sub.length, "wait for approval");
+  if (can("service")) tile("Service Dashboard", "gt:P1", p1.length, `urgent, ${open.length} open`);
+  if (can("ecalc")) tile("Quote Calculator", "to:m-ecalc", ests.length, "quotes");
+  if (can("access")) inbox.asks() ? tile("Access Requests", "to:m-access", inbox.asks(), "wait for you") : tile("Access Requests", "to:m-access", mods.filter((m) => m.live && can(m.id)).length, "apps you can open");
+  if (ship) k.push(`<button class="kpi" data-go="to:delivery" style="--c:#5fe6a8"><span class="kn"><svg class="es-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h4M10 12h4M16 12h4M6 12a2 2 0 1 0 0 .1M12 12a2 2 0 1 0 0 .1M18 12a2 2 0 1 0 0 .1"/></svg>Delivery</span><b>${ship.count()}</b><span>${ship.count() === 1 ? "change needs you" : "changes need you"}</span></button>`);
+  { const n = inbox.count(), all = inbox.state().ideas.length; k.push(`<button class="kpi" data-go="to:ideas" style="--c:#ffe08a"><span class="kn"><svg class="es-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.400-1.600 1-2.100A6 6 0 0 0 12 3"/></svg>Ideas</span><b>${n || all}</b><span>${n ? "wait for an answer" : "sent in so far"}</span></button>`); }
   return `<div class="greet"><h1>${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}, ${esc(user.name)}</h1></div>
   ${inbox.next()}
-  <div class="kpis">${k.join("")}</div>
+  <section class="hub" aria-label="Your apps"><canvas aria-hidden="true"></canvas>
+   <button class="esb" data-go="to:apps"><i>1</i><span>${mods.filter((m) => m.live).length} of ${APPS.length} apps inside. See them all</span></button>
+   <div class="kpis">${k.join("")}</div></section>
   <div class="cols">
-   <div class="box"><h3>Latest across your modules</h3><ul class="feed">${feed.map((x) => `<li><span>${x.h}</span><small>${x.m} · ${day(x.d)}</small></li>`).join("")}</ul></div>
-   <button class="box esb" data-go="to:apps"><h3>Many apps become one</h3><canvas aria-hidden="true"></canvas><span class="sub">${APPS.length} apps, ${mods.filter((m) => m.live).length} inside already. See the whole picture.</span></button>
+   <div class="box"><h3>Latest across your apps</h3><ul class="feed">${feed.map((x) => `<li><span>${x.h}</span><small>${x.m} · ${day(x.d)}</small></li>`).join("")}</ul></div>
   </div>`;
 }
 
@@ -169,7 +171,7 @@ function cfView() {
   return `<div class="bar"><h2>Job Billing</h2><input id="cfq" value="${esc(c.q)}" placeholder="Filter by customer, job or ID" aria-label="Filter forms" style="flex:0 1 280px"><button id="cf-new">New form</button><button id="cf-csv">Copy as CSV</button></div>
   <div class="chips">${["All", "Draft", "Submitted", "Approved", "Invoiced"].map((s) => `<button data-cfst="${s}" class="${c.st === s ? "on" : ""}">${s} · ${s === "All" ? forms.length : forms.filter((f) => f.st === s).length}</button>`).join("")}</div>
   ${c.newf ? cfForm() : ""}
-  <div class="split ${sel ? "sel" : ""}"><div class="scroll">${rows.length ? `<table class="stack"><thead><tr><th>Form</th><th>Customer</th><th>Job</th><th>Raised</th><th>Status</th><th>Amount</th></tr></thead><tbody>${rows.map((f) => `<tr data-cf="${f.id}" class="${f.id === c.sel ? "on" : ""}"><td><b>${f.id}</b></td><td>${esc(f.cust)}</td><td>${esc(f.job)}</td><td>${day(f.d)}</td><td>${stTag(f.st)}</td><td class="n">${eur(amt(f))}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">No forms match.</div>'}</div>
+  <div class="split ${sel ? "sel" : ""}"><div class="scroll">${rows.length ? `<table class="stack two cf"><thead><tr><th>Form</th><th>Customer</th><th>Job</th><th>Raised</th><th>Status</th><th>Amount</th></tr></thead><tbody>${rows.map((f) => `<tr data-cf="${f.id}" class="${f.id === c.sel ? "on" : ""}"><td><b>${f.id}</b></td><td>${esc(f.cust)}</td><td>${esc(f.job)}</td><td>${day(f.d)}</td><td>${stTag(f.st)}</td><td class="n">${eur(amt(f))}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">No forms match.</div>'}</div>
   ${sel ? cfDetail(sel) : ""}</div>`;
 }
 function cfForm() {
@@ -205,7 +207,7 @@ function gtView() {
   <div class="chips">${["All", "Incident", "Change"].map((s) => `<button data-gty="${s}" class="${g.ty === s ? "on" : ""}">${s === "All" ? "All types" : s === "Change" ? "Changes" : "Incidents"}</button>`).join("")}
   ${["Open", "All"].map((s) => `<button data-gst="${s}" class="${g.st === s ? "on" : ""}">${s === "Open" ? "Open only" : "Include closed"}</button>`).join("")}
   <button data-gpri="P1" class="${g.pri === "P1" ? "on" : ""}">P1 only</button></div>
-  <div class="split ${sel ? "sel" : ""}"><div class="scroll">${rows.length ? `<table class="stack"><thead><tr><th>ID</th><th>Title</th><th>Customer</th><th>Priority</th><th>Status</th><th>Owner</th></tr></thead><tbody>${rows.map((t) => `<tr data-gt="${t.id}" class="${t.id === g.sel ? "on" : ""}"><td><b>${t.id}</b></td><td>${esc(t.title)}</td><td>${esc(t.cust)}</td><td>${priTag(t.pri)}</td><td>${stTag(t.st)}</td><td>${esc(t.own || "Unassigned")}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">No tickets match.</div>'}</div>
+  <div class="split ${sel ? "sel" : ""}"><div class="scroll">${rows.length ? `<table class="stack two gt"><thead><tr><th>ID</th><th>Title</th><th>Customer</th><th>Priority</th><th>Status</th><th>Owner</th></tr></thead><tbody>${rows.map((t) => `<tr data-gt="${t.id}" class="${t.id === g.sel ? "on" : ""}"><td><b>${t.id}</b></td><td>${esc(t.title)}</td><td>${esc(t.cust)}</td><td>${priTag(t.pri)}</td><td>${stTag(t.st)}</td><td>${esc(t.own || "Unassigned")}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">No tickets match.</div>'}</div>
   ${sel ? gtDetail(sel) : ""}</div>`;
 }
 function gtDetail(t) {
@@ -256,15 +258,13 @@ const appsView = () => estate.view();
 const affected = (a) => /^OldFrame [1-5]$/.test(a.fw); // made-up rule for a made-up CVE
 function patchView() {
   const sc = S.scan, done = sc ? sc.n : 0, inOne = (a) => mods.some((m) => m.id === a.mod && m.live);
-  const rows = APPS.slice(0, done).map((a) => { const one = inOne(a), hit = affected(a);
-    return `<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.fw)}</td><td>${esc(a.os)}</td><td>${one ? '<span class="tag">Fixed once on the platform</span>' : hit ? '<span class="tag red">Needs a fix</span>' : '<span class="tag grey">Not affected</span>'}</td></tr>`; }).join("");
+  const lights = APPS.map((a, i) => { const one = inOne(a), hit = affected(a), on = i < done; return `<li class="${!on ? "" : one ? "one" : hit ? "hit" : "ok"}${sc && i === done - 1 && done < APPS.length ? " at" : ""}" title="${esc(a.fw)}, ${esc(a.os)}"><b>${esc(a.name)}</b><small>${!on ? "" : one ? "fixed once for all" : hit ? "needs a fix" : "not affected"}</small></li>`; }).join("");
   const fin = sc && done >= APPS.length, mod = APPS.filter(inOne).length, need = APPS.filter((a) => !inOne(a) && affected(a)).length;
-  return `<div class="bar"><h2>Patch once</h2><span class="sub">A new CVE lands (made up: CVE-SAMPLE-0001). Check every app from one place.</span></div>
-  <div class="box"><p style="margin:0 0 12px">Without a shared platform, someone checks ${APPS.length} apps by hand, one server at a time, for days. Here: one button.</p>
-  <button class="pri" id="scan" ${sc && !fin ? "disabled" : ""}>${fin ? "Check again" : sc ? "Checking…" : `Check all ${APPS.length} apps`}</button>
+  return `<div class="bar"><h2>Patch once</h2><span class="sub">A new weakness is found. One button checks every app.</span></div>
+  <div class="pw"><button class="pri" id="scan" ${sc && !fin ? "disabled" : ""}>${fin ? "Check again" : sc ? "Checking…" : `Check all ${APPS.length} apps`}</button>
   <div class="prog"><i style="width:${Math.round((done / APPS.length) * 100)}%"></i></div></div>
-  ${fin ? `<div class="scanres"><div class="kpi hot"><span>Apps checked</span><b>${APPS.length}</b><span>in ${(sc.ms / 1000).toFixed(1)} seconds</span></div><div class="kpi"><span>Modules in OSS ONE</span><b>${mod}</b><span>fixed by one platform patch</span></div><div class="kpi"><span>Legacy apps still exposed</span><b>${need}</b><span>until Constellation moves them</span></div></div>` : ""}
-  ${done ? `<div class="scroll"><table class="stack"><thead><tr><th>App</th><th>Framework</th><th>Server</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}`;
+  ${fin ? `<div class="scanres"><div class="kpi"><span>Apps checked</span><b>${APPS.length}</b><span>in ${(sc.ms / 1000).toFixed(1)} seconds</span></div><div class="kpi"><span>Modules in OSS ONE</span><b>${mod}</b><span>fixed by one platform patch</span></div><div class="kpi"><span>Legacy apps still exposed</span><b>${need}</b><span>until Constellation moves them</span></div></div>` : ""}
+  <ul class="pl">${lights}</ul>`;
 }
 function scan() { log("Ran the patch scan across all " + APPS.length + " apps");
   if (S.scan && S.scan.n < APPS.length) return;
@@ -330,7 +330,7 @@ function render() {
   if (!user) { app.innerHTML = signin(); bind(); estate.mini(app.querySelector(".art canvas")); return; }
   const h = (location.hash || "#home").slice(1);
   let inner, cur = "home";
-  if (h === "search") inner = searchView();
+  if (h === "search") { cur = "search"; inner = searchView(); }
   else if (h === "apps") { cur = "apps"; inner = appsView(); }
   else if (h === "delivery" && ship) { cur = "delivery"; inner = ship.view(); }
   else if (h === "ideas") { cur = "ideas"; inner = inbox.ideas(); }
@@ -341,7 +341,7 @@ function render() {
     inner = !m ? home() : !can(m.id) ? lockedView(m) : m.id === "chargeable" ? cfView() : m.id === "service" ? gtView() : m.id === "ecalc" ? ecView() : m.id === "access" ? accView() : legacyView(m);
   } else inner = home();
   app.innerHTML = shell(inner, cur);
-  bind(); estate.mount(app); const mini = app.querySelector(".esb canvas"); if (mini) estate.mini(mini);
+  bind(); estate.mount(app); const hb = app.querySelector(".hub"); if (hb) estate.hub(hb);
 }
 
 const csv = (rows, keys) => [keys.join(","), ...rows.map((r) => keys.map((k) => `"${String(r[k] ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
@@ -354,7 +354,8 @@ function bind() {
   for (const t of document.querySelectorAll("[data-pm]")) t.addEventListener("click", () => { pend = t.dataset.pm; const nm = mods.find((m) => m.id === pend).name; $("#pm").textContent = `You will open ${nm} after sign-in.`; $("#sso button[type=submit]").focus(); });
   if (sso) sso.addEventListener("submit", (e) => { e.preventDefault(); signIn(sso.querySelector("input:checked").value); toast(`Signed in once as ${user.name}`); go(pend && can(pend) ? "m-" + pend : "home"); });
   const ask = $("#ask"); if (ask) ask.addEventListener("submit", (e) => { e.preventDefault(); route($("#q").value); });
-  for (const id of ["#switch", "#switch2"]) { const sw = $(id); if (sw) sw.addEventListener("click", signOut); }
+  const sw = $("#switch"); if (sw) sw.addEventListener("click", signOut);
+  const fi = $("#find"); if (fi) fi.addEventListener("click", () => { S.find = !S.find; const t = document.querySelector(".top"); t.classList.toggle("on", S.find); fi.setAttribute("aria-expanded", String(S.find)); if (S.find) $("#q").focus(); });
   const rs = $("#restart"); if (rs) rs.addEventListener("click", () => location.reload());
   const cfq = $("#cfq"); if (cfq) cfq.addEventListener("input", () => { S.cf.q = cfq.value; const p = cfq.selectionStart; render(); const n = $("#cfq"); n.focus(); n.setSelectionRange(p, p); });
   const nw = $("#cf-new"); if (nw) nw.addEventListener("click", () => { S.cf.newf = !S.cf.newf; render(); $("#cf-cust")?.focus(); });
