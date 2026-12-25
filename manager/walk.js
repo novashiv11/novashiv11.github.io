@@ -75,24 +75,23 @@
   var LBL = { climb: "Climb", retreat: "Turned back", detour: "Side path", ahead: "Up ahead", ship: "Shipped", due: "Deadline" };
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var today = function () { var d = new Date(), two = function (n) { return ("0" + n).slice(-2); }; return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); }, built = ""; // asked every time: the page stays open past midnight
-  var W = null, ships = [], dl = [], demo = false, N = [], T = 0, cur = -1;
+  var base = document.currentScript ? document.currentScript.src : location.href, W = null, ships = [], dl = [], demo = false, N = [], T = 0, cur = -1;
   var days = function (d) { return Math.round((new Date(d) - new Date(today())) / 864e5); };
   var dm = function (d) { var x = new Date(d); return x.getDate() + " " + MON[x.getMonth()]; };
   var left = function (n) { return n === 0 ? "today" : n + "d"; };
   function ico(t) { return /bike|motor/i.test(t) ? "bike" : /driv|\bcar\b/i.test(t) ? "car" : /tax|refund|revenue/i.test(t) ? "tax" : /exam|test|theory/i.test(t) ? "exam" : /flight|trip|travel/i.test(t) ? "plane" : "flag"; } // a drawing by its name, above
   var ic = function (n) { return '<i data-ic="' + n + '"></i>'; }, ISO = window.ISO; // the pictures go in as nodes after the words (ISO.fill)
-  // ---- the thread: you stand on one light, what is behind falls away below, what comes rises above, both into the fog. Walk on moves you along it
-  var COL = { climb: "#5FE6C4", ship: "#7CC6FF", retreat: "#FFB45C", detour: "#BBA6FF", ahead: "#A9B6D6", due: "#FF8CC6", today: "#FFE3B0" }, INK = { climb: "#0B7A5E", ship: "#1F5FA8", retreat: "#A85A00", detour: "#6A4BC4", ahead: "#6B7484", due: "#C2185B", today: "#7A4A12" }, KIND = { due: "quests", today: "nova" }, cam = 0, raf = 0, last = 0, clock = 0, awake = 0, still = matchMedia("(prefers-reduced-motion: reduce)");
-  var bend = function (i) { return Math.sin(i * 1.05) + .35 * Math.sin(i * .43); };
-  function spot(i, w, h) { var d = i - cam, a = Math.abs(d), e = 1 - Math.exp(-a * .52), x = w / 2 + (bend(i) - bend(cam)) * Math.min(w * .25, 210) * (1 - e * .35); return { x: Math.max(26, Math.min(w - 26, x)), y: h * .55 - (d > 0 ? h * .56 : -h * .46) * e, a: a, r: a < 1 ? 46 - 26 * a : 20 / (1 + (a - 1) * .28), dim: Math.max(0, 1 - a / 7.5) }; }
-  function draw() { var t = root.querySelector(".trail"), cv = t && t.querySelector("canvas"), g = cv && cv.getContext && cv.getContext("2d"), K = window.STARKIT; if (!g || !K || !t.clientWidth) return; var w = t.clientWidth, h = t.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), ink = getComputedStyle(document.documentElement).colorScheme === "light"; if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.globalCompositeOperation = ink ? "source-over" : "lighter"; var i0 = Math.max(0, Math.floor(cam - 7)), i1 = Math.min(N.length - 1, Math.ceil(cam + 7)), S = [], i, C = ink ? INK : COL; for (i = i0; i <= i1; i++) S[i] = spot(i, w, h);
-    for (i = i0; i < i1; i++) { var mid = function (u) { return spot(i + u, w, h); }, im = K.dot(C[N[i].k], ink); g.strokeStyle = C[N[i].k]; g.lineWidth = 1.3; for (var j = 0; j < 8; j++) { var p = mid(j / 8), q = mid((j + 1) / 8); g.globalAlpha = .5 * Math.min(p.dim, q.dim); if (Math.hypot(p.x - S[i].x, p.y - S[i].y) < S[i].r * .9 || Math.hypot(q.x - S[i + 1].x, q.y - S[i + 1].y) < S[i + 1].r * .9) continue; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); }
-      var z = mid((clock * .22 + i * .37) % 1); g.globalAlpha = z.dim; g.drawImage(im, z.x - 3.5, z.y - 3.5, 7, 7); }
-    for (i = i1; i >= i0; i--) { var k = N[i].k; K.put(g, KIND[k] || "room", S[i].x, S[i].y, k === "ahead" ? S[i].r * .8 : S[i].r, C[k], clock + i, S[i].dim * (k === "ahead" ? .55 : 1), ink, k === "today" || k === "due"); } g.globalAlpha = 1;
-    var up = []; S.map(function (o, n) { return { o: o, n: n }; }).filter(function (x) { return x && x.o.a < 3.4; }).sort(function (x, y) { return x.o.a - y.o.a; }).forEach(function (x) { if (!up.some(function (n) { var q = S[n], m = 26 + (q.a < .5 ? 28 : 0); return Math.abs(q.x - x.o.x) < m && Math.abs(q.y - x.o.y) < m; })) up.push(x.n); }); // far lights crowd in the fog: only the nearer one takes the tap
-    root.querySelectorAll(".st").forEach(function (b, n) { var o = S[n], on = up.indexOf(n) > -1; b.hidden = !on; if (on) { b.style.left = o.x + "px"; b.style.top = o.y + "px"; b.style.zIndex = 9 - Math.round(o.a); } }); }
-  function frame(t) { raf = 0; if (!root.clientWidth || document.hidden) { last = 0; return; } var dt = last ? Math.min(.06, (t - last) / 1000) : .016, far = Math.abs(cur - cam) > .004; if (!far && last && t - last < 30) { raf = requestAnimationFrame(frame); return; } last = t; clock += still.matches ? 0 : dt; cam = still.matches || !far ? cur : cam + (cur - cam) * (1 - Math.exp(-dt * 5)); draw(); if (still.matches || !far && t - awake > 3e4) last = 0; else raf = requestAnimationFrame(frame); }
+  // ---- the walk (C245): each step is a drawing with light behind it, you and Nova go from one to the next. stroll.js draws it and comes with its drawings the first time the path is in sight
+  var COL = { climb: "#5FE6C4", ship: "#7CC6FF", retreat: "#FFB45C", detour: "#BBA6FF", ahead: "#A9B6D6", due: "#FF8CC6", today: "#FFD79A" }, cam = 0, raf = 0, last = 0, clock = 0, awake = 0, dir = 1, stride = 0, hold = 0, asked = 0, me = null, still = matchMedia("(prefers-reduced-motion: reduce)");
+  function need() { if (asked) return; asked = 1; var v = (document.querySelector("script[src*='theme.js']") || { src: "" }).src.match(/\?.*$/) || [""], list = ["themes/scenes.js", "stroll.js"], next = function () { var f = list.shift(); if (!f) { draw(); return kick(); } var x = document.createElement("script"); x.src = new URL(f + v[0], base).href; x.onload = next; x.onerror = function () { asked = 0; }; document.head.append(x); }; next(); }
+  var INK = function () { var d = document.documentElement; return getComputedStyle(d).colorScheme !== "light" ? "#04050B" : d.dataset.theme === "linework" ? "#121211" : "#1B2436"; };
+  function draw() { var t = root.querySelector(".trail"), cv = t && t.querySelector("canvas"), g = cv && cv.getContext && cv.getContext("2d"); if (!g || !t.clientWidth) return; if (!window.STROLL) return need(); var w = t.clientWidth, h = t.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), light = getComputedStyle(document.documentElement).colorScheme === "light"; if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    t.parentNode.style.setProperty("--gd", INK()); var S = STROLL(g, { w: w, h: h, dpr: dpr, N: N, T: T, cam: cam, clock: clock, dir: dir, stride: stride, go: Math.abs(cur - cam) > .004, still: still.matches, light: light, ink: INK(), C: COL }); me = S.me;
+    root.querySelectorAll(".st").forEach(function (b, n) { var o = S[n], on = !!o && (o.a < 1.5 || o.x > 24 && o.x < w - 24); b.hidden = !on; if (on) { b.style.left = Math.max(26, Math.min(w - 26, o.x)) + "px"; b.style.top = o.y + "px"; b.style.zIndex = 9 - Math.round(o.a); } }); }
+  function frame(t) { raf = 0; if (!root.clientWidth || document.hidden) { last = 0; return; } var dt = last ? Math.min(.06, (t - last) / 1000) : .016, d = cur - cam, far = Math.abs(d) > .004; if (!far && last && t - last < 30) { raf = requestAnimationFrame(frame); return; } last = t; clock += still.matches ? 0 : dt;
+    if (still.matches || !far) cam = cur; else { var v = Math.max(.25, Math.min(Math.max(1.5, Math.abs(d) * 2.4), hold ? 9 : Math.abs(d) * 5)) * dt; dir = d < 0 ? -1 : 1; cam = Math.abs(d) <= v ? cur : cam + dir * v; stride += Math.min(v * 34, .42); }
+    if (hold && Math.abs(cur - cam) < .3) { if (cur + hold < 0 || cur + hold > N.length - 1) hold = 0; else go(cur + hold); }
+    draw(); if (still.matches || !far && t - awake > 3e4) last = 0; else if (!raf) raf = requestAnimationFrame(frame); }
   function kick() { awake = performance.now(); if (!raf && cur > -1) raf = requestAnimationFrame(frame); }
   // the owner's path has parts that come from GitHub: one that did not load is named, or the smaller number would read as the whole path
   var evAt = false, evBad = false, dlAt = false, own = function () { return document.documentElement.classList.contains("owner") && !demo && !(window.DEMO || {}).on; };
@@ -104,14 +103,13 @@
     var due = dl.filter(function (x) { return days(x.d) >= 0; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (x) { return { k: "due", d: x.d, t: x.t, next: x.next, link: x.link, n: days(x.d), i: ico(x.t) }; });
     N = past.concat(ships, [{ k: "today" }], due, ahead); T = past.length + ships.length;
     var lessons = N.filter(function (s) { return s.l; }).length;
-    root.innerHTML = '<p class="wsub">Each light is one step. Walk back.</p>' +
-      '<div class="hud"><span class="chip"><b>' + T + '</b> behind</span><span class="chip"><b>' + lessons + "</b> lessons</span>" +
+    root.innerHTML = '<p class="wsub"><b>' + T + "</b> behind you, <b>" + lessons + "</b> lessons. Hold to walk.</p>" +
+      '<div class="hud">' +
       due.map(function (x, j) { return '<button type="button" class="chip due" data-i="' + (T + 1 + j) + '"><b>' + left(x.n) + "</b> " + esc(x.t) + "</button>"; }).join("") + "</div>" +
       (gone() ? '<p class="wsub wgone" role="status">' + gone() + "</p>" : "") +
       '<div class="trail"><canvas aria-hidden="true"></canvas>' +
       N.map(function (s, i) { return '<button type="button" class="st ' + s.k + '" data-i="' + i + '" hidden aria-label="' + esc(s.k === "today" ? "Today" : (s.k === "due" ? left(s.n) + " left: " : (s.d || "") + ": ") + s.t) + '"></button>'; }).join("") +
-      '</div><div class="wcard" aria-live="polite"></div>' +
-      '<div class="ctl"><button class="btn" type="button" data-w="back">\u2190 Back</button><button class="btn" type="button" data-w="today">Today</button><button class="btn hot" type="button" data-w="next">Walk on \u2192</button></div>';
+      '</div><div class="ctl"><button class="btn" type="button" data-w="back">\u2190 Back</button><button class="btn" type="button" data-w="today">Today</button><button class="btn hot" type="button" data-w="next">Walk on \u2192</button></div><div class="wcard" aria-live="polite"></div>';
     cur = -1; cam = T; go(T, true);
   }
   function card(s) {
@@ -129,7 +127,12 @@
       CAME.load().then(function (t) { var x = CAME.trace(t, { v: v }), j = x.job.filter(function (o) { return x.said.some(function (q) { return q.job === o.job; }); })[0] || x.job[0], b = w.querySelector("b"), p = w.querySelector("p"); if (cur !== i || !j || !b) return; b.textContent = j.t; if (p) p.textContent = "Went live as " + String(v).replace(/^mgr-/, "") + (x.job.length > 1 ? ", with " + (x.job.length - 1) + " more." : "."); }).catch(function () {}); }
     draw(); kick();
   }
-  root.addEventListener("click", function (e) {
+  // a finger or the mouse held on the picture keeps walking, to the side it is on; letting go stops at the next drawing
+  var wait = 0, held = false, free = function () { clearTimeout(wait); wait = 0; hold = 0; };
+  root.addEventListener("pointerdown", function (e) { var t = e.target.closest(".trail"); held = false; if (!t || e.button) return; var r = t.getBoundingClientRect(), to = e.clientX < r.left + r.width / 2 ? -1 : 1; clearTimeout(wait); wait = setTimeout(function () { held = true; hold = to; if (still.matches) { go(cur + to); hold = 0; } else go(cur + to); }, 260); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { root.addEventListener(n, free); }); addEventListener("blur", free);
+  root.addEventListener("contextmenu", function (e) { if (e.target.closest(".trail")) e.preventDefault(); });
+  root.addEventListener("click", function (e) { if (held && e.target.closest(".trail")) { held = false; return; }
     var b = e.target.closest("[data-i]"); if (b) return go(+b.dataset.i);
     var w = e.target.closest("[data-w]"); if (w) go(w.dataset.w === "today" ? T : cur + (w.dataset.w === "next" ? 1 : -1));
   });
@@ -144,7 +147,7 @@
   document.addEventListener("mgr-data", function (e) { if (e.detail.name !== "pulse.json" || e.detail.err || !W || !evBad) return; MGRDATA("pulse.json").then(function (j) { evAt = true; evBad = false; ships = toShips(j.events); build(); }, function () {}); });
   document.addEventListener("mgr-day", function () { if (W && built !== today()) build(); });
   // a finger drawn sideways over the thread walks too; up and down stays the page's
-  var x0 = null, y0 = 0; root.addEventListener("touchstart", function (e) { x0 = e.target.closest(".trail") && e.touches.length === 1 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true }); root.addEventListener("touchend", function (e) { if (x0 == null) return; var t = e.changedTouches[0], dx = t.clientX - x0; x0 = null; if (Math.abs(dx) > 44 && Math.abs(dx) > 1.5 * Math.abs(t.clientY - y0)) go(cur + (dx < 0 ? 1 : -1)); }, { passive: true });
+  var x0 = null, y0 = 0; root.addEventListener("touchstart", function (e) { x0 = e.target.closest(".trail") && e.touches.length === 1 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true }); root.addEventListener("touchend", function (e) { if (x0 == null || held) { x0 = null; return; } var t = e.changedTouches[0], dx = t.clientX - x0; x0 = null; if (Math.abs(dx) > 44 && Math.abs(dx) > 1.5 * Math.abs(t.clientY - y0)) go(cur + (dx < 0 ? 1 : -1)); }, { passive: true });
   root.addEventListener("pointermove", kick, { passive: true }); document.addEventListener("visibilitychange", kick); new MutationObserver(function () { draw(); kick(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   // the tab may be hidden while this draws: centre again when it is opened (tabs.js says when)
   var recentre = function () { if (cur > -1 && root.querySelector(".trail").clientWidth) { cam = cur; draw(); kick(); } };
@@ -154,8 +157,7 @@
   // the calm list takes this part into itself while the page starts, and a moved part loses its sideways scroll
   new MutationObserver(function (l) { if (l.some(function (m) { return [].indexOf.call(m.addedNodes, root) > -1; })) recentre(); }).observe(root.parentNode, { childList: true, subtree: true });
   document.addEventListener("mgr-tab", function (e) { if (e.detail === "walk") recentre(); });
-  Object.defineProperty(root, "_walk", { value: { go: function (i) { go(i); }, get today() { return T; } } });
-  var base = document.currentScript ? document.currentScript.src : location.href;
+  Object.defineProperty(root, "_walk", { value: { go: function (i) { go(i); }, get today() { return T; }, get me() { return me; }, get at() { return cam; }, get steps() { return N; } } });
   Promise.all([fetch(new URL("walk.json", base), { cache: "no-cache" }).then(function (r) { return r.json(); }),
     window.MGRDATA ? MGRDATA("pulse.json").catch(function () { return null; }) : null]).then(function (r) {
     W = r[0];
