@@ -25,5 +25,7 @@
     if (e.target.closest("[data-nw-next]")) { if (++i >= T[side].length) { var o = side === "new" ? "broke" : "new"; if (T[o].length) side = o; i = 0; } draw("[data-nw-next]"); } });
   function load() { if (D.body.dataset.tab !== "ideas") return; if (!own()) { if (!T) { T = SAMPLE; draw(); } return; } if (!W.MGRDATA || T && Date.now() - at < 6e5) return;
     W.MGRDATA("ainews.json", !!T).then(function (j) { if (!j || !Array.isArray(j.broke) || !Array.isArray(j["new"])) throw 0; at = Date.now(); T = j; draw(); }).catch(function () { if (T) return; mount(); box.replaceChildren(el("p", "nw-t", "The news is not loaded yet.")); box.hidden = false; }); }
-  D.addEventListener("mgr-tab", load); D.addEventListener("mgr-sync", load); load(); W.AINEWS = { load: load, state: function () { return { data: T, side: side, i: i }; } };
+  D.addEventListener("mgr-tab", load); D.addEventListener("mgr-sync", load); load(); // the same stories for the strip at the foot of Home (finds.js): the copy already here when it is fresh, else one read; nothing is drawn
+  function read() { if (!own()) return Promise.resolve(SAMPLE); if (T && T !== SAMPLE && Date.now() - at < 6e5) return Promise.resolve(T); return W.MGRDATA ? W.MGRDATA("ainews.json", true).then(function (j) { if (!j || !Array.isArray(j.broke) || !Array.isArray(j["new"])) throw 0; return j; }) : Promise.reject(0); }
+  W.AINEWS = { load: load, read: read, state: function () { return { data: T, side: side, i: i }; } };
 })();

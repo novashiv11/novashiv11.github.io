@@ -12,10 +12,11 @@
   cv.className = "th-cv"; cv.setAttribute("aria-hidden", "true"); D.body.prepend(cv);
   let vw = 0, vh = 0, dpr = 1, on = true, raf = 0, still = motion.matches, last = 0, quiet = performance.now(), clock = 0, pace = 1, skip = false, at = "", hand = null, pan = 0, push = 0, tint = T.home.slice(), goal = T.home, slow = 0, count = 0;
   const ents = Object.keys(COL).map(id => ({ id, x: 0, y: 0, r: 0, a: 0, gx: 0, gy: 0, gr: 0, ga: 0, live: false, home: false }));
-  const S = () => ({ vw, vh, dpr, clock, still, pan: Math.max(-1, Math.min(1, pan)), push, tint, home: D.body.dataset.tab === "world" });
+  const S = () => ({ low, vw, vh, dpr, clock, still, pan: Math.max(-1, Math.min(1, pan)), push, tint, home: D.body.dataset.tab === "world" });
   function thing(id, r) { const s0 = Math.round(r * dpr / 6) * 6, key = id + s0; if (bag[key]) return bag[key]; for (const k in bag) if (k.startsWith(id) && Object.keys(bag).length > 24) delete bag[k]; const t = T.make(id, s0); t.s0 = s0; return bag[key] = t; } // drawn once for each size, then only copied
   const motes = (r => Array.from({ length: 54 }, () => [r(), r(), .3 + r() * .7, r() * 6.3]))(seeded(77));
-  function aim() { const tab = D.body.dataset.tab, home = tab === "world", pt = D.querySelector(".pt:not([hidden]) .bk-art");
+  let low = .8; // how far down Home's ground lies: just above the bar for the next thing, so it never runs through a name
+  function aim() { const bar = D.getElementById("le-next"); low = bar && bar.offsetHeight ? Math.max(.6, Math.min(.97, (bar.offsetTop - 9) / vh)) : .8; const tab = D.body.dataset.tab, home = tab === "world", pt = D.querySelector(".pt:not([hidden]) .bk-art");
     for (const e of ents) { const s = home ? D.querySelector('#world .wd-tag[data-place="' + e.id + '"] .bk-art') : pt && pt.dataset.art === e.id ? pt : null, r = s && s.getBoundingClientRect(), live = !!r && r.width > 4 && r.bottom > -60;
       if (live) { const tall = !home && T.tall[e.id] ? .86 : 1, nr = Math.min(r.width, r.height) * (home && e.id === "quests" ? .5 : .47) * tall, x = r.left + r.width / 2, y = r.top + r.height / 2 + (1 - tall) * r.height * .5; if (e.a < .02 && !e.live) { e.x = x; e.y = y + nr * .4; e.r = nr * .8; } if (!home && e.live && at === tab) e.y += y - e.gy; e.gx = x; e.gy = y; e.gr = nr; e.ga = 1; } else e.ga = 0;
       e.live = live; e.home = home; }

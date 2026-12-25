@@ -1,0 +1,39 @@
+/* Something interesting: the quiet line at the foot of Home, and what opens above it (finds.js) */
+.fn,.fn-bg{display:none}
+body[data-tab=world]{--fn:46px}
+body[data-tab=world] .fn{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;z-index:calc(var(--z-nav) + 2);max-width:640px;margin:0 auto;padding:0 max(var(--gutter),env(safe-area-inset-right)) env(safe-area-inset-bottom,0px) max(var(--gutter),env(safe-area-inset-left));box-sizing:border-box;pointer-events:none;color:var(--one-ink,var(--kagaz))}
+body[data-tab=world] .fn-bg:not([hidden]){display:block;position:fixed;inset:0;z-index:calc(var(--z-nav) + 1);background:color-mix(in srgb,var(--bg) 62%,transparent)}
+html.cx-on .fn,html.core-on .fn,html.cx-on .fn-bg,html.core-on .fn-bg{display:none!important}
+/* the bar for the next thing and Find make room for it */
+body[data-tab=world] :is(.le-next,.to-find){bottom:calc(var(--fn) + 4px + env(safe-area-inset-bottom,0px))}
+.fn .fn-bar{align-self:center;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--fn);padding:0 18px;border:0;background:none;color:var(--dhool);font:600 .9375rem/1.2 var(--f-ui);cursor:pointer;pointer-events:auto}
+.fn-bar svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.fn-on .fn-bar svg{transform:rotate(180deg)}
+.fn :is(.fn-bar,.fn-l,.btn):focus-visible{outline:3px solid var(--chalu);outline-offset:-2px}
+body .fn.fn-on{pointer-events:auto;max-height:calc(100dvh - 60px);background:var(--bg);border-radius:26px 26px 0 0;box-shadow:0 0 0 1px var(--one-line),0 -18px 60px rgba(0,0,0,.4)}
+.fn-b:not([hidden]){display:flex;flex-direction:column;min-height:0;padding-top:20px}
+.fn-ai{--c:#5CE0C0}.fn-space{--c:#A99BFF}.fn-science{--c:#6FBEFF}.fn-games{--c:#FF8CC6}.fn-day{--c:#FFC27A}.fn-x{--c:#C9D2E0}
+/* the find: big words, nothing around them */
+.fn-c{min-height:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.fn-c small{display:block;color:var(--dhool);font:500 .875rem/1.4 var(--f-ui)}.fn-c p{margin:0}
+.fn-c .fn-t{margin:6px 0 10px;font:700 clamp(1.375rem,5.6vw,1.75rem)/1.25 var(--f-ui);letter-spacing:-.01em}
+.fn-c .fn-w{margin:0 0 10px;font:400 1.0625rem/1.45 var(--f-ui)}
+.fn-c .fn-say{padding:2px 0;text-align:center;color:var(--dhool);font:500 1rem/1.4 var(--f-ui)}
+.fn-a{position:sticky;bottom:0;display:flex;gap:10px;padding-top:14px;background:var(--bg)}
+.fn-a .btn{flex:1;min-height:48px;padding:0 12px;border:0;border-radius:14px;background:var(--one-up);color:inherit;font:600 1rem/1.2 var(--f-ui);text-decoration:none}
+/* the lights: high, low, high, each with its name on the outer side, so the thread never meets a word */
+.fn-sky{position:relative;flex:none;display:flex;height:152px;margin-top:14px}.fn-sky[hidden]{display:none}
+.fn .fn-l{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;height:92px;min-height:0;margin:0;padding:4px 0;border:0;background:none;color:inherit;cursor:pointer;position:relative}
+.fn .fn-l:nth-of-type(even){align-self:flex-end;flex-direction:column}.fn .fn-l:nth-of-type(odd){flex-direction:column-reverse;justify-content:flex-end}
+.fn-l i{flex:none;width:46px;height:46px;border-radius:50%;color:var(--c);background:radial-gradient(circle,#fff 0 6%,var(--c) 22%,transparent 60%)}.fn-star .fn-l i{background:none}
+.fn-l b{font:600 .875rem/1.2 var(--f-ui);white-space:nowrap;padding:2px 0;border-bottom:2px solid transparent;color:var(--dhool)}
+.fn-l[aria-pressed=true] b{color:inherit;border-color:var(--c)}
+@media (hover:hover){.fn-l:hover b,.fn-bar:hover{color:var(--one-ink,var(--kagaz))}}
+@media (min-width:700px){body .fn.fn-on{padding-inline:32px}.fn-b:not([hidden]){padding-top:28px}}
+/* bigger text: the names may break, the lights stay */
+@media (max-width:23em){.fn-l b{white-space:normal;text-align:center;font-size:min(.875rem,17px);line-height:1.1}}
+/* a phone on its side: the line stands beside the bar, the find beside the lights */
+@media (max-height:480px) and (orientation:landscape){body[data-tab=world]{--fn:44px}body[data-tab=world] :is(.le-next,.to-find){bottom:calc(4px + env(safe-area-inset-bottom,0px))}
+body[data-tab=world] .fn:not(.fn-on){max-width:none;left:auto;width:calc(50% - 284px);min-width:44px;padding-left:0;padding-right:env(safe-area-inset-right,0px);padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}.fn:not(.fn-on) .fn-bar{padding:0;max-width:100%;font-size:.8125rem;line-height:1.15}.fn:not(.fn-on) .fn-bar svg{display:none}
+body .fn.fn-on{max-width:820px;max-height:calc(100dvh - 8px)}.fn-b:not([hidden]){flex-direction:row;align-items:center;gap:20px;padding-top:12px}.fn-c{flex:1;max-height:calc(100dvh - 70px)}.fn-sky{flex:1;margin:0}.fn-c .fn-t{font-size:1.25rem}}
+/* a small phone on its side has room for the arrow only; the words stay for a screen reader */
+@media (max-height:480px) and (max-width:739px) and (orientation:landscape){.fn:not(.fn-on) .fn-bar span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.fn:not(.fn-on) .fn-bar svg{display:block}.fn:not(.fn-on) .fn-bar{min-width:44px}}
