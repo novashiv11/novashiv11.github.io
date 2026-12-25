@@ -34,13 +34,13 @@
    "d": "2026-12-16",
    "k": "ship",
    "t": "Demos play themselves",
-   "x": "Shared engine in 6 apps: Space, arrows, tap to pause, step links."
+   "x": "Six apps show themselves off. Tap to pause."
   },
   {
    "d": "2026-12-16",
    "k": "ship",
-   "t": "Master plan, name picker, The Walk",
-   "x": "All on the App Manager home, all in the demo tour."
+   "t": "One plan for everything",
+   "x": "The plan, the names and the path sit on one page."
   },
   {
    "d": "2026-12-16",
@@ -63,8 +63,8 @@
   {
    "d": "2026-12-16",
    "k": "ship",
-   "t": "Tabs, The Walk, Pulse, Do-next streak",
-   "x": "One section at a time; you and Nova walk the path; a forgiving streak."
+   "t": "One thing at a time",
+   "x": "You and Nova walk the path. A missed day is forgiven."
   },
   {
    "d": "2026-12-16",
@@ -81,32 +81,32 @@
   {
    "d": "2026-12-17",
    "k": "ship",
-   "t": "Shivir: life engine pipeline",
-   "x": "Idea → Plan → Build → Test → Ship → Live, live counts, tap to open."
+   "t": "From idea to live",
+   "x": "Every idea moves through six steps. Tap one to open it."
   },
   {
    "d": "2026-12-17",
    "k": "ship",
-   "t": "Demo explore mode",
-   "x": "Scroll or tap outside the spotlight: the tour pauses, the page lights up, a glowing Resume waits."
+   "t": "Look around in a demo",
+   "x": "Scroll or tap and the tour waits for you."
   },
   {
    "d": "2026-12-17",
    "k": "ship",
-   "t": "GitHub budget guard",
-   "x": "Unchanged answers are free; checks-left meter; saved info when low."
+   "t": "Fewer wasted checks",
+   "x": "It only asks for news when there is some."
   },
   {
    "d": "2026-12-17",
    "k": "ship",
-   "t": "OSS ONE Trust & audit",
-   "x": "Security review answers plus a live audit log. Fictional stack, random prices."
+   "t": "OSS ONE shows who did what",
+   "x": "Security answers and a live log, on made-up data."
   },
   {
    "d": "2026-12-17",
    "k": "ship",
-   "t": "Fake money in demos",
-   "x": "LifeOS demo: made-up merchants, random inflated amounts. No real company names."
+   "t": "Made-up money in demos",
+   "x": "Made-up shops and amounts. No real names."
   },
   {
    "d": "2026-12-17",
@@ -117,14 +117,14 @@
   {
    "d": "2026-12-17",
    "k": "ship",
-   "t": "LifeOS PR #25 merged",
-   "x": "LifeOS demo gets explore mode and made-up money. Kissa 2.3.0 also live with the new engine."
+   "t": "LifeOS demo opens up",
+   "x": "You can look around in it, on made-up money."
   },
   {
    "d": "2026-12-17",
    "k": "ship",
-   "t": "Named: ShivOps",
-   "x": "The control room of my life engine. New icon: a gear with a heartbeat."
+   "t": "It gets a name: ShivOps",
+   "x": "The control room of a life. New icon: a gear with a heartbeat."
   },
   {
    "d": "2026-12-17",
@@ -135,8 +135,8 @@
   {
    "d": "2026-12-17",
    "k": "ship",
-   "t": "Tour card beside the spotlight",
-   "x": "On laptops the demo card sits next to the highlight in all 6 apps, so nothing is covered."
+   "t": "Nothing covered on a laptop",
+   "x": "The tour card sits beside what it shows."
   },
   {
    "d": "2026-12-17",
@@ -147,8 +147,8 @@
   {
    "d": "2026-12-17",
    "k": "ship",
-   "t": "Owner mode + public showcase",
-   "x": "Visitors see a curated plan and pulse; the real ones load only with a read-only key. Leak check before every publish."
+   "t": "Private for you, a sample for visitors",
+   "x": "Visitors see made-up data. The real one needs your key."
   },
   {
    "d": "2026-12-17",
@@ -159,8 +159,8 @@
   {
    "d": "2026-12-17",
    "k": "ship",
-   "t": "Kissa 2.4.0 live with the laptop demo fix",
-   "x": "All 6 apps now keep the tour card beside the spotlight on laptops."
+   "t": "Kissa's tour fits a laptop",
+   "x": "The card no longer covers the story."
   },
   {
    "d": "2026-12-17",
@@ -177,8 +177,8 @@
   {
    "d": "2026-12-17",
    "k": "ship",
-   "t": "Control Room live",
-   "x": "did / left / limit reset / one-tap jobs; demo step added. Suite: control 23, ow 24, ideas 15, lap 6 apps, oss 60. auto tap-pause pre-existing."
+   "t": "The control room opens",
+   "x": "What is done, what is left, and jobs you finish with one tap."
   }
  ]
 }
