@@ -245,7 +245,7 @@
     var s = src(), kids = [s.sample ? h("span.ck-stamp", { "data-testid": "ck-sample" }, "Sample") : null, hero(s), move(s), gauges(s), strips(s), dock()].filter(Boolean);
     var box = h("div", null, kids), now = box.textContent + "|" + [].map.call(box.querySelectorAll("[class]"), function (e) { return e.getAttribute("class"); }).join(",");
     root.hidden = false; root.classList.toggle("ck-sample", !!s.sample);
-    if (now !== sig) { sig = now; root.replaceChildren.apply(root, kids); motion(); } tick();
+    if (now !== sig) { sig = now; root.replaceChildren.apply(root, kids); if (W.HQSKY) W.HQSKY(root); motion(); } tick();
   }
   // slice 2: a new ship slides into the film strip; gauge numbers count up once (first paint only). Reduced motion: nothing moves.
   var seenShip = "", counted = false, still = function () { return W.matchMedia && W.matchMedia("(prefers-reduced-motion: reduce)").matches; };
@@ -281,6 +281,7 @@
     if (k === "alerts") return more(true, "alerts", true);
     if (k === "cost") return more(true, /cost/, true);
     if (k === "more") return more(true);
+    if (k === "codex") { if (W.CODEX) W.CODEX.open(); return; }
     sheet(k);
   });
   D.addEventListener("mgr-queue", function (e) { q = e.detail; paint(); });
@@ -295,11 +296,11 @@
   var beat = function () { if (D.hidden) return; if (Date.now() >= flip && root.childNodes.length) turn(); tick(); if (item) lead(); };
   if (W.MGRFRESH && typeof W.MGRFRESH.on === "function") W.MGRFRESH.on(beat); else setInterval(beat, 1e3);
   // ---------- the dock: Ask, Alerts, Cost, More (every old Control row lives in the More sheet, unchanged) ----------
-  var IC = { ask: "M4 5h16v11H9l-5 4z", alerts: "M12 3l9 16H3z M12 10v4 M12 17v.5", cost: "M12 3v18 M16 7c0-2-2-3-4-3s-4 1-4 3 2 3 4 3 4 1 4 3-2 3-4 3-4-1-4-3", more: "M5 5h5v5H5z M14 5h5v5h-5z M5 14h5v5H5z M14 14h5v5h-5z" };
+  var IC = { codex: "M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2z M12 6v14", ask: "M4 5h16v11H9l-5 4z", alerts: "M12 3l9 16H3z M12 10v4 M12 17v.5", cost: "M12 3v18 M16 7c0-2-2-3-4-3s-4 1-4 3 2 3 4 3 4 1 4 3-2 3-4 3-4-1-4-3", more: "M5 5h5v5H5z M14 5h5v5h-5z M5 14h5v5H5z M14 14h5v5h-5z" };
   var icon = function (k) { return h("svg.ck-ic", { viewBox: "0 0 24 24", "aria-hidden": "true" }, IC[k].split(" M").map(function (d, i) { return h("path", { d: (i ? "M" : "") + d }); })); };
   function dock() {
     var al = D.querySelector('.calm-row[data-for="alerts"] .calm-v'), n = al ? (al.textContent.match(/\d+/) || [""])[0] : own() ? "" : sampleAlerts(W.MGRSAMPLE).length || "";
-    return h("nav.ck-dock", { "aria-label": "More in HQ", "data-testid": "ck-dock" }, [["ask", "Ask"], ["alerts", "Alerts"], ["cost", "Cost"], ["more", "More"]].map(function (d) {
+    return h("nav.ck-dock", { "aria-label": "More in HQ", "data-testid": "ck-dock" }, [["ask", "Ask"], ["alerts", "Alerts"], ["cost", "Cost"], ["codex", "Codex"], ["more", "More"]].map(function (d) {
       return h("button.ck-tile", { type: "button", "data-ck-dock": d[0], "data-testid": "ck-dock-" + d[0] }, [icon(d[0]), h("span", null, d[1]), d[0] === "alerts" && n ? h("b.ck-badge", { "aria-label": n + " alerts" }, n) : null]); }));
   }
   // ---------- More: a launcher of tiles (icon, label, ONE value or hint), then each item as its own full-screen sheet ----------

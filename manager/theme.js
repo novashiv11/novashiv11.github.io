@@ -4,9 +4,9 @@
 (function () {
   var W = window, D = document, root = D.documentElement, KEY = "mgr-theme", V = (D.querySelector("script[src*='theme.js']").src.match(/\?.*$/) || [""])[0];
   var LIST = [
-    { id: "space", pic: "light", name: "Space", say: "Shapes of light in the dark", css: "glass", js: ["lights", "space"], ground: "#07080D", dot: ["#FF6BB3", "#5CB8FF", "#FFB45C", "#45E0B8", "#A98FFF"] },
-    { id: "sea", pic: "sea", name: "Deep sea", say: "Living lights in deep water", css: "glass", js: ["lights", "sea"], ground: "#030F18", dot: ["#FF7FBF", "#59C8FF", "#FFC070", "#4DE8C2", "#B09CFF"], wear: { bg: "#030F18", "one-card": "rgba(8,30,44,.78)", "one-up": "rgba(18,52,70,.88)", "one-line": "rgba(150,225,240,.15)", "one-bar": "rgba(9,32,46,.95)" } },
-    { id: "north", pic: "north", name: "Northern lights", say: "Colour in a winter sky", css: "glass", js: ["lights", "north"], ground: "#050B16", dot: ["#FF86C8", "#7CC4FF", "#FFCB7D", "#5CF0B0", "#BBA6FF"], wear: { bg: "#050B16", "one-card": "rgba(12,24,42,.8)", "one-up": "rgba(28,46,70,.9)", "one-line": "rgba(170,215,240,.15)", "one-bar": "rgba(13,26,44,.96)" } },
+    { id: "space", pic: "light", name: "Space", say: "Shapes of light in the dark", css: "glass", js: ["lights", "grow", "space"], ground: "#07080D", dot: ["#FF6BB3", "#5CB8FF", "#FFB45C", "#45E0B8", "#A98FFF"] },
+    { id: "sea", pic: "sea", name: "Deep sea", say: "Living lights in deep water", css: "glass", js: ["lights", "grow", "sea"], ground: "#030F18", dot: ["#FF7FBF", "#59C8FF", "#FFC070", "#4DE8C2", "#B09CFF"], wear: { bg: "#030F18", "one-card": "rgba(8,30,44,.78)", "one-up": "rgba(18,52,70,.88)", "one-line": "rgba(150,225,240,.15)", "one-bar": "rgba(9,32,46,.95)" } },
+    { id: "north", pic: "north", name: "Northern lights", say: "Colour in a winter sky", css: "glass", js: ["lights", "grow", "north"], ground: "#050B16", dot: ["#FF86C8", "#7CC4FF", "#FFCB7D", "#5CF0B0", "#BBA6FF"], wear: { bg: "#050B16", "one-card": "rgba(12,24,42,.8)", "one-up": "rgba(28,46,70,.9)", "one-line": "rgba(170,215,240,.15)", "one-bar": "rgba(13,26,44,.96)" } },
     { id: "night", pic: "city", name: "Night city", say: "Towers with their lights on", css: "glass", js: ["stage", "city"], ground: "#070A14", dot: ["#FF7DBB", "#62BDFF", "#FFC06A", "#4FE0B8", "#B49BFF"] },
     { id: "day", pic: "city", name: "Day", say: "The same city in the morning", css: "glass", js: ["stage", "city"], ground: "#E6ECF4", dot: ["#D63A80", "#2476C8", "#CE8620", "#169270", "#7458CE"],
       wear: { scheme: "light", raat: "#E6ECF4", raat2: "#E6ECF4", bg: "#E6ECF4", gali: "#FFFFFF", chhat: "#EDF1F7", rekha: "#C6D0DF", rekha2: "#A9B5C8", rekha3: "#8492A9", rekha4: "#66748C", kagaz: "#141A28", dhool: "#465167", taaza: "#0A6B3D", chalu: "#1259A3", baasi: "#7D4E00", toota: "#B02418", rani: "#B5125F", pane: "#FFFFFF", chip: "#FFFFFF", "toota-d": "#FBE0DC", "baasi-d": "#FBEBD0", halo: "#FFFFFF", halo2: "#F6F9FD", orb: "#D5DDEA", pane2: "#FFFFFF", "dhool-o": "#465167", "dhool-p": "#465167", "rani-l": "#B5125F", "taaza-l": "#0A6B3D", "chalu-l": "#1259A3", "kagaz-l": "#141A28", "dhool-l": "#465167", "dhool-m": "#465167", "dhool-n": "#465167", "baasi-l": "#7D4E00", "toota-l": "#B02418", "toota-m": "#B02418", "jamun-l": "#5A3DB4",
@@ -36,6 +36,8 @@
       n.textContent = t.name; w.textContent = t.say; b.append(p, n, w); b.onclick = function () { set(t.id); }; r.append(b); }); return s; }
   // a theme's own script calls this once it is ready; it may have been switched away from in the meantime
   function scene(id, s) { scenes[id] = s; if (id === now) W.LESCENE = s; else s.on(false); }
-  W.LETHEME = { scene: scene, list: LIST, set: set, now: function () { return now; }, picker: picker };
+  // how many times this app was opened here: the looks use it to show a new shape each time (themes/grow.js). The first visit is 0
+  var turn = 0; try { turn = +localStorage.getItem(KEY + "-turn") || 0; localStorage.setItem(KEY + "-turn", turn + 1); } catch (e) {}
+  W.LETHEME = { turn: turn, scene: scene, list: LIST, set: set, now: function () { return now; }, picker: picker };
   put(kept());
 })();

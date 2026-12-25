@@ -121,3 +121,6 @@ html:not(.owner):not(.cr-demo) #mission{display:none!important}
 @media (min-width:60em){.at-d .at-l,.at-quests .at-d .at-l,.at-apps .at-d .at-l{width:min(150px,20vh);height:min(150px,20vh)}}
 @media (max-width:19.9em){.at-space{grid-template-columns:minmax(0,1fr)}.at-m>*{width:calc((100% - 2px)/2)}}
 @media (max-width:12em){.at-m>*{width:100%}}
+@media (max-width:43.99em){.at-space{--at-tree:1;grid-template-columns:minmax(0,1fr);gap:10px;max-width:440px}.at-k{grid-column:1!important}.at-dak{order:-1}.at-space .at-d .at-l{width:108px;height:108px}
+.at-m{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 40px;margin-top:10px;align-items:start}.at-m>*{width:auto!important;justify-self:center;margin-top:0!important}.at-m>:nth-child(even){margin-top:30px!important}}
+@media (max-width:19.9em){.at-m{gap:10px 24px}}

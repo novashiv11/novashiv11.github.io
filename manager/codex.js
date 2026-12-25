@@ -12,8 +12,8 @@
   var open = mk("button", "cx-open", "Codex", { type: "button", "aria-haspopup": "dialog", "aria-controls": "codex" });
   var pic = document.createElementNS("http://www.w3.org/2000/svg", "svg"), pp = document.createElementNS("http://www.w3.org/2000/svg", "path"); pic.setAttribute("viewBox", "0 0 24 24"); pic.setAttribute("aria-hidden", "true"); pp.setAttribute("d", "M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"); pic.append(pp); open.prepend(pic);
   var demoA = nav.querySelector('a[href="?demo"]'); nav.insertBefore(open, demoA || null);
-  var box = mk("div", "cx", null, { id: "codex", role: "dialog", "aria-modal": "true", "aria-label": "Codex: the law tree" }); box.hidden = true;
-  var top = mk("div", "cx-top"), h = mk("h2", "cx-h", "Law tree");
+  var box = mk("div", "cx", null, { id: "codex", role: "dialog", "aria-modal": "true", "aria-label": "Codex: the laws" }); box.hidden = true;
+  var top = mk("div", "cx-top"), h = mk("h2", "cx-h", "Codex");
   var mode = mk("span", "cx-mode", "");
   var find = mk("button", "cx-find", null, { type: "button", "aria-label": "Search rules" }); find.appendChild(ic("c11,11,7|M16.5 16.5L21 21"));
   var x = mk("button", "cx-x", null, { type: "button", "aria-label": "Close Codex" }); x.appendChild(ic("M6 6l12 12|M18 6 6 18"));
