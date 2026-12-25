@@ -126,7 +126,7 @@
     if (d) [lamps(d), shelf(d)].forEach(function (b) { if (b) kids.push(b); });
     if (W.LETHEME) kids.push(W.LETHEME.picker());
     kids.push(cabinet(), h("div", "yo-floor", dog(), { "aria-hidden": "true" }));
-    box.replaceChildren.apply(box, kids); if (sheet) show1(open);
+    box.replaceChildren.apply(box, kids); if (W.YOUSKY) W.YOUSKY(box); if (sheet) show1(open);
   }
   root.addEventListener("click", function (e) {
     if (e.target.closest("[data-yo-shut]")) return shut();

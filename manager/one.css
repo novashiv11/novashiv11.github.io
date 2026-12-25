@@ -353,3 +353,17 @@ html.cx-on .to-find,html.core-on .to-find,body[data-tab=locked] .to-find{display
 .pl-lit li.doing .pl-room::before{color:var(--chalu)}.pl-lit li.done .pl-room::before,.pl-lit .pl-in .pl-door::before{color:var(--taaza)}.pl-lit li.later:not(.mine) .pl-room::before{color:color-mix(in srgb,var(--p-quests,#FF8CC6) 45%,var(--dhool));opacity:.8}
 .pl-lit .pl-g .pl-st{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.plan.pl-lit .pl-g h3{font-size:1rem}.pl-lit .pl-ln{font-size:1rem}.plan.pl-lit .pl-room{min-height:48px;padding-block:6px}.plan.pl-lit .pl-in ul{gap:2px}.plan.pl-lit .pl-full{padding-left:36px}
 @media (max-width:19.9em){.pl-lit .pl-sign{flex-wrap:wrap}.pl-lit .pl-sg{order:3;flex:1 0 100%}.pl-lit .pl-sign .info{margin-left:auto}.plan.pl-lit .pl-fl{gap:10px;padding-right:8px}.pl-lit .ph[data-ph]:nth-of-type(even) .pl-fl{padding-left:calc(var(--gutter,16px) + 12px)}.pl-lit .pl-lb{grid-template-columns:minmax(0,1fr);font-size:min(.9375rem,22px)}.plan.pl-lit .pl-lb h2{grid-column:1;font-size:min(1.25rem,28px)}.pl-lit .pl-now{white-space:normal;font-size:min(.9375rem,22px)}.pl-lit .pl-in{margin-left:58px}}
+/* You as lights on threads (yousky.js, C248): a light per value and per topic, the words under it, no boxes */
+.yo-lit :is(.yo-lamps,.yo-books){position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr));gap:18px 8px;align-items:start}
+.yo-l{display:block;flex:none;width:52px;height:52px;margin:0 auto;color:var(--p-you,#B49BFF)}.yo-books .yo-l{color:var(--p-hq,#6FBEFF);width:46px;height:46px}
+.yo-lit :is(.yo-star,.yo-book){display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;width:auto;height:auto;min-height:92px;margin:0;padding:4px 2px!important;background:none!important;text-align:center;font-size:.9375rem;line-height:1.25}
+.yo-lit .yo-book span{writing-mode:horizontal-tb;white-space:normal;font-weight:600}.yo-lit .yo-book b{color:var(--dhool);font-weight:600}
+.yo-hero,.yo-tho{background:none!important;box-shadow:none!important}.yo-lit .yo-hero{padding-left:0!important}.yo-lit .yo-tho{padding-left:0;min-height:72px}.yo-lit .yo-hero h2{font-size:1.75rem}
+/* Apps on threads (C248): no boxes, each app's cube glows in its own colour and a thread runs from it to the app before it in the row */
+#grid .card{position:relative;overflow:visible;background:none;box-shadow:none}#grid{row-gap:18px}
+#grid .card .top{padding-left:8px;background:radial-gradient(circle at 64px 66px,color-mix(in srgb,var(--ap) 20%,transparent),transparent 62px)}
+#grid .card::before,#grid .card::after{content:"";position:absolute;top:67px;pointer-events:none}
+#grid .card::before{right:calc(100% - 14px);width:calc(min(1,var(--i))*(100% + var(--g) - 112px));height:1px;background:linear-gradient(90deg,transparent,var(--ap));opacity:.6}
+#grid .card::after{left:calc(-.5*(100% + var(--g) - 112px) + 12px);width:calc(min(1,var(--i))*5px);height:calc(min(1,var(--i))*5px);margin-top:-2px;border-radius:50%;background:var(--ap);box-shadow:0 0 8px var(--ap)}
+.doo-door{background:none!important;box-shadow:none!important;padding-left:0!important}
+.yo-lit .lrn{background:none;box-shadow:none;padding:16px 0}.yo-lit .lrn .lrn-q{background:none!important;box-shadow:none!important;border:0;padding-inline:0}
