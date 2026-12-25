@@ -129,7 +129,7 @@
       var a = at || null, y = 0, act = D.activeElement, fk = act && root.contains(act) && act.getAttribute("data-k"), age = root.querySelector(".fresh");
       if (!a && root.getClientRects().length && topOf(root) < 0) a = [].filter.call(root.querySelectorAll("[data-k]"), function (e) { var r = e.getBoundingClientRect(); return r.height && r.top >= 0 && r.top < innerHeight; })[0];
       if (a) { y = topOf(a); a = a.getAttribute("data-k"); }
-      root.innerHTML = html(); try { sessionStorage.setItem(KEEP, JSON.stringify({ f: flt, t: typ, o: open, s: shut })); } catch (e) {}
+      root.innerHTML = html(); if (W.PLANSKY) W.PLANSKY(root); try { sessionStorage.setItem(KEEP, JSON.stringify({ f: flt, t: typ, o: open, s: shut })); } catch (e) {}
       if (age) root.querySelector(".fresh").replaceWith(age);
       if (fk) { var f = byKey(fk); if (f) f.focus({ preventScroll: true }); }
       if (a) { var e = byKey(a), d = e && e.getClientRects().length ? topOf(e) - y : 0; if (Math.abs(d) > .5) W.scrollBy({ top: d, behavior: "instant" }); }

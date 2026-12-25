@@ -79,7 +79,7 @@
   W.STARS = function (host, lights, threads) {
     const cv = el("canvas", "at-cv", null, { "aria-hidden": "true" }), g = cv.getContext && cv.getContext("2d"), still = W.matchMedia("(prefers-reduced-motion: reduce)"); if (!g) return { stop() {}, state: () => ({ lights: 0 }) }; host.prepend(cv);
     let raf = 0, last = 0, clock = 0, quiet = performance.now(), live = true, vw = 0, vh = 0, dpr = 1, ink = false, L = [], T = [];
-    const hex = c => { const m = (c.match(/[\d.]+/g) || [200, 200, 220]).slice(0, 3); return "#" + m.map(v => Math.round(+v).toString(16).padStart(2, "0")).join(""); };
+    const hex = c => { const u = /^color\(/.test(c) ? 255 : 1 /* a blended colour is told in parts of one, not of 255 */, m = (c.match(/[\d.]+/g) || [200, 200, 220]).slice(0, 3).map(v => v * u); return "#" + m.map(v => Math.round(+v).toString(16).padStart(2, "0")).join(""); };
     function measure() { if (!live || !host.isConnected) return; vw = host.clientWidth; vh = host.clientHeight; dpr = Math.min(2, W.devicePixelRatio || 1); cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); ink = getComputedStyle(D.documentElement).colorScheme === "light"; const H = host.getBoundingClientRect();
       L = lights.map((l, i) => { const r = l.e.getBoundingClientRect(); return { x: r.left + r.width / 2 - H.left - host.clientLeft, y: r.top + r.height / 2 - H.top - host.clientTop, r: l.r, kind: l.kind || "room", dim: l.dim == null ? 1 : l.dim, col: hex(getComputedStyle(l.e).color), turn: i * 1.7 }; });
       T = (threads || []).map(([i, j], k) => { const a = L[i], b = L[j], q = (k % 2 ? 1 : -1) * .16; return { p: cutTo(a, b, [(a.x + b.x) / 2 + (a.y - b.y) * q, (a.y + b.y) / 2 + (b.x - a.x) * q]), col: a.col }; }); kick(); }
