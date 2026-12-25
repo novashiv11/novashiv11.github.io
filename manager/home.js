@@ -40,15 +40,18 @@
   D.addEventListener("mgr-fresh", function (e) { if (e.detail === "dak") dak({ detail: W.LE_LETTERS }); }); D.addEventListener("mgr-data", function (e) { if (e.detail.name === "stages.json" && !e.detail.err) map(); });
   D.addEventListener("le-letters", dak); dak({ detail: W.LE_LETTERS });
   // ---- one flow (C221): the one next thing that waits for him stands at the foot of every screen, Home too. A tap opens it, answered or done brings the one after it ----
-  var bar = D.createElement("button"), bk = D.createElement("small"), bt = D.createElement("b"), bg = D.createElement("i"), first = null; bar.type = "button"; bar.id = "le-next"; bar.className = "le-next"; bar.dataset.testid = "le-next";
+  var bar = D.createElement("button"), bk = D.createElement("small"), bt = D.createElement("b"), bg = D.createElement("i"), first = null, job = null, free = null; bar.type = "button"; bar.id = "le-next"; bar.className = "le-next"; bar.dataset.testid = "le-next";
   var bw = D.createElement("span"); bw.append(bk, bt); bt.className = "nx-t"; bk.className = "nx-k"; bar.append(bw, bg); back.before(bar);
   function list() { return own() ? (W.MGRQ && W.MGRQ.you || null) : W.MGRQ && W.MGRQ.you || ((W.MGRPROJ || {}).SAMPLE || {}).you || null; }
   function left() { var l = list(); return l && l.filter(function (x) { return !(W.MGRSENT || {})[x.id]; }); }
   function heard(s) { var at = own() && +new Date(s.dataAt || s.at || 0), m = at ? Math.max(0, Math.floor((Date.now() - at) / 6e4)) : 0; bar.toggleAttribute("data-old", m >= 360); return at ? " · " + (m < 1 ? "just now" : m < 60 ? m + "m ago" : m < 1440 ? Math.floor(m / 60) + "h ago" : Math.floor(m / 1440) + "d ago") : ""; } // the list it is read from has an age, and says it
   function next() { var l = left(), s = W.MGRQSTATE || {}, lost = !l && own() && s.why && s.why !== "not loaded yet"; first = l && l[0] || null; bar.dataset.st = first ? "you" : l ? "clear" : "wait";
     bk.textContent = first ? (first.by ? "By " + new Date(first.by + "T12:00").toLocaleDateString("en-IE", { weekday: "short", day: "numeric", month: "short" }).replace(",", "") : "Next for you") + (l.length > 1 ? " · 1 of " + l.length : "") + heard(s) : l ? "Nothing needs you" : lost ? "Not loaded" : "Loading"; bt.textContent = first ? W.LE.move(first) : l ? "Claude is on it" : lost ? "It tries again by itself" : "Your next step";
-    bg.textContent = first ? "Do it" : "Plan"; bar.setAttribute("aria-label", bk.textContent + ": " + bt.textContent + ". " + (first ? "Open it" : "Open the plan")); }
-  bar.onclick = function () { if (first && W.COCKPIT && W.COCKPIT.decide) W.COCKPIT.decide(first.id); else W.TAB("quests"); };
+    bg.textContent = first ? "Do it" : "Plan"; job = W.TODAY && W.TODAY.card(l) || null; free = !job && W.TODAY && W.TODAY.rest() || null; bar.toggleAttribute("data-td", !!(job || free)); // Today (C264): one real job a day, prepared; the list behind it stays in Plan
+    if (job) { bar.dataset.st = "you"; bk.textContent = "Today" + (job.min ? " \u00b7 " + W.TODAY.time(job.min) : ""); bt.textContent = job.t; bg.textContent = "Do it"; } else if (free) { bar.dataset.st = "clear"; bk.textContent = free.k; bt.textContent = free.t; bg.textContent = "Plan"; }
+    bar.setAttribute("aria-label", bk.textContent + ": " + bt.textContent + ". " + (job || first && !free ? "Open it" : "Open the plan")); }
+  D.addEventListener("mgr-today", next);
+  bar.onclick = function () { if (job) return W.TODAY.open(job); if (free) return W.TAB("quests"); if (first && W.COCKPIT && W.COCKPIT.decide) W.COCKPIT.decide(first.id); else W.TAB("quests"); };
   W.LENEXT = { after: function (id) { var l = left(); return l && l.filter(function (x) { return x.id !== id; })[0] || null; }, open: function (id) { W.COCKPIT.decide(id); } };
   D.addEventListener("mgr-queue", next); D.addEventListener("mgr-queue-state", next); D.addEventListener("DOMContentLoaded", next); setInterval(function () { if (!D.hidden) next(); }, 3e4); next();
   D.addEventListener("mgr-queue", quests); D.addEventListener("mgr-queue-state", quests); quests();
